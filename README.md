@@ -30,8 +30,11 @@
 - 捕捉率：`useItem()` 里 `p`
 - 剧情节点：`REINFORCE`（第几回合谁来）与 `storyBeat()`
 
-## 角色设定
-见 [`docs/characters.md`](docs/characters.md)——20 张卡 ＋ 形象编码表（发色＝阵营、瞳色＝能力、鞋＝分发距离、价签＝定价、现金＝血量）。
+## 文档
+- [`docs/characters.md`](docs/characters.md) — 形象编码表 ＋ 20 张卡（发色＝阵营、瞳色＝能力、鞋＝分发距离、价签＝定价、现金＝血量）
+- [`docs/tech.md`](docs/tech.md) — 技术方案：双轨（Web 验证 ＋ Android/libGDX）、minSdk 24、五语 i18n、字体实测、发行合规
+- [`docs/glossary.md`](docs/glossary.md) — 术语表（专名层不译／事实层直译／**梗层禁止翻译，每语言重写**）
+- [`tools/check_font.py`](tools/check_font.py) — 字体覆盖检查：当前 1,027 字形全覆盖，子集化 **170KB**
 
 ## 下一步（待拍板）
 1. 平台：网页（现状）/ 打包安卓 / 微信小游戏
