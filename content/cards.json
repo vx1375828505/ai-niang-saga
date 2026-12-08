@@ -202,7 +202,7 @@
       "nick": "扇扇",
       "faction": "bigco",
       "type": "代码",
-      "art": "qianwen",
+      "art": "qwen",
       "visual": {
         "hair": "紫蓝",
         "eyes": "青",
@@ -582,6 +582,70 @@
           "risk": "over"
         }
       ]
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax",
+      "ship": "海螺",
+      "ref": "MiniMax",
+      "nick": "海螺",
+      "faction": "newco",
+      "type": "多模态",
+      "art": "minimax",
+      "visual": {
+        "hair": "粉橙",
+        "eyes": "橙",
+        "dress": "片场小导演装",
+        "price": "按量",
+        "prop": "场记板",
+        "shoes": "小皮鞋",
+        "shadow": "无"
+      },
+      "stats": {
+        "hp": 600,
+        "atk": 128,
+        "df": 92,
+        "spd": 66
+      },
+      "skills": [
+        {
+          "id": "voice",
+          "name": "甜妹声线",
+          "pw": 52,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "MiniMax 换 了 三 种 声线"
+        },
+        {
+          "id": "hailuo",
+          "name": "海螺生成",
+          "pw": 66,
+          "cost": 6,
+          "acc": 1.1,
+          "eff": null,
+          "line": "一段 八 秒 的 片子 出来 了"
+        },
+        {
+          "id": "overseas",
+          "name": "墙外赚钱",
+          "pw": 58,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "heal",
+          "line": "海外 账单 汇 回来 了"
+        },
+        {
+          "id": "cut",
+          "name": "卡点剪辑",
+          "pw": 74,
+          "cost": 4,
+          "acc": 1.2,
+          "eff": null,
+          "line": "节奏 卡 得 刚刚好"
+        }
+      ],
+      "flavorKey": "card.minimax.flavor"
     }
   ],
   "items": [

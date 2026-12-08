@@ -1,0 +1,70 @@
+/* ==================== 姿势系统（状态 → 立绘） ==================== */
+/* 每个角色 12 个姿势（128px），来自 crosspet 的姿势库。
+   玩法侧只声明"现在是什么状态"，这里负责选图和超时回落。 */
+
+const POSE_DIR = 'art/poses/';
+const POSE_FALLBACK = 'idle';
+
+/* 战斗状态 → 姿势名 */
+const STATE_POSE = {
+  idle:    'idle',
+  charge:  'puffed',
+  attack:  'redhot',
+  hit:     'annoyed',
+  dizzy:   'dizzy',
+  ban:     'dizzy',
+  win:     'proud',
+  faint:   'tired',
+  flee:    'bye',
+  coax:    'coaxed',
+  think:   'thinking',
+  write:   'writing',
+  search:  'searching',
+};
+
+/* 表情延续多久后自动回 idle（毫秒）；idle/charge 不超时 */
+const POSE_HOLD = { attack: 700, hit: 600, win: 1600, faint: 999999, dizzy: 1200, ban: 900 };
+
+const POSE_CACHE = {};
+const POSE_NOW = { ally: 'idle', foe: 'idle' };   // 当前姿势
+const POSE_UNTIL = { ally: 0, foe: 0 };
+
+function posePath(key, state) {
+  const p = STATE_POSE[state] || POSE_FALLBACK;
+  return POSE_DIR + key + '/' + p + '.png';
+}
+
+function getPoseImage(key, state) {
+  const path = posePath(key, state);
+  let im = POSE_CACHE[path];
+  if (!im) {
+    im = new Image();
+    im.onload = () => { if (window.render) window.render(); };
+    im.src = path;
+    POSE_CACHE[path] = im;
+  }
+  return im;
+}
+
+/* 设置某一方的姿势；不给 hold 就用表里的默认值 */
+function setPose(side, state, hold) {
+  POSE_NOW[side] = state;
+  const ms = hold != null ? hold : (POSE_HOLD[state] || 0);
+  POSE_UNTIL[side] = ms ? performance.now() + ms : 0;
+}
+
+/* 每帧调用：到点回 idle */
+function tickPose() {
+  const now = performance.now();
+  ['ally', 'foe'].forEach(side => {
+    if (POSE_UNTIL[side] && now > POSE_UNTIL[side]) {
+      POSE_NOW[side] = 'idle';
+      POSE_UNTIL[side] = 0;
+    }
+  });
+}
+
+/* 供 sprites.js 调用：拿当前该画的那张 */
+function currentPoseImage(key, side) {
+  return getPoseImage(key, POSE_NOW[side]);
+}

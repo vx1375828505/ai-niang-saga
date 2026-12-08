@@ -285,11 +285,14 @@ async function attack(who, sk){
   const mine = isPlayer ? MOT.ally : MOT.foe;
   const theirs = isPlayer ? MOT.foe : MOT.ally;
   ACT.charge(mine);
+  setPose(isPlayer ? 'ally' : 'foe', 'charge', 300);
   await sleep(120);
   ACT.lunge(mine, isPlayer ? 1 : -1);
+  setPose(isPlayer ? 'ally' : 'foe', 'attack');
   await sleep(150);
   blink(tEl); shake();
   ACT.hurt(theirs, isPlayer ? 1 : -1);
+  setPose(isPlayer ? 'foe' : 'ally', 'hit');
   popNumber($('field'), '-' + d, isPlayer ? 300 : 40, isPlayer ? 60 : 150);
   tgt.hp -= d;
   const mul = typeMul(src.type,tgt.type);
@@ -377,7 +380,7 @@ async function useItem(i){
 async function swapTo(i){
   if(i===S.ai || S.party[i].hp<=0) return menuSwap();
   S.busy = true;
-  S.ai = i; render(); ACT.revive(MOT.ally);
+  S.ai = i; render(); ACT.revive(MOT.ally); setPose('ally', 'idle');
   await say(`就决定你了，${S.party[i].name}！`);
   await foeTurn();
   if(S.party[S.ai].hp<=0) return resolveKO();
@@ -403,7 +406,7 @@ async function act(a){
 async function resolveKO(){
   const me = S.party[S.ai];
   if(me.hp<=0){
-    blink($('aSpr')); ACT.faint(MOT.ally, -1);
+    blink($('aSpr')); ACT.faint(MOT.ally, -1); setPose('ally', 'faint');
     await say(`${me.name} 倒下了！它 的 额度 用完了。`);
     me.hp = 0; render();
     if(S.party.some(m=>m.hp>0)){ await say('还有 能打的，交给 下一只。'); S.busy=false; return menuSwap(); }
@@ -419,7 +422,7 @@ async function resolveKO(){
     return ending('lose');
   }
   if(S.foe.hp<=0){
-    blink($('eSpr')); ACT.faint(MOT.foe, 1); stamp('下线');
+    blink($('eSpr')); ACT.faint(MOT.foe, 1); setPose('foe', 'faint'); stamp('下线');
     await say(`野生の ${S.foe.name} 的 上下文 耗尽了，它 倒下了！`);
     await sleep(200);
     S.foe.hp = Math.round(S.foe.hpMax*0.5); S.foe.lv += 5;
@@ -554,8 +557,9 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
 let __lastT = 0;
 function redrawSpritesOnly(){
   const a = S.party[S.ai], f = S.foe;
-  if (a) drawSprite($('aSpr'), a.art, 1.75, false);
-  if (f) drawSprite($('eSpr'), f.art, 1.4, true);
+  if (a) drawSprite($('aSpr'), a.art, 1.75, false, 'ally');
+  if (f) drawSprite($('eSpr'), f.art, 1.4, true, 'foe');
+  if (typeof tickPose === 'function') tickPose();
   if (typeof stepMotion === 'function') {
     stepMotion(MOT.ally, __dt, __now); applyMotion($('aSpr'), MOT.ally);
     stepMotion(MOT.foe,  __dt, __now); applyMotion($('eSpr'), MOT.foe);

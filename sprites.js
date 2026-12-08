@@ -200,7 +200,26 @@ function drawSpriteCore(cv, key, scale, flip) {
 }
 
 /* 统一入口：先画立绘，再叠配件动画（口水/闪光/铃铛） */
-function drawSprite(cv, key, scale, flip) {
+function drawSprite(cv, key, scale, flip, side) {
+  /* 优先级：非 idle 状态 → 姿势图；idle → 有动画帧就用动画，否则 idle 姿势，再否则静态图 */
+  if (typeof currentPoseImage === 'function') {
+    const state = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
+    const pim = currentPoseImage(key, side || 'ally');
+    const ready = pim && pim.complete && pim.naturalWidth;
+    const wantAnim = (state === 'idle') && typeof drawAnimFrame === 'function';
+    if (ready && (!wantAnim || !(ANIM[key] && ANIM[key].img.complete))) {
+      cv.width = pim.naturalWidth; cv.height = pim.naturalHeight;
+      cv.style.width  = Math.round(pim.naturalWidth * scale) + 'px';
+      cv.style.height = Math.round(pim.naturalHeight * scale) + 'px';
+      const g0 = cv.getContext('2d');
+      g0.clearRect(0, 0, cv.width, cv.height);
+      g0.drawImage(pim, 0, 0);
+      if (typeof drawAccessory === 'function') {
+        try { drawAccessory(g0, key, cv.width, cv.height, performance.now()); } catch (e) {}
+      }
+      return;
+    }
+  }
   drawSpriteCore(cv, key, scale, flip);
   if (typeof drawAccessory !== 'function') return;
   const g = cv.getContext('2d');
