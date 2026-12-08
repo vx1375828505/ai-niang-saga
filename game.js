@@ -72,7 +72,7 @@ const S = {
 function mkMon(key, lv, sex){
   const sp = SPECIES[key], b = sp.base;
   const hp = b.hp;
-  return { key, name:sp.name, art:sp.art, type:sp.type, lv, sex:sex||'♀',
+  return { key, name:sp.name, ref:sp.ref, ship:sp.ship, art:sp.art, type:sp.type, lv, sex:sex||'♀',
     hpMax:hp, hp, atk:b.atk, df:b.df, spd:b.spd,
     skills:sp.skills.map(s=>Object.assign({},s)), st:null, stTurn:0, acc:1 };
 }
@@ -140,6 +140,12 @@ function render(){
   sp.textContent = '$'+(S.total+S.money);
   sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump');
   $('epbadge').textContent = '第 '+S.ep+' 集';
+  if(SHIP){
+    const t = document.querySelector('.title');
+    if(t && S.foe) t.innerHTML = '野生的 '+S.foe.name+'<br>又出现了！';
+    const b = document.querySelector('.subtitle');
+    if(b) b.textContent = '—— 扇扇 · 奶蛙 · 双子 复仇战 ——';
+  }
 }
 function pay(n){
   if(n>0) S.money += n;
@@ -523,6 +529,12 @@ function boot(){
     S.total = +(localStorage.getItem('ait_total')||0);
   }catch(e){ S.ep = 1; S.total = 0; }
   $('epbadge').textContent = '第 '+S.ep+' 集';
+  if(SHIP){
+    const t = document.querySelector('.title');
+    if(t && S.foe) t.innerHTML = '野生的 '+S.foe.name+'<br>又出现了！';
+    const b = document.querySelector('.subtitle');
+    if(b) b.textContent = '—— 扇扇 · 奶蛙 · 双子 复仇战 ——';
+  }
   $('spend').textContent = '$'+S.total;
   $('msg').innerHTML = '<span>钱包 里 还有 $800 额度。</span>';
   const o = $('overlay');
