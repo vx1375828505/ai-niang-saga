@@ -151,7 +151,7 @@ function drawSpriteProcedural(cv, key, scale, flip){
 
   cv.width=GW; cv.height=GH;
   cv.style.width=(GW*scale)+'px'; cv.style.height=(GH*scale)+'px';
-  cv.style.transform = flip ? 'scaleX(-1)' : '';
+  /* 翻转由 motion 层统一负责 */
   const g = cv.getContext('2d');
   g.clearRect(0,0,GW,GH);
   g.drawImage(out,0,0);
@@ -178,7 +178,7 @@ function preloadSprites(){
   SPR[k] = img;
 });
 
-function drawSprite(cv, key, scale, flip) {
+function drawSpriteCore(cv, key, scale, flip) {
   if (typeof drawAnimFrame === 'function' && drawAnimFrame(cv, key, scale, flip)) return;
   const img = SPR[key];
   /* 没有 PNG 的角色走程序化画法，但按 96 格等比放大，保证和 PNG 一样大 */
@@ -190,11 +190,19 @@ function drawSprite(cv, key, scale, flip) {
     cv.width = SPR_SIZE; cv.height = SPR_SIZE;
     cv.style.width  = Math.round(SPR_SIZE * scale) + 'px';
     cv.style.height = Math.round(SPR_SIZE * scale) + 'px';
-    cv.style.transform = flip ? 'scaleX(-1)' : '';
+    /* 翻转由 motion 层统一负责 */
     const g = cv.getContext('2d');
     g.clearRect(0, 0, SPR_SIZE, SPR_SIZE);
     g.drawImage(img, 0, 0);
     return;
   }
   drawSpriteProcedural(cv, key, scale, flip);
+}
+
+/* 统一入口：先画立绘，再叠配件动画（口水/闪光/铃铛） */
+function drawSprite(cv, key, scale, flip) {
+  drawSpriteCore(cv, key, scale, flip);
+  if (typeof drawAccessory !== 'function') return;
+  const g = cv.getContext('2d');
+  try { drawAccessory(g, key, cv.width, cv.height, performance.now()); } catch (e) {}
 }

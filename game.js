@@ -87,6 +87,10 @@ function mkMon(key, lv, sex){
     skills:sp.skills.map(s=>Object.assign({},s)), st:null, stTurn:0, acc:1 };
 }
 
+/* 每个单位一套变换状态；flip 由这里管，不再写进 canvas.style */
+const MOT = { ally: mkMotion(false), foe: mkMotion(true) };
+function el(who){ return $(who==='foe' ? 'eSpr' : 'aSpr'); }
+
 /* ==================== 工具 ==================== */
 const $ = id => document.getElementById(id);
 const rnd = (a,b) => a + Math.random()*(b-a);
@@ -278,7 +282,15 @@ async function attack(who, sk){
   if(sk.eff==='miss') return applyEffect(sk,src,tgt,isPlayer);
 
   const d = calcDmg(src,tgt,sk);
+  const mine = isPlayer ? MOT.ally : MOT.foe;
+  const theirs = isPlayer ? MOT.foe : MOT.ally;
+  ACT.charge(mine);
+  await sleep(120);
+  ACT.lunge(mine, isPlayer ? 1 : -1);
+  await sleep(150);
   blink(tEl); shake();
+  ACT.hurt(theirs, isPlayer ? 1 : -1);
+  popNumber($('field'), '-' + d, isPlayer ? 300 : 40, isPlayer ? 60 : 150);
   tgt.hp -= d;
   const mul = typeMul(src.type,tgt.type);
   await say(`${tgt.name} 受到 ${d} 点伤害${mul>1?'，类型 克制！':(mul<1?'，类型 被抵抗。':'')}`);
@@ -293,7 +305,7 @@ async function attack(who, sk){
 async function tickStatus(m, isPlayer){
   if(!m.st) return true;
   const el = isPlayer ? $('aSpr') : $('eSpr');
-  if(m.st==='ban'){ m.stTurn--; m.st = m.stTurn>0?'ban':null; blink(el);
+  if(m.st==='ban'){ m.stTurn--; m.st = m.stTurn>0?'ban':null; blink(el); ACT.banned(m===S.party[S.ai]?MOT.ally:MOT.foe);
     await say(`${m.name} 的 账号 还在 审核中，无法 行动。`); return false; }
   if(m.st==='conf'){ m.stTurn--; if(m.stTurn<=0){m.st=null;}
     if(Math.random()<0.4){ const d=Math.max(3,Math.round(m.hpMax*0.06)); m.hp-=d; blink(el);
@@ -365,7 +377,7 @@ async function useItem(i){
 async function swapTo(i){
   if(i===S.ai || S.party[i].hp<=0) return menuSwap();
   S.busy = true;
-  S.ai = i; render();
+  S.ai = i; render(); ACT.revive(MOT.ally);
   await say(`就决定你了，${S.party[i].name}！`);
   await foeTurn();
   if(S.party[S.ai].hp<=0) return resolveKO();
@@ -391,7 +403,7 @@ async function act(a){
 async function resolveKO(){
   const me = S.party[S.ai];
   if(me.hp<=0){
-    blink($('aSpr'));
+    blink($('aSpr')); ACT.faint(MOT.ally, -1);
     await say(`${me.name} 倒下了！它 的 额度 用完了。`);
     me.hp = 0; render();
     if(S.party.some(m=>m.hp>0)){ await say('还有 能打的，交给 下一只。'); S.busy=false; return menuSwap(); }
@@ -407,7 +419,7 @@ async function resolveKO(){
     return ending('lose');
   }
   if(S.foe.hp<=0){
-    blink($('eSpr')); stamp('下线');
+    blink($('eSpr')); ACT.faint(MOT.foe, 1); stamp('下线');
     await say(`野生の ${S.foe.name} 的 上下文 耗尽了，它 倒下了！`);
     await sleep(200);
     S.foe.hp = Math.round(S.foe.hpMax*0.5); S.foe.lv += 5;
@@ -484,7 +496,9 @@ async function intro(){
   S.party = [mkMon('doubao',2)];
   S.ai = 0; S.turn = 0; S.fled = 0;
   render();
+  ACT.enter(MOT.foe, 'right');
   await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
+  ACT.enter(MOT.ally, 'left');
   await say('去吧，豆包！');
   S.busy=false;
   menuMain();
@@ -542,12 +556,17 @@ function redrawSpritesOnly(){
   const a = S.party[S.ai], f = S.foe;
   if (a) drawSprite($('aSpr'), a.art, 1.75, false);
   if (f) drawSprite($('eSpr'), f.art, 1.4, true);
+  if (typeof stepMotion === 'function') {
+    stepMotion(MOT.ally, __dt, __now); applyMotion($('aSpr'), MOT.ally);
+    stepMotion(MOT.foe,  __dt, __now); applyMotion($('eSpr'), MOT.foe);
+  }
 }
+let __dt = 16, __now = 0;
 function __animTick(){
   if (typeof advanceAnims !== 'function') return;
   const now = performance.now();
   const dt = __lastT ? Math.min(1000, now - __lastT) : 16;
-  __lastT = now;
+  __lastT = now; __dt = dt; __now = now;
   if (advanceAnims(dt)) redrawSpritesOnly();
 }
 if (typeof window !== 'undefined') window.__animTick = __animTick;

@@ -124,6 +124,13 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 .ballfx{position:absolute;left:22%;top:30%;width:14px;height:14px;border-radius:50%;
   background:linear-gradient(#d84a3a 50%,#f2efe0 50%);border:2px solid #241a2a;z-index:8;
   transition:top .2s steps(3)}
+.popnum{position:absolute;z-index:12;font-family:inherit;font-size:20px;color:#fff;
+  text-shadow:2px 2px 0 #000;pointer-events:none;animation:pop .85s steps(14) forwards}
+.popnum.heal{color:#7ee08a}.popnum.money{color:#f5b942;font-size:16px}
+.popnum.ban{color:#ff6a5a;font-size:15px}
+@keyframes pop{0%{transform:translateY(0) scale(.6);opacity:0}
+ 25%{transform:translateY(-14px) scale(1.15);opacity:1}
+ 100%{transform:translateY(-46px) scale(1);opacity:0}}
 /* ===== 消费 ===== */
 .spend{margin-top:20px;font-size:15px;color:var(--lav)}
 .spend b{display:block;margin-top:6px;font-size:40px;color:var(--gold);
@@ -185,6 +192,8 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 <script src="content/data.js"></script>
 <script src="sprites.js"></script>
 <script src="anim.js"></script>
+<script src="accessory.js"></script>
+<script src="motion.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

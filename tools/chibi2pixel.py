@@ -26,6 +26,18 @@ from PIL import Image, ImageFilter
 
 INK = (36, 26, 42)   # #241a2a 统一描边色
 
+def _premultiply(im):
+    a = im.split()[3]
+    r, g, b = im.split()[:3]
+    import PIL.ImageChops as C
+    return Image.merge('RGBA', (C.multiply(r,a), C.multiply(g,a), C.multiply(b,a), a))
+
+def _unpremultiply(im):
+    r, g, b, a = im.split()
+    inv = a.point(lambda v: 255 if v == 0 else 255*255//v)
+    import PIL.ImageChops as C
+    return Image.merge('RGBA', (C.multiply(r,inv), C.multiply(g,inv), C.multiply(b,inv), a))
+
 def crop_content(im, bg):
     """去背景 + 只保留最大连通块（设定图上的台词横幅/标签是分散小块，会被丢掉）"""
     from collections import deque
@@ -121,7 +133,9 @@ def main():
     # 先按最长边等比缩到目标，再补成方形
     w,h = im.size
     s = a.size / max(w,h)
+    im = _premultiply(im)
     im = im.resize((max(1,round(w*s)), max(1,round(h*s))), Image.LANCZOS)
+    im = _unpremultiply(im)
     sq = Image.new('RGBA', (a.size,a.size), (0,0,0,0))
     sq.paste(im, ((a.size-im.width)//2, (a.size-im.height)//2), im)
 
