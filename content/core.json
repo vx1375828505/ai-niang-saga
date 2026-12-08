@@ -1,0 +1,28 @@
+{
+  "schema": "1.0",
+  "engineVersion": "0.3",
+  "capabilities": [
+    "type:流量",
+    "type:长文",
+    "type:代码",
+    "type:多模态",
+    "type:搜索",
+    "status:ban",
+    "status:conf",
+    "status:ghost",
+    "status:over",
+    "status:queue",
+    "eff:acc",
+    "eff:heal",
+    "eff:spDn",
+    "eff:defDn",
+    "eff:miss",
+    "eff:ban"
+  ],
+  "rules": {
+    "immutableIdsAcrossPacks": true,
+    "packMayOnlyAdd": true,
+    "balanceChangeNeeds": "patch field, not pack"
+  },
+  "note": "pack 只能新增；要改已有卡的数值走 balance patch，不算 DLC"
+}

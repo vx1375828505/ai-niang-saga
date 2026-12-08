@@ -30,7 +30,7 @@ const LOOK = {
               acc:'#7fdcff', style:'long', deco:'glasses' },
 };
 
-function drawSprite(cv, key, scale, flip){
+function drawSpriteProcedural(cv, key, scale, flip){
   const L = LOOK[key] || LOOK.doubao;
   const col = document.createElement('canvas'); col.width=GW; col.height=GH;
   const msk = document.createElement('canvas'); msk.width=GW; msk.height=GH;
@@ -155,4 +155,45 @@ function drawSprite(cv, key, scale, flip){
   const g = cv.getContext('2d');
   g.clearRect(0,0,GW,GH);
   g.drawImage(out,0,0);
+}
+/* ==================== 主路径：PNG 立绘（Q 版像素化产物） ==================== */
+/* 上面那套程序化画法保留作兜底：没有对应 PNG 的角色（如豆包、Grok）才走它 */
+const SPR_SIZE = 96;
+const SPR = {};
+/* 立绘清单来自合并后的内容（基础卡 + 已装 DLC 包），加卡不用改这段代码 */
+function preloadSprites(){
+  const paths = (window.CARDS && window.CARDS.artPaths) || {};
+  Object.keys(paths).forEach(k => {
+    if (SPR[k]) return;
+    const img = new Image();
+    img.onload = () => { if (window.render) window.render(); };
+    img.src = paths[k];
+    SPR[k] = img;
+  });
+}
+['claude','deepseek','gemini','gpt','kimi','qianwen','wolf','doubao','grok'].forEach(k => {
+  const img = new Image();
+  img.onload = () => { if (window.render) window.render(); };
+  img.src = 'art/sprites/' + k + '.png';
+  SPR[k] = img;
+});
+
+function drawSprite(cv, key, scale, flip) {
+  const img = SPR[key];
+  /* 没有 PNG 的角色走程序化画法，但按 96 格等比放大，保证和 PNG 一样大 */
+  if (!(img && img.complete && img.naturalWidth)) {
+    drawSpriteProcedural(cv, key, (SPR_SIZE * scale) / GW, flip);
+    return;
+  }
+  if (img && img.complete && img.naturalWidth) {
+    cv.width = SPR_SIZE; cv.height = SPR_SIZE;
+    cv.style.width  = Math.round(SPR_SIZE * scale) + 'px';
+    cv.style.height = Math.round(SPR_SIZE * scale) + 'px';
+    cv.style.transform = flip ? 'scaleX(-1)' : '';
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, SPR_SIZE, SPR_SIZE);
+    g.drawImage(img, 0, 0);
+    return;
+  }
+  drawSpriteProcedural(cv, key, scale, flip);
 }

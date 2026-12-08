@@ -1,0 +1,19 @@
+{
+  "id": "mkt-2026-12",
+  "title": "2026-12 市场整活包",
+  "packVersion": "1.0",
+  "requiresEngine": "0.3",
+  "adds": [
+    "card:wolf",
+    "story:ep3"
+  ],
+  "requiresCapabilities": [
+    "status:ban",
+    "type:搜索",
+    "eff:spDn"
+  ],
+  "source": "剧情对标当月市场情况，可无限追加",
+  "art": [
+    "art/wolf.png"
+  ]
+}

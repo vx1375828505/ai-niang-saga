@@ -1,0 +1,76 @@
+{
+  "cards": [
+    {
+      "id": "wolf",
+      "name": "Z字眼罩",
+      "ship": "睡睡",
+      "ref": "（待确认对标哪家）",
+      "nick": "睡睡",
+      "faction": "wild",
+      "type": "搜索",
+      "art": "wolf",
+      "visual": {
+        "hair": "黑渐变蓝",
+        "eyes": "灰",
+        "dress": "黑白女仆",
+        "price": "$0",
+        "prop": "Z字眼罩＋铃铛",
+        "shoes": "皮鞋",
+        "shadow": "无"
+      },
+      "stats": {
+        "hp": 560,
+        "atk": 132,
+        "df": 96,
+        "spd": 74
+      },
+      "skills": [
+        {
+          "id": "zzz",
+          "name": "已读不回",
+          "pw": 0,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "miss",
+          "line": "她 戴 着 眼罩 睡 过去 了"
+        },
+        {
+          "id": "bell",
+          "name": "铃铛叫醒",
+          "pw": 48,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "铃铛 响 了 三 声"
+        },
+        {
+          "id": "fetch",
+          "name": "半夜抓数据",
+          "pw": 66,
+          "cost": 2,
+          "acc": 1.1,
+          "eff": "acc",
+          "line": "她 趁 你 睡 着 抓 了 一轮 数据"
+        },
+        {
+          "id": "ban",
+          "name": "账号封禁",
+          "pw": 26,
+          "cost": 0,
+          "acc": 0.9,
+          "eff": "ban",
+          "line": "她 举报 了 你 的 账号"
+        }
+      ],
+      "flavorKey": "card.wolf.flavor"
+    }
+  ],
+  "reinforce": [
+    {
+      "at": 11,
+      "id": "wolf",
+      "lv": 6,
+      "line": "一个戴 Z 字眼罩的姑娘翻窗进来，什么都没解释。"
+    }
+  ]
+}

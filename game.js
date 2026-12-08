@@ -145,8 +145,8 @@ function render(){
   if(!a || !f){ $('spend').textContent = '$'+(S.total+S.money); return; }
   $('aCard').innerHTML = cardHTML(a,false);
   $('eCard').innerHTML = cardHTML(f,true);
-  drawSprite($('aSpr'), a.art, 7, false);
-  drawSprite($('eSpr'), f.art, 6, true);
+  drawSprite($('aSpr'), a.art, 1.75, false);
+  drawSprite($('eSpr'), f.art, 1.4, true);
   const sp = $('spend');
   sp.textContent = '$'+(S.total+S.money);
   sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump');
@@ -525,6 +525,7 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
     });
     SPECIES = sp;
     C.cards.forEach(c => { if(c.ship && c.name && c.ship!==c.name) NAME_MAP[c.name] = c.ship; });
+    if (window.preloadSprites) preloadSprites();
   }
   if(C.items) ITEMS = C.items.map(i => ({ k:i.id, n:i.name, qty:i.qty, cost:i.cost, desc:i.desc }));
   if(C.reinforce) REINFORCE = C.reinforce.map(r => ({ at:r.at, key:r.id, lv:r.lv, line:r.line }));
