@@ -117,6 +117,16 @@ def add_outline(q, size):
                 dst[x,y] = src[x,y]
             elif (is_content(x-1,y) or is_content(x+1,y) or is_content(x,y-1) or is_content(x,y+1)):
                 dst[x,y] = INK + (255,)
+    # 内侧暗边：把贴着轮廓的那一圈内容像素压暗，浅色角色（白发/白衣）才不会糊在背景里
+    edge = []
+    for y in range(h):
+        for x in range(w):
+            if is_content(x,y) and not (is_content(x-1,y) and is_content(x+1,y) and is_content(x,y-1) and is_content(x,y+1)):
+                edge.append((x,y))
+    for (x,y) in edge:
+        r,g,b,a = dst[x,y]
+        if a < 40: continue
+        dst[x,y] = (int(r*0.62), int(g*0.62), int(b*0.64), a)
     return out
 
 def main():
