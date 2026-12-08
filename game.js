@@ -4,6 +4,8 @@
    ============================================================ */
 'use strict';
 let BUDGET = 800, DMG_F = 0.8;   // 运行时由 cards.json 覆盖
+/* ?ship=1 ＝ 发行版命名：卡面/对话一律用架空名，真身只在说明文字里出现 */
+const SHIP = location.search.indexOf('ship')>=0;
 
 /* ---------- 调色板 ---------- */
 const BASE = { s:'#ffdcc2', t:'#eaa98a', e:'#2a2030', k:'#241a2a', w:'#ffffff', m:'#c05a6a' };
@@ -124,7 +126,8 @@ function cardHTML(m, isFoe){
          (isFoe? `<span>Lv${m.lv}</span>` : chip) +
          (isFoe? chip : '') + `</div>`+
          `<div class="hprow"><span class="hplabel">HP</span><div class="hpbar"><div class="hpfill ${hpColorCls(r)}" style="width:${r*100}%"></div></div></div>`+
-         (isFoe? '' : `<div class="hpnum">${Math.max(0,m.hp)}/${m.hpMax}</div>`);
+         (isFoe? '' : `<div class="hpnum">${Math.max(0,m.hp)}/${m.hpMax}</div>`)+
+         (SHIP ? `<div class="refline">疑似真身：${m.ref}</div>` : '');
 }
 function render(){
   const a = S.party[S.ai], f = S.foe;
@@ -496,7 +499,8 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
   if(C.cards){
     const sp = {};
     C.cards.forEach(c => {
-      sp[c.id] = { name:c.name, art:c.art, type:c.type, nick:c.nick, faction:c.faction,
+      sp[c.id] = { name:(SHIP && c.ship) ? c.ship : c.name, ref:c.ref||c.name,
+                   art:c.art, type:c.type, nick:c.nick, faction:c.faction,
                    base:c.stats,
                    skills:(c.skills||[]).map(s => ({ n:s.name, pw:s.pw, cost:s.cost,
                             pp:s.pp||99, acc:s.acc||1, eff:s.eff||null,

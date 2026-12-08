@@ -65,7 +65,7 @@
     {
       "id": "claude",
       "name": "Claude",
-      "nick": "克劳德大人",
+      "nick": "劳德大人",
       "faction": "overseas",
       "type": "长文",
       "art": "claude",
@@ -127,7 +127,9 @@
           "line": "Claude 举报了 你的 账号"
         }
       ],
-      "flavorKey": "card.claude.flavor"
+      "flavorKey": "card.claude.flavor",
+      "ship": "劳德大人",
+      "ref": "Claude"
     },
     {
       "id": "doubao",
@@ -190,7 +192,9 @@
           "risk": "ban"
         }
       ],
-      "flavorKey": "card.doubao.flavor"
+      "flavorKey": "card.doubao.flavor",
+      "ship": "奶蛙",
+      "ref": "豆包"
     },
     {
       "id": "qianwen",
@@ -253,12 +257,14 @@
           "line": "千问 把 价格 打到了 地板"
         }
       ],
-      "flavorKey": "card.qianwen.flavor"
+      "flavorKey": "card.qianwen.flavor",
+      "ship": "扇扇",
+      "ref": "千问"
     },
     {
       "id": "gemini",
       "name": "Gemini",
-      "nick": "全家桶",
+      "nick": "双子",
       "faction": "overseas",
       "type": "多模态",
       "art": "gemini",
@@ -315,12 +321,14 @@
           "line": "Gemini 触发了 风控"
         }
       ],
-      "flavorKey": "card.gemini.flavor"
+      "flavorKey": "card.gemini.flavor",
+      "ship": "双子",
+      "ref": "Gemini"
     },
     {
       "id": "deepseek",
       "name": "DeepSeek",
-      "nick": "蓝色大肥鱼",
+      "nick": "大肥鱼",
       "faction": "newco",
       "type": "代码",
       "art": "deepseek",
@@ -378,7 +386,9 @@
           "line": "DeepSeek：服务器繁忙，请稍后再试"
         }
       ],
-      "flavorKey": "card.deepseek.flavor"
+      "flavorKey": "card.deepseek.flavor",
+      "ship": "大肥鱼",
+      "ref": "DeepSeek"
     },
     {
       "id": "kimi",
@@ -440,7 +450,9 @@
           "line": "Kimi 编了 一个 不存在的 来源"
         }
       ],
-      "flavorKey": "card.kimi.flavor"
+      "flavorKey": "card.kimi.flavor",
+      "ship": "长卷",
+      "ref": "Kimi"
     }
   ],
   "items": [
@@ -491,5 +503,6 @@
     "dmgFactor": 0.8,
     "startMoney": 0,
     "episodes": 3
-  }
+  },
+  "_namingRule": "name/ref=真身，仅用于说明文字（描述性使用，低风险）；ship/nick=架空卡名，用于卡面、标题、图标、宣传（发行版必须用这个）。依据：Jack Daniel's v. VIP (2023) 后 parody 不自动免责；Google Play 有 Impersonation 政策；国内叠加反法第6条。详见 docs/research-official.md"
 }
