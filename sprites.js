@@ -179,6 +179,7 @@ function preloadSprites(){
 });
 
 function drawSprite(cv, key, scale, flip) {
+  if (typeof drawAnimFrame === 'function' && drawAnimFrame(cv, key, scale, flip)) return;
   const img = SPR[key];
   /* 没有 PNG 的角色走程序化画法，但按 96 格等比放大，保证和 PNG 一样大 */
   if (!(img && img.complete && img.naturalWidth)) {

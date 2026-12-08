@@ -526,6 +526,7 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
     SPECIES = sp;
     C.cards.forEach(c => { if(c.ship && c.name && c.ship!==c.name) NAME_MAP[c.name] = c.ship; });
     if (window.preloadSprites) preloadSprites();
+    if (window.preloadAnims) preloadAnims();
   }
   if(C.items) ITEMS = C.items.map(i => ({ k:i.id, n:i.name, qty:i.qty, cost:i.cost, desc:i.desc }));
   if(C.reinforce) REINFORCE = C.reinforce.map(r => ({ at:r.at, key:r.id, lv:r.lv, line:r.line }));
@@ -533,8 +534,27 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
              S.budget = BUDGET; }
 })();
 
+/* ---------- 动画帧循环 ----------
+   用 setInterval 而不是 rAF：后台标签页会把 rAF 冻住，
+   且 dt 按真实经过时间累计，被限流时能补帧而不是变慢 */
+let __lastT = 0;
+function redrawSpritesOnly(){
+  const a = S.party[S.ai], f = S.foe;
+  if (a) drawSprite($('aSpr'), a.art, 1.75, false);
+  if (f) drawSprite($('eSpr'), f.art, 1.4, true);
+}
+function __animTick(){
+  if (typeof advanceAnims !== 'function') return;
+  const now = performance.now();
+  const dt = __lastT ? Math.min(1000, now - __lastT) : 16;
+  __lastT = now;
+  if (advanceAnims(dt)) redrawSpritesOnly();
+}
+if (typeof window !== 'undefined') window.__animTick = __animTick;
+
 stars();
 boot();
+setInterval(__animTick, 90);
 
 function boot(){
   try{

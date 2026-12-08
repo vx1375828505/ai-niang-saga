@@ -1,0 +1,21 @@
+{
+  "source": "claude_idle.webp",
+  "frameWidth": 87,
+  "frameHeight": 96,
+  "frames": 60,
+  "fps": 6.0,
+  "cols": 12,
+  "rows": 5,
+  "anchor": "bottom-center",
+  "cropBox": [
+    195,
+    38,
+    452,
+    321
+  ],
+  "scale": 0.339223,
+  "paletteColors": 15,
+  "transparentIndex": 15,
+  "hasAlpha": true,
+  "atlas": "idle.png"
+}

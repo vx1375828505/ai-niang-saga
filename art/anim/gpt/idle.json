@@ -1,0 +1,21 @@
+{
+  "source": "_src.webp",
+  "frameWidth": 75,
+  "frameHeight": 96,
+  "frames": 60,
+  "fps": 6.0,
+  "cols": 12,
+  "rows": 5,
+  "anchor": "bottom-center",
+  "cropBox": [
+    199,
+    25,
+    441,
+    335
+  ],
+  "scale": 0.309677,
+  "paletteColors": 15,
+  "transparentIndex": 15,
+  "hasAlpha": true,
+  "atlas": "idle.png"
+}

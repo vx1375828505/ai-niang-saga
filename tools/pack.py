@@ -84,6 +84,16 @@ def merge():
             key = os.path.splitext(os.path.basename(a))[0]
             paths[key] = 'content/packs/%s/%s' % (pid, a)
     merged['artPaths'] = paths
+    # 动画元信息：art/anim/<key>/idle.json 存在就收进来（fetch 在 minis:// 下不可靠，故构建期注入）
+    anims = {}
+    for d in sorted(glob.glob(os.path.join(ROOT, 'art', 'anim', '*', 'idle.json'))):
+        key = os.path.basename(os.path.dirname(d))
+        try:
+            anims[key] = json.load(io.open(d, encoding='utf-8'))
+            anims[key]['src'] = 'art/anim/%s/idle.png' % key
+        except Exception:
+            pass
+    merged['animMeta'] = anims
     return core, merged, applied, skipped, core_ids
 
 def validate(core, merged, applied):
