@@ -25,6 +25,9 @@ const STATE_POSE = {
 /* 表情延续多久后自动回 idle（毫秒）；idle/charge 不超时 */
 const POSE_HOLD = { attack: 700, hit: 600, win: 1600, faint: 999999, dizzy: 1200, ban: 900 };
 
+/* 这些角色不用姿势库：走"单张立绘＋程序化动作"（豆包用官方形象，没有姿势素材） */
+const NO_POSE = new Set(['doubao']);
+
 const POSE_CACHE = {};
 const POSE_NOW = { ally: 'idle', foe: 'idle' };   // 当前姿势
 const POSE_UNTIL = { ally: 0, foe: 0 };
@@ -66,5 +69,6 @@ function tickPose() {
 
 /* 供 sprites.js 调用：拿当前该画的那张 */
 function currentPoseImage(key, side) {
+  if (NO_POSE.has(key)) return null;      /* 交给 sprites.js 用静态图＋drawStateFx */
   return getPoseImage(key, POSE_NOW[side]);
 }

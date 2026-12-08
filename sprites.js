@@ -201,6 +201,22 @@ function drawSpriteCore(cv, key, scale, flip) {
 
 /* 统一入口：先画立绘，再叠配件动画（口水/闪光/铃铛） */
 function drawSprite(cv, key, scale, flip, side) {
+  /* 没有姿势库的角色（豆包）：单张立绘 → 分体变形演出姿势 + 头顶符号 */
+  if (typeof NO_POSE !== 'undefined' && NO_POSE.has(key) && typeof drawSplitPose === 'function') {
+    const im = SPR[key];
+    if (im && im.complete && im.naturalWidth) {
+      const st = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
+      cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      cv.style.width  = Math.round(im.naturalWidth * scale) + 'px';
+      cv.style.height = Math.round(im.naturalHeight * scale) + 'px';
+      const gg = cv.getContext('2d');
+      gg.clearRect(0, 0, cv.width, cv.height);
+      drawSplitPose(gg, im, cv.width, cv.height, key, st, performance.now());
+      if (typeof drawAccessory === 'function') { try { drawAccessory(gg, key, cv.width, cv.height, performance.now()); } catch (e) {} }
+      if (typeof drawStateFx === 'function') { try { drawStateFx(gg, key, cv.width, cv.height, st, performance.now(), side === 'foe' ? -1 : 1); } catch (e) {} }
+      return;
+    }
+  }
   /* 优先级：非 idle 状态 → 姿势图；idle → 有动画帧就用动画，否则 idle 姿势，再否则静态图 */
   if (typeof currentPoseImage === 'function') {
     const state = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
@@ -221,7 +237,16 @@ function drawSprite(cv, key, scale, flip, side) {
     }
   }
   drawSpriteCore(cv, key, scale, flip);
-  if (typeof drawAccessory !== 'function') return;
   const g = cv.getContext('2d');
-  try { drawAccessory(g, key, cv.width, cv.height, performance.now()); } catch (e) {}
+  if (typeof drawAccessory === 'function') {
+    try { drawAccessory(g, key, cv.width, cv.height, performance.now()); } catch (e) {}
+  }
+  /* 没有姿势库的角色（豆包）：用元件演出状态 */
+  if (typeof drawStateFx === 'function' && typeof NO_POSE !== 'undefined' && NO_POSE.has(key)) {
+    try {
+      const st = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
+      const dir = (side === 'foe') ? -1 : 1;
+      drawStateFx(g, key, cv.width, cv.height, st, performance.now(), dir);
+    } catch (e) {}
+  }
 }
