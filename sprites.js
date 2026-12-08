@@ -1,0 +1,132 @@
+/* ==================== 像素立绘 v3 ==================== */
+const GW = 20, GH = 20;
+const INK='#241a2a', SKIN='#ffdcc2', SKIN_SH='#eaa98a';
+const EYE='#232030', BLUSH='#f6a0a8', MOUTH='#c05a6a', GLINT='#9fe8ff';
+
+const LOOK = {
+  doubao:   { hair:'#f26b2a', hi:'#ffb06a', dk:'#b8481a',
+              cloth:'#f7e3c2', clothHi:'#ffffff', clothDk:'#a05e28',
+              acc:'#e8623a', style:'long', deco:'flower' },
+  qianwen:  { hair:'#6e63c8', hi:'#a49cf0', dk:'#3e3680',
+              cloth:'#2b2450', clothHi:'#e8d27a', clothDk:'#171230',
+              acc:'#ffd24a', style:'long', deco:'fan' },
+  gemini:   { hair:'#c86ae0', hi:'#f2a8f2', dk:'#8030a0',
+              cloth:'#f4f1ff', clothHi:'#c8d8ff', clothDk:'#6a3a90',
+              acc:'#3fc4ec', style:'twin', deco:'ears' },
+  claude:   { hair:'#2f2838', hi:'#4c4458', dk:'#161020',
+              cloth:'#241f2c', clothHi:'#3e3748', clothDk:'#0f0b14',
+              acc:'#d8322a', style:'short', deco:'scarf' },
+  deepseek: { hair:'#e6eaf6', hi:'#ffffff', dk:'#98a2c0',
+              cloth:'#3a6fd8', clothHi:'#7fdcff', clothDk:'#1c3474',
+              acc:'#7fdcff', style:'long', deco:'glasses' },
+};
+
+function drawSprite(cv, key, scale, flip){
+  const L = LOOK[key] || LOOK.doubao;
+  const col = document.createElement('canvas'); col.width=GW; col.height=GH;
+  const msk = document.createElement('canvas'); msk.width=GW; msk.height=GH;
+  const c = col.getContext('2d'), m = msk.getContext('2d');
+  const px = (x,y,w,h,k) => { w=w||1;h=h||1;
+    c.fillStyle=k; c.fillRect(x,y,w,h);
+    m.fillStyle='#fff'; m.fillRect(x,y,w,h); };
+  const row = (y,x1,x2,k) => px(x1,y,x2-x1+1,1,k);
+
+  /* ① 后发 / 双马尾 */
+  if(L.style==='long'){
+    px(3,6,1,8,L.dk); px(16,6,1,8,L.dk);
+    px(4,9,2,5,L.hair); px(14,9,2,5,L.hair);
+    row(14,4,5,L.dk); row(14,14,15,L.dk);
+  }
+  if(L.style==='twin'){
+    for(let y=6;y<=13;y++){
+      const t = Math.round(1.4*Math.sin((y-6)/7.5*Math.PI));
+      px(1-t,y,3+t,1,L.hair); px(16,y,3+t,1,L.hair);
+    }
+    pad(); function pad(){}
+    px(1,13,3,1,L.dk); px(16,13,3,1,L.dk);
+    px(2,7,1,2,L.hi); px(17,7,1,2,L.hi);
+    px(3,9,1,1,L.acc); px(16,9,1,1,L.acc);
+  }
+  if(L.style==='short'){
+    px(4,4,12,7,L.hair);
+  }
+
+  /* ② 头部皮肤 */
+  row(5, 7,12, SKIN);
+  px(6,6,8,4,SKIN);
+  row(10, 7,12, SKIN);
+  row(11, 8,11, SKIN);
+
+  /* ③ 头发 */
+  row(1, 6,13, L.hair);
+  row(2, 5,14, L.hair);
+  row(3, 4,15, L.hair);
+  row(4, 4,15, L.hair);
+  px(4,5,2,5,L.hair); px(14,5,2,5,L.hair);
+  /* 刘海 */
+  px(6,5,2,1,L.hair); px(12,5,2,1,L.hair);
+  px(6,6,1,1,L.hair); px(13,6,1,1,L.hair);
+  row(1,7,10,L.hi); px(5,2,1,1,L.hi);
+
+  /* ④ 五官 */
+  px(8,7,1,2,EYE); px(11,7,1,2,EYE);
+  px(9,8,1,1,SKIN_SH);
+  px(6,9,1,1,BLUSH); px(13,9,1,1,BLUSH);
+  px(10,10,1,1,MOUTH);
+
+  /* ⑤ 颈 / 围巾 */
+  px(9,11,2,1,SKIN_SH);
+  let top = 12;
+  if(L.deco==='scarf'){
+    row(11, 5,14, L.acc);
+    row(12, 6,13, '#b8281f');
+    px(13,12,1,3,L.acc);
+    top = 13;
+  }
+
+  /* ⑥ 身体 */
+  row(top,   6,13, L.cloth);
+  row(top+1, 5,14, L.cloth);
+  row(top+1, 8,11, L.clothHi);
+  row(top+2, 5,14, L.cloth);
+  row(top+3, 4,15, L.acc);
+
+  px(4,top+1,1,2,L.cloth); px(15,top+1,1,2,L.cloth);
+  px(4,top+3,1,1,SKIN);    px(15,top+3,1,1,SKIN);
+
+  /* ⑦ 腿脚 */
+  const ly = top+4;
+  px(7,ly,2,2,SKIN); px(11,ly,2,2,SKIN);
+  px(6,ly+2,3,1,INK);     px(10,ly+2,3,1,INK);
+
+  /* ⑧ 装饰 */
+  if(L.deco==='flower'){ px(15,2,2,2,L.acc); px(16,1,1,1,'#fff'); }
+  if(L.deco==='fan'){
+    px(17,11,1,4,L.clothHi); px(16,15,3,1,L.clothDk);
+    px(17,10,1,1,L.acc); px(18,12,1,1,L.acc);
+  }
+  if(L.deco==='ears'){ px(5,0,2,2,L.hair); px(4,0,1,1,L.hair);
+                       px(13,0,2,2,L.hair); px(14,0,2,1,L.hair);
+                       px(5,0,1,1,L.acc); px(14,0,1,1,L.acc); }
+  if(L.deco==='glasses'){ row(7,6,13,L.acc); px(7,8,1,1,'#3a3050'); px(12,8,1,1,'#3a3050'); }
+
+  /* ⑨ 描边 */
+  const out = document.createElement('canvas'); out.width=GW; out.height=GH;
+  const o = out.getContext('2d');
+  const md = m.getImageData(0,0,GW,GH).data;
+  const F = (x,y)=> x>=0&&y>=0&&x<GW&&y<GH&&md[(y*GW+x)*4+3]>0;
+  o.drawImage(col,0,0);
+  o.fillStyle = INK;
+  for(let y=0;y<GH;y++) for(let x=0;x<GW;x++){
+    if(F(x,y)) continue;
+    if(F(x-1,y)||F(x+1,y)||F(x,y-1)||F(x,y+1)||F(x-1,y-1)||F(x+1,y-1)||F(x-1,y+1)||F(x+1,y+1))
+      o.fillRect(x,y,1,1);
+  }
+
+  cv.width=GW; cv.height=GH;
+  cv.style.width=(GW*scale)+'px'; cv.style.height=(GH*scale)+'px';
+  cv.style.transform = flip ? 'scaleX(-1)' : '';
+  const g = cv.getContext('2d');
+  g.clearRect(0,0,GW,GH);
+  g.drawImage(out,0,0);
+}

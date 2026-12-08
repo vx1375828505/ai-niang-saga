@@ -1,0 +1,507 @@
+/* ============================================================
+   野生的 Claude 又出现了！ — AI 训练师像素 demo
+   素材：缝合像素字体 (OFL) · 精灵图为程序化像素点阵
+   ============================================================ */
+'use strict';
+
+/* ---------- 调色板 ---------- */
+const BASE = { s:'#ffdcc2', t:'#eaa98a', e:'#2a2030', k:'#241a2a', w:'#ffffff', m:'#c05a6a' };
+
+function pal(c){ return Object.assign({}, BASE, c); }
+
+/* ==================== 数据 ==================== */
+/* 类型相克：流量→长文→代码→流量，多模态中立偏强 */
+const CHART = { '流量':{'长文':2.0,'代码':0.5,'流量':1.0,'多模态':1.0},
+                '长文':{'代码':2.0,'多模态':0.5,'流量':0.5,'长文':1.0},
+                '代码':{'流量':2.0,'长文':0.5,'代码':1.0,'多模态':1.0},
+                '多模态':{'代码':1.5,'流量':1.5,'长文':1.0,'多模态':1.0} };
+
+const SPECIES = {
+  doubao: { name:'豆包', art:'doubao', type:'流量', base:{hp:100,atk:100,df:80,spd:64},
+    skills:[
+      {n:'AI生成视频', pw:42, cost:0,  pp:99, line:'豆包 跳起了 抖舞'},
+      {n:'甜妹语音',   pw:30, cost:0,  pp:99, eff:'spDn', line:'豆包 开始 撒娇'},
+      {n:'全网推流',   pw:58, cost:3,  pp:99, eff:'acc', line:'豆包 买到了 一个热搜'},
+      {n:'免费不限量', pw:78, cost:0,  pp:99, risk:'ban', line:'豆包 喊出 免费不限量'},
+    ]},
+  qianwen: { name:'千问', art:'qianwen', type:'代码', base:{hp:235,atk:118,df:95,spd:48},
+    skills:[
+      {n:'超长上下文', pw:50, cost:0,  pp:99, eff:'heal', line:'千问 展开了 一百万字'},
+      {n:'全网搜索',   pw:46, cost:0,  pp:99, eff:'acc', line:'千问 联网搜了 十个来源'},
+      {n:'开源权重',   pw:70, cost:0,  pp:99, risk:'ghost', line:'千问 把 权重 挂上了 网盘'},
+      {n:'流量压制',   pw:88, cost:5,  pp:99, line:'千问 把 价格 打到了 地板'},
+    ]},
+  gemini: { name:'Gemini', art:'gemini', type:'多模态', base:{hp:1000,atk:130,df:105,spd:52},
+    skills:[
+      {n:'多模态输入', pw:55, cost:2,  pp:99, eff:'acc', line:'Gemini 同时 吃了 图 文 视频'},
+      {n:'视频生成',   pw:66, cost:8,  pp:99, line:'Gemini 开始 渲染 世界'},
+      {n:'全家桶',     pw:74, cost:12, pp:99, eff:'spDn', line:'Gemini 打开了 订阅 全家桶'},
+      {n:'账号封禁',   pw:20, cost:0,  pp:99, eff:'ban', line:'Gemini 触发了 风控'},
+    ]},
+  claude: { name:'Claude', art:'claude', type:'长文', base:{hp:1000,atk:132,df:120,spd:40},
+    skills:[
+      {n:'深度思考',   pw:80, cost:24, pp:99, eff:'acc', line:'Claude 想了 很久 很久'},
+      {n:'长文写作',   pw:66, cost:12, pp:99, line:'Claude 写了 八千字 还 分了段'},
+      {n:'账号封禁',   pw:30, cost:0,  pp:99, eff:'ban', line:'Claude 举报了 你的 账号'},
+      {n:'对齐说教',   pw:18, cost:0,  pp:99, eff:'conf', line:'Claude 开始 讲 它 的 原则'},
+    ]},
+  deepseek: { name:'DeepSeek', art:'deepseek', type:'代码', base:{hp:420,atk:140,df:90,spd:70},
+    skills:[
+      {n:'推理蒸馏',   pw:72, cost:0,  pp:99, line:'DeepSeek 半夜 偷偷 上线'},
+      {n:'显卡起火',   pw:90, cost:2,  pp:99, risk:'over', line:'DeepSeek 的 机房 冒烟了'},
+      {n:'价格屠夫',   pw:60, cost:0,  pp:99, eff:'defDn', line:'DeepSeek 报了 一个 不可能的价'},
+      {n:'服务器繁忙', pw:0,  cost:0,  pp:99, eff:'miss', line:'DeepSeek：服务器繁忙，请稍后再试'},
+    ]},
+};
+
+const ITEMS = [
+  {k:'free',  n:'免费球',     qty:7, cost:0,   rate:0.06, desc:'$0 一个。谁都有，就是抓不住。'},
+  {k:'max',   n:'Max订阅球',  qty:1, cost:200, rate:0.72, desc:'$200 一个。大小姐 专用。'},
+  {k:'refund',n:'仅退款',     qty:0, cost:-80, rate:0,    desc:'申请 仅退款，消费 倒扣 $80。'},
+];
+
+/* ==================== 状态 ==================== */
+const S = {
+  ep:1, money:0, total:0, budget:800, busy:false, over:false,
+  party:[], ai:0, foe:null, items:JSON.parse(JSON.stringify(ITEMS)),
+  turn:0, fled:0,
+};
+function mkMon(key, lv, sex){
+  const sp = SPECIES[key], b = sp.base;
+  const hp = b.hp;
+  return { key, name:sp.name, art:sp.art, type:sp.type, lv, sex:sex||'♀',
+    hpMax:hp, hp, atk:b.atk, df:b.df, spd:b.spd,
+    skills:sp.skills.map(s=>Object.assign({},s)), st:null, stTurn:0, acc:1 };
+}
+
+/* ==================== 工具 ==================== */
+const $ = id => document.getElementById(id);
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const DEBUG = location.search.indexOf('debug')>=0;
+const sleep = ms => DEBUG ? Promise.resolve() : new Promise(r=>setTimeout(r,ms));
+
+let typing = false, skipReq = false;
+/* 用真实经过时间推进打字机：即使 setTimeout 被后台限流也不会卡住 */
+async function say(txt, cps){
+  cps = cps || 30;
+  const box = $('msg');
+  if(DEBUG){ box.innerHTML = '<span></span>'; box.firstChild.textContent = txt; typing=false; return; }
+  typing = true; skipReq = false;
+  box.innerHTML = '<span></span>';
+  const span = box.firstChild;
+  const t0 = performance.now();
+  let shown = 0;
+  for(;;){
+    if(skipReq){ span.textContent = txt; break; }
+    const n = Math.min(txt.length, Math.floor((performance.now()-t0)/1000*cps));
+    if(n !== shown){ span.textContent = txt.slice(0,n); shown = n; }
+    if(n >= txt.length) break;
+    await sleep(16);
+  }
+  typing = false;
+  await sleep(180);
+}
+function stamp(word){
+  const d = document.createElement('div');
+  d.className='stamp'; d.textContent = word;
+  $('field').appendChild(d);
+  setTimeout(()=>d.remove(), 900);
+}
+function shake(){ const f=$('field'); f.classList.add('shake'); setTimeout(()=>f.classList.remove('shake'),600); }
+function blink(el){ el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),540); }
+
+function hpColorCls(r){ return r>0.5?'':(r>0.2?'low':'crit'); }
+function cardHTML(m, isFoe){
+  const r = Math.max(0, m.hp/m.hpMax);
+  let chip = '';
+  if(m.st==='ban')   chip = '<span class="statchip ban">封禁</span>';
+  if(m.st==='conf')  chip = '<span class="statchip conf">混乱</span>';
+  if(m.st==='ghost') chip = '<span class="statchip ghost">隐身</span>';
+  if(m.st==='over')  chip = '<span class="statchip ban">过载</span>';
+  return `<div class="row1"><span class="nm">${m.name} <span class="fem">♀</span></span>`+
+         (isFoe? `<span>Lv${m.lv}</span>` : chip) +
+         (isFoe? chip : '') + `</div>`+
+         `<div class="hprow"><span class="hplabel">HP</span><div class="hpbar"><div class="hpfill ${hpColorCls(r)}" style="width:${r*100}%"></div></div></div>`+
+         (isFoe? '' : `<div class="hpnum">${Math.max(0,m.hp)}/${m.hpMax}</div>`);
+}
+function render(){
+  const a = S.party[S.ai], f = S.foe;
+  if(!a || !f){ $('spend').textContent = '$'+(S.total+S.money); return; }
+  $('aCard').innerHTML = cardHTML(a,false);
+  $('eCard').innerHTML = cardHTML(f,true);
+  drawSprite($('aSpr'), a.art, 7, false);
+  drawSprite($('eSpr'), f.art, 6, true);
+  const sp = $('spend');
+  sp.textContent = '$'+(S.total+S.money);
+  sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump');
+  $('epbadge').textContent = '第 '+S.ep+' 集';
+}
+function pay(n){
+  if(n>0) S.money += n;
+  else S.money = Math.max(0, S.money + n);
+  render();
+  if(S.money > S.budget) return true;
+  return false;
+}
+
+/* ==================== 面板 ==================== */
+function panelHTML(html){ $('panel').innerHTML = html; }
+
+function menuMain(){
+  if(S.over) return;
+  if(S.party[S.ai] && S.party[S.ai].hp<=0){
+    const ok = S.party.findIndex(m=>m.hp>0);
+    if(ok>=0){ S.ai = ok; render(); }
+  }
+  panelHTML(
+    `<button class="menuBtn on" data-a="fight">战斗</button>`+
+    `<button class="menuBtn" data-a="bag">背包</button>`+
+    `<button class="menuBtn" data-a="swap">交换</button>`+
+    `<button class="menuBtn" data-a="run">逃跑</button>`);
+  $('panel').querySelectorAll('.menuBtn').forEach(b=>{
+    b.onclick = () => { if(S.busy) return; act(b.dataset.a); };
+  });
+}
+
+function menuSkills(){
+  const m = S.party[S.ai];
+  panelHTML('<div class="skills">' + m.skills.map((s,i)=>
+    `<button class="skillBtn" data-i="${i}">${s.n}<span class="tp">威力 ${s.pw} · $${s.cost}</span></button>`).join('') +
+    `</div><div class="side"><span>PP 99/99 · 类型/${m.type}</span><button class="back" data-a="back">返回</button></div>`);
+  $('panel').querySelectorAll('.skillBtn').forEach(b=>{
+    b.onclick = () => { if(S.busy) return; useSkill(+b.dataset.i); };
+  });
+  $('panel').querySelector('.back').onclick = () => { if(!S.busy) menuMain(); };
+}
+
+function menuBag(){
+  panelHTML('<div class="items">' + S.items.map((it,i)=>
+    `<button class="itemBtn ${it.qty<=0?'dis':''}" data-i="${i}"><span>${it.n}</span><span>×${it.qty}</span></button>`).join('') +
+    `<button class="itemBtn" data-i="-1"><span>关闭背包</span><span></span></button></div>`);
+  $('panel').querySelectorAll('.itemBtn').forEach(b=>{
+    b.onclick = () => { if(S.busy) return; const i=+b.dataset.i; if(i<0) return menuMain(); useItem(i); };
+  });
+}
+
+function menuSwap(){
+  panelHTML('<div class="items">' + S.party.map((m,i)=>
+    `<button class="itemBtn ${i===S.ai?'dis':''}" data-i="${i}"><span>${m.name} Lv${m.lv}</span><span>${Math.max(0,m.hp)}/${m.hpMax}${i===S.ai?' 出战中':''}</span></button>`).join('') +
+    `<button class="itemBtn" data-i="-1"><span>返回</span><span></span></button></div>`);
+  $('panel').querySelectorAll('.itemBtn').forEach(b=>{
+    b.onclick = () => { if(S.busy) return; const i=+b.dataset.i; if(i<0) return menuMain(); swapTo(i); };
+  });
+}
+
+/* ==================== 战斗解算 ==================== */
+function typeMul(a,b){ return (CHART[a] && CHART[a][b]) || 1.0; }
+
+function calcDmg(u,t,sk){
+  if(!sk.pw) return 0;
+  let d = sk.pw * (u.atk / Math.max(10,t.df)) * 0.8;
+  d *= typeMul(u.type,t.type);
+  d *= rnd(0.9,1.06);
+  if(u.acc>1) d *= u.acc;
+  return Math.max(1, Math.round(d));
+}
+
+async function applyEffect(sk, src, tgt, isPlayer){
+  const tEl = isPlayer ? $('eSpr') : $('aSpr');
+  switch(sk.eff){
+    case 'ban':
+      if(Math.random()<0.55){ tgt.st='ban'; tgt.stTurn=1; stamp('封禁');
+        await say(`${tgt.name} 被 封禁了！ 下回合 无法行动。`); }
+      else await say(`${tgt.name} 申诉 成功了，没有 被封。`);
+      break;
+    case 'conf':
+      tgt.st='conf'; tgt.stTurn=3; stamp('混乱');
+      await say(`${tgt.name} 陷入 混乱，开始 自我对齐。`);
+      break;
+    case 'acc':
+      src.acc = Math.min(2.2, src.acc*1.33);
+      await say(`${src.name} 的 检索精度 提升了。`);
+      break;
+    case 'heal':
+      src.hp = Math.min(src.hpMax, src.hp + Math.round(src.hpMax*0.25));
+      await say(`${src.name} 靠 超长上下文 回了一大口。`);
+      break;
+    case 'spDn':
+      tgt.atk = Math.max(8, Math.round(tgt.atk*0.8));
+      await say(`${tgt.name} 的 输出 变嗲了，攻击力 下降。`);
+      break;
+    case 'defDn':
+      tgt.df = Math.max(6, Math.round(tgt.df*0.75));
+      await say(`${tgt.name} 的 防线 被 价格 击穿了。`);
+      break;
+    case 'miss':
+      await say(`${src.name} 卡住了，这回合 什么都没 输出。`);
+      break;
+    default: break;
+  }
+  void tEl;
+}
+
+async function attack(who, sk){
+  const isPlayer = who==='me';
+  const src = isPlayer ? S.party[S.ai] : S.foe;
+  const tgt = isPlayer ? S.foe : S.party[S.ai];
+  const tEl = isPlayer ? $('eSpr') : $('aSpr');
+
+  await say(`${src.name} 使用了 ${sk.n}！`);
+  if(sk.cost>0){
+    const broke = pay(sk.cost);
+    await say(`扣费 $${sk.cost}。（累计消费 $${S.total+S.money}）`);
+    if(broke) return endBudget();
+  }
+  if(src.st==='ghost'){ src.st=null; await say(`${tgt.name} 找不到 目标，打空了。`); return; }
+  if(sk.eff==='miss') return applyEffect(sk,src,tgt,isPlayer);
+
+  const d = calcDmg(src,tgt,sk);
+  blink(tEl); shake();
+  tgt.hp -= d;
+  const mul = typeMul(src.type,tgt.type);
+  await say(`${tgt.name} 受到 ${d} 点伤害${mul>1?'，类型 克制！':(mul<1?'，类型 被抵抗。':'')}`);
+  if(sk.risk==='ban' && Math.random()<0.34){ src.st='ban'; src.stTurn=1; stamp('封禁');
+    await say(`${src.name} 因为 太能 白嫖，被 平台 封禁了！`); }
+  if(sk.risk==='over'){ src.hp -= Math.round(src.hpMax*0.08);
+    await say(`${src.name} 的 机房 烧了 8% 的血。`); }
+  if(sk.eff && sk.eff!=='miss') await applyEffect(sk,src,tgt,isPlayer);
+  render();
+}
+
+async function tickStatus(m, isPlayer){
+  if(!m.st) return true;
+  const el = isPlayer ? $('aSpr') : $('eSpr');
+  if(m.st==='ban'){ m.stTurn--; m.st = m.stTurn>0?'ban':null; blink(el);
+    await say(`${m.name} 的 账号 还在 审核中，无法 行动。`); return false; }
+  if(m.st==='conf'){ m.stTurn--; if(m.stTurn<=0){m.st=null;}
+    if(Math.random()<0.4){ const d=Math.max(3,Math.round(m.hpMax*0.06)); m.hp-=d; blink(el);
+      await say(`${m.name} 在 混乱中 幻觉了，自己 掉了 ${d} 点血。`); render(); return false; } }
+  if(m.st==='ghost'){ m.stTurn--; if(m.stTurn<=0) m.st=null; }
+  if(m.st==='over'){ const d=Math.max(2,Math.round(m.hpMax*0.05)); m.hp-=d; render();
+    await say(`${m.name} 持续 过载，掉 ${d} 点血。`); if(m.hp<=0) return false; }
+  return true;
+}
+
+/* ==================== 玩家动作 ==================== */
+async function useSkill(i){
+  const me = S.party[S.ai];
+  if(!me || me.hp<=0) return menuSwap();
+  const sk = me.skills[i];
+  S.busy = true;
+  if(!(await tickStatus(me,true))){ await foeTurn(); return nextTurn(); }
+  await attack('me', sk);
+  if(me.hp<=0 || S.foe.hp<=0){ return await resolveKO(); }
+  await foeTurn();
+  nextTurn();
+}
+
+async function foeTurn(){
+  if(S.foe.hp<=0) return;
+  if(!(await tickStatus(S.foe,false))) return;
+  const sks = S.foe.skills;
+  let sk = pick(sks);
+  if(S.foe.hp/S.foe.hpMax < 0.4 && Math.random()<0.5) sk = S.foe.skills[0];
+  await attack('foe', sk);
+  const me = S.party[S.ai];
+  if(me.hp<=0) return await resolveKO();
+}
+
+async function useItem(i){
+  const it = S.items[i];
+  if(it.k==='refund'){
+    S.busy=true; it.qty++; const broke = pay(it.cost);
+    await say(`你 申请了 仅退款，到账 $${-it.cost}。`);
+    render(); S.busy=false; if(broke) return endBudget();
+    return menuMain();
+  }
+  if(it.qty<=0){ await say(it.n+' 用完了。'); return menuBag(); }
+  S.busy = true;
+  it.qty--;
+  const broke = pay(it.cost);
+  await say(`你 丢出了 ${it.n}！` + (it.cost?`（-$${it.cost}）`:''));
+  if(broke) return endBudget();
+  const f = S.foe;
+  const ratio = f.hp / f.hpMax;
+  let p = it.k==='free' ? 0.10 + (1-ratio)*0.45 : 0.45 + (1-ratio)*0.55;
+  if(f.lv<100) p = Math.min(0.95, p*1.6);
+  p = Math.min(0.95, p);
+  const ok = Math.random() < p;
+  const ball=document.createElement('div'); ball.className='ballfx'; $('field').appendChild(ball);
+  for(let k=0;k<3;k++){ await sleep(260); ball.style.top=(k%2? '30%':'52%'); }
+  ball.remove();
+  if(ok){
+    stamp('捕捉');
+    await say(`咣—— 三声 之后，你 捕捉了 野生の ${f.name}！`);
+    return ending('catch');
+  }
+  await say(`${f.name} 从 球里 挣脱了。它 说：我 不 接受 对齐。`);
+  await foeTurn();
+  if(S.party[S.ai].hp<=0) return resolveKO();
+  nextTurn();
+}
+
+async function swapTo(i){
+  if(i===S.ai || S.party[i].hp<=0) return menuSwap();
+  S.busy = true;
+  S.ai = i; render();
+  await say(`就决定你了，${S.party[i].name}！`);
+  await foeTurn();
+  if(S.party[S.ai].hp<=0) return resolveKO();
+  nextTurn();
+}
+
+async function act(a){
+  if(a==='fight') return menuSkills();
+  if(a==='bag')   return menuBag();
+  if(a==='swap')  return menuSwap();
+  if(a==='run'){
+    S.busy = true; S.fled++;
+    if(S.fled>=3){ await say('野生の Claude 挡住了 门口。跑不掉了。'); S.busy=false; return menuMain(); }
+    if(Math.random()<0.5){ await say('你 打开 网页版，成功 逃跑了。'); return intro(); }
+    await say('没跑掉！它 换了 一个 域名 又出现了。');
+    await foeTurn();
+    if(S.party[S.ai].hp<=0) return resolveKO();
+    return nextTurn();
+  }
+}
+
+/* ==================== 回合推进 ==================== */
+async function resolveKO(){
+  const me = S.party[S.ai];
+  if(me.hp<=0){
+    blink($('aSpr'));
+    await say(`${me.name} 倒下了！它 的 额度 用完了。`);
+    me.hp = 0; render();
+    if(S.party.some(m=>m.hp>0)){ await say('还有 能打的，交给 下一只。'); S.busy=false; return menuSwap(); }
+    const next = REINFORCE.find(r=>!S.party.some(m=>m.key===r.key));
+    if(next){
+      S.party.push(mkMon(next.key, next.lv));
+      S.ai = S.party.length-1;
+      await say(next.line);
+      await say(`${SPECIES[next.key].name} 顶了上来！`);
+      render();
+      return nextTurn();
+    }
+    return ending('lose');
+  }
+  if(S.foe.hp<=0){
+    blink($('eSpr')); stamp('下线');
+    await say(`野生の ${S.foe.name} 的 上下文 耗尽了，它 倒下了！`);
+    await sleep(200);
+    S.foe.hp = Math.round(S.foe.hpMax*0.5); S.foe.lv += 5;
+    await say(`……但 它 连夜 发布了 新版，Lv${S.foe.lv} 满血 复活。`);
+    render();
+    return nextTurn();
+  }
+}
+
+async function nextTurn(){
+  S.turn++;
+  await storyBeat();
+  if(S.over) return;
+  S.busy = false;
+  render();
+  menuMain();
+}
+
+/* ==================== 剧情节点 ==================== */
+const REINFORCE = [
+  { at:3, key:'qianwen', lv:3, line:'千问 冲了 进来：我 免费，我 加血！' },
+  { at:6, key:'gemini',  lv:3, line:'Gemini 从 云端 下来了：我 什么 都能 吃。' },
+  { at:9, key:'deepseek',lv:8, line:'DeepSeek 半夜 上线，悄悄 加入了 队伍。' },
+];
+async function storyBeat(){
+  const b = REINFORCE.find(r=>r.at===S.turn);
+  if(b && !S.party.some(m=>m.key===b.key)){
+    S.party.push(mkMon(b.key,b.lv));
+    await say(b.line);
+    await say(`${SPECIES[b.key].name} 加入了 你的 队伍！`);
+    render();
+  }
+  if(S.turn===5){
+    await say(`${S.foe.name} 冷笑 一声，掏出了 订阅按钮。`);
+    await say('接下来 每一下 都要 收钱了。');
+  }
+  if(S.turn===8){
+    await say(`${S.foe.name}：你们 全部 开源，我 就 全部 降价。`);
+    S.foe.atk = Math.round(S.foe.atk*1.2);
+  }
+}
+
+/* ==================== 结局 ==================== */
+function ending(kind){
+  S.over = true; S.busy = true;
+  const sum = S.total + S.money;
+  try{ localStorage.setItem('ait_total', sum);
+       localStorage.setItem('ait_ep', (S.ep % 3) + 1); }catch(e){}
+  const o = $('overlay');
+  const map = {
+    catch: { h:'你 捕捉了<br>野生の Claude！',
+             p:`累计消费 $${sum}。<br>它 现在 住在 你的 订阅列表 里，<br>每天 要 摸 三次 头。` },
+    lose:  { h:'你的 账号<br>被 封禁了',
+             p:`累计消费 $${sum}。<br>三小只 躺在 聊天框 里 装死，<br>Claude 站在 门口 说：我 没有 情绪。` },
+    budget:{ h:'信用卡<br>拒绝了 这次 请求',
+             p:`累计消费 $${sum}，超过 预算 $${S.budget}。<br>Claude 说：这 不是 我的 本意。` },
+  };
+  const m = map[kind];
+  o.innerHTML = `<h2>${m.h}</h2><p>${m.p}</p>`+
+    `<p style="color:#f5b942">下集预告<br>Claude 更新了，用户 激增</p>`+
+    `<button id="again">再来一集</button>`;
+  o.classList.add('show');
+  $('again').onclick = () => { o.classList.remove('show'); location.reload(); };
+}
+function endBudget(){ if(!S.over) ending('budget'); }
+
+/* ==================== 开场 ==================== */
+async function intro(){
+  S.over=false; S.busy=true;
+  $('overlay').classList.remove('show');
+  await say('草丛 里 有 东西 在 动……');
+  await say('它 的 上下文 很长，它 的 价格 更高。');
+  S.foe = mkMon('claude', 100);
+  S.party = [mkMon('doubao',2)];
+  S.ai = 0; S.turn = 0; S.fled = 0;
+  render();
+  await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
+  await say('去吧，豆包！');
+  S.busy=false;
+  menuMain();
+}
+
+/* ==================== 星空背景 ==================== */
+function stars(){
+  const c = $('stars'), g = c.getContext('2d');
+  function draw(){
+    c.width = innerWidth; c.height = innerHeight;
+    g.fillStyle = '#1a1424'; g.fillRect(0,0,c.width,c.height);
+    for(let i=0;i<160;i++){
+      const x = Math.random()*c.width, y = Math.random()*c.height;
+      const s = Math.random()<0.15?2:1;
+      g.fillStyle = `rgba(255,255,255,${0.15+Math.random()*0.6})`;
+      g.fillRect(Math.round(x), Math.round(y), s, s);
+    }
+  }
+  draw(); addEventListener('resize', draw);
+}
+
+addEventListener('click', ()=>{ if(typing) skipReq = true; });
+addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; });
+stars();
+boot();
+
+function boot(){
+  try{
+    S.ep = Math.max(1, Math.min(3, +(localStorage.getItem('ait_ep')||1)));
+    S.total = +(localStorage.getItem('ait_total')||0);
+  }catch(e){ S.ep = 1; S.total = 0; }
+  $('epbadge').textContent = '第 '+S.ep+' 集';
+  $('spend').textContent = '$'+S.total;
+  $('msg').innerHTML = '<span>钱包 里 还有 $800 额度。</span>';
+  const o = $('overlay');
+  o.innerHTML = `<h2>第 ${S.ep} 集<br>野生的 Claude<br>又出现了！</h2>`+
+    `<p>历史累计消费 <b style="color:#f5b942">$${S.total}</b><br>先看一眼钱包，再进草丛。</p>`+
+    `<button id="startBtn">开始对战</button>`;
+  o.classList.add('show');
+  $('startBtn').onclick = ()=>{ o.classList.remove('show'); intro(); };
+}
