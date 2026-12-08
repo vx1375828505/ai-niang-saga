@@ -131,6 +131,21 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 @keyframes pop{0%{transform:translateY(0) scale(.6);opacity:0}
  25%{transform:translateY(-14px) scale(1.15);opacity:1}
  100%{transform:translateY(-46px) scale(1);opacity:0}}
+/* ===== 地图 ===== */
+#mapScene{margin:12px 6px 0}
+.maphead{display:flex;justify-content:space-between;align-items:center;
+  font-size:15px;color:#f5b942;padding:6px 10px;background:#241c33;border-radius:6px 6px 0 0}
+.maphead span:last-child{color:#c9b8e8}
+.mapframe{background:#1a1424;padding:4px;border-radius:0 0 0 0;
+  box-shadow:inset 0 0 0 3px #2a2434}
+#mapCv{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:2px}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  gap:4px;width:190px;margin:12px auto 0}
+.dbtn{font-family:inherit;font-size:18px;color:#f5f0d8;background:#3a3050;border:0;
+  padding:12px 0;border-radius:8px;cursor:pointer;box-shadow:0 3px 0 #1a1424}
+.dbtn:active{background:#5a4a78;transform:translateY(2px);box-shadow:none}
+.dbtn.up{grid-area:1/2}.dbtn.left{grid-area:2/1}.dbtn.right{grid-area:2/3}.dbtn.down{grid-area:3/2}
+.maphint{margin-top:10px;font-size:12px;color:#8f7ab8;text-align:center}
 /* ===== 消费 ===== */
 .spend{margin-top:20px;font-size:15px;color:var(--lav)}
 .spend b{display:block;margin-top:6px;font-size:40px;color:var(--gold);
@@ -149,7 +164,7 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 @keyframes stampIn{0%{transform:translate(-50%,-50%) rotate(-14deg) scale(3);opacity:0}100%{transform:translate(-50%,-50%) rotate(-14deg) scale(1);opacity:1}}
 
 /* ===== 结束/预告层 ===== */
-.overlay{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;
+.overlay{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;
   align-items:center;justify-content:center;gap:14px;background:#0a0810;padding:20px;text-align:center}
 .overlay.show{display:flex}
 .overlay h2{font-size:22px;color:var(--gold);line-height:1.5}
@@ -166,7 +181,19 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
   <div class="subtitle">—— 千问 · 豆包 · Gemini 复仇战 ——</div>
   <div class="epbadge" id="epbadge">第 1 集</div>
 
-  <div class="battlebox">
+  <div id="mapScene">
+    <div class="maphead"><span>AI 训练师</span><span id="mapMoney">$0</span></div>
+    <div class="mapframe"><canvas id="mapCv"></canvas></div>
+    <div class="dpad">
+      <button class="dbtn up" data-dir="up">▲</button>
+      <button class="dbtn left" data-dir="left">◀</button>
+      <button class="dbtn down" data-dir="down">▼</button>
+      <button class="dbtn right" data-dir="right">▶</button>
+    </div>
+    <div class="maphint">走到草丛里 会遇到 野生的 AI 娘</div>
+  </div>
+
+  <div class="battlebox" id="battleScene" style="display:none">
     <div class="screen" id="screen">
       <div class="field" id="field">
         <div class="unit enemy">
@@ -182,13 +209,17 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
       </div>
       <div class="msgbox" id="msg"></div>
       <div class="panel" id="panel"></div>
-      <div class="overlay" id="overlay"></div>
     </div>
   </div>
 
   <div class="spend">累计消费<b id="spend">$0</b></div>
   <div class="disclaimer">※ 纯属虚构的 AI 拟人恶搞</div>
+  <div class="overlay" id="overlay"></div>
 </div>
+<script>
+window.__ERR='';
+window.onerror=function(m,s,l,c,e){ window.__ERR=m+' @'+(s||'').split('/').pop()+':'+l; document.title='ERR '+m; };
+</script>
 <script src="content/data.js"></script>
 <script src="sprites.js"></script>
 <script src="anim.js"></script>
@@ -196,6 +227,7 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 <script src="motion.js"></script>
 <script src="pose.js"></script>
 <script src="statefx.js"></script>
+<script src="map.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

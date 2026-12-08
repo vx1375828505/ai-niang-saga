@@ -28,6 +28,9 @@ const POSE_HOLD = { attack: 700, hit: 600, win: 1600, faint: 999999, dizzy: 1200
 /* 这些角色不用姿势库：走"单张立绘＋程序化动作"（豆包用官方形象，没有姿势素材） */
 const NO_POSE = new Set(['doubao']);
 
+/* 个别角色的尺寸修正：豆包用的是成人比例 3D 全身像，同样像素高度下比 Q 版看着大一圈 */
+const CHAR_SCALE = { doubao: 0.78 };
+
 const POSE_CACHE = {};
 const POSE_NOW = { ally: 'idle', foe: 'idle' };   // 当前姿势
 const POSE_UNTIL = { ally: 0, foe: 0 };

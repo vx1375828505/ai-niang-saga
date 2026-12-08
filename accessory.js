@@ -6,10 +6,10 @@ const ACCESSORY = {
   /* anchor 是相对立绘的比例坐标；len/drop 单位是像素 */
   doubao: {
     kind: 'drool',
-    anchor: [0.545, 0.295],      // 嘴角
-    thread: '#dff2ff',
-    drop:   '#bfe6ff',
-    maxLen: 9,
+    anchor: [0.53, 0.325],       // 实测：脸部肤色 y 0.15-0.35，嘴≈0.32，x 中心 0.53
+    thread: '#c8ecff',
+    drop:   '#9fdcff',
+    maxLen: 10,
     period: 2600,                // 一次滴落的周期 ms
   },
   claude: {
@@ -47,7 +47,10 @@ function drawAccessory(g, key, fw, fh, t) {
         if (p < 0.5) g.fillRect(ax, dy - 2, 1, 1);
       }
       /* 收线：下一轮重新攒 */
-      if (ph > 0.9) { g.clearRect(ax, ay + 2, 1, len); }
+      if (ph > 0.9) {
+        /* 收线：只擦掉中段，嘴角始终留 2 格，不然看着像"没口水" */
+        g.clearRect(ax, ay + 2, 1, Math.max(0, len - 2));
+      }
     }
     return;
   }

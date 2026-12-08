@@ -201,6 +201,7 @@ function drawSpriteCore(cv, key, scale, flip) {
 
 /* 统一入口：先画立绘，再叠配件动画（口水/闪光/铃铛） */
 function drawSprite(cv, key, scale, flip, side) {
+  if (typeof CHAR_SCALE !== 'undefined' && CHAR_SCALE[key]) scale *= CHAR_SCALE[key];
   /* 没有姿势库的角色（豆包）：单张立绘 → 分体变形演出姿势 + 头顶符号 */
   if (typeof NO_POSE !== 'undefined' && NO_POSE.has(key) && typeof drawSplitPose === 'function') {
     const im = SPR[key];

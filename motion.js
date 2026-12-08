@@ -36,6 +36,10 @@ function stepMotion(m, dt, now) {
     Object.keys(tw.to).forEach(k => { m[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * e; });
     if (p >= 1) { m.tweens.splice(i, 1); if (tw.onDone) tw.onDone(); }
   }
+  /* 保险：没有补间时把闪白收回 0，任何异常都不会卡成白块 */
+  if (!m.tweens.length && m.tint > 0) {
+    m.tint = Math.max(0, m.tint - dt / 220);
+  }
   if (m.idle && !m.tweens.length) {
     m.bobY = Math.round(Math.sin(now / 520 + m.bobPhase) * 2);
     m.bobSY = 1 + Math.sin(now / 520 + m.bobPhase) * 0.012;

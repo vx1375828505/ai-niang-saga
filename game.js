@@ -73,6 +73,23 @@ let ITEMS = [
   {k:'refund',n:'仅退款',     qty:0, cost:-80, rate:0,    desc:'申请 仅退款，消费 倒扣 $80。'},
 ];
 
+/* ==================== 场景 ==================== */
+let SCENE = 'map';                 /* 'map' | 'battle' */
+function showMap(){
+  SCENE = 'map';
+  $('mapScene').style.display = '';
+  $('battleScene').style.display = 'none';
+  $('overlay').classList.remove('show');
+  MOT.ally.idle = true;
+  if (typeof findSpawn === 'function' && !MAP.px) findSpawn();
+  $('mapMoney').textContent = '$' + (S.total + S.money);
+}
+function showBattle(){
+  SCENE = 'battle';
+  $('mapScene').style.display = 'none';
+  $('battleScene').style.display = '';
+}
+
 /* ==================== 状态 ==================== */
 const S = {
   ep:1, money:0, total:0, budget:BUDGET, busy:false, over:false,
@@ -154,6 +171,8 @@ function render(){
   const sp = $('spend');
   sp.textContent = '$'+(S.total+S.money);
   sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump');
+  if (!S.party.length) S.party = [mkMon('doubao', 2)];
+  if (typeof findSpawn === 'function') findSpawn();
   $('epbadge').textContent = '第 '+S.ep+' 集';
   if(SHIP){
     const t = document.querySelector('.title');
@@ -483,26 +502,66 @@ function ending(kind){
   const m = map[kind];
   o.innerHTML = `<h2>${m.h}</h2><p>${m.p}</p>`+
     `<p style="color:#f5b942">下集预告<br>Claude 更新了，用户 激增</p>`+
-    `<button id="again">再来一集</button>`;
+    `<button id="again">再来一集</button>`+
+    `<button id="toMap" style="background:#3a3050">回到地图</button>`;
   o.classList.add('show');
   $('again').onclick = () => { o.classList.remove('show'); location.reload(); };
+  const tm = $('toMap');
+  if (tm) tm.onclick = () => {
+    o.classList.remove('show');
+    /* 战斗结束回到地图：倒下的一律复活，免得卡死 */
+    S.party.forEach(m => { if (m.hp <= 0) m.hp = Math.max(1, Math.round(m.hpMax * 0.3)); });
+    S.over = false; S.busy = false;
+    MOT.ally.alpha = 1; MOT.ally.rot = 0; MOT.ally.sx = 1; MOT.ally.sy = 1; MOT.ally.tint = 0;
+    showMap();
+  };
 }
 function endBudget(){ if(!S.over) ending('budget'); }
 
+/* ==================== 野生 AI 池 ==================== */
+const WILD_POOL = [
+  { key:'qianwen',  lv:[2,5],  w:3 },
+  { key:'doubao',   lv:[1,4],  w:3 },
+  { key:'gemini',   lv:[2,4],  w:2 },
+  { key:'kimi',     lv:[2,5],  w:2 },
+  { key:'glm',      lv:[2,5],  w:2 },
+  { key:'grok',     lv:[3,6],  w:2 },
+  { key:'minimax',  lv:[2,5],  w:2 },
+  { key:'deepseek', lv:[3,7],  w:2 },
+  { key:'gpt',      lv:[5,9],  w:1 },
+  { key:'claude',   lv:[8,14], w:1 },   /* 稀有，但不再固定 Lv100 */
+];
+function pickWild(){
+  const total = WILD_POOL.reduce((a,b)=>a+b.w, 0);
+  let r = Math.random() * total;
+  for (const e of WILD_POOL) { r -= e.w; if (r <= 0) {
+    const lv = e.lv[0] + Math.floor(Math.random() * (e.lv[1] - e.lv[0] + 1));
+    return { key: e.key, lv };
+  } }
+  return { key: 'doubao', lv: 2 };
+}
+
+/* 草丛遇敌：切场景 → 开打 */
+function onEncounter(){
+  const w = pickWild();
+  showBattle();
+  intro(w.key, w.lv);
+}
+
 /* ==================== 开场 ==================== */
-async function intro(){
+async function intro(enemyKey, enemyLv){
   S.over=false; S.busy=true;
   $('overlay').classList.remove('show');
   await say('草丛 里 有 东西 在 动……');
   await say('它 的 上下文 很长，它 的 价格 更高。');
-  S.foe = mkMon('claude', 100);
-  S.party = [mkMon('doubao',2)];
+  S.foe = mkMon(enemyKey || 'claude', enemyLv || 10);
+  if (!S.party.length) S.party = [mkMon('doubao', 2)];
   S.ai = 0; S.turn = 0; S.fled = 0;
   render();
   ACT.enter(MOT.foe, 'right');
   await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
   ACT.enter(MOT.ally, 'left');
-  await say('去吧，豆包！');
+  await say('去吧，' + S.party[S.ai].name + '！');
   S.busy=false;
   menuMain();
 }
@@ -557,26 +616,38 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
 let __lastT = 0;
 function redrawSpritesOnly(){
   const a = S.party[S.ai], f = S.foe;
-  if (a) drawSprite($('aSpr'), a.art, 1.75, false, 'ally');
-  if (f) drawSprite($('eSpr'), f.art, 1.4, true, 'foe');
-  if (typeof tickPose === 'function') tickPose();
-  if (typeof stepMotion === 'function') {
-    stepMotion(MOT.ally, __dt, __now); applyMotion($('aSpr'), MOT.ally);
-    stepMotion(MOT.foe,  __dt, __now); applyMotion($('eSpr'), MOT.foe);
+  if (a) drawSprite($('aSpr'), a.art, 1.55, false, 'ally');
+  if (f) drawSprite($('eSpr'), f.art, 1.35, true, 'foe');
+  /* 只应用，不推进：推进统一在 __animTick 里做，避免"没动画的角色补间不走" */
+  if (typeof applyMotion === 'function') {
+    applyMotion($('aSpr'), MOT.ally);
+    applyMotion($('eSpr'), MOT.foe);
   }
 }
+
 let __dt = 16, __now = 0;
 function __animTick(){
-  if (typeof advanceAnims !== 'function') return;
   const now = performance.now();
   const dt = __lastT ? Math.min(1000, now - __lastT) : 16;
   __lastT = now; __dt = dt; __now = now;
-  if (advanceAnims(dt)) redrawSpritesOnly();
-}
-if (typeof window !== 'undefined') window.__animTick = __animTick;
 
-stars();
-boot();
+  /* 三件事每帧都做，互不依赖 */
+  if (typeof advanceAnims === 'function') advanceAnims(dt);
+  if (typeof tickPose === 'function') tickPose();
+  if (typeof stepMotion === 'function') {
+    stepMotion(MOT.ally, dt, now);
+    stepMotion(MOT.foe, dt, now);
+  }
+  if (SCENE === 'map') {
+    if (typeof stepMap === 'function') stepMap(dt);
+    const cv = $('mapCv');
+    if (cv) { if (typeof drawMap === 'function') drawMap(cv.getContext('2d'), cv, now); }
+    const mm = $('mapMoney');
+    if (mm) mm.textContent = '$' + (S.total + S.money);
+  } else if (S.party[S.ai] || S.foe) {
+    redrawSpritesOnly();
+  }
+}
 setInterval(__animTick, 90);
 
 function boot(){
@@ -584,6 +655,8 @@ function boot(){
     S.ep = Math.max(1, Math.min(3, +(localStorage.getItem('ait_ep')||1)));
     S.total = +(localStorage.getItem('ait_total')||0);
   }catch(e){ S.ep = 1; S.total = 0; }
+  if (!S.party.length) S.party = [mkMon('doubao', 2)];
+  if (typeof findSpawn === 'function') findSpawn();
   $('epbadge').textContent = '第 '+S.ep+' 集';
   if(SHIP){
     const t = document.querySelector('.title');
@@ -598,5 +671,9 @@ function boot(){
     `<p>历史累计消费 <b style="color:#f5b942">$${S.total}</b><br>先看一眼钱包，再进草丛。</p>`+
     `<button id="startBtn">开始对战</button>`;
   o.classList.add('show');
-  $('startBtn').onclick = ()=>{ o.classList.remove('show'); intro(); };
+  $('startBtn').onclick = ()=>{ o.classList.remove('show'); showMap(); };
 }
+
+/* ---- 启动 ---- */
+stars();
+boot();
