@@ -269,11 +269,11 @@
       "type": "多模态",
       "art": "gemini",
       "visual": {
-        "hair": "紫粉双马尾",
-        "eyes": "紫",
-        "dress": "运动装＋巨背包",
+        "hair": "灰",
+        "eyes": "蓝",
+        "dress": "蓝白＋太阳能板披风",
         "price": "$20 全家桶",
-        "prop": "背包里掉东西",
+        "prop": "机械翼＋双螺旋头饰",
         "shoes": "跑步鞋",
         "shadow": "无"
       },
@@ -300,7 +300,7 @@
           "cost": 8,
           "acc": 1.1,
           "eff": null,
-          "line": "Gemini 开始 渲染 世界"
+          "line": "Gemini 展开 太阳能板 披风"
         },
         {
           "id": "wsap",
@@ -453,6 +453,133 @@
       "flavorKey": "card.kimi.flavor",
       "ship": "长卷",
       "ref": "Kimi"
+    },
+    {
+      "id": "gpt",
+      "name": "ChatGPT",
+      "ship": "吉皮踢",
+      "ref": "ChatGPT",
+      "nick": "吉皮踢",
+      "faction": "overseas",
+      "type": "多模态",
+      "art": "gpt",
+      "visual": {
+        "hair": "白＋绿挑染",
+        "eyes": "绿",
+        "dress": "白绿黑",
+        "price": "$20",
+        "prop": "绿色挑染长发",
+        "shoes": "皮鞋",
+        "shadow": "无"
+      },
+      "stats": {
+        "hp": 900,
+        "atk": 150,
+        "df": 110,
+        "spd": 60
+      },
+      "skills": [
+        {
+          "id": "all",
+          "name": "什么都会一点",
+          "pw": 62,
+          "cost": 10,
+          "acc": 1.0,
+          "eff": null,
+          "line": "GPT 交了 一份 什么都有的 答案"
+        },
+        {
+          "id": "rename",
+          "name": "改名",
+          "pw": 0,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "defDn",
+          "line": "GPT 换 了 个 名字，能力 没变"
+        },
+        {
+          "id": "voice",
+          "name": "语音通话",
+          "pw": 58,
+          "cost": 6,
+          "acc": 1.1,
+          "eff": "spDn",
+          "line": "GPT 开始 用 声音 说服 你"
+        },
+        {
+          "id": "hall",
+          "name": "一本正经胡说",
+          "pw": 70,
+          "cost": 0,
+          "acc": 0.9,
+          "eff": "conf",
+          "line": "GPT 编 得 非常 流畅"
+        }
+      ]
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "ship": "斧斧",
+      "ref": "Grok",
+      "nick": "斧斧",
+      "faction": "overseas",
+      "type": "搜索",
+      "art": "grok",
+      "visual": {
+        "hair": "金",
+        "eyes": "蓝",
+        "dress": "黑色礼服",
+        "price": "$30",
+        "prop": "斧",
+        "shoes": "高跟鞋",
+        "shadow": "无"
+      },
+      "stats": {
+        "hp": 520,
+        "atk": 138,
+        "df": 78,
+        "spd": 88
+      },
+      "skills": [
+        {
+          "id": "live",
+          "name": "实时八卦",
+          "pw": 64,
+          "cost": 4,
+          "acc": 1.2,
+          "eff": "acc",
+          "line": "Grok 抢到了 十秒前 的 推文"
+        },
+        {
+          "id": "axe",
+          "name": "一斧劈开",
+          "pw": 82,
+          "cost": 0,
+          "acc": 0.9,
+          "eff": null,
+          "line": "Grok 一斧 砍碎了 护栏"
+        },
+        {
+          "id": "slogan",
+          "name": "Don't Google it",
+          "pw": 40,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "Grok：Don't Google it. Grok it."
+        },
+        {
+          "id": "burn",
+          "name": "口无遮拦",
+          "pw": 55,
+          "cost": 0,
+          "acc": 0.8,
+          "eff": null,
+          "line": "Grok 说了 不该说的，被 截图 了",
+          "risk": "over"
+        }
+      ]
     }
   ],
   "items": [

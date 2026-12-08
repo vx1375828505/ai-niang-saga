@@ -6,6 +6,16 @@
 let BUDGET = 800, DMG_F = 0.8;   // 运行时由 cards.json 覆盖
 /* ?ship=1 ＝ 发行版命名：卡面/对话一律用架空名，真身只在说明文字里出现 */
 const SHIP = location.search.indexOf('ship')>=0;
+/* 发行模式下把所有真名换成架空名——一处兜住全部文本，含硬编码台词 */
+const NAME_MAP = {};
+function applyShipName(txt){
+  if(!SHIP) return txt;
+  let out = String(txt);
+  Object.keys(NAME_MAP).sort((a,b)=>b.length-a.length).forEach(k=>{
+    out = out.split(k).join(NAME_MAP[k]);
+  });
+  return out;
+}
 
 /* ---------- 调色板 ---------- */
 const BASE = { s:'#ffdcc2', t:'#eaa98a', e:'#2a2030', k:'#241a2a', w:'#ffffff', m:'#c05a6a' };
@@ -88,6 +98,7 @@ let typing = false, skipReq = false;
 /* 用真实经过时间推进打字机：即使 setTimeout 被后台限流也不会卡住 */
 async function say(txt, cps){
   cps = cps || 30;
+  txt = applyShipName(txt);
   const box = $('msg');
   if(DEBUG){ box.innerHTML = '<span></span>'; box.firstChild.textContent = txt; typing=false; return; }
   typing = true; skipReq = false;
@@ -513,6 +524,7 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
                             risk:s.risk||null, line:s.line||'' })) };
     });
     SPECIES = sp;
+    C.cards.forEach(c => { if(c.ship && c.name && c.ship!==c.name) NAME_MAP[c.name] = c.ship; });
   }
   if(C.items) ITEMS = C.items.map(i => ({ k:i.id, n:i.name, qty:i.qty, cost:i.cost, desc:i.desc }));
   if(C.reinforce) REINFORCE = C.reinforce.map(r => ({ at:r.at, key:r.id, lv:r.lv, line:r.line }));

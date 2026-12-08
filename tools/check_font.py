@@ -21,7 +21,11 @@ from fontTools.ttLib import TTFont
 from fontTools.subset import Subsetter, Options
 
 DEFAULT_FONT = 'fusion-pixel.ttf'
-DEFAULT_SCAN = ['content', 'docs', 'game.js', 'sprites.js', 'index.html']
+# 只扫「会上屏」的内容。docs/ 是内部文档，不进包，扫它只会造成假报警。
+# 需要连文档一起看时用 --all（比如评估将来要不要把这些词做进游戏）
+DEFAULT_SCAN = ['content', 'game.js', 'index.html']
+if '--all' in sys.argv:
+    sys.argv.remove('--all'); DEFAULT_SCAN = ['content', 'docs', 'game.js', 'index.html']
 
 # 只抽"会给玩家看的文字"，不抽代码标识符
 CJK      = re.compile(r'[㐀-䶿一-鿿豈-﫿]')
@@ -71,7 +75,7 @@ def harvest(paths):
 
 def main():
     font = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_FONT
-    scan = sys.argv[2:] if len(sys.argv) > 2 else DEFAULT_SCAN
+    scan = [a for a in sys.argv[2:] if not a.startswith('--')] or DEFAULT_SCAN
     if not os.path.exists(font):
         print('字体不存在:', font); sys.exit(2)
 

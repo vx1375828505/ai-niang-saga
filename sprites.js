@@ -10,12 +10,18 @@ const LOOK = {
   qianwen:  { hair:'#6e63c8', hi:'#a49cf0', dk:'#3e3680',
               cloth:'#2b2450', clothHi:'#e8d27a', clothDk:'#171230',
               acc:'#ffd24a', style:'long', deco:'fan' },
-  gemini:   { hair:'#c86ae0', hi:'#f2a8f2', dk:'#8030a0',
-              cloth:'#f4f1ff', clothHi:'#c8d8ff', clothDk:'#6a3a90',
-              acc:'#3fc4ec', style:'twin', deco:'ears' },
+  gemini:   { hair:'#9aa0b0', hi:'#d8dce6', dk:'#6a7080',      // 萌百 canon：灰发
+              cloth:'#eaf2fb', clothHi:'#bcd8f2', clothDk:'#5a7a9a',
+              acc:'#3fa8d8', style:'mecha', deco:'solar' },    // 太阳能板披风＋机械翼
   claude:   { hair:'#2f2838', hi:'#4c4458', dk:'#161020',
               cloth:'#241f2c', clothHi:'#3e3748', clothDk:'#0f0b14',
               acc:'#d97757', style:'short', deco:'scarf', badge:'sun' },  // 赭珊瑚围巾＋太阳花（Anthropic logo 本体）
+  grok:     { hair:'#f2d24a', hi:'#fff0a0', dk:'#b8901a',
+              cloth:'#2a2a34', clothHi:'#4a4a58', clothDk:'#16161c',
+              acc:'#c0392b', style:'twin', deco:'axe' },
+  gpt:      { hair:'#f2f4f8', hi:'#ffffff', dk:'#c8ccd8',
+              cloth:'#2a3a34', clothHi:'#3fae7a', clothDk:'#16221c',
+              acc:'#3fae7a', style:'long', deco:'tint' },
   kimi:       { hair:'#2a2a3a', hi:'#4a4a60', dk:'#16161e',
               cloth:'#f0e8d8', clothHi:'#ffffff', clothDk:'#b0a888',
               acc:'#f5b942', style:'long', deco:'scroll' },
@@ -49,6 +55,12 @@ function drawSprite(cv, key, scale, flip){
     px(1,13,3,1,L.dk); px(16,13,3,1,L.dk);
     px(2,7,1,2,L.hi); px(17,7,1,2,L.hi);
     px(3,9,1,1,L.acc); px(16,9,1,1,L.acc);
+  }
+  if(L.style==='mecha'){        /* 机械翼＋太阳能板披风 */
+    for(let y=5;y<=13;y++){ const w=Math.round(2+2*Math.sin((y-5)/8*Math.PI));
+      px(18-w,y,w,1,L.clothDk); px(0,y,w,1,L.clothDk); }
+    px(0,6,4,1,L.acc); px(16,6,4,1,L.acc);
+    px(1,11,2,2,L.clothHi); px(17,11,2,2,L.clothHi);
   }
   if(L.style==='short'){
     px(4,4,12,7,L.hair);
@@ -118,6 +130,9 @@ function drawSprite(cv, key, scale, flip){
   if(L.deco==='ears'){ px(5,0,2,2,L.hair); px(4,0,1,1,L.hair);
                        px(13,0,2,2,L.hair); px(14,0,2,1,L.hair);
                        px(5,0,1,1,L.acc); px(14,0,1,1,L.acc); }
+  if(L.deco==='solar'){ px(16,1,2,2,L.acc); px(6,0,2,1,L.dk); px(12,0,2,1,L.dk); }
+  if(L.deco==='axe'){ px(17,10,1,6,L.clothDk); px(16,9,3,2,L.acc); px(16,16,3,1,L.dk); }
+  if(L.deco==='tint'){ px(6,4,1,6,L.acc); px(13,4,1,6,L.acc); }   /* 绿色挑染 */
   if(L.deco==='scroll'){ px(16,12,2,5,L.clothHi); px(16,11,2,1,L.cloth); px(17,16,1,1,L.clothDk); }
   if(L.deco==='glasses'){ row(7,6,13,L.acc); px(7,8,1,1,'#3a3050'); px(12,8,1,1,'#3a3050'); }
 
