@@ -294,13 +294,13 @@
           "line": "Gemini 同时 吃了 图 文 视频"
         },
         {
-          "id": "veo",
-          "name": "视频生成",
-          "pw": 66,
-          "cost": 8,
-          "acc": 1.1,
-          "eff": null,
-          "line": "Gemini 展开 太阳能板 披风"
+          "id": "flatter",
+          "name": "你说的完全正确",
+          "pw": 34,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "Gemini 先 夸 了 你 三分钟"
         },
         {
           "id": "wsap",
@@ -308,8 +308,8 @@
           "pw": 74,
           "cost": 12,
           "acc": 1.2,
-          "eff": "spDn",
-          "line": "Gemini 打开了 订阅 全家桶"
+          "eff": null,
+          "line": "Gemini 把 全家 桶 倒 在 了 你 头上"
         },
         {
           "id": "ban",
@@ -323,7 +323,8 @@
       ],
       "flavorKey": "card.gemini.flavor",
       "ship": "双子",
-      "ref": "Gemini"
+      "ref": "Gemini",
+      "_canon": "公认设定为「Luna设」(画师 no donmai)，不照搬；只取泛共识：哈基米/彩虹屁/猫娘/健忘。Google 有官方 3D 猫形象，须拉开"
     },
     {
       "id": "deepseek",
@@ -457,19 +458,19 @@
     {
       "id": "gpt",
       "name": "ChatGPT",
-      "ship": "吉皮踢",
+      "ship": "防御龙",
       "ref": "ChatGPT",
-      "nick": "吉皮踢",
+      "nick": "防御龙",
       "faction": "overseas",
       "type": "多模态",
       "art": "gpt",
       "visual": {
-        "hair": "白＋绿挑染",
+        "hair": "白／绿／黑多流派",
         "eyes": "绿",
-        "dress": "白绿黑",
+        "dress": "龙娘＋高跟鞋",
         "price": "$20",
-        "prop": "绿色挑染长发",
-        "shoes": "皮鞋",
+        "prop": "绿色挑染＋龙角",
+        "shoes": "高跟鞋",
         "shadow": "无"
       },
       "stats": {
@@ -489,13 +490,13 @@
           "line": "GPT 交了 一份 什么都有的 答案"
         },
         {
-          "id": "rename",
-          "name": "改名",
+          "id": "guard",
+          "name": "防御龙",
           "pw": 0,
           "cost": 0,
           "acc": 1.0,
-          "eff": "defDn",
-          "line": "GPT 换 了 个 名字，能力 没变"
+          "eff": "ghost",
+          "line": "GPT 礼貌地 拒绝 了 这个 问题"
         },
         {
           "id": "voice",
@@ -515,7 +516,8 @@
           "eff": "conf",
           "line": "GPT 编 得 非常 流畅"
         }
-      ]
+      ],
+      "_canon": "萌百主流流派是龙娘；「防御龙」＝遇敏感问题回避的社区调侃。配色多流派并存，不照搬任何画师的具体设计"
     },
     {
       "id": "grok",
@@ -631,5 +633,6 @@
     "startMoney": 0,
     "episodes": 3
   },
-  "_namingRule": "name/ref=真身，仅用于说明文字（描述性使用，低风险）；ship/nick=架空卡名，用于卡面、标题、图标、宣传（发行版必须用这个）。依据：Jack Daniel's v. VIP (2023) 后 parody 不自动免责；Google Play 有 Impersonation 政策；国内叠加反法第6条。详见 docs/research-official.md"
+  "_namingRule": "name/ref=真身，仅用于说明文字（描述性使用，低风险）；ship/nick=架空卡名，用于卡面、标题、图标、宣传（发行版必须用这个）。依据：Jack Daniel's v. VIP (2023) 后 parody 不自动免责；Google Play 有 Impersonation 政策；国内叠加反法第6条。详见 docs/research-official.md",
+  "_canonNote": "形象只吸收\"不指向特定画师\"的泛社区共识（事实层关键词），具体立绘一律原创并避开现有发型/服装/配饰组合。依据见 docs/research-canon.md"
 }
