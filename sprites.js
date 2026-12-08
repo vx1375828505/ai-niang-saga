@@ -6,7 +6,7 @@ const EYE='#232030', BLUSH='#f6a0a8', MOUTH='#c05a6a', GLINT='#9fe8ff';
 const LOOK = {
   doubao:   { hair:'#f26b2a', hi:'#ffb06a', dk:'#b8481a',
               cloth:'#f7e3c2', clothHi:'#ffffff', clothDk:'#a05e28',
-              acc:'#e8623a', style:'long', deco:'flower' },
+              acc:'#d8322a', style:'long', deco:'scarf' },   // 红针织围巾＝豆包官方图标标志物
   qianwen:  { hair:'#6e63c8', hi:'#a49cf0', dk:'#3e3680',
               cloth:'#2b2450', clothHi:'#e8d27a', clothDk:'#171230',
               acc:'#ffd24a', style:'long', deco:'fan' },
@@ -15,7 +15,10 @@ const LOOK = {
               acc:'#3fc4ec', style:'twin', deco:'ears' },
   claude:   { hair:'#2f2838', hi:'#4c4458', dk:'#161020',
               cloth:'#241f2c', clothHi:'#3e3748', clothDk:'#0f0b14',
-              acc:'#d8322a', style:'short', deco:'scarf' },
+              acc:'#d97757', style:'short', deco:'scarf', badge:'sun' },  // 赭珊瑚围巾＋太阳花（Anthropic logo 本体）
+  kimi:       { hair:'#2a2a3a', hi:'#4a4a60', dk:'#16161e',
+              cloth:'#f0e8d8', clothHi:'#ffffff', clothDk:'#b0a888',
+              acc:'#f5b942', style:'long', deco:'scroll' },
   deepseek: { hair:'#e6eaf6', hi:'#ffffff', dk:'#98a2c0',
               cloth:'#3a6fd8', clothHi:'#7fdcff', clothDk:'#1c3474',
               acc:'#7fdcff', style:'long', deco:'glasses' },
@@ -101,6 +104,13 @@ function drawSprite(cv, key, scale, flip){
 
   /* ⑧ 装饰 */
   if(L.deco==='flower'){ px(15,2,2,2,L.acc); px(16,1,1,1,'#fff'); }
+  if(L.badge==='sun'){           /* Anthropic 太阳花：中心＋八向射线 */
+    px(17,2,1,1,'#f6c9a8');                       /* 花心 */
+    px(16,2,1,1,L.acc); px(18,2,1,1,L.acc);       /* 左右射线 */
+    px(17,1,1,1,L.acc); px(17,3,1,1,L.acc);       /* 上下射线 */
+    px(16,1,1,1,L.acc); px(18,1,1,1,L.acc);       /* 四角射线 */
+    px(16,3,1,1,L.acc); px(18,3,1,1,L.acc);
+  }
   if(L.deco==='fan'){
     px(17,11,1,4,L.clothHi); px(16,15,3,1,L.clothDk);
     px(17,10,1,1,L.acc); px(18,12,1,1,L.acc);
@@ -108,6 +118,7 @@ function drawSprite(cv, key, scale, flip){
   if(L.deco==='ears'){ px(5,0,2,2,L.hair); px(4,0,1,1,L.hair);
                        px(13,0,2,2,L.hair); px(14,0,2,1,L.hair);
                        px(5,0,1,1,L.acc); px(14,0,1,1,L.acc); }
+  if(L.deco==='scroll'){ px(16,12,2,5,L.clothHi); px(16,11,2,1,L.cloth); px(17,16,1,1,L.clothDk); }
   if(L.deco==='glasses'){ row(7,6,13,L.acc); px(7,8,1,1,'#3a3050'); px(12,8,1,1,'#3a3050'); }
 
   /* ⑨ 描边 */

@@ -3,6 +3,7 @@
    素材：缝合像素字体 (OFL) · 精灵图为程序化像素点阵
    ============================================================ */
 'use strict';
+let BUDGET = 800, DMG_F = 0.8;   // 运行时由 cards.json 覆盖
 
 /* ---------- 调色板 ---------- */
 const BASE = { s:'#ffdcc2', t:'#eaa98a', e:'#2a2030', k:'#241a2a', w:'#ffffff', m:'#c05a6a' };
@@ -11,12 +12,12 @@ function pal(c){ return Object.assign({}, BASE, c); }
 
 /* ==================== 数据 ==================== */
 /* 类型相克：流量→长文→代码→流量，多模态中立偏强 */
-const CHART = { '流量':{'长文':2.0,'代码':0.5,'流量':1.0,'多模态':1.0},
+let CHART = { '流量':{'长文':2.0,'代码':0.5,'流量':1.0,'多模态':1.0},
                 '长文':{'代码':2.0,'多模态':0.5,'流量':0.5,'长文':1.0},
                 '代码':{'流量':2.0,'长文':0.5,'代码':1.0,'多模态':1.0},
                 '多模态':{'代码':1.5,'流量':1.5,'长文':1.0,'多模态':1.0} };
 
-const SPECIES = {
+let SPECIES = {
   doubao: { name:'豆包', art:'doubao', type:'流量', base:{hp:100,atk:100,df:80,spd:64},
     skills:[
       {n:'AI生成视频', pw:42, cost:0,  pp:99, line:'豆包 跳起了 抖舞'},
@@ -54,7 +55,7 @@ const SPECIES = {
     ]},
 };
 
-const ITEMS = [
+let ITEMS = [
   {k:'free',  n:'免费球',     qty:7, cost:0,   rate:0.06, desc:'$0 一个。谁都有，就是抓不住。'},
   {k:'max',   n:'Max订阅球',  qty:1, cost:200, rate:0.72, desc:'$200 一个。大小姐 专用。'},
   {k:'refund',n:'仅退款',     qty:0, cost:-80, rate:0,    desc:'申请 仅退款，消费 倒扣 $80。'},
@@ -62,7 +63,7 @@ const ITEMS = [
 
 /* ==================== 状态 ==================== */
 const S = {
-  ep:1, money:0, total:0, budget:800, busy:false, over:false,
+  ep:1, money:0, total:0, budget:BUDGET, busy:false, over:false,
   party:[], ai:0, foe:null, items:JSON.parse(JSON.stringify(ITEMS)),
   turn:0, fled:0,
 };
@@ -198,7 +199,7 @@ function typeMul(a,b){ return (CHART[a] && CHART[a][b]) || 1.0; }
 
 function calcDmg(u,t,sk){
   if(!sk.pw) return 0;
-  let d = sk.pw * (u.atk / Math.max(10,t.df)) * 0.8;
+  let d = sk.pw * (u.atk / Math.max(10,t.df)) * DMG_F;
   d *= typeMul(u.type,t.type);
   d *= rnd(0.9,1.06);
   if(u.acc>1) d *= u.acc;
@@ -406,7 +407,7 @@ async function nextTurn(){
 }
 
 /* ==================== 剧情节点 ==================== */
-const REINFORCE = [
+let REINFORCE = [
   { at:3, key:'qianwen', lv:3, line:'千问 冲了 进来：我 免费，我 加血！' },
   { at:6, key:'gemini',  lv:3, line:'Gemini 从 云端 下来了：我 什么 都能 吃。' },
   { at:9, key:'deepseek',lv:8, line:'DeepSeek 半夜 上线，悄悄 加入了 队伍。' },
@@ -487,6 +488,28 @@ function stars(){
 
 addEventListener('click', ()=>{ if(typing) skipReq = true; });
 addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; });
+/* ---------- 内容加载：cards.json 是唯一真源，上面的是兜底 ---------- */
+(function loadCards(){
+  const C = window.CARDS;
+  if(!C) return;
+  if(C.chart)  CHART  = C.chart;
+  if(C.cards){
+    const sp = {};
+    C.cards.forEach(c => {
+      sp[c.id] = { name:c.name, art:c.art, type:c.type, nick:c.nick, faction:c.faction,
+                   base:c.stats,
+                   skills:(c.skills||[]).map(s => ({ n:s.name, pw:s.pw, cost:s.cost,
+                            pp:s.pp||99, acc:s.acc||1, eff:s.eff||null,
+                            risk:s.risk||null, line:s.line||'' })) };
+    });
+    SPECIES = sp;
+  }
+  if(C.items) ITEMS = C.items.map(i => ({ k:i.id, n:i.name, qty:i.qty, cost:i.cost, desc:i.desc }));
+  if(C.reinforce) REINFORCE = C.reinforce.map(r => ({ at:r.at, key:r.id, lv:r.lv, line:r.line }));
+  if(C.rules){ BUDGET = C.rules.budget ?? BUDGET; DMG_F = C.rules.dmgFactor ?? DMG_F;
+             S.budget = BUDGET; }
+})();
+
 stars();
 boot();
 

@@ -30,6 +30,11 @@
 - 捕捉率：`useItem()` 里 `p`
 - 剧情节点：`REINFORCE`（第几回合谁来）与 `storyBeat()`
 
+## 内容架构（M0 已完成）
+
+`content/cards.json` 是唯一真源 → `python3 tools/build_content.py build` 生成 `content/data.js` 供 Web 版读；Android 版直接读同一份 JSON。
+校验：`build_content.py check`（引用自洽＋相克表完整＋locale key 一致）＝ **0 错**；`check_font.py`（字体覆盖）＝ **缺字 0**。
+
 ## 文档
 - [`docs/characters.md`](docs/characters.md) — 形象编码表 ＋ 20 张卡（发色＝阵营、瞳色＝能力、鞋＝分发距离、价签＝定价、现金＝血量）
 - [`docs/tech.md`](docs/tech.md) — 技术方案：双轨（Web 验证 ＋ Android/libGDX）、minSdk 24、五语 i18n、字体实测、发行合规
