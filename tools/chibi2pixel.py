@@ -29,9 +29,10 @@ INK = (36, 26, 42)   # #241a2a 统一描边色
 def crop_content(im, bg):
     """去背景 + 只保留最大连通块（设定图上的台词横幅/标签是分散小块，会被丢掉）"""
     from collections import deque
-    im = im.convert('RGB'); w, h = im.size; px = im.load()
+    # 注意顺序：bg=none 必须在转 RGB 之前返回，否则 alpha 在这一步就被抹成 255
     if bg == 'none':
         return im.convert('RGBA')
+    im = im.convert('RGB'); w, h = im.size; px = im.load()
     target = {'white': (255,255,255), 'black': (0,0,0)}.get(bg)
     if target is None:
         target = tuple(int(bg.lstrip('#')[i:i+2], 16) for i in (0,2,4))
