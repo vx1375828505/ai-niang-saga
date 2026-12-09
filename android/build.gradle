@@ -82,6 +82,7 @@ tasks.register('syncGameAssets', Copy) {
     from(rootProject.file('fusion-pixel.ttf'))
 }
 
-tasks.matching { it.name == 'preBuild' || it.name.contains('Assets') }.configureEach {
+/* 注意要排除 syncGameAssets 自己（名字里也带 Assets），否则它依赖自己，构建直接报"循环依赖" */
+tasks.matching { it.name == 'preBuild' || (it.name.contains('Assets') && it.name != 'syncGameAssets') }.configureEach {
     dependsOn 'copyAndroidNatives', 'syncGameAssets'
 }

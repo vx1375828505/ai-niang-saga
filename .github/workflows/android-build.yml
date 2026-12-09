@@ -1,9 +1,17 @@
 name: Build Android APK (libGDX)
 
+# 推到 main：自动打包，安装包放在这次运行的 Artifacts 里（保留 30 天）；
+#   如果 android/build.gradle 里的版本号（versionName）还没发过，就自动建发行版（Release）并附上安装包。
+#   所以：想发新版 = 改版本号 + 改 docs/release-notes.md，推到 main 即可。
+# 推送 v 开头的标签（如 v0.4.0）：同样会建发行版。
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -20,6 +28,7 @@ jobs:
 
       - name: Validate content & font coverage
         run: |
+          pip install fonttools
           python3 tools/pack.py check
           python3 tools/check_font.py
 
@@ -37,9 +46,34 @@ jobs:
       - name: Build Debug APK (arm64-v8a)
         run: gradle :android:assembleDebug --no-daemon --stacktrace
 
+      - name: Rename APK
+        id: ver
+        run: |
+          VER=$(grep -oP "versionName '\K[^']+" android/build.gradle)
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          cp android/build/outputs/apk/debug/*.apk "dist/ai-trainer-v${VER}.apk"
+          ls -la dist
+          # 这个版本号有没有发过（看仓库里有没有同名标签）
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VER}" >/dev/null; then
+            echo "released=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=no" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ai-trainer-android-debug-apk
-          path: android/build/outputs/apk/debug/*.apk
+          name: ai-trainer-android-apk
+          path: dist/*.apk
           retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ver.outputs.released == 'no')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.ver }}
+          target_commitish: ${{ github.sha }}
+          name: AI 训练师 v${{ steps.ver.outputs.ver }}（安卓测试版）
+          files: dist/*.apk
+          body_path: docs/release-notes.md
