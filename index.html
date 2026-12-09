@@ -155,6 +155,7 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 .disclaimer{margin-top:22px;font-size:12px;color:#6a5a80}
 
 /* ===== 印章 ===== */
+.vfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;image-rendering:pixelated}
 .stamp{
   position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) rotate(-14deg);
   font-size:34px;color:#d03a2a;border:4px solid #d03a2a;padding:4px 14px;border-radius:4px;
@@ -196,6 +197,7 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
   <div class="battlebox" id="battleScene" style="display:none">
     <div class="screen" id="screen">
       <div class="field" id="field">
+        <canvas class="vfx" id="vfxCv"></canvas>
         <div class="unit enemy">
           <div class="card" id="eCard"></div>
           <canvas class="spr" id="eSpr" width="18" height="22"></canvas>
@@ -227,6 +229,7 @@ window.onerror=function(m,s,l,c,e){ window.__ERR=m+' @'+(s||'').split('/').pop()
 <script src="motion.js"></script>
 <script src="pose.js"></script>
 <script src="statefx.js"></script>
+<script src="vfx.js"></script>
 <script src="map.js"></script>
 <script src="game.js"></script>
 </body>

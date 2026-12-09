@@ -17,10 +17,11 @@ function mkMotion(flip) {
     tweens: [],
     idle: true,          // 是否叠加待机呼吸
     bobPhase: Math.random() * Math.PI * 2,
+    bobY: 0, bobSX: 1, bobSY: 1,
   };
 }
 
-/* 入队一个补间：m.tween(props, dur, ease, onDone) */
+/* 入队一个补间：tween(m, props, dur, ease, onDone) */
 function tween(m, props, dur, ease, onDone) {
   const from = {};
   Object.keys(props).forEach(k => { from[k] = m[k]; });
@@ -41,17 +42,23 @@ function stepMotion(m, dt, now) {
     m.tint = Math.max(0, m.tint - dt / 220);
   }
   if (m.idle && !m.tweens.length) {
-    m.bobY = Math.round(Math.sin(now / 520 + m.bobPhase) * 2);
-    m.bobSY = 1 + Math.sin(now / 520 + m.bobPhase) * 0.012;
-  } else { m.bobY = 0; m.bobSY = 1; }
+    const s = Math.sin(now / 480 + m.bobPhase);
+    m.bobY = Math.round(s * 2);
+    m.bobSY = 1 + s * 0.018;
+    m.bobSX = 1 - s * 0.012;
+  } else {
+    m.bobY = 0; m.bobSX = 1; m.bobSY = 1;
+  }
 }
 
 function applyMotion(el, m) {
+  if (!el || !m) return;
   const fx = m.flip ? -1 : 1;
+  el.style.transformOrigin = '50% 100%';
   el.style.transform =
     `translate(${Math.round(m.x)}px, ${Math.round(m.y + (m.bobY || 0))}px) ` +
     `rotate(${m.rot.toFixed(2)}deg) ` +
-    `scale(${(m.sx * fx).toFixed(3)}, ${(m.sy * (m.bobSY || 1)).toFixed(3)})`;
+    `scale(${(m.sx * (m.bobSX || 1) * fx).toFixed(3)}, ${(m.sy * (m.bobSY || 1)).toFixed(3)})`;
   el.style.opacity = m.alpha.toFixed(2);
   el.style.filter = m.tint > 0 ? `brightness(${1 + m.tint * 1.6}) saturate(${1 - m.tint * 0.6})` : '';
 }
@@ -63,6 +70,12 @@ const ACT = {
     m.alpha = 0; m.x = (dir === 'left' ? -260 : 260); m.y = -40; m.rot = dir === 'left' ? -8 : 8;
     tween(m, { alpha: 1 }, 120, 'linear');
     tween(m, { x: 0, y: 0, rot: 0 }, 380, 'outBack');
+  },
+  /* 切姿势时的轻微果冻弹性，消除硬切僵硬感 */
+  posePop(m) {
+    if (!m || m.tweens.length) return;
+    tween(m, { sx: 1.08, sy: 0.93 }, 70, 'outQuad',
+      () => tween(m, { sx: 1, sy: 1 }, 140, 'outBack'));
   },
   /* 突进：向对手冲一下再回位 */
   lunge(m, dir) {

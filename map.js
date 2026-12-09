@@ -1,6 +1,6 @@
 /* ==================== 地图探索层 ==================== */
 /* 宝可梦式主体：走路 → 草丛遇敌 → 战斗 → 回到原位继续走。
-   瓦片用代码画，不依赖素材；角色走动用手上已有的 128px 立绘缩到 32px。 */
+   瓦片用代码画，不依赖素材；角色走动用手上已有的立绘缩到 22px。 */
 
 const TILE = 16;            /* 每格 16px（逻辑像素） */
 const MAP_LEGEND = {
@@ -110,13 +110,28 @@ function drawMap(ctx, cv, t) {
   const W = MAP.w * TILE, H = MAP.h * TILE;
   if (cv.width !== W) { cv.width = W; cv.height = H; }
   const g = ctx;
+  g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, W, H);
+
+  /* 碰撞抖动反馈（接通 MAP.shakeT） */
+  let shx = 0, shy = 0;
+  if (MAP.shakeT > 0) {
+    const d = DIRS[MAP.dir] || [1, 0];
+    const amp = Math.ceil((MAP.shakeT / 120) * 2);
+    const sgn = Math.floor(MAP.shakeT / 30) % 2 === 0 ? 1 : -1;
+    shx = d[0] * amp * sgn;
+    shy = d[1] * amp * sgn;
+  }
+
+  g.save();
+  g.translate(shx, shy);
   for (let y = 0; y < MAP.h; y++) {
     for (let x = 0; x < MAP.w; x++) drawTile(g, MAP_ROWS[y][x], x * TILE, y * TILE, TILE, t);
   }
-  /* 玩家：用当前主力的立绘缩到 32px，脚下加影子 */
-  const cast = (typeof S !== 'undefined' && S.party && S.party[S.ai]) ? S.party[S.ai].art : 'doubao';
-  const img = (typeof SPR !== 'undefined') ? SPR[cast] : null;
+  /* 玩家：用当前主力的立绘缩到 22px，脚下加影子 */
+  const rawCast = (typeof S !== 'undefined' && S.party && S.party[S.ai]) ? S.party[S.ai].art : 'doubao';
+  const cast = (typeof artAlias === 'function') ? artAlias(rawCast) : rawCast;
+  const img = (typeof SPR !== 'undefined') ? (SPR[rawCast] || SPR[cast]) : null;
   const CX = MAP.px * TILE + TILE / 2, CY = MAP.py * TILE + TILE;
   const bob = MAP.moving ? Math.round(Math.sin(MAP.stepT / 60) * 1.5) : 0;
   g.fillStyle = 'rgba(0,0,0,.18)';
@@ -133,6 +148,7 @@ function drawMap(ctx, cv, t) {
   g.fillStyle = 'rgba(255,255,255,.75)';
   const d = DIRS[MAP.dir];
   if (d) g.fillRect(CX - 1 + d[0] * 10, CY - 16 + d[1] * 12, 2, 2);
+  g.restore();
 }
 
 /* ---------- 移动 ---------- */
@@ -161,13 +177,12 @@ function stepMap(dt) {
     MAP.stepT += dt;
     if (MAP.stepT > 130) MAP.moving = false;
   }
-  if (MAP.shakeT > 0) MAP.shakeT -= dt;
+  if (MAP.shakeT > 0) MAP.shakeT = Math.max(0, MAP.shakeT - dt);
 }
 
 /* 营地里恢复：花 30 块回满 */
 function restAtCamp() {
   if (typeof S === 'undefined') return;
-  const a = S.party[S.ai];
   const need = S.party.filter(m => m.hp < m.hpMax);
   if (!need.length) { if (typeof say === 'function') say('队伍 全员 满血，不需要 休息。'); return; }
   const cost = 30 * need.length;

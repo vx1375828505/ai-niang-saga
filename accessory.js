@@ -27,10 +27,12 @@ const ACCESSORY = {
 };
 
 /* 在已画好立绘的画布上追加配件。t 是毫秒时间轴 */
-function drawAccessory(g, key, fw, fh, t) {
+function drawAccessory(g, key, dx, dy, dw, dh, t) {
+  if (typeof t === 'undefined') { t = dw; dh = dy; dw = dx; dx = 0; dy = 0; }
   const a = ACCESSORY[key];
   if (!a) return;
-  const ax = Math.round(fw * a.anchor[0]), ay = Math.round(fh * a.anchor[1]);
+  const fw = dw, fh = dh;
+  const ax = Math.round(dx + fw * a.anchor[0]), ay = Math.round(dy + fh * a.anchor[1]);
 
   if (a.kind === 'drool') {
     const ph = (t % a.period) / a.period;            // 0..1

@@ -37,7 +37,7 @@ let SPECIES = {
       {n:'全网推流',   pw:58, cost:3,  pp:99, eff:'acc', line:'豆包 买到了 一个热搜'},
       {n:'免费不限量', pw:78, cost:0,  pp:99, risk:'ban', line:'豆包 喊出 免费不限量'},
     ]},
-  qianwen: { name:'千问', art:'qianwen', type:'代码', base:{hp:235,atk:118,df:95,spd:48},
+  qianwen: { name:'千问', art:'qwen', type:'代码', base:{hp:235,atk:118,df:95,spd:48},
     skills:[
       {n:'超长上下文', pw:50, cost:0,  pp:99, eff:'heal', line:'千问 展开了 一百万字'},
       {n:'全网搜索',   pw:46, cost:0,  pp:99, eff:'acc', line:'千问 联网搜了 十个来源'},
@@ -166,13 +166,12 @@ function render(){
   if(!a || !f){ $('spend').textContent = '$'+(S.total+S.money); return; }
   $('aCard').innerHTML = cardHTML(a,false);
   $('eCard').innerHTML = cardHTML(f,true);
-  drawSprite($('aSpr'), a.art, 1.75, false);
-  drawSprite($('eSpr'), f.art, 1.4, true);
+  drawSprite($('aSpr'), a.art, 1.15, false, 'ally', a.st);
+  drawSprite($('eSpr'), f.art, 1.0, true, 'foe', f.st);
   const sp = $('spend');
   sp.textContent = '$'+(S.total+S.money);
   sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump');
   if (!S.party.length) S.party = [mkMon('doubao', 2)];
-  if (typeof findSpawn === 'function') findSpawn();
   $('epbadge').textContent = '第 '+S.ep+' 集';
   if(SHIP){
     const t = document.querySelector('.title');
@@ -308,6 +307,9 @@ async function attack(who, sk){
   await sleep(120);
   ACT.lunge(mine, isPlayer ? 1 : -1);
   setPose(isPlayer ? 'ally' : 'foe', 'attack');
+  if (typeof playVfx === 'function' && typeof vfxKindFor === 'function') {
+    playVfx(vfxKindFor(sk, src.type), isPlayer);
+  }
   await sleep(150);
   blink(tEl); shake();
   ACT.hurt(theirs, isPlayer ? 1 : -1);
@@ -616,8 +618,8 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
 let __lastT = 0;
 function redrawSpritesOnly(){
   const a = S.party[S.ai], f = S.foe;
-  if (a) drawSprite($('aSpr'), a.art, 1.55, false, 'ally');
-  if (f) drawSprite($('eSpr'), f.art, 1.35, true, 'foe');
+  if (a) drawSprite($('aSpr'), a.art, 1.15, false, 'ally', a.st);
+  if (f) drawSprite($('eSpr'), f.art, 1.0, true, 'foe', f.st);
   /* 只应用，不推进：推进统一在 __animTick 里做，避免"没动画的角色补间不走" */
   if (typeof applyMotion === 'function') {
     applyMotion($('aSpr'), MOT.ally);
@@ -645,10 +647,12 @@ function __animTick(){
     const mm = $('mapMoney');
     if (mm) mm.textContent = '$' + (S.total + S.money);
   } else if (S.party[S.ai] || S.foe) {
+    if (typeof stepVfx === 'function') stepVfx(dt);
     redrawSpritesOnly();
+    if (typeof drawVfx === 'function') drawVfx($('vfxCv'));
   }
 }
-setInterval(__animTick, 90);
+setInterval(__animTick, 40);
 
 function boot(){
   try{

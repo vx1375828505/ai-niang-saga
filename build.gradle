@@ -1,0 +1,23 @@
+buildscript {
+    ext {
+        kotlinVersion = '2.0.21'
+        agpVersion = '8.7.2'
+        gdxVersion = '1.12.1'
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:$agpVersion"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
+    }
+}
+
+allprojects {
+    version = '0.4.0'
+    repositories {
+        google()
+        mavenCentral()
+    }
+}

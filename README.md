@@ -1,47 +1,41 @@
 # AI 训练师
 
-> 像素风 · AI 市场拟人 · 卡牌对战 demo v0.2
+> 像素风 · AI 市场编年史 · 宝可梦式讽刺 RPG（引擎 v0.3+ / M1）
 
-参考：抖音像素短剧《野生的 Claude 又出现了！》第 2/3 集。
+把中国用户与 AI 大模型的真实关系做成无限连载的像素 RPG：没有固定“最终 Boss”，剧情、模型版本号与热点事件跟着现实 AI 市场持续追更。
 
 ## 现在能玩的
-打开 `index.html` 即可（手机竖屏 9:16）。
+直接用浏览器打开 `index.html`（手机竖屏 9:16）：
+- 调试跳过打字机：`index.html?debug=1`
+- 发行版架空命名：`index.html?ship=1`
 
-- **回合制对战**：战斗 / 背包 / 交换 / 逃跑
-- **4 技能**：名字全部是真实产品话术（AI生成视频、甜妹语音、全网推流、免费不限量 / 超长上下文、全网搜索、开源权重、流量压制 / 多模态输入、视频生成、全家桶、账号封禁 / 深度思考、长文写作、对齐说教）
-- **类型相克**：流量 → 长文 → 代码 → 流量，多模态中立偏强
-- **状态**：封禁（跳过一回合）、混乱（自己掉血）、过载（持续掉血）
-- **道具**：免费球 ×7（$0，抓不住）、Max订阅球 ×1（$200，大小姐专用）、仅退款（倒扣 $80）
-- **累计消费** = 分数 + 倒计时：Claude 每出一招都在烧你的钱，超过 $800 信用卡拒绝 → 结局
-- **三只援军**：第 3 回合千问、第 6 回合 Gemini、第 9 回合 DeepSeek；豆包倒下也会有下一只顶上
-- **四个结局**：捕捉成功 / 全员封禁 / 信用卡拒绝 / 跑掉
-- 打光 Claude 的 1000 血它会"连夜发布新版"满血复活（打不死的梗）
+核心闭环：
+- **地图探索**：14×20 瓦片地图（方向键 / WASD / 触屏方向键）、草丛遇敌、营地补给（\$30/只）、碰撞微震反馈
+- **回合制战斗**：4 技能、类型相克（流量 → 长文 → 代码 → 流量，多模态中立偏强）、状态异常（封禁 / 混乱 / 过载）、捕捉与援军换人
+- **累计消费**：付费技能持续烧钱，超过 \$800 触发「信用卡拒绝」结局
+- **统一像素演出**：全角色 128×128 脚底锚点统一渲染、切姿势果冻弹性、全员状态符号、像素招式特效层（`vfx.js`）
+- **DLC 内容包**：`content/cards.json` 为唯一真源，`content/packs/mkt-YYYY-MM/` 按月扩展新卡与市场剧情
 
-## 文件
-- `index.html` — 布局 + 全部样式（像素字体、信息卡、对话框、菜单）
-- `sprites.js` — 五个角色立绘（程序化点阵 + 统一描边，20×20）
-- `game.js` — 数据表（SPECIES / ITEMS / CHART）+ 战斗引擎 + 剧情
-- `fusion-pixel.ttf` — 缝合像素字体（OFL-1.1，可商用，需保留许可证）
-- `_sprites.html` — 立绘预览页（改 art 时开这个）
+## 核心文件结构
+- `index.html` — 竖屏单页布局、像素样式与场景切换（地图 / 战斗）
+- `map.js` — 地图探索、碰撞反馈、草丛遇敌与营地补给
+- `game.js` — 战斗状态机、内容加载与跨集存档
+- `sprites.js` / `pose.js` / `anim.js` / `motion.js` / `statefx.js` / `accessory.js` / `vfx.js` — 统一渲染、姿势、逐帧动画、变换补间、状态符号、配件与招式特效层
+- `content/cards.json` + `content/packs/` — 内容唯一真源与月度市场包（构建生成 `content/data.js`）
+- `fusion-pixel.ttf` — 缝合像素字体（OFL-1.1）
+- `tools/` — 构建校验（`pack.py`、`check_font.py`）与美术像素化管线（`chibi2pixel.py`、`pet2pixel.py`）
 
-## 调参入口
-- 数值：`game.js` 里 `SPECIES` 的 `base`（hp/atk/df）和 `pw`
-- 伤害：`calcDmg()` 的 `0.8` 系数
-- 捕捉率：`useItem()` 里 `p`
-- 剧情节点：`REINFORCE`（第几回合谁来）与 `storyBeat()`
+## 规划与设计文档
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — 总规划与 M1–M4 分期路线图
+- [`docs/story-chronicle.md`](docs/story-chronicle.md) — 现实市场编年史主线与月度剧情包规范
+- [`docs/progression-versions.md`](docs/progression-versions.md) — 真实版本阶梯、蒸馏进化与图鉴规划
+- [`docs/bosses-and-world.md`](docs/bosses-and-world.md) — 多区域大世界、商店与科技大佬事件 Boss 体系
+- [`docs/art-animation-plan.md`](docs/art-animation-plan.md) — 动画底层修复、招式特效与仓库清理规范
+- [`docs/characters.md`](docs/characters.md) / [`docs/glossary.md`](docs/glossary.md) / [`docs/tech.md`](docs/tech.md) — 形象编码、五语术语与双轨技术方案
 
-## 内容架构（M0 已完成）
-
-`content/cards.json` 是唯一真源 → `python3 tools/build_content.py build` 生成 `content/data.js` 供 Web 版读；Android 版直接读同一份 JSON。
-校验：`build_content.py check`（引用自洽＋相克表完整＋locale key 一致）＝ **0 错**；`check_font.py`（字体覆盖）＝ **缺字 0**。
-
-## 文档
-- [`docs/characters.md`](docs/characters.md) — 形象编码表 ＋ 20 张卡（发色＝阵营、瞳色＝能力、鞋＝分发距离、价签＝定价、现金＝血量）
-- [`docs/tech.md`](docs/tech.md) — 技术方案：双轨（Web 验证 ＋ Android/libGDX）、minSdk 24、五语 i18n、字体实测、发行合规
-- [`docs/glossary.md`](docs/glossary.md) — 术语表（专名层不译／事实层直译／**梗层禁止翻译，每语言重写**）
-- [`tools/check_font.py`](tools/check_font.py) — 字体覆盖检查：当前 1,027 字形全覆盖，子集化 **170KB**
-
-## 下一步（待拍板）
-1. 平台：网页（现状）/ 打包安卓 / 微信小游戏
-2. 素材：继续程序化像素 / 找 AI 生成立绘 / 请画师
-3. 深度：只做一集演出 / 做成可养成收集（多角色、关卡、图鉴）
+## 校验与构建
+```bash
+python3 tools/pack.py build      # 生成 content/data.js
+python3 tools/pack.py check      # 内容一致性校验（目标：0 错 0 警）
+python3 tools/check_font.py      # 字体字形覆盖校验（目标：缺字 0）
+```
