@@ -82,6 +82,7 @@ function showMap(){
   $('overlay').classList.remove('show');
   MOT.ally.idle = true;
   if (typeof findSpawn === 'function' && !MAP.px) findSpawn();
+  if (typeof curRegion === 'function') onRegionChange(curRegion());
   $('mapMoney').textContent = '$' + (S.total + S.money);
 }
 function showBattle(){
@@ -534,13 +535,24 @@ const WILD_POOL = [
   { key:'claude',   lv:[8,14], w:1 },   /* 稀有，但不再固定 Lv100 */
 ];
 function pickWild(){
-  const total = WILD_POOL.reduce((a,b)=>a+b.w, 0);
+  /* 先用当前区域自己的野怪池；区域没配就用全局池 */
+  const reg = (typeof curRegion === 'function') ? curRegion() : null;
+  const pool = (reg && reg.pool && reg.pool.length) ? reg.pool.filter(e => SPECIES[e.key]) : WILD_POOL;
+  const total = pool.reduce((a,b)=>a+b.w, 0);
   let r = Math.random() * total;
-  for (const e of WILD_POOL) { r -= e.w; if (r <= 0) {
+  for (const e of pool) { r -= e.w; if (r <= 0) {
     const lv = e.lv[0] + Math.floor(Math.random() * (e.lv[1] - e.lv[0] + 1));
     return { key: e.key, lv };
   } }
   return { key: 'doubao', lv: 2 };
+}
+
+/* 区域切换：地图标题、提示、战斗背景都跟着换 */
+function onRegionChange(reg){
+  const nm = $('mapName'); if (nm) nm.textContent = reg.name;
+  if (typeof mapToast === 'function') mapToast(reg.hint);
+  const f = $('field');
+  if (f) f.className = f.className.replace(/\s*bg-\w+/g, '') + ' bg-' + MAP.region;
 }
 
 /* 草丛遇敌：切场景 → 开打 */
@@ -660,7 +672,10 @@ function boot(){
     S.total = +(localStorage.getItem('ait_total')||0);
   }catch(e){ S.ep = 1; S.total = 0; }
   if (!S.party.length) S.party = [mkMon('doubao', 2)];
-  if (typeof findSpawn === 'function') findSpawn();
+  let reg = 'plaza';
+  try { reg = localStorage.getItem('ait_region') || 'plaza'; } catch(e){}
+  if (typeof enterRegion === 'function') enterRegion(reg, false);
+  else if (typeof findSpawn === 'function') findSpawn();
   $('epbadge').textContent = '第 '+S.ep+' 集';
   if(SHIP){
     const t = document.querySelector('.title');
