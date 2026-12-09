@@ -51,7 +51,7 @@ class AiTrainerGame : ApplicationAdapter() {
         val skills: List<Skill>
     )
 
-    data class Unit(
+    data class Mon(
         val def: CardDef,
         var lv: Int,
         var hp: Int,
@@ -84,9 +84,9 @@ class AiTrainerGame : ApplicationAdapter() {
     private var battleBusy = false
     private var battleMenu = "MAIN" // MAIN, FIGHT, BAG
 
-    private val party = mutableListOf<Unit>()
+    private val party = mutableListOf<Mon>()
     private var activeIdx = 0
-    private var foe: Unit? = null
+    private var foe: Mon? = null
     private var freeBalls = 7
     private var maxBalls = 1
 
@@ -253,11 +253,11 @@ class AiTrainerGame : ApplicationAdapter() {
         }
     }
 
-    private fun mkUnit(id: String, lv: Int): Unit {
+    private fun mkUnit(id: String, lv: Int): Mon {
         val def = cards[id] ?: cards.values.first()
         val mult = 1f + (lv - 1) * 0.14f
         val hpMax = (def.hp * mult).roundToInt()
-        return Unit(
+        return Mon(
             def = def,
             lv = lv,
             hp = hpMax,
@@ -324,7 +324,7 @@ class AiTrainerGame : ApplicationAdapter() {
         return chart[a]?.get(b) ?: 1f
     }
 
-    private fun calcDmg(src: Unit, tgt: Unit, sk: Skill): Int {
+    private fun calcDmg(src: Mon, tgt: Mon, sk: Skill): Int {
         if (sk.pw <= 0) return 0
         val mul = typeMul(src.def.type, tgt.def.type)
         val raw = (sk.pw * (src.atk.toFloat() / max(20, tgt.df)) * dmgFactor * mul)

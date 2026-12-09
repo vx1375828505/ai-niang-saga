@@ -6,6 +6,7 @@
     <application
         android:allowBackup="true"
         android:label="AI 训练师"
+        android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity
             android:name=".AndroidLauncher"

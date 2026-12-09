@@ -4,3 +4,9 @@ __pycache__/
 *_preview.png
 *_palette.txt
 *_px*.png
+
+# 安卓打包产物
+.gradle/
+build/
+android/assets/
+android/libs/
