@@ -1,1 +1,6 @@
 vendor/
+__pycache__/
+.DS_Store
+*_preview.png
+*_palette.txt
+*_px*.png

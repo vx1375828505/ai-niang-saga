@@ -156,98 +156,151 @@ function drawSpriteProcedural(cv, key, scale, flip){
   g.clearRect(0,0,GW,GH);
   g.drawImage(out,0,0);
 }
-/* ==================== 主路径：PNG 立绘（Q 版像素化产物） ==================== */
-/* 上面那套程序化画法保留作兜底：没有对应 PNG 的角色（如豆包、Grok）才走它 */
-const SPR_SIZE = 96;
+/* ==================== 主路径：统一逻辑框 + 脚底锚点渲染 ==================== */
+/* 无论源图是 96px 静态图、128px 姿势图还是逐帧动画图集，全部等比落到 128×128 统一画布的脚底居中锚点，
+   彻底消灭切换姿势时忽大忽小的跳变，同时保留程序化立绘作兜底。 */
+const SPR_BOX = 128;
 const SPR = {};
+
+function sprAlias(k) {
+  return (typeof artAlias === 'function') ? artAlias(k) : (k === 'qianwen' ? 'qwen' : k);
+}
+
+function getStaticSprite(key) {
+  const ak = sprAlias(key);
+  const a = SPR[key], b = SPR[ak];
+  if (a && a.complete && a.naturalWidth) return a;
+  if (b && b.complete && b.naturalWidth) return b;
+  return a || b || null;
+}
+
 /* 立绘清单来自合并后的内容（基础卡 + 已装 DLC 包），加卡不用改这段代码 */
 function preloadSprites(){
   const paths = (window.CARDS && window.CARDS.artPaths) || {};
   Object.keys(paths).forEach(k => {
-    if (SPR[k]) return;
+    const ak = sprAlias(k);
+    if (SPR[k] || SPR[ak]) return;
     const img = new Image();
     img.onload = () => { if (window.render) window.render(); };
     img.src = paths[k];
     SPR[k] = img;
+    if (ak !== k) SPR[ak] = img;
   });
 }
-['claude','deepseek','gemini','gpt','kimi','qianwen','wolf','doubao','grok'].forEach(k => {
+
+['claude','deepseek','gemini','gpt','kimi','qianwen','wolf','doubao','grok','glm','minimax'].forEach(k => {
   const img = new Image();
   img.onload = () => { if (window.render) window.render(); };
   img.src = 'art/sprites/' + k + '.png';
   SPR[k] = img;
+  const ak = sprAlias(k);
+  if (ak !== k && !SPR[ak]) SPR[ak] = img;
 });
 
-function drawSpriteCore(cv, key, scale, flip) {
-  if (typeof drawAnimFrame === 'function' && drawAnimFrame(cv, key, scale, flip)) return;
-  const img = SPR[key];
-  /* 没有 PNG 的角色走程序化画法，但按 96 格等比放大，保证和 PNG 一样大 */
-  if (!(img && img.complete && img.naturalWidth)) {
-    drawSpriteProcedural(cv, key, (SPR_SIZE * scale) / GW, flip);
-    return;
-  }
-  if (img && img.complete && img.naturalWidth) {
-    cv.width = SPR_SIZE; cv.height = SPR_SIZE;
-    cv.style.width  = Math.round(SPR_SIZE * scale) + 'px';
-    cv.style.height = Math.round(SPR_SIZE * scale) + 'px';
-    /* 翻转由 motion 层统一负责 */
-    const g = cv.getContext('2d');
-    g.clearRect(0, 0, SPR_SIZE, SPR_SIZE);
-    g.drawImage(img, 0, 0);
-    return;
-  }
-  drawSpriteProcedural(cv, key, scale, flip);
+/* 计算脚底居中对齐的目标绘制矩形 */
+function fitBottomRect(sw, sh, charScale) {
+  const targetH = Math.round(SPR_BOX * 0.90 * (charScale || 1));
+  const sc = Math.min(targetH / sh, (SPR_BOX * 0.94) / sw);
+  const dw = Math.max(1, Math.round(sw * sc));
+  const dh = Math.max(1, Math.round(sh * sc));
+  const dx = Math.round((SPR_BOX - dw) / 2);
+  const dy = SPR_BOX - dh - 2;
+  return { dx, dy, dw, dh };
 }
 
-/* 统一入口：先画立绘，再叠配件动画（口水/闪光/铃铛） */
-function drawSprite(cv, key, scale, flip, side) {
-  if (typeof CHAR_SCALE !== 'undefined' && CHAR_SCALE[key]) scale *= CHAR_SCALE[key];
-  /* 没有姿势库的角色（豆包）：单张立绘 → 分体变形演出姿势 + 头顶符号 */
-  if (typeof NO_POSE !== 'undefined' && NO_POSE.has(key) && typeof drawSplitPose === 'function') {
-    const im = SPR[key];
-    if (im && im.complete && im.naturalWidth) {
-      const st = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
-      cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-      cv.style.width  = Math.round(im.naturalWidth * scale) + 'px';
-      cv.style.height = Math.round(im.naturalHeight * scale) + 'px';
-      const gg = cv.getContext('2d');
-      gg.clearRect(0, 0, cv.width, cv.height);
-      drawSplitPose(gg, im, cv.width, cv.height, key, st, performance.now());
-      if (typeof drawAccessory === 'function') { try { drawAccessory(gg, key, cv.width, cv.height, performance.now()); } catch (e) {} }
-      if (typeof drawStateFx === 'function') { try { drawStateFx(gg, key, cv.width, cv.height, st, performance.now(), side === 'foe' ? -1 : 1); } catch (e) {} }
-      return;
-    }
+/* 无逐帧动画角色的待机微闪（像素高光/眨眼提示） */
+function drawIdleGlint(g, rect, t, key) {
+  const seed = (key || '').split('').reduce((s, c) => s + c.charCodeAt(0), 0);
+  const period = 2800 + (seed % 5) * 320;
+  const ph = ((t + seed * 137) % period) / period;
+  if (ph < 0.055) {
+    const gx = Math.round(rect.dx + rect.dw * 0.66);
+    const gy = Math.round(rect.dy + rect.dh * 0.16);
+    g.fillStyle = '#ffffff';
+    g.fillRect(gx - 2, gy, 5, 1);
+    g.fillRect(gx, gy - 2, 1, 5);
   }
-  /* 优先级：非 idle 状态 → 姿势图；idle → 有动画帧就用动画，否则 idle 姿势，再否则静态图 */
-  if (typeof currentPoseImage === 'function') {
-    const state = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
-    const pim = currentPoseImage(key, side || 'ally');
-    const ready = pim && pim.complete && pim.naturalWidth;
-    const wantAnim = (state === 'idle') && typeof drawAnimFrame === 'function';
-    if (ready && (!wantAnim || !(ANIM[key] && ANIM[key].img.complete))) {
-      cv.width = pim.naturalWidth; cv.height = pim.naturalHeight;
-      cv.style.width  = Math.round(pim.naturalWidth * scale) + 'px';
-      cv.style.height = Math.round(pim.naturalHeight * scale) + 'px';
-      const g0 = cv.getContext('2d');
-      g0.clearRect(0, 0, cv.width, cv.height);
-      g0.drawImage(pim, 0, 0);
-      if (typeof drawAccessory === 'function') {
-        try { drawAccessory(g0, key, cv.width, cv.height, performance.now()); } catch (e) {}
-      }
-      return;
-    }
-  }
-  drawSpriteCore(cv, key, scale, flip);
+}
+
+/* 统一入口：画布尺寸锁定为 SPR_BOX×SPR_BOX，脚底锚点绝不跳动 */
+function drawSprite(cv, key, scale, flip, side, status) {
+  if (!cv) return;
+  const now = performance.now();
+  const cScale = (typeof CHAR_SCALE !== 'undefined' && CHAR_SCALE[key]) ? CHAR_SCALE[key] : 1;
+  const state = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
+  const dir = (side === 'foe') ? -1 : 1;
+
+  cv.width = SPR_BOX;
+  cv.height = SPR_BOX;
+  cv.style.width  = Math.round(SPR_BOX * scale) + 'px';
+  cv.style.height = Math.round(SPR_BOX * scale) + 'px';
+
   const g = cv.getContext('2d');
-  if (typeof drawAccessory === 'function') {
-    try { drawAccessory(g, key, cv.width, cv.height, performance.now()); } catch (e) {}
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, SPR_BOX, SPR_BOX);
+
+  let rect = { dx: 12, dy: 12, dw: SPR_BOX - 24, dh: SPR_BOX - 14 };
+  let drawn = false;
+  let usedAnim = false;
+
+  /* 1) 无姿势库角色（豆包）：静态图 → 分体变形演出姿势 */
+  if (typeof NO_POSE !== 'undefined' && NO_POSE.has(key) && typeof drawSplitPose === 'function') {
+    const im = getStaticSprite(key);
+    if (im && im.complete && im.naturalWidth) {
+      rect = fitBottomRect(im.naturalWidth, im.naturalHeight, cScale);
+      drawSplitPose(g, im, rect.dx, rect.dy, rect.dw, rect.dh, key, state, now);
+      drawn = true;
+    }
   }
-  /* 没有姿势库的角色（豆包）：用元件演出状态 */
-  if (typeof drawStateFx === 'function' && typeof NO_POSE !== 'undefined' && NO_POSE.has(key)) {
-    try {
-      const st = (typeof POSE_NOW !== 'undefined' && side) ? POSE_NOW[side] : 'idle';
-      const dir = (side === 'foe') ? -1 : 1;
-      drawStateFx(g, key, cv.width, cv.height, st, performance.now(), dir);
-    } catch (e) {}
+
+  /* 2) 有姿势库角色：idle 优先用逐帧动画，其次姿势图；非 idle 直接用姿势图 */
+  if (!drawn) {
+    const animFr = (state === 'idle' && typeof getAnimFrame === 'function') ? getAnimFrame(key) : null;
+    if (animFr) {
+      rect = fitBottomRect(animFr.sw, animFr.sh, cScale);
+      g.drawImage(animFr.img, animFr.sx, animFr.sy, animFr.sw, animFr.sh, rect.dx, rect.dy, rect.dw, rect.dh);
+      drawn = true;
+      usedAnim = true;
+    } else if (typeof currentPoseImage === 'function') {
+      const pim = currentPoseImage(key, side || 'ally');
+      if (pim && pim.complete && pim.naturalWidth) {
+        rect = fitBottomRect(pim.naturalWidth, pim.naturalHeight, cScale);
+        g.drawImage(pim, 0, 0, pim.naturalWidth, pim.naturalHeight, rect.dx, rect.dy, rect.dw, rect.dh);
+        drawn = true;
+      }
+    }
+  }
+
+  /* 3) 静态 PNG 兜底 */
+  if (!drawn) {
+    const im = getStaticSprite(key);
+    if (im && im.complete && im.naturalWidth) {
+      rect = fitBottomRect(im.naturalWidth, im.naturalHeight, cScale);
+      g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, rect.dx, rect.dy, rect.dw, rect.dh);
+      drawn = true;
+    }
+  }
+
+  /* 4) 程序化 20×20 像素兜底（先画到临时画布再等比落进统一框） */
+  if (!drawn) {
+    const tmp = document.createElement('canvas');
+    drawSpriteProcedural(tmp, key, 1, false);
+    rect = fitBottomRect(tmp.width, tmp.height, cScale);
+    g.drawImage(tmp, 0, 0, tmp.width, tmp.height, rect.dx, rect.dy, rect.dw, rect.dh);
+  }
+
+  /* 无逐帧动画的角色在 idle 时叠加轻微像素高光微闪 */
+  if (!usedAnim && state === 'idle') {
+    drawIdleGlint(g, rect, now, key);
+  }
+
+  /* 叠加角色配件动画（豆包口水/Claude发饰/GLM铃铛） */
+  if (typeof drawAccessory === 'function') {
+    try { drawAccessory(g, key, rect.dx, rect.dy, rect.dw, rect.dh, now); } catch (e) {}
+  }
+
+  /* 全角色统一叠加状态特效（眩晕/混乱/封禁/过载） */
+  if (typeof drawStateFx === 'function') {
+    try { drawStateFx(g, key, rect.dx, rect.dy, rect.dw, rect.dh, state, now, dir, status); } catch (e) {}
   }
 }
