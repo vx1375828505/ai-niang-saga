@@ -18,7 +18,8 @@ const MAP_LEGEND = {
   'S': { walk: true,  enc: 0, launch: true }, /* 聚光灯：新版本发布，必遇高等级 AI */
   'T': { walk: true,  enc: 0, chest: true },  /* 宝箱：一次性奖励 */
   'L': { walk: false, enc: 0, lecture: true },/* 说教牌：撞上去听一段对齐说教 */
-  'B': { walk: false, enc: 0, locked: true }, /* 锁着的门：Boss 房，敬请期待 */
+  'B': { walk: false, enc: 0, locked: true }, /* 锁着的门：Boss 房（到了 年代 才开） */
+  'X': { walk: false, enc: 0, boss: true },   /* Boss 位：当前 年代 的 大新闻 Boss 在 这里 */
 };
 
 /* ==================== 区域表 ====================
@@ -112,7 +113,7 @@ const REGIONS = {
       '##############',
       '##*..##D##.**#',
       '##*...$$$..**#',
-      '##....$$$....#',
+      '##....$$$.X..#',
       '##**..$.$..**#',
       '##**..$.$..**#',
       '##....$.$....#',
@@ -187,7 +188,7 @@ const REGIONS = {
     indoor: true,
     rows: [
       '##############',
-      '###.S.SS.S.###',
+      '###.S..X.S.###',
       '#............#',
       '#.**.****.**.#',
       '#.**.****.**.#',
@@ -245,7 +246,7 @@ const REGIONS = {
     dark: true,
     rows: [
       '##############',
-      '#T..#....#...#',
+      '#T.X#....#...#',
       '#.#.#.##.#.#.#',
       '#.#...#..*.#.#',
       '#.####.###.#.#',
@@ -306,7 +307,32 @@ function saveFlags() { try { localStorage.setItem('ait_flags', JSON.stringify(FL
 const DIRS = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
 
 function curRegion() { return REGIONS[MAP.region] || REGIONS.plaza; }
-function regionRows() { return curRegion().rows; }
+function regionRows() { return eraRows(MAP.region, curEra()); }
+
+/* ---------- 年代变化：同一个 地方，不同 年份 长得 不一样 ---------- */
+const _eraCache = {};
+function eraRows(id, era) {
+  const k = id + '@' + era;
+  if (_eraCache[k]) return _eraCache[k];
+  const R = REGIONS[id] || REGIONS.plaza;
+  let rows = R.rows.map(r => r.split(''));
+  const each = (fn) => rows.forEach((row, y) => row.forEach((ch, x) => { const n = fn(ch, x, y); if (n) row[x] = n; }));
+  const inner = (x, y) => x > 0 && y > 0 && x < rows[0].length - 1 && y < rows.length - 1;
+  if (id === 'plaza') {
+    if (era === 0) each((ch, x, y) => (ch === '#' && inner(x, y)) ? '.' : null);      /* 2022：还没 广告牌 */
+    if (era >= 1) each((ch, x, y) => (ch === '.' && y === 1 && (x === 2 || x === 11)) ? '#' : null);  /* 百模大战：广告 更多 */
+  }
+  if (id === 'jungle' && era < 2) each((ch) => ch === 'Q' ? '.' : null);              /* 2025 前 机房 还不 排队 */
+  if (id === 'valley' && era === 0) each((ch) => ch === '$' ? '=' : null);            /* 2022：API 还 没 这么 贵 */
+  if (id === 'exchange') {
+    if (era < 2) each((ch, x, y) => (ch === 'K' && (x + y) % 2) ? '.' : null);        /* 早年 行情 平淡 */
+    if (era >= 3) each((ch, x, y) => (ch === '.' && y === 18 && x % 2) ? 'K' : null); /* 2026：天天 暴涨暴跌 */
+  }
+  _eraCache[k] = rows.map(r => r.join(''));
+  return _eraCache[k];
+}
+/* 年代 对 遇敌率 的 影响：百模大战 那年 草丛 里 全是 新模型 */
+function eraEncMul() { return (curEra() === 1 && MAP.region === 'plaza') ? 1.5 : 1; }
 function linkAt(x, y) { const L = curRegion().links || {}; return L[tileAt(x, y)] || null; }
 
 function tileAt(x, y) {
@@ -547,10 +573,19 @@ function drawTile(g, ch, X, Y, S, t, region, x, y) {
     r('#fff'); g.fillRect(X + 4, Y + 4, S - 8, 1); g.fillRect(X + 4, Y + 7, S - 10, 1);
     return;
   }
-  if (ch === 'B') {                      /* 锁着的会议室门 */
+  if (ch === 'B') {                      /* 锁着的会议室门：有 Boss 时 亮红光 */
     r('#3a3a4a'); g.fillRect(X, Y, S, S);
     r('#6a6a7a'); g.fillRect(X + 2, Y + 2, S - 4, S - 2);
-    r('#d83a2a'); g.fillRect(X + 6, Y + 7, 4, 4);
+    const hot = bossHere(region) && Math.floor(t / 300) % 2;
+    r(hot ? '#ffd84a' : '#d83a2a'); g.fillRect(X + 6, Y + 7, 4, 4);
+    return;
+  }
+  if (ch === 'X') {                      /* Boss 位：有 Boss 时 闪 红色 感叹号 */
+    ground();
+    if (!bossHere(region)) return;
+    const on = Math.floor(t / 250) % 2;
+    r(on ? '#d83a2a' : '#ff6a4a'); g.fillRect(X + 1, Y + 1, S - 2, S - 2);
+    r('#fff'); g.fillRect(X + 7, Y + 3, 2, 7); g.fillRect(X + 7, Y + 11, 2, 2);
     return;
   }
   ground();
@@ -635,7 +670,14 @@ function bump(nx, ny) {
   const link = linkAt(nx, ny);
   const t = MAP_LEGEND[tileAt(nx, ny)] || {};
   if (t.lecture) { mapToast(LECTURES[Math.floor(Math.random() * LECTURES.length)]); return; }
-  if (t.locked) { mapToast('董事会 会议室：闲人 免进（Boss 战 敬请期待）'); return; }
+  if (t.boss || t.locked) {
+    const b = bossHere(MAP.region);
+    if (b) { if (typeof startBoss === 'function') startBoss(b); return; }
+    if (t.locked) { mapToast('董事会 会议室：门 锁着。（这里 的 故事 发生 在 2023 年）'); return; }
+    const past = BOSSES.find(x => x.region === MAP.region);
+    mapToast(past && FLAGS.beat && FLAGS.beat[past.id] ? `这里 发生过：${past.title}。` : '这里 空荡荡 的……也许 别的 年代 会 有 大事。');
+    return;
+  }
   if (link && link.need === 'pass') {
     if (!MAP.gateAsk) { MAP.gateAsk = true; mapToast('跨境 安检门：需要 通行证 $120。再撞 一次 = 掏钱 买'); return; }
     if (!mapPay(120)) return;
@@ -710,7 +752,7 @@ function tryMove(dir) {
   /* 遇敌判定：排除刚打完回来的那一步 */
   const now = Date.now();
   if (now - MAP.lastEnc > 900) {
-    const p = tileEnc(nx, ny);
+    const p = tileEnc(nx, ny) * eraEncMul();
     if (p > 0 && Math.random() < p) {
       MAP.moving = false;
       MAP.lastEnc = now;

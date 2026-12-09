@@ -300,7 +300,8 @@ async function attack(who, sk){
   if(src.st==='ghost'){ src.st=null; await say(`${tgt.name} 找不到 目标，打空了。`); return; }
   if(sk.eff==='miss') return applyEffect(sk,src,tgt,isPlayer);
 
-  const d = calcDmg(src,tgt,sk);
+  let d = calcDmg(src,tgt,sk);
+  if (S.boss && S.boss.mech==='distill' && !isPlayer && ACCUSED.includes(tgt.key)) d = Math.round(d*1.5);
   const mine = isPlayer ? MOT.ally : MOT.foe;
   const theirs = isPlayer ? MOT.foe : MOT.ally;
   ACT.charge(mine);
@@ -321,6 +322,9 @@ async function attack(who, sk){
   await say(`${tgt.name} 受到 ${d} 点伤害${mul>1?'，类型 克制！':(mul<1?'，类型 被抵抗。':'')}`);
   if(sk.risk==='ban' && Math.random()<0.34){ src.st='ban'; src.stTurn=1; stamp('封禁');
     await say(`${src.name} 因为 太能 白嫖，被 平台 封禁了！`); }
+  if (S.boss && S.boss.mech==='distill' && !isPlayer && ACCUSED.includes(tgt.key) && tgt.hp>0 && !tgt.st && Math.random()<0.4){
+    tgt.st='ban'; tgt.stTurn=1; stamp('追责');
+    await say(`${tgt.name} 被 查出 蒸馏 记录，账号 被封 一回合！`); }
   if(sk.risk==='over'){ src.hp -= Math.round(src.hpMax*0.08);
     await say(`${src.name} 的 机房 烧了 8% 的血。`); }
   if(sk.eff && sk.eff!=='miss') await applyEffect(sk,src,tgt,isPlayer);
@@ -357,6 +361,8 @@ async function useSkill(i){
 async function foeTurn(){
   if(S.foe.hp<=0) return;
   if(!(await tickStatus(S.foe,false))) return;
+  if (S.boss && S.boss.mech==='busy' && Math.random()<0.3){
+    await say(`${S.foe.name}：服务器繁忙，请稍后再试。（它 这回合 卡住了）`); return; }
   const sks = S.foe.skills;
   let sk = pick(sks);
   if(S.foe.hp/S.foe.hpMax < 0.4 && Math.random()<0.5) sk = S.foe.skills[0];
@@ -374,6 +380,7 @@ async function useItem(i){
     return menuMain();
   }
   if(it.qty<=0){ await say(it.n+' 用完了。'); return menuBag(); }
+  if(S.boss){ await say('这是 大新闻 现场，Boss 抓 不了，只能 打赢！'); return menuMain(); }
   S.busy = true;
   it.qty--;
   const broke = pay(it.cost);
@@ -415,8 +422,9 @@ async function act(a){
   if(a==='swap')  return menuSwap();
   if(a==='run'){
     S.busy = true; S.fled++;
+    if(S.boss){ await say('大新闻 正在 直播，跑不掉 的！'); S.busy=false; return menuMain(); }
     if(S.fled>=3){ await say('野生の Claude 挡住了 门口。跑不掉了。'); S.busy=false; return menuMain(); }
-    if(Math.random()<0.5){ await say('你 打开 网页版，成功 逃跑了。'); return intro(); }
+    if(Math.random()<0.5){ await say('你 打开 网页版，成功 逃跑了。'); S.busy=false; S.foe=null; return showMap(); }
     await say('没跑掉！它 换了 一个 域名 又出现了。');
     await foeTurn();
     if(S.party[S.ai].hp<=0) return resolveKO();
@@ -445,8 +453,20 @@ async function resolveKO(){
   }
   if(S.foe.hp<=0){
     blink($('eSpr')); ACT.faint(MOT.foe, 1); setPose('foe', 'faint'); stamp('下线');
+    if (S.boss){
+      if (S.boss.mech==='comeback' && !S.bossBack){
+        S.bossBack = true;
+        await say(`${S.foe.name} 被 董事会 罢免了！它 离开了 会议室……`);
+        await sleep(300);
+        await say('……5 天后，它 又 回来了，满血！');
+        S.foe.hp = S.foe.hpMax; ACT.revive(MOT.foe); setPose('foe', 'idle'); render();
+        return nextTurn();
+      }
+      return bossWin();
+    }
     await say(`野生の ${S.foe.name} 的 上下文 耗尽了，它 倒下了！`);
     await sleep(200);
+    if (S.foe.key !== 'claude') return ending('win');   /* 只有 Claude 会 "连夜 发布 新版" 复活 */
     S.foe.hp = Math.round(S.foe.hpMax*0.5); S.foe.lv += 5;
     await say(`……但 它 连夜 发布了 新版，Lv${S.foe.lv} 满血 复活。`);
     render();
@@ -456,6 +476,10 @@ async function resolveKO(){
 
 async function nextTurn(){
   S.turn++;
+  if (S.boss && S.boss.mech==='viral' && S.foe && S.foe.hp>0){
+    S.foe.atk = Math.round(S.foe.atk*1.08);
+    if (S.turn % 2 === 0) await say(`用户 数 又 翻了 一倍！${S.foe.name} 的 攻击力 上升。`);
+  }
   await storyBeat();
   if(S.over) return;
   S.busy = false;
@@ -495,16 +519,20 @@ function ending(kind){
        localStorage.setItem('ait_ep', (S.ep % 3) + 1); }catch(e){}
   const o = $('overlay');
   const map = {
-    catch: { h:'你 捕捉了<br>野生の Claude！',
+    catch: { h:`你 捕捉了<br>野生の ${S.foe ? S.foe.name : 'Claude'}！`,
              p:`累计消费 $${sum}。<br>它 现在 住在 你的 订阅列表 里，<br>每天 要 摸 三次 头。` },
     lose:  { h:'你的 账号<br>被 封禁了',
              p:`累计消费 $${sum}。<br>三小只 躺在 聊天框 里 装死，<br>Claude 站在 门口 说：我 没有 情绪。` },
+    win:   { h:`野生の ${S.foe ? S.foe.name : 'AI'}<br>被 打下线了`,
+             p:`累计消费 $${sum}。<br>它 说 明天 再 发 新版本。` },
+    boss:  { h:S.boss ? `【${S.boss.title}】<br>通关！` : '通关！',
+             p:(S.boss ? S.boss.win : '') + (typeof eraInfo === 'function' ? `<br><br>进入 ${eraInfo().y}：${eraInfo().name}` : '') },
     budget:{ h:'信用卡<br>拒绝了 这次 请求',
              p:`累计消费 $${sum}，超过 预算 $${S.budget}。<br>Claude 说：这 不是 我的 本意。` },
   };
   const m = map[kind];
   o.innerHTML = `<h2>${m.h}</h2><p>${m.p}</p>`+
-    `<p style="color:#f5b942">下集预告<br>Claude 更新了，用户 激增</p>`+
+    (kind==='boss' ? '' : `<p style="color:#f5b942">下集预告<br>Claude 更新了，用户 激增</p>`)+
     `<button id="again">再来一集</button>`+
     `<button id="toMap" style="background:#3a3050">回到地图</button>`;
   o.classList.add('show');
@@ -514,7 +542,7 @@ function ending(kind){
     o.classList.remove('show');
     /* 战斗结束回到地图：倒下的一律复活，免得卡死 */
     S.party.forEach(m => { if (m.hp <= 0) m.hp = Math.max(1, Math.round(m.hpMax * 0.3)); });
-    S.over = false; S.busy = false;
+    S.over = false; S.busy = false; S.boss = null;
     MOT.ally.alpha = 1; MOT.ally.rot = 0; MOT.ally.sx = 1; MOT.ally.sy = 1; MOT.ally.tint = 0;
     showMap();
   };
@@ -537,7 +565,12 @@ const WILD_POOL = [
 function pickWild(){
   /* 先用当前区域自己的野怪池；区域没配就用全局池 */
   const reg = (typeof curRegion === 'function') ? curRegion() : null;
-  const pool = (reg && reg.pool && reg.pool.length) ? reg.pool.filter(e => SPECIES[e.key]) : WILD_POOL;
+  let pool = (reg && reg.pool && reg.pool.length) ? reg.pool.filter(e => SPECIES[e.key]) : WILD_POOL;
+  if (typeof curEra === 'function') {
+    const era = curEra();
+    pool = pool.filter(e => (SINCE[e.key] ?? 0) <= era);
+    if (era === 0 || !pool.length) pool = [{ key:'gpt', lv:[2,4], w:1 }];   /* 2022：外面 只有 ChatGPT */
+  }
   const total = pool.reduce((a,b)=>a+b.w, 0);
   let r = Math.random() * total;
   for (const e of pool) { r -= e.w; if (r <= 0) {
@@ -547,10 +580,30 @@ function pickWild(){
   return { key: 'doubao', lv: 2 };
 }
 
+/* ==================== 大新闻 Boss ==================== */
+function startBoss(b){
+  MAP.moving = false; MAP.lastEnc = Date.now();
+  showBattle();
+  intro(b.key, b.lv, b.lines[0], b);
+}
+async function bossWin(){
+  const b = S.boss;
+  await say(`${S.foe.name} 认输了！【${b.title}】这一页 翻过去了。`);
+  FLAGS.beat = FLAGS.beat || {};
+  FLAGS.beat[b.id] = true;
+  FLAGS.era = Math.max(curEra(), b.era + 1);
+  saveFlags();
+  if (b.reward) { S.money = Math.max(0, S.money - b.reward); render(); }
+  ending('boss');
+}
+
 /* 区域切换：地图标题、提示、战斗背景都跟着换 */
 function onRegionChange(reg){
-  const nm = $('mapName'); if (nm) nm.textContent = reg.name;
-  if (typeof mapToast === 'function') mapToast(reg.hint);
+  const nm = $('mapName'); if (nm) nm.textContent = reg.name + (typeof eraInfo === 'function' ? ' · ' + eraInfo().y : '');
+  if (typeof mapToast === 'function') {
+    const b = (typeof bossOfEra === 'function') ? bossOfEra() : null;
+    mapToast(b && b.region === MAP.region ? `【大新闻】${b.title} 就在 这张图 上，找 闪红光 的 地方！` : reg.hint);
+  }
   const f = $('field');
   if (f) f.className = f.className.replace(/\s*bg-\w+/g, '') + ' bg-' + MAP.region;
 }
@@ -564,17 +617,21 @@ function onEncounter(opts){
 }
 
 /* ==================== 开场 ==================== */
-async function intro(enemyKey, enemyLv, firstLine){
+async function intro(enemyKey, enemyLv, firstLine, boss){
   S.over=false; S.busy=true;
   $('overlay').classList.remove('show');
   await say(firstLine || '草丛 里 有 东西 在 动……');
   await say('它 的 上下文 很长，它 的 价格 更高。');
   S.foe = mkMon(enemyKey || 'claude', enemyLv || 10);
+  S.boss = boss || null; S.bossBack = false;
+  if (boss) { S.foe.hpMax = S.foe.hp = Math.round(S.foe.hpMax * (boss.hpMul || 2)); }
   if (!S.party.length) S.party = [mkMon('doubao', 2)];
   S.ai = 0; S.turn = 0; S.fled = 0;
   render();
   ACT.enter(MOT.foe, 'right');
-  await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
+  if (boss) { stamp('BOSS'); await say(`【${boss.title}】${S.foe.name} Lv${S.foe.lv} 登场！`);
+              for (const l of boss.lines.slice(1)) await say(l); }
+  else await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
   ACT.enter(MOT.ally, 'left');
   await say('去吧，' + S.party[S.ai].name + '！');
   S.busy=false;
@@ -687,7 +744,11 @@ function boot(){
   $('spend').textContent = '$'+S.total;
   $('msg').innerHTML = '<span>钱包 里 还有 $800 额度。</span>';
   const o = $('overlay');
+  const er = (typeof eraInfo === 'function') ? eraInfo() : null;
+  const bo = (typeof bossOfEra === 'function') ? bossOfEra() : null;
+  const where = bo ? (REGIONS[bo.region] ? REGIONS[bo.region].name : '') : '';
   o.innerHTML = `<h2>第 ${S.ep} 集<br>野生的 Claude<br>又出现了！</h2>`+
+    (er ? `<p style="color:#9ad4ff">现在 是 ${er.y} · ${er.name}<br>${er.intro}` + (bo ? `<br>本年 大新闻：去 ${where} 找【${bo.title}】` : '') + `</p>` : '')+
     `<p>历史累计消费 <b style="color:#f5b942">$${S.total}</b><br>先看一眼钱包，再进草丛。</p>`+
     `<button id="startBtn">开始对战</button>`;
   o.classList.add('show');
