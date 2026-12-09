@@ -556,17 +556,18 @@ function onRegionChange(reg){
 }
 
 /* 草丛遇敌：切场景 → 开打 */
-function onEncounter(){
+function onEncounter(opts){
   const w = pickWild();
+  if (opts && opts.lvBonus) w.lv += opts.lvBonus;
   showBattle();
-  intro(w.key, w.lv);
+  intro(w.key, w.lv, opts && opts.line);
 }
 
 /* ==================== 开场 ==================== */
-async function intro(enemyKey, enemyLv){
+async function intro(enemyKey, enemyLv, firstLine){
   S.over=false; S.busy=true;
   $('overlay').classList.remove('show');
-  await say('草丛 里 有 东西 在 动……');
+  await say(firstLine || '草丛 里 有 东西 在 动……');
   await say('它 的 上下文 很长，它 的 价格 更高。');
   S.foe = mkMon(enemyKey || 'claude', enemyLv || 10);
   if (!S.party.length) S.party = [mkMon('doubao', 2)];
