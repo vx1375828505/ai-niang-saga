@@ -83,8 +83,9 @@ python3 tools/pack.py check      # 内容一致性校验（目标：0 错 0 警�
 python3 tools/check_font.py      # 字体字形覆盖校验（需要 pip install fonttools）
 ```
 
-安卓安装包由 GitHub Actions 自动打：推到 `main` 会打一个测试包（在 Actions 运行页的 Artifacts 里）；
-推一个 `v` 开头的标签（如 `v0.4.0`）会自动建发行版并附上安装包。发行说明写在 [`docs/release-notes.md`](docs/release-notes.md)。
+安卓安装包由 GitHub Actions 自动打：每次推到 `main` 都会打一个测试包（在 Actions 运行页的 Artifacts 里）。
+**发新版**：改 `android/build.gradle` 里的 `versionName`，更新 [`docs/release-notes.md`](docs/release-notes.md)，推到 `main`——
+这个版本号没发过的话，会自动建发行版并附上安装包。
 
 ### 规划与设计文档
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — 总规划与分期路线图
