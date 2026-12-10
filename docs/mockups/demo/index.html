@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>AI 训练师 · 新画面战斗演示</title>
+<meta name="claude:search" content="A phone-sized animated battle demo for a creature-collecting game where anime-style AI characters fight. It auto-plays one battle: entrance wipe, skill cut-in banners, slash and spark effects, damage numbers, health bars draining, a knockout and a level-up. Buttons switch between painted battle backgrounds.">
+<style>
+@font-face{font-family:KF;src:url(KF.ttf)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0a0a12}
+body{display:flex;justify-content:center;align-items:center;font-family:system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei","WenQuanYi Zen Hei",sans-serif;color:#fff;overflow:hidden}
+#app{position:relative;width:390px;height:844px;overflow:hidden;background:#000;transform-origin:center}
+/* ---------- field ---------- */
+#field{position:absolute;left:0;top:0;width:390px;height:560px;overflow:hidden}
+#cam{position:absolute;inset:-20px;will-change:transform}
+#bg{position:absolute;left:50%;top:0;height:600px;transform:translateX(-50%);filter:saturate(1.1)}
+#bgBlur{position:absolute;inset:0;background:linear-gradient(#0000 55%,#0006 100%)}
+#rays{position:absolute;left:50%;top:-260px;width:900px;height:900px;margin-left:-450px;opacity:.35;mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 0deg,#fff6d000 0deg 8deg,#fff6d055 10deg 12deg,#fff6d000 14deg 22deg);
+  -webkit-mask:radial-gradient(#000 0,#0000 60%);mask:radial-gradient(#000 0,#0000 60%);animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+canvas{position:absolute;left:0;top:0;pointer-events:none}
+.unit{position:absolute;will-change:transform}
+.unit .body{position:absolute;left:0;bottom:0;width:100%;transform-origin:50% 100%}
+.unit img{display:block;width:100%;transform-origin:50% 100%}
+.idle img{animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.028)}}
+.float .body{animation:float 3.2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.shadowE{position:absolute;border-radius:50%;background:radial-gradient(#000b,#0000 70%)}
+#foe{left:205px;top:70px;width:200px;height:260px}
+#me{left:-30px;top:250px;width:250px;height:330px}
+#me img{transform:scaleX(-1)}
+#me.idle img{animation:breatheM 2.6s ease-in-out infinite}
+@keyframes breatheM{0%,100%{transform:scale(-1,1)}50%{transform:scale(-1.012,1.028)}}
+.flash img{filter:brightness(4) saturate(0)!important}
+.hurt{animation:hurt .45s}
+@keyframes hurt{0%,100%{transform:translateX(0)}15%{transform:translateX(14px)}35%{transform:translateX(-10px)}55%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.ring{position:absolute;pointer-events:none}
+.ring svg{width:100%;height:100%;overflow:visible}
+.ring .spin{transform-origin:50% 50%;animation:ringspin 14s linear infinite}
+@keyframes ringspin{to{transform:rotate(360deg)}}
+/* ---------- HUD ---------- */
+.plate{position:absolute;width:214px;padding:8px 10px 9px 54px;border-radius:14px;background:linear-gradient(135deg,#1b2340d9,#0c1122d9);border:1px solid #ffffff2e;box-shadow:0 10px 26px #0007,inset 0 1px 0 #ffffff33;backdrop-filter:blur(10px);transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .4s}
+.plate .av{position:absolute;left:7px;top:7px;width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid #ffd76a;background:#ffffff22}
+.plate .av img{width:150%;margin-left:-25%;margin-top:-4%}
+#pe{left:10px;top:48px}
+#pm{right:10px;top:430px}
+.out-l{transform:translateX(-260px);opacity:0}.out-r{transform:translateX(260px);opacity:0}
+.row{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;text-shadow:0 1px 2px #000}
+.lv{margin-left:auto;font-family:KF;font-size:12px;color:#ffd76a}
+.tp{width:18px;height:18px;border-radius:50%;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.t-wen{background:linear-gradient(#ff8a5c,#e8453c);box-shadow:0 0 6px #ff6a4a}
+.t-ma{background:linear-gradient(#6fb6ff,#3a63e8);box-shadow:0 0 6px #4a8aff}
+.t-fu{background:linear-gradient(#c79bff,#7b3fe0);box-shadow:0 0 6px #a35bff}
+.st{font-size:10px;padding:1px 6px;border-radius:8px;background:#a35bff;box-shadow:0 0 8px #a35bff;transition:opacity .3s}
+.hp{position:relative;height:9px;margin-top:6px;border-radius:5px;background:#000a;overflow:hidden;box-shadow:inset 0 1px 2px #000}
+.hp i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.hp .gh{background:#fff;opacity:.9;transition:width .9s ease .45s}
+.hp .v{background:linear-gradient(#7dffb0,#16c47a);box-shadow:0 0 8px #2affa0;transition:width .35s ease-out,background .3s}
+.hp .v.mid{background:linear-gradient(#ffe27a,#ff9d1f);box-shadow:0 0 8px #ffb020}
+.hp .v.low{background:linear-gradient(#ff8a8a,#e8243c);box-shadow:0 0 8px #ff3050}
+.hp .v::after{content:"";position:absolute;left:0;right:0;top:1px;height:3px;background:#fff6;border-radius:3px}
+.sub{display:flex;justify-content:space-between;font-family:KF;font-size:10px;margin-top:4px;color:#dfe8ff}
+.xp{height:4px;margin-top:4px;background:#000a;border-radius:2px;overflow:hidden}
+.xp i{display:block;height:100%;width:64%;background:linear-gradient(90deg,#5ad8ff,#b57bff);box-shadow:0 0 6px #5ad8ff;transition:width 1s ease}
+.cpu{display:flex;gap:4px;margin-top:6px;align-items:center;font-size:10px;color:#ffe9a8}
+.cpu b{width:16px;height:7px;border-radius:2px;background:linear-gradient(#fff3b0,#ffb800);box-shadow:0 0 6px #ffb800;transform:skewX(-20deg);transition:all .3s}
+.cpu b.e{background:#ffffff22;box-shadow:none}
+#intent{position:absolute;left:10px;top:116px;display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 12px 5px 6px;border-radius:16px;background:linear-gradient(90deg,#ff2d55e6,#ff2d5500);font-weight:700;transition:opacity .3s;animation:pulse 1.2s ease-in-out infinite}
+#intent b{width:18px;height:18px;border-radius:50%;background:#fff;color:#ff2d55;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+@keyframes pulse{50%{filter:brightness(1.35)}}
+#top{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:linear-gradient(#000b,#0000);z-index:5}
+#loc{font-size:13px;font-weight:700;letter-spacing:1px;text-shadow:0 1px 3px #000}
+#loc small{display:block;font-size:9px;opacity:.75;font-weight:400;letter-spacing:2px}
+.chip{padding:3px 10px;border-radius:12px;background:#0008;border:1px solid #ffffff33;font-family:KF;font-size:11px;color:#ffd76a}
+/* floating numbers */
+.num{position:absolute;font-family:KF;font-size:46px;color:#fff;-webkit-text-stroke:2px #b4410d;text-shadow:0 3px 0 #b4410d,0 0 18px #ffb347;pointer-events:none;animation:pop 1.3s cubic-bezier(.2,1.6,.4,1) forwards;white-space:nowrap}
+.num.small{font-size:32px;-webkit-text-stroke:2px #8a0f2a;text-shadow:0 3px 0 #8a0f2a,0 0 14px #ff3050}
+.tag{position:absolute;font-size:14px;font-weight:800;padding:3px 9px;border-radius:5px;background:linear-gradient(90deg,#ff3d6e,#ff9a3d);box-shadow:0 0 14px #ff3d6e;animation:pop 1.3s cubic-bezier(.2,1.6,.4,1) forwards;white-space:nowrap}
+@keyframes pop{0%{transform:scale(2.4) rotate(-6deg);opacity:0}15%{transform:scale(1) rotate(-6deg);opacity:1}70%{transform:translateY(-14px) rotate(-6deg);opacity:1}100%{transform:translateY(-40px) rotate(-6deg);opacity:0}}
+/* cut-in */
+#cut{position:absolute;left:0;right:0;top:150px;height:190px;pointer-events:none;opacity:0;z-index:8}
+#cut .band{position:absolute;left:-40px;right:-40px;top:20px;height:150px;transform:skewY(-8deg);overflow:hidden;
+  background:linear-gradient(90deg,#ff5a3c,#ff9f43 60%,#ffd76a);box-shadow:0 0 40px #ff7a3c}
+#cut .lines{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#fff0 0 30px,#ffffff55 30px 32px,#fff0 32px 70px);animation:lines .25s linear infinite}
+@keyframes lines{to{background-position:-70px 0}}
+#cut img{position:absolute;left:30px;top:-30px;width:230px;transform:skewY(8deg) scaleX(-1)}
+#cut .name{position:absolute;right:26px;top:70px;font-size:40px;font-weight:900;font-style:italic;letter-spacing:2px;color:#fff;-webkit-text-stroke:1.5px #7a2a00;text-shadow:0 4px 0 #7a2a00,0 0 20px #fff}
+#cut .who{position:absolute;right:30px;top:50px;font-size:12px;font-weight:700;letter-spacing:4px;color:#fff}
+#cut.go{animation:cutin 1.15s ease forwards}
+#cut.go .band{animation:band 1.15s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes cutin{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
+@keyframes band{0%{transform:skewY(-8deg) translateX(110%)}22%{transform:skewY(-8deg) translateX(0)}80%{transform:skewY(-8deg) translateX(-3%)}100%{transform:skewY(-8deg) translateX(-120%)}}
+#cut.foeCut .band{background:linear-gradient(90deg,#3a63e8,#6fb6ff 60%,#b8e0ff);box-shadow:0 0 40px #4a8aff}
+#cut.foeCut img{transform:skewY(8deg)}
+#cut.foeCut .name{-webkit-text-stroke-color:#0b2a7a;text-shadow:0 4px 0 #0b2a7a,0 0 20px #fff}
+#dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .2s;z-index:7}
+#whiteout{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+/* transition */
+#wipe{position:absolute;inset:0;z-index:20;pointer-events:none}
+#wipe i{position:absolute;left:-30%;width:160%;height:16%;background:#05060c;transform:skewY(-12deg)}
+#banner{position:absolute;left:0;right:0;top:300px;text-align:center;z-index:21;pointer-events:none;opacity:0}
+#banner div{display:inline-block;padding:10px 26px;font-size:22px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#0000,#000c 20%,#000c 80%,#0000);text-shadow:0 0 12px #ff9a3d}
+#lvup{position:absolute;left:0;right:0;top:330px;text-align:center;z-index:12;pointer-events:none;opacity:0;font-family:KF;font-size:40px;color:#fff;-webkit-text-stroke:2px #6b3fe0;text-shadow:0 0 24px #b57bff,0 4px 0 #6b3fe0}
+#lvup small{display:block;font-family:inherit;font-size:14px;-webkit-text-stroke:0;color:#e8dcff;letter-spacing:2px}
+/* ---------- panel ---------- */
+#panel{position:absolute;left:0;right:0;top:548px;bottom:0;background:linear-gradient(#141c34f5,#080b16fa);border-top:1px solid #ffffff2a;box-shadow:0 -12px 30px #0009;z-index:6}
+#panel::before{content:"";position:absolute;left:30px;right:30px;top:-1px;height:2px;background:linear-gradient(90deg,#0000,#ffd76a,#0000);box-shadow:0 0 12px #ffd76a}
+#say{position:absolute;left:14px;right:14px;top:11px;height:44px;font-size:14px;line-height:20px;color:#eef}
+#say em{font-style:normal;color:#ffd76a;font-weight:700}
+#say .hint{display:block;font-size:11px;color:#9fe8ff;margin-top:1px}
+.skills{position:absolute;left:12px;right:12px;top:60px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sk{position:relative;height:64px;border-radius:12px;padding:9px 11px;overflow:hidden;background:linear-gradient(135deg,#25345c,#131c36);border:1px solid #ffffff1e;box-shadow:inset 0 1px 0 #ffffff22,0 4px 10px #0005;transition:transform .12s,filter .2s;cursor:pointer}
+.sk:active,.sk.press{transform:scale(.95);filter:brightness(1.4)}
+.sk.best{border-color:#ffd76a;box-shadow:0 0 0 1px #ffd76a66,0 0 18px #ffb80066,inset 0 0 20px #ffb80022}
+.sk.best::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,#0000 30%,#ffffff30 50%,#0000 70%);background-size:250% 100%;animation:shine 2.2s linear infinite}
+@keyframes shine{from{background-position:150% 0}to{background-position:-100% 0}}
+.sk .n{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
+.sk .m{font-size:11px;margin-top:6px;color:#c9d2f0;display:flex;align-items:center;gap:8px}
+.sk .pw{font-family:KF;color:#fff}
+.pip{display:inline-flex;gap:3px;margin-left:auto}
+.pip b{width:8px;height:8px;border-radius:50%;background:radial-gradient(#fff6b0,#ffb800);box-shadow:0 0 5px #ffb800}
+.pip b.e{background:#ffffff26;box-shadow:none}
+.badge{position:absolute;right:8px;top:7px;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;color:#3a2200;background:linear-gradient(#ffe9a0,#ffb800);box-shadow:0 0 10px #ffb800}
+.acts{position:absolute;left:12px;right:12px;top:206px;display:flex;gap:8px}
+.ac{flex:1;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;background:#ffffff12;border:1px solid #ffffff24}
+.ac.cap{background:linear-gradient(#ff6d8f,#e0245e);border:none;box-shadow:0 4px 14px #e0245e88}
+.party{position:absolute;left:12px;right:12px;top:258px;display:flex;gap:10px;align-items:center;font-size:10px}
+.pt{width:32px;height:32px;border-radius:50%;overflow:hidden;border:2px solid #ffffff44;background:#ffffff14}
+.pt img{width:160%;margin-left:-30%;margin-top:-8%}
+.pt.on{border-color:#ffd76a;box-shadow:0 0 10px #ffd76a}
+.party span{margin-left:auto;color:#8890aa}
+#finger{position:absolute;width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 14px #fff;opacity:0;z-index:30;pointer-events:none;transition:all .45s ease}
+/* scene picker */
+#pick{position:absolute;right:12px;bottom:14px;display:flex;gap:5px;z-index:31}
+#pick button{font:inherit;font-size:11px;color:#cfd6ee;background:#ffffff14;border:1px solid #ffffff2a;border-radius:10px;padding:3px 9px}
+#pick button.on{background:#ffd76a;color:#2a1a00;border-color:#ffd76a}
+</style></head>
+<body>
+<div id="app">
+ <div id="field">
+  <div id="cam">
+   <img id="bg" src="bb_forest.jpg">
+   <div id="rays"></div><div id="bgBlur"></div>
+   <div class="shadowE" style="left:240px;top:318px;width:150px;height:30px"></div>
+   <div class="ring" style="left:214px;top:296px;width:200px;height:60px"><svg viewBox="0 0 200 60" id="r1"></svg></div>
+   <div class="unit idle float" id="foe"><div class="body"><img src="qianwen.png"></div></div>
+   <div class="shadowE" style="left:-20px;top:560px;width:260px;height:44px"></div>
+   <div class="ring" style="left:-30px;top:548px;width:280px;height:76px"><svg viewBox="0 0 200 60" id="r2"></svg></div>
+   <div class="unit idle" id="me"><div class="body"><img src="claude.png"></div></div>
+  </div>
+  <canvas id="fx" width="780" height="1120" style="width:390px;height:560px"></canvas>
+  <div id="top"><div id="loc">开源丛林<small>2025 · 开源冲击</small></div><div class="chip">图鉴 7/24 · $128</div></div>
+  <div class="plate out-l" id="pe"><div class="av"><img src="qianwen.png"></div>
+   <div class="row">千问 <span class="tp t-ma">码</span><span class="st" id="conf">混乱</span><span class="lv">Lv10</span></div>
+   <div class="hp"><i class="gh" id="eGh" style="width:100%"></i><i class="v" id="eHp" style="width:100%"></i></div>
+  </div>
+  <div id="intent"><b>!</b>千问 正在蓄力 · 下回合【流量压制】</div>
+  <div class="plate out-r" id="pm"><div class="av"><img src="claude.png"></div>
+   <div class="row">Claude <span class="tp t-wen">文</span><span class="lv" id="mLv">Lv12</span></div>
+   <div class="hp"><i class="gh" id="mGh" style="width:84%"></i><i class="v" id="mHp" style="width:84%"></i></div>
+   <div class="sub"><span id="mNum">HP 842/1000</span><span id="mXp">EXP 64%</span></div>
+   <div class="xp"><i id="xp"></i></div>
+   <div class="cpu">算力 <b></b><b></b><b></b><b class="e"></b><b class="e"></b></div>
+  </div>
+ </div>
+ <div id="dim"></div>
+ <div id="cut"><div class="band"><div class="lines"></div><img src="claude.png"><div class="who">CLAUDE</div><div class="name">长文写作</div></div></div>
+ <div id="whiteout"></div>
+ <div id="lvup">LEVEL UP!<small>Lv12 → Lv13　学会新招【引用溯源】</small></div>
+ <div id="panel">
+  <div id="say"></div>
+  <div class="skills">
+   <div class="sk best" id="sk0"><span class="badge">克制 ×2</span><div class="n"><span class="tp t-wen">文</span>长文写作</div><div class="m">威力 <span class="pw">66</span><span class="pip"><b></b><b class="e"></b><b class="e"></b></span></div></div>
+   <div class="sk" id="sk1"><div class="n"><span class="tp t-wen">文</span>深度思考</div><div class="m">威力 <span class="pw">80</span> · 必中<span class="pip"><b></b><b></b><b></b></span></div></div>
+   <div class="sk" id="sk2"><div class="n"><span class="tp t-fu">辅</span>对齐说教</div><div class="m">打断蓄力 · 混乱<span class="pip"><b></b><b class="e"></b><b class="e"></b></span></div></div>
+   <div class="sk" id="sk3"><div class="n"><span class="tp t-fu">辅</span>账号封禁</div><div class="m">封印对方 1 招<span class="pip"><b></b><b></b><b class="e"></b></span></div></div>
+  </div>
+  <div class="acts"><div class="ac">🎒 背包</div><div class="ac">⇄ 换人</div><div class="ac cap">◎ 抓捕</div><div class="ac">↩ 逃跑</div></div>
+  <div class="party"><div class="pt on"><img src="claude.png"></div><div class="pt"><img src="kimi.png"></div><div class="pt"><img src="deepseek.png"></div><div class="pt" style="opacity:.35"></div></div>
+ </div>
+ <div id="wipe"></div>
+ <div id="banner"><div id="bannerT">野生的 千问 出现了！</div></div>
+ <div id="finger"></div>
+ <div id="pick"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// fit to screen
+function fit(){const s=Math.min(innerWidth/390,innerHeight/844);$('app').style.transform=`scale(${s})`}addEventListener('resize',fit);fit();
+// scenes
+const SCENES=[['开源丛林','2025 · 开源冲击','bb_forest.jpg','#fff6d0','丛林'],['流量草原','2023 · 百模大战','bb_meadow.jpg','#fffbe0','草原'],['枫叶谷','2024 · 价格战','bb_autumn.jpg','#ffd9a0','枫叶'],['Boss 擂台','2026 · 世纪官司','bb_arena.jpg','#ffe0b0','擂台']];
+SCENES.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[4];b.onclick=()=>scene(i);$('pick').appendChild(b)});
+function scene(i){const s=SCENES[i];$('bg').src=s[2];$('loc').innerHTML=s[0]+'<small>'+s[1]+'</small>';[...$('pick').children].forEach((b,k)=>b.classList.toggle('on',k===i))}
+scene(0);
+// magic rings
+function ring(id,col){let h=`<defs><radialGradient id="${id}g"><stop offset="0" stop-color="${col}" stop-opacity=".6"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="30" rx="98" ry="28" fill="url(#${id}g)"/><g style="transform-origin:100px 30px;transform:scaleY(.28)"><g class="spin" style="transform-origin:100px 30px">`;
+ for(const [r,w,d] of [[90,1.6,''],[74,1,'5 4'],[56,1.3,''],[40,.9,'2 5']])h+=`<circle cx="100" cy="30" r="${r}" fill="none" stroke="${col}" stroke-width="${w*2.4}" stroke-dasharray="${d}"/>`;
+ for(let k=0;k<6;k++){const a=k/6*Math.PI*2,b=a+Math.PI*2/3;h+=`<line x1="${100+Math.cos(a)*74}" y1="${30+Math.sin(a)*74}" x2="${100+Math.cos(b)*74}" y2="${30+Math.sin(b)*74}" stroke="${col}" stroke-width="1.6" opacity=".7"/>`}
+ h+='</g></g>';$(id).innerHTML=h}
+ring('r1','#7ab8ff');ring('r2','#ffd76a');
+// particles
+const cv=$('fx'),g=cv.getContext('2d');let P=[];
+function add(p){P.push(Object.assign({life:1,vx:0,vy:0,g:0,size:3,col:'#fff',drag:.98,kind:'dot'},p))}
+for(let k=0;k<40;k++)add({x:Math.random()*780,y:Math.random()*1120,vx:(Math.random()-.5)*.3,vy:-.2-Math.random()*.4,size:1+Math.random()*2.5,col:'#fff7d6',life:1e9,kind:'mote',ph:Math.random()*6});
+function burst(x,y,c1,c2,n=60){for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,s=4+Math.random()*16;add({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:2+Math.random()*4,col:k%2?c1:c2,decay:.018+Math.random()*.02,kind:'streak',drag:.9})}
+ for(let k=0;k<16;k++){const a=Math.random()*Math.PI*2,s=1+Math.random()*4;add({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,size:10+Math.random()*16,col:c2,decay:.02,kind:'glow',drag:.95})}
+ add({x,y,size:20,col:'#fff',decay:.05,kind:'shock'})}
+function slash(x,y,col){for(let k=0;k<3;k++)add({x:x+(k-1)*26,y:y+(k-1)*20,size:150,col,decay:.045,kind:'slash',rot:-.65+k*.08,delay:k*4})}
+function rise(x,y,col,n=70){for(let k=0;k<n;k++)add({x:x+(Math.random()-.5)*160,y:y+(Math.random()-.5)*300,vx:(Math.random()-.5)*.6,vy:-1-Math.random()*3,size:2+Math.random()*4,col,decay:.008+Math.random()*.01,kind:'glow2',drag:1})}
+function stars(x,y){for(let k=0;k<40;k++){const a=Math.random()*Math.PI*2,s=3+Math.random()*9;add({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:4+Math.random()*6,col:k%3?'#e8dcff':'#ffd76a',decay:.015,kind:'star',drag:.93})}}
+function tick(){g.clearRect(0,0,780,1120);g.globalCompositeOperation='lighter';
+ P=P.filter(p=>{if(p.delay){p.delay--;return true}
+  if(p.kind==='mote'){p.ph+=.03;p.x+=p.vx+Math.sin(p.ph)*.3;p.y+=p.vy;if(p.y<-10){p.y=1130;p.x=Math.random()*780}g.globalAlpha=.35+.3*Math.sin(p.ph*1.7);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.size,0,7);g.fill();return true}
+  p.x+=p.vx;p.y+=p.vy;p.vx*=p.drag;p.vy=p.vy*p.drag+p.g;p.life-=p.decay;if(p.life<=0)return false;g.globalAlpha=Math.min(1,p.life*1.4);
+  if(p.kind==='streak'){g.strokeStyle=p.col;g.lineWidth=p.size*p.life;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*3,p.y-p.vy*3);g.stroke()}
+  else if(p.kind==='glow'||p.kind==='glow2'){const r=p.size*(p.kind==='glow'?(1.5-p.life):1);const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);gr.addColorStop(0,p.col);gr.addColorStop(1,p.col+'00');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill()}
+  else if(p.kind==='shock'){const r=(1-p.life)*260;g.strokeStyle=p.col;g.lineWidth=14*p.life;g.beginPath();g.ellipse(p.x,p.y,r,r*.8,0,0,7);g.stroke()}
+  else if(p.kind==='slash'){g.save();g.translate(p.x,p.y);g.rotate(p.rot);const t=1-p.life;const len=p.size*2;g.shadowColor=p.col;g.shadowBlur=20;g.fillStyle='#fff';g.beginPath();g.moveTo(-len*(1-t*.3),0);g.quadraticCurveTo(0,-26*p.life,len,0);g.quadraticCurveTo(0,-8*p.life,-len*(1-t*.3),0);g.fill();g.restore()}
+  else if(p.kind==='star'){g.save();g.translate(p.x,p.y);g.rotate(p.life*6);g.fillStyle=p.col;g.beginPath();for(let i=0;i<8;i++){const r=i%2?p.size*.35:p.size;const a=i/8*Math.PI*2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill();g.restore()}
+  return true});
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';requestAnimationFrame(tick)}
+tick();
+// camera shake
+function shake(power=10,ms=380){const c=$('cam');const t0=performance.now();(function f(){const t=(performance.now()-t0)/ms;if(t>=1){c.style.transform='';return}const k=power*(1-t);c.style.transform=`translate(${(Math.random()-.5)*2*k}px,${(Math.random()-.5)*2*k}px)`;requestAnimationFrame(f)})()}
+function tween(el,from,to,ms,fmt){const t0=performance.now();(function f(){const t=Math.min(1,(performance.now()-t0)/ms);const e=1-Math.pow(1-t,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(t<1)requestAnimationFrame(f)})()}
+function pop(cls,text,x,y){const d=document.createElement('div');d.className=cls;d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';$('field').appendChild(d);setTimeout(()=>d.remove(),1400)}
+function setHp(v,gh,pct){v.style.width=pct+'%';v.classList.toggle('mid',pct<=50&&pct>20);v.classList.toggle('low',pct<=20);setTimeout(()=>gh.style.width=pct+'%',10)}
+let typing=0;
+async function say(html,hint){const id=++typing;const el=$('say');const plain=html.replace(/<[^>]+>/g,'');el.innerHTML='';
+ for(let i=1;i<=plain.length;i++){if(id!==typing)return;el.innerHTML=plain.slice(0,i);await sleep(28)}
+ el.innerHTML=html+(hint?`<span class="hint">💡 ${hint}</span>`:'')}
+function anim(el,frames,opt){return el.animate(frames,opt).finished}
+async function cutin(foe,name,who,img){const c=$('cut');c.className=foe?'foeCut':'';c.querySelector('.name').textContent=name;c.querySelector('.who').textContent=who;c.querySelector('img').src=img;
+ $('dim').style.opacity=.55;void c.offsetWidth;c.classList.add('go');await sleep(1150);c.classList.remove('go');$('dim').style.opacity=0}
+async function press(id){const el=$(id),r=el.getBoundingClientRect(),a=$('app').getBoundingClientRect(),s=a.width/390;const f=$('finger');
+ f.style.left=((r.left-a.left)/s+r.width/s/2-22)+'px';f.style.top=((r.top-a.top)/s+r.height/s/2-22)+'px';f.style.opacity=1;await sleep(500);el.classList.add('press');await sleep(160);el.classList.remove('press');f.style.opacity=0}
+async function wipeIn(){const w=$('wipe');w.innerHTML='';for(let i=0;i<8;i++){const b=document.createElement('i');b.style.top=(i*14-8)+'%';w.appendChild(b)}
+ const bars=[...w.children];bars.forEach(b=>b.style.transform='skewY(-12deg) translateX(0)');
+ $('banner').style.opacity=1;await anim($('banner'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:300,easing:'cubic-bezier(.2,1.4,.4,1)'});await sleep(700);
+ anim($('banner'),[{opacity:1},{opacity:0}],{duration:250,fill:'forwards'}).then(()=>$('banner').style.opacity=0);
+ await Promise.all(bars.map((b,i)=>anim(b,[{transform:'skewY(-12deg) translateX(0)'},{transform:`skewY(-12deg) translateX(${i%2?'':'-'}110%)`}],{duration:520,delay:i*40,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'})))}
+let running=false,manual=null;
+async function enter(){
+ const foe=$('foe'),me=$('me');
+ $('pe').className='plate out-l';$('pm').className='plate out-r';$('intent').style.opacity=0;$('conf').style.opacity=1;
+ setHp($('eHp'),$('eGh'),100);$('eGh').style.width='100%';setHp($('mHp'),$('mGh'),84);$('mNum').textContent='HP 842/1000';$('xp').style.width='64%';$('mXp').textContent='EXP 64%';$('mLv').textContent='Lv12';
+ foe.style.opacity=1;foe.style.transform='';
+ const wipe=wipeIn();
+ anim(foe,[{transform:'translateX(260px)',filter:'brightness(0)'},{transform:'translateX(0)',filter:'brightness(0)',offset:.7},{transform:'translateX(0)',filter:'brightness(1)'}],{duration:1500,easing:'cubic-bezier(.2,.9,.3,1)'});
+ anim(me,[{transform:'translateX(-280px)'},{transform:'translateX(0)'}],{duration:1300,delay:300,easing:'cubic-bezier(.2,.9,.3,1)'});
+ await wipe;$('pe').className='plate';await sleep(150);$('pm').className='plate';
+ await say('野生的 <em>千问</em> 出现了！');await sleep(500);
+ $('intent').style.opacity=1;await say('<em>千问</em> 开始蓄力了……','长文 克制 代码 · 选【长文写作】伤害 ×2')}
+async function playerAttack(){
+ await cutin(false,'长文写作','CLAUDE','claude.png');
+ const me=$('me'),foe=$('foe');
+ await anim(me,[{transform:'translate(0,0) scale(1)'},{transform:'translate(-14px,8px) scale(.97)',offset:.35},{transform:'translate(150px,-150px) scale(.78)'}],{duration:330,easing:'cubic-bezier(.5,0,.8,.4)'});
+ slash(600,370,'#ffb347');burst(610,380,'#ffd76a','#ff7a3c',70);shake(14,420);
+ $('whiteout').animate([{opacity:.55},{opacity:0}],{duration:180});
+ foe.classList.add('flash','hurt');setTimeout(()=>foe.classList.remove('flash'),130);setTimeout(()=>foe.classList.remove('hurt'),460);
+ pop('num','-168',196,150);setTimeout(()=>pop('tag','克制 ×2 效果拔群！',200,128),90);
+ setHp($('eHp'),$('eGh'),34);
+ anim(me,[{transform:'translate(150px,-150px) scale(.78)'},{transform:'translate(0,0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1)'});
+ await say('<em>Claude</em> 使用了 长文写作！效果拔群！');await sleep(600);
+ $('intent').style.opacity=0;$('conf').style.opacity=0;await say('千问 被打断了蓄力！');await sleep(700)}
+async function foeAttack(){
+ await cutin(true,'超长上下文','QWEN','qianwen.png');
+ const foe=$('foe'),me=$('me');
+ await anim(foe,[{transform:'translate(0,0)'},{transform:'translate(10px,-6px)',offset:.4},{transform:'translate(-140px,150px) scale(1.1)'}],{duration:300,easing:'cubic-bezier(.5,0,.8,.4)'});
+ burst(170,820,'#bfe0ff','#4a8aff',55);shake(10,360);
+ me.classList.add('flash','hurt');setTimeout(()=>me.classList.remove('flash'),130);setTimeout(()=>me.classList.remove('hurt'),460);
+ pop('num small','-94',120,420);setHp($('mHp'),$('mGh'),75);tween($('mNum'),842,748,700,v=>'HP '+v+'/1000');
+ anim(foe,[{transform:'translate(-140px,150px) scale(1.1)'},{transform:'translate(0,0)'}],{duration:450,easing:'cubic-bezier(.2,.9,.3,1)'});
+ await say('<em>千问</em> 使用了 超长上下文！不太有效……');await sleep(900)}
+async function finish(){
+ await say('<em>Claude</em> 使用了 长文写作！');
+ const me=$('me'),foe=$('foe');
+ await anim(me,[{transform:'translate(0,0)'},{transform:'translate(150px,-150px) scale(.78)'}],{duration:300,easing:'cubic-bezier(.5,0,.8,.4)'});
+ slash(600,370,'#ffb347');burst(610,380,'#ffd76a','#ff7a3c',60);shake(12,380);foe.classList.add('flash','hurt');setTimeout(()=>foe.classList.remove('flash','hurt'),300);
+ pop('num','-171',196,150);setHp($('eHp'),$('eGh'),0);
+ anim(me,[{transform:'translate(150px,-150px) scale(.78)'},{transform:'translate(0,0)'}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1)'});
+ await sleep(650);
+ rise(600,300,'#cfe3ff',90);await anim(foe,[{opacity:1,filter:'brightness(1)',transform:'translateY(0)'},{opacity:1,filter:'brightness(3)',offset:.3},{opacity:0,filter:'brightness(3)',transform:'translateY(-30px) scaleY(1.1)'}],{duration:900,fill:'forwards'});
+ await say('千问 倒下了！获得 <em>+120 EXP</em>　融资 <em>+$60</em>');
+ $('xp').style.width='100%';tween($('mXp'),64,100,900,v=>'EXP '+v+'%');await sleep(1000);
+ stars(200,700);rise(160,780,'#ffd76a',60);$('mLv').textContent='Lv13';$('xp').style.transition='none';$('xp').style.width='0%';void $('xp').offsetWidth;$('xp').style.transition='';$('xp').style.width='8%';$('mXp').textContent='EXP 8%';
+ $('lvup').style.opacity=1;await anim($('lvup'),[{transform:'scale(2.5)',opacity:0},{transform:'scale(1)',opacity:1,offset:.2},{transform:'scale(1)',opacity:1,offset:.8},{transform:'translateY(-20px)',opacity:0}],{duration:2200,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'forwards'});
+ $('lvup').style.opacity=0;await say('Claude 升到了 <em>Lv13</em>，学会了新招【引用溯源】！');await sleep(1600)}
+async function loop(){if(running)return;running=true;
+ for(;;){await enter();await sleep(900);
+  const auto=sleep(1400);const pick=new Promise(r=>manual=r);await Promise.race([auto,pick]);manual=null;
+  await press('sk0');await playerAttack();await foeAttack();await say('轮到你了。','对手只剩 1/3 血，再来一下！');await sleep(900);await press('sk0');await finish();await sleep(600)}}
+document.querySelectorAll('.sk').forEach(el=>el.addEventListener('click',()=>manual&&manual()));
+Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>i.onload=i.onerror=r))).then(()=>{document.title='AI 训练师 · 新画面战斗演示';window.READY=1;loop()});
+</script>
+</body></html>

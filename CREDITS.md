@@ -17,6 +17,8 @@
 | Warped City | Luis Zuno (ansimuz) | CC0 / 公共领域 | https://opengameart.org/content/warped-city | 备用 |
 | Magic Cliffs Environment | Luis Zuno (ansimuz) | CC0 / 公共领域 | https://opengameart.org/content/magic-cliffs-environment | 高清样图 2 的天空/云/海/远山（`docs/mockups/hd/f_*.png`） |
 | Mountain at Dusk / Parallax Forest | Luis Zuno (ansimuz) | CC0 | https://opengameart.org/content/mountain-at-dusk-background ， https://opengameart.org/content/forest-background | 备用 |
+| Backgrounds（10 张手绘战斗背景） | Nidhoggn | CC0 | https://opengameart.org/content/backgrounds-3 | 能动的战斗演示背景（`docs/mockups/demo/bb_*.jpg`） |
+| Fantasy RPG Background | AliHamieh | CC0 | https://opengameart.org/node/156320 | 备用 |
 
 CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这里仍然写上，方便查）。每个包里的 `License.txt` 原文写的是：
 "License: (Creative Commons Zero, CC0) … This content is free to use in personal, educational and commercial projects."
