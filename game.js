@@ -773,7 +773,7 @@ function boot(){
   const bo = (typeof bossOfEra === 'function') ? bossOfEra() : null;
   const where = bo ? (REGIONS[bo.region] ? REGIONS[bo.region].name : '') : '';
   const story = typeof W !== 'undefined';
-  if (story) S.items = JSON.parse(JSON.stringify(STORY_ITEMS));
+  if (story) { S.items = JSON.parse(JSON.stringify(STORY_ITEMS)); W.loadParty(); }   /* 先读队伍：房间里就能看编队 */
   o.innerHTML = story
     ? `<h2>AI 训练师<br>市场风云</h2>`+
       (er ? `<p style="color:#9ad4ff">现在 是 ${er.y} · ${er.name}<br>${er.intro}</p>` : '')+
@@ -786,12 +786,12 @@ function boot(){
     `<p>历史累计消费 <b style="color:#f5b942">$${S.total}</b><br>先看一眼钱包，再进草丛。</p>`+
     `<button id="startBtn">开始对战</button>`;
   o.classList.add('show');
-  $('startBtn').onclick = ()=>{ o.classList.remove('show'); showMap(); };
+  $('startBtn').onclick = ()=>{ o.classList.remove('show'); if (story && typeof HOME !== 'undefined') HOME.open(showMap); else showMap(); };
 }
 
 /* ---- 启动 ---- */
 stars();
 if (typeof bgmInit === 'function') bgmInit();
 function showBrand(){ const b = document.querySelector('.brand'); if (b && PLAYER.name) b.textContent = 'AI 训练师 · ' + PLAYER.name; }
-if (typeof PLAYER !== 'undefined' && !PLAYER.name) showCreate(() => { showBrand(); boot(); });
+if (typeof PLAYER !== 'undefined' && !PLAYER.name) (window.THREE && typeof CREATE !== 'undefined' ? CREATE.open : showCreate)(() => { showBrand(); boot(); });
 else { showBrand(); boot(); }

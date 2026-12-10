@@ -1,0 +1,142 @@
+/* ============================================================
+   新界面公共风格（参考视频：深色、细线条、半透明玻璃面板、发光点缀）
+   主角房间（home.js）、出击编队（party.js）、场景页（scene.js）共用
+   ============================================================ */
+:root{--ui-line:#c9d3ff40;--ui-line2:#c9d3ff80;--ui-glass:#0c0f1cd0;--ui-text:#e8ecff;--ui-dim:#9aa3c7;--ui-acc:#8fb0ff;--ui-gold:#ffd88a;--ui-pink:#ff6fae}
+.uiScene{position:fixed;inset:0;z-index:16;background:#05060c;display:flex;justify-content:center;align-items:center;overflow:hidden;
+  font-family:system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei","WenQuanYi Zen Hei",sans-serif;-webkit-font-smoothing:antialiased;text-align:left;
+  user-select:none;-webkit-user-select:none;touch-action:none;color:var(--ui-text)}
+.uiApp,#hApp{position:relative;width:390px;height:844px;overflow:hidden;transform-origin:center;flex:none;background:#0a0a16}
+#hCv{position:absolute;left:0;top:0}
+
+/* 顶栏：左边地点，右边钱 */
+.hTop{position:absolute;left:0;right:0;top:0;height:74px;padding:14px 14px 0;display:flex;justify-content:space-between;align-items:flex-start;
+  background:linear-gradient(#05060cdd,#05060c00);pointer-events:none;z-index:3}
+.hWhere{display:flex;flex-direction:column;gap:2px;padding-left:12px;position:relative}
+.hWhere i{position:absolute;left:0;top:3px;bottom:3px;width:2px;background:linear-gradient(var(--ui-acc),#8fb0ff00)}
+.hWhere span{font:600 11px KF,system-ui,sans-serif;letter-spacing:3px;color:var(--ui-acc)}
+.hWhere b{font-size:17px;letter-spacing:2px;font-weight:700}
+.hChip{display:inline-block;margin-right:40px;padding:5px 11px;border:1px solid var(--ui-line);border-radius:3px;background:#0008;font-size:11px;color:var(--ui-dim)}
+.hChip b{font:700 13px KF,system-ui,sans-serif;color:var(--ui-gold);margin-left:4px}
+
+/* 可点的东西：线框圆圈 + 名字（在 3D 里的位置上浮着） */
+#hLabels{position:absolute;inset:0;pointer-events:none;transition:opacity .5s;z-index:2}
+.hSpot{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:7px;pointer-events:auto;cursor:pointer;animation:hBob 2.4s ease-in-out infinite}
+.hSpot .ic{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;
+  border:1.5px solid #dfe6ff;background:radial-gradient(#5a6cff66,#0c0f1ccc);box-shadow:0 0 14px #7b8cff99,inset 0 0 8px #9fb0ff66}
+.hSpot.main .ic{border-color:var(--ui-gold);background:radial-gradient(#ffb85a77,#1a1208cc);box-shadow:0 0 18px #ffc46aaa,inset 0 0 8px #ffd88a77}
+.hSpot .tx{white-space:nowrap;display:flex;flex-direction:column;padding:3px 8px;background:linear-gradient(90deg,#05060ccc,#05060c00);border-left:1px solid var(--ui-line2)}
+.hSpot .tx b{font-size:12px;letter-spacing:1px}.hSpot .tx small{font-size:10px;color:var(--ui-dim)}
+.hSpot.main .tx b{color:var(--ui-gold)}
+.hSpot.flip{flex-direction:row-reverse}.hSpot.flip .tx{text-align:right;border-left:0;border-right:1px solid var(--ui-line2);background:linear-gradient(270deg,#05060ccc,#05060c00)}
+.hSpot:not(.flip){transform:translate(-15px,-100%)}.hSpot.flip{transform:translate(calc(-100% + 15px),-100%)}
+@keyframes hBob{50%{translate:0 -4px}}
+
+/* 开场字幕：屏幕中上，细线夹着 */
+#hCaption{position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;opacity:0;transition:opacity .4s;pointer-events:none;z-index:4}
+#hCaption.show{opacity:1}
+#hCaption div{padding:12px 30px;text-align:center;font-size:15px;line-height:1.8;letter-spacing:1px;
+  background:linear-gradient(90deg,#05060c00,#05060cd8 20%,#05060cd8 80%,#05060c00);border-top:1px solid var(--ui-line);border-bottom:1px solid var(--ui-line)}
+#hCaption b{color:#7fd8ff}
+.hBottom{position:absolute;left:0;right:0;bottom:0;height:110px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:34px;
+  background:linear-gradient(#05060c00,#05060cdd);pointer-events:none;z-index:3}
+#hHint{font-size:12px;color:var(--ui-dim);letter-spacing:1px}#hHint b{color:var(--ui-text)}
+#hWarp{position:absolute;inset:0;display:none;z-index:8}#hWarp.show{display:block}
+#hFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:7}#hFade.dark{opacity:1}
+
+/* ===== 通用：细线面板、按钮 ===== */
+.uiPanel{background:var(--ui-glass);border:1px solid var(--ui-line);border-radius:4px;box-shadow:0 10px 30px #0008;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.uiBtn{font:600 14px system-ui,"PingFang SC","Noto Sans SC",sans-serif;letter-spacing:2px;color:var(--ui-text);padding:11px 18px;cursor:pointer;
+  background:linear-gradient(90deg,#1a2040ee,#10142aee);border:1px solid var(--ui-line2);border-radius:3px;position:relative;text-align:left}
+.uiBtn::after{content:'';position:absolute;right:8px;top:50%;width:6px;height:6px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:translateY(-50%) rotate(45deg);opacity:.7}
+.uiBtn:hover,.uiBtn:active{border-color:#dfe6ff;box-shadow:0 0 14px #7b8cff66}
+.uiBtn.gold{color:var(--ui-gold);border-color:#ffd88a99;background:linear-gradient(90deg,#2a2010ee,#14100aee)}
+.uiBtn.ghost{background:#0006}
+
+/* ===== 出击编队（浅色，像视频里那页） ===== */
+#partyScene{z-index:30;background:#05060ccc;animation:pIn .25s ease-out}
+#partyScene.out{opacity:0;transition:opacity .25s}
+@keyframes pIn{from{opacity:0}}
+.pApp{position:relative;width:390px;height:844px;flex:none;transform-origin:center;color:#1c2030;
+  background:linear-gradient(160deg,#f4f5f9,#dfe2ea 60%,#cfd3de);padding:0 16px;display:flex;flex-direction:column;overflow:hidden}
+.pApp::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,#0000 0 38px,#0000000a 38px 39px),radial-gradient(120% 60% at 80% 0%,#fff 0,#fff0 60%)}
+.pHead{position:relative;display:flex;align-items:baseline;gap:10px;padding:22px 2px 10px;border-bottom:1px solid #1c203033}
+.pHead b{font-size:22px;letter-spacing:3px}.pHead small{font:600 11px KF,system-ui;letter-spacing:3px;color:#7a8094}
+.pX{margin-left:auto;font-size:26px;line-height:1;border:0;background:none;color:#555b70;cursor:pointer}
+.pStage{position:relative;height:330px;margin-top:12px;display:flex;gap:6px}
+.pCard{position:relative;flex:1;border-radius:3px;overflow:hidden;cursor:pointer;background:linear-gradient(#fff0,#ffffff90),linear-gradient(160deg,#e8eaf2,#c9cedd);
+  border:1px solid #1c203022;box-shadow:0 8px 20px #1c203022}
+.pCard.lead{flex:1.35;border-color:var(--c);box-shadow:0 0 0 1.5px var(--c),0 10px 24px #1c203033}
+.pCard::before{content:'';position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(#0000,var(--c));opacity:.35}
+.pCard img{position:absolute;left:50%;bottom:44px;height:86%;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 6px 10px #0004);animation:pBr 3s ease-in-out infinite}
+.pCard img.px{image-rendering:pixelated;height:60%}
+@keyframes pBr{50%{transform:translateX(-50%) scale(1.012,1.02)}}
+.pTag{position:absolute;left:0;right:0;bottom:0;padding:7px 8px;background:#1c2030e6;color:#fff;display:flex;flex-direction:column}
+.pTag i{position:absolute;right:8px;top:7px;font:700 10px KF,system-ui;font-style:normal;color:var(--c);letter-spacing:1px}
+.pTag b{font-size:13px}.pTag small{font-size:10px;color:#aab}
+.pList{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.pAv{position:relative;aspect-ratio:1;border-radius:3px;overflow:hidden;cursor:pointer;background:linear-gradient(160deg,#fff,#d5d9e4);border:1px solid #1c203026}
+.pAv img{width:100%;height:140%;object-fit:cover;object-position:50% 8%}.pAv img.px{image-rendering:pixelated;object-fit:contain;height:100%}
+.pAv span{position:absolute;left:0;top:0;padding:0 4px;font:700 9px KF,system-ui;background:var(--c);color:#fff}
+.pAv span:empty{display:none}
+.pAv.on{outline:2px solid #1c2030;outline-offset:1px}.pAv.empty{background:repeating-linear-gradient(45deg,#0000 0 6px,#1c20300d 6px 7px);cursor:default}
+.pInfo{margin-top:12px;padding:12px;background:#ffffffb0;border:1px solid #1c203022;border-radius:3px}
+.pName{display:flex;align-items:center;gap:8px}.pName b{font-size:18px}.pName span{font-size:11px;color:#fff;padding:1px 7px;border-radius:2px}.pName small{margin-left:auto;font:700 13px KF,system-ui}
+.pBars{margin-top:8px}.pBars>div:first-child{display:flex;align-items:center;gap:8px;font-size:11px}
+.pBars i{flex:1;height:6px;background:#1c203022;border-radius:3px;overflow:hidden}.pBars em{display:block;height:100%;background:linear-gradient(90deg,#3ddc97,#7ef0c0)}
+.pBars b{font:600 11px KF,system-ui}
+.pStat{display:flex;gap:14px;margin-top:6px;font-size:11px;color:#596075}.pStat b{color:#1c2030;font:700 12px KF,system-ui}
+.pSkills{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.pSkills div{padding:6px 8px;background:#1c20300a;border-left:2px solid #1c2030;display:flex;flex-direction:column}
+.pSkills b{font-size:12px}.pSkills small{font-size:10px;color:#6a7086}
+.pFoot{display:flex;gap:10px;margin-top:auto;padding:14px 0 26px}.pFoot .uiBtn{flex:1}
+.pApp .uiBtn.ghost{background:#1c2030;color:#fff;border-color:#1c2030}
+.pApp .uiBtn.gold{background:linear-gradient(90deg,#d8a640,#b8862a);color:#fff;border-color:#b8862a}
+.pApp .uiBtn[disabled]{opacity:.4}
+.pEmpty{margin:120px auto;text-align:center;line-height:2;color:#596075}
+
+/* ===== 场景卡（scene.js） ===== */
+#wScene{position:absolute;inset:0;z-index:6;display:none;pointer-events:none}
+#wScene.show,#wScene.out{display:block;pointer-events:auto}
+#wScene .sBars::before,#wScene .sBars::after{content:'';position:absolute;left:0;right:0;height:64px;background:#000;transition:transform .5s}
+#wScene .sBars::before{top:0}#wScene .sBars::after{bottom:0}
+#wScene.show .sBars::before{animation:sBarT .5s ease-out}#wScene.show .sBars::after{animation:sBarB .5s ease-out}
+#wScene.out .sBars::before{transform:translateY(-100%)}#wScene.out .sBars::after{transform:translateY(100%)}
+@keyframes sBarT{from{transform:translateY(-100%)}}@keyframes sBarB{from{transform:translateY(100%)}}
+#wScene::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#05060cee 0,#05060caa 55%,#05060c00 100%),linear-gradient(#05060c00 50%,#05060ccc)}
+.sBox{position:absolute;left:22px;right:22px;top:150px;color:var(--ui-text);animation:sIn .6s ease-out both .15s}
+#wScene.out .sBox{opacity:0;transition:opacity .25s}
+@keyframes sIn{from{opacity:0;transform:translateX(-20px)}}
+.sKick{font:600 11px KF,system-ui,sans-serif;letter-spacing:3px;color:var(--ui-acc)}
+.sTitle{font-size:34px;font-weight:800;letter-spacing:4px;margin:6px 0 4px;text-shadow:0 0 24px #8fb0ff66}
+.sTitle::after{content:'';display:block;width:56px;height:2px;margin-top:10px;background:linear-gradient(90deg,var(--ui-gold),#ffd88a00)}
+.sDesc{font-size:13px;color:var(--ui-dim);letter-spacing:1px;margin-top:10px}
+.sQuest{margin-top:26px;padding:10px 12px;font-size:13px;line-height:1.6;background:#05060c99;border:1px solid var(--ui-line);border-left:2px solid var(--ui-gold)}
+.sQuest b{display:inline-block;margin-right:6px;padding:0 5px;font-size:10px;color:var(--ui-gold);border:1px solid #ffd88a99}
+.sOpts{display:flex;flex-direction:column;gap:10px;margin-top:28px;width:230px}
+
+/* ===== 新建角色（create.js） ===== */
+.cApp #cCv{position:absolute;left:0;top:0}
+.cHead{position:absolute;left:24px;top:40px;display:flex;flex-direction:column;gap:4px}
+.cHead small{font:600 10px KF,system-ui;letter-spacing:4px;color:var(--ui-acc)}
+.cHead b{font-size:30px;letter-spacing:6px;text-shadow:0 0 20px #8fb0ff66}
+.cHead span{font-size:12px;color:var(--ui-dim);letter-spacing:2px}
+.cHead::after{content:'';width:56px;height:2px;margin-top:8px;background:linear-gradient(90deg,var(--ui-gold),#ffd88a00)}
+.cPick{position:absolute;left:24px;right:24px;top:585px;display:flex;align-items:center;justify-content:space-between}
+.cArr{width:44px;height:44px;border-radius:50%;border:1px solid var(--ui-line2);background:#05060caa;color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.cArr:active{box-shadow:0 0 14px #7b8cffaa;border-color:#fff}
+.cName{display:flex;flex-direction:column;align-items:center;gap:3px}.cName small{font-size:10px;color:var(--ui-dim);letter-spacing:3px}.cName b{font-size:18px;letter-spacing:4px}
+.cName i{display:flex;gap:5px;margin-top:3px}.cName em{width:5px;height:5px;border-radius:50%;background:#c9d3ff44}.cName em.on{background:var(--ui-gold);box-shadow:0 0 6px var(--ui-gold)}
+.cForm{position:absolute;left:24px;right:24px;bottom:34px;display:flex;flex-direction:column;gap:8px}
+.cForm label{font-size:11px;color:var(--ui-dim);letter-spacing:3px}
+.cForm input{font:600 16px system-ui,"PingFang SC",sans-serif;color:#fff;padding:12px 14px;background:#05060ccc;border:1px solid var(--ui-line2);border-left:2px solid var(--ui-gold);border-radius:2px;outline:none;letter-spacing:2px}
+.cForm input::placeholder{color:#6a7194;font-weight:400}
+#cMsg{font-size:12px;color:var(--ui-acc);min-height:18px;letter-spacing:1px}
+.cForm .uiBtn{margin-top:6px;text-align:center;padding:14px}
+
+/* ===== 开始页（game.js 的 overlay）换成深色细线风格 ===== */
+.overlay{background:radial-gradient(120% 70% at 50% 30%,#1a1d3a 0,#070814 70%)!important}
+.overlay h2{font-size:30px!important;letter-spacing:6px;color:#e8ecff!important;text-shadow:0 0 24px #8fb0ff88;font-family:system-ui,"PingFang SC","Noto Sans SC",sans-serif!important;font-weight:800}
+.overlay p{color:#9aa3c7!important;font-family:system-ui,"PingFang SC","Noto Sans SC",sans-serif!important;letter-spacing:1px}
+.overlay #startBtn{font-family:system-ui,"PingFang SC","Noto Sans SC",sans-serif!important;letter-spacing:4px;padding:14px 46px!important;border-radius:2px!important;color:#ffd88a!important;
+  background:linear-gradient(90deg,#2a2010ee,#14100aee)!important;border:1px solid #ffd88a99!important;box-shadow:0 0 24px #ffb34733}
