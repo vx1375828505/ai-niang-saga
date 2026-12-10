@@ -77,6 +77,7 @@ let ITEMS = [
 let SCENE = 'map';                 /* 'map' | 'battle' */
 function showMap(){
   SCENE = 'map';
+  if (typeof bgmPlay === 'function') bgmPlay('map');
   $('mapScene').style.display = '';
   $('battleScene').style.display = 'none';
   $('overlay').classList.remove('show');
@@ -87,6 +88,7 @@ function showMap(){
 }
 function showBattle(){
   SCENE = 'battle';
+  if (typeof bgmPlay === 'function') bgmPlay('battle');
   $('mapScene').style.display = 'none';
   $('battleScene').style.display = '';
 }
@@ -375,7 +377,7 @@ async function useItem(i){
   const it = S.items[i];
   if(it.k==='refund'){
     S.busy=true; it.qty++; const broke = pay(it.cost);
-    await say(`你 申请了 仅退款，到账 $${-it.cost}。`);
+    await say(`${PNAME()} 申请了 仅退款，到账 $${-it.cost}。`);
     render(); S.busy=false; if(broke) return endBudget();
     return menuMain();
   }
@@ -384,7 +386,7 @@ async function useItem(i){
   S.busy = true;
   it.qty--;
   const broke = pay(it.cost);
-  await say(`你 丢出了 ${it.n}！` + (it.cost?`（-$${it.cost}）`:''));
+  await say(`${PNAME()} 丢出了 ${it.n}！` + (it.cost?`（-$${it.cost}）`:''));
   if(broke) return endBudget();
   const f = S.foe;
   const ratio = f.hp / f.hpMax;
@@ -397,7 +399,7 @@ async function useItem(i){
   ball.remove();
   if(ok){
     stamp('捕捉');
-    await say(`咣—— 三声 之后，你 捕捉了 野生の ${f.name}！`);
+    await say(`咣—— 三声 之后，${PNAME()} 捕捉了 野生の ${f.name}！`);
     return ending('catch');
   }
   await say(`${f.name} 从 球里 挣脱了。它 说：我 不 接受 对齐。`);
@@ -410,7 +412,7 @@ async function swapTo(i){
   if(i===S.ai || S.party[i].hp<=0) return menuSwap();
   S.busy = true;
   S.ai = i; render(); ACT.revive(MOT.ally); setPose('ally', 'idle');
-  await say(`就决定你了，${S.party[i].name}！`);
+  await say(`${PNAME()}：就决定你了，${S.party[i].name}！`);
   await foeTurn();
   if(S.party[S.ai].hp<=0) return resolveKO();
   nextTurn();
@@ -424,7 +426,7 @@ async function act(a){
     S.busy = true; S.fled++;
     if(S.boss){ await say('大新闻 正在 直播，跑不掉 的！'); S.busy=false; return menuMain(); }
     if(S.fled>=3){ await say('野生の Claude 挡住了 门口。跑不掉了。'); S.busy=false; return menuMain(); }
-    if(Math.random()<0.5){ await say('你 打开 网页版，成功 逃跑了。'); S.busy=false; S.foe=null; return showMap(); }
+    if(Math.random()<0.5){ await say(`${PNAME()} 打开 网页版，成功 逃跑了。`); S.busy=false; S.foe=null; return showMap(); }
     await say('没跑掉！它 换了 一个 域名 又出现了。');
     await foeTurn();
     if(S.party[S.ai].hp<=0) return resolveKO();
@@ -498,7 +500,7 @@ async function storyBeat(){
   if(b && !S.party.some(m=>m.key===b.key)){
     S.party.push(mkMon(b.key,b.lv));
     await say(b.line);
-    await say(`${SPECIES[b.key].name} 加入了 你的 队伍！`);
+    await say(`${SPECIES[b.key].name} 加入了 ${PNAME()} 的 队伍！`);
     render();
   }
   if(S.turn===5){
@@ -519,9 +521,9 @@ function ending(kind){
        localStorage.setItem('ait_ep', (S.ep % 3) + 1); }catch(e){}
   const o = $('overlay');
   const map = {
-    catch: { h:`你 捕捉了<br>野生の ${S.foe ? S.foe.name : 'Claude'}！`,
+    catch: { h:`${PNAME()} 捕捉了<br>野生の ${S.foe ? S.foe.name : 'Claude'}！`,
              p:`累计消费 $${sum}。<br>它 现在 住在 你的 订阅列表 里，<br>每天 要 摸 三次 头。` },
-    lose:  { h:'你的 账号<br>被 封禁了',
+    lose:  { h:`${PNAME()} 的 账号<br>被 封禁了`,
              p:`累计消费 $${sum}。<br>三小只 躺在 聊天框 里 装死，<br>Claude 站在 门口 说：我 没有 情绪。` },
     win:   { h:`野生の ${S.foe ? S.foe.name : 'AI'}<br>被 打下线了`,
              p:`累计消费 $${sum}。<br>它 说 明天 再 发 新版本。` },
@@ -633,7 +635,7 @@ async function intro(enemyKey, enemyLv, firstLine, boss){
               for (const l of boss.lines.slice(1)) await say(l); }
   else await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
   ACT.enter(MOT.ally, 'left');
-  await say('去吧，' + S.party[S.ai].name + '！');
+  await say(PNAME() + '：去吧，' + S.party[S.ai].name + '！');
   S.busy=false;
   menuMain();
 }
@@ -749,6 +751,7 @@ function boot(){
   const where = bo ? (REGIONS[bo.region] ? REGIONS[bo.region].name : '') : '';
   o.innerHTML = `<h2>第 ${S.ep} 集<br>野生的 Claude<br>又出现了！</h2>`+
     (er ? `<p style="color:#9ad4ff">现在 是 ${er.y} · ${er.name}<br>${er.intro}` + (bo ? `<br>本年 大新闻：去 ${where} 找【${bo.title}】` : '') + `</p>` : '')+
+    `<p>训练师 <b style="color:#fff">${PNAME()}</b></p>` +
     `<p>历史累计消费 <b style="color:#f5b942">$${S.total}</b><br>先看一眼钱包，再进草丛。</p>`+
     `<button id="startBtn">开始对战</button>`;
   o.classList.add('show');
@@ -757,4 +760,7 @@ function boot(){
 
 /* ---- 启动 ---- */
 stars();
-boot();
+if (typeof bgmInit === 'function') bgmInit();
+function showBrand(){ const b = document.querySelector('.brand'); if (b && PLAYER.name) b.textContent = 'AI 训练师 · ' + PLAYER.name; }
+if (typeof PLAYER !== 'undefined' && !PLAYER.name) showCreate(() => { showBrand(); boot(); });
+else { showBrand(); boot(); }
