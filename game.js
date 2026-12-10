@@ -773,7 +773,7 @@ function boot(){
   const bo = (typeof bossOfEra === 'function') ? bossOfEra() : null;
   const where = bo ? (REGIONS[bo.region] ? REGIONS[bo.region].name : '') : '';
   const story = typeof W !== 'undefined';
-  if (story) S.items = JSON.parse(JSON.stringify(STORY_ITEMS));
+  if (story) { S.items = JSON.parse(JSON.stringify(STORY_ITEMS)); W.loadParty(); }   /* 先读队伍：房间里就能看编队 */
   o.innerHTML = story
     ? `<h2>AI 训练师<br>市场风云</h2>`+
       (er ? `<p style="color:#9ad4ff">现在 是 ${er.y} · ${er.name}<br>${er.intro}</p>` : '')+

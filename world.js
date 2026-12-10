@@ -463,7 +463,7 @@ const W = (() => {
   }
   const WORLD = { WW, WH, ROADS, BUILD, BLOCKS, DOOR, WALL, LAKE, FOUNTAIN, TREES, PROPS, NPCS, LAMPS, curQ, qi };
   return {
-    spawn, toast, init, questUI, saveParty, _world: WORLD,
+    spawn, toast, init, questUI, saveParty, loadParty, _world: WORLD,
     show() { init(); fit(); questUI(); lastRegion = ''; },
     /* 调试/测试用 */ _P: P, _Q: Q, _run: runQuest, _talk: talk,
   };

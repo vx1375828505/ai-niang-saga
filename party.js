@@ -10,7 +10,7 @@ const PARTY = (() => {
   const TYPE_C = { 长文: '#ff9a3d', 代码: '#4aa8ff', 流量: '#ff5fa2', 多模态: '#b07bff', 搜索: '#3ddc97' };
   function art(key) { return HD.artSrc(key); }
   function render() {
-    const P = S.party; if (!P.length) { el.innerHTML = `<div class="pApp"><div class="pHead"><b>出击编队</b><small>SORTIE</small></div><div class="pEmpty">还 没有 伙伴。<br>先 去 协会 报到 吧。</div><button class="uiBtn ghost pBack">返回</button></div>`; el.querySelector('.pBack').onclick = close; return; }
+    const P = (typeof FLAGS !== 'undefined' && !FLAGS.starter) ? [] : S.party; if (!P.length) { el.innerHTML = `<div class="pApp"><div class="pHead"><b>出击编队</b><small>SORTIE</small></div><div class="pEmpty">还 没有 伙伴。<br>先 去 协会 报到 吧。</div><button class="uiBtn ghost pBack">返回</button></div>`; el.querySelector('.pBack').onclick = close; return; }
     sel = Math.min(sel, P.length - 1); const m = P[sel];
     const front = P.slice(0, 3);
     el.innerHTML = `<div class="pApp">
@@ -21,7 +21,7 @@ const PARTY = (() => {
         <div class="pName"><b>${m.name}</b><span style="background:${TYPE_C[m.type]}">${m.type}</span><small>Lv${m.lv}</small></div>
         <div class="pBars"><div><small>体力</small><i><em style="width:${Math.round(m.hp / m.hpMax * 100)}%"></em></i><b>${m.hp}/${m.hpMax}</b></div>
           <div class="pStat"><span>攻击 <b>${m.atk}</b></span><span>防御 <b>${m.df}</b></span><span>速度 <b>${m.spd}</b></span></div></div>
-        <div class="pSkills">${m.skills.map(s => `<div><b>${s.name}</b><small>威力 ${s.pw || '-'} · 花费 $${s.cost || 0}</small></div>`).join('')}</div>
+        <div class="pSkills">${m.skills.map(s => `<div><b>${s.n || s.name}</b><small>${s.pw ? '威力 ' + s.pw : '辅助'} · ${s.cost ? '$' + s.cost : '免费'}</small></div>`).join('')}</div>
       </div>
       <div class="pFoot"><button class="uiBtn ghost pBack">返回</button><button class="uiBtn gold pLead" ${sel === 0 ? 'disabled' : ''}>设为 领队</button></div>
     </div>`;
