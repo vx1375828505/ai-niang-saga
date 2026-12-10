@@ -1,0 +1,55 @@
+/* ============================================================
+   剧情大地图（world.js）的界面：任务条 / 提示 / 对话框 / 方向键
+   整个地图层按 390×844 设计，再整体缩放铺满屏幕（和战斗层一样）
+   ============================================================ */
+#mapScene.wmap{position:fixed;inset:0;z-index:12;margin:0;background:#0b0d14;display:flex;justify-content:center;align-items:center;overflow:hidden;
+  font-family:system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei","WenQuanYi Zen Hei",sans-serif;-webkit-font-smoothing:antialiased;text-align:left;
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#wApp{position:relative;width:390px;height:844px;overflow:hidden;background:#4fbf6a;transform-origin:center;flex:none}
+#wApp #mapCv{position:absolute;left:0;top:0;width:390px;height:844px;image-rendering:auto;border-radius:0}
+
+/* 顶部：主线任务 */
+#wQuest{position:absolute;left:10px;right:56px;top:10px;padding:8px 12px 9px;border-radius:14px;color:#fff;
+  background:linear-gradient(135deg,#1b2340ee,#2b1d4aee);box-shadow:0 4px 14px #0006,inset 0 0 0 1.5px #ffd16699}
+#wQuest .era{font-size:11px;letter-spacing:1px;color:#ffd166;font-weight:700}
+#wQuest .qt{font-size:14px;line-height:1.45;margin-top:2px}
+#wQuest .qt b{display:inline-block;font-size:11px;padding:1px 7px;margin-right:6px;border-radius:8px;background:#ffd166;color:#3a2600;vertical-align:1px}
+#wSpend{position:absolute;right:10px;top:84px;padding:4px 10px;border-radius:10px;background:#000a;color:#ffd166;font:700 13px KF,system-ui,sans-serif}
+#wSpend::before{content:'累计消费 ';color:#cfd3e6;font:600 11px system-ui,sans-serif}
+
+/* 中间提示（进入区域 / 伙伴加入） */
+#wToast{position:absolute;left:50%;top:150px;transform:translate(-50%,-10px);opacity:0;pointer-events:none;transition:.35s;
+  padding:8px 18px;border-radius:12px;background:#000b;color:#fff;font-size:14px;white-space:nowrap;box-shadow:0 4px 12px #0005}
+#wToast.show{opacity:1;transform:translate(-50%,0)}
+#wToast.big{font-size:22px;font-weight:800;padding:10px 26px;background:linear-gradient(90deg,#0000,#000c 18%,#000c 82%,#0000);letter-spacing:2px;text-shadow:0 2px 0 #0008}
+#wToast small{display:block;text-align:center;font-size:12px;font-weight:600;color:#ffd166;letter-spacing:3px}
+#wToast b{color:#ffd166}
+
+/* 对话框：立绘 + 名字 + 打字 */
+#wDlg{position:absolute;left:0;right:0;bottom:0;height:300px;display:none;z-index:5}
+#wDlg.show{display:block}
+#wDlg::before{content:'';position:absolute;inset:-200px 0 0;background:linear-gradient(#0000,#0008 70%)}
+#wDlg .por{position:absolute;right:6px;bottom:118px;height:230px;width:200px;display:flex;justify-content:center;align-items:flex-end;pointer-events:none}
+#wDlg .por img{max-height:230px;max-width:200px;filter:drop-shadow(0 6px 10px #0008);animation:wPor .35s ease-out}
+#wDlg .por img.px{image-rendering:pixelated;height:180px}
+@keyframes wPor{from{transform:translateX(30px);opacity:0}}
+#wDlg .bx{position:absolute;left:10px;right:10px;bottom:16px;min-height:118px;padding:24px 16px 14px;border-radius:16px;color:#1d1a24;
+  background:linear-gradient(#fffdf6,#f3ecdc);box-shadow:0 6px 20px #0007,inset 0 0 0 2px #fff,0 0 0 3px #2b1d4a}
+#wDlg .nm{position:absolute;left:14px;top:-14px;padding:4px 14px;border-radius:10px;background:#2b1d4a;color:#ffd166;font-weight:800;font-size:14px;box-shadow:0 2px 0 #0004}
+#wDlg .tx{font-size:16px;line-height:1.65;min-height:52px}
+#wDlg .nx{position:absolute;right:16px;bottom:8px;color:#2b1d4a;font-size:13px;animation:wNx .8s infinite}
+@keyframes wNx{50%{transform:translateY(3px)}}
+#wDlg .ch{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+#wDlg .ch button{font:700 15px inherit;font-family:inherit;padding:11px;border:0;border-radius:12px;color:#fff;cursor:pointer;
+  background:linear-gradient(#5b6cff,#3a45c8);box-shadow:0 3px 0 #23297a}
+#wDlg .ch button:active{transform:translateY(2px);box-shadow:none}
+
+/* 方向键（按住就一直走） */
+#wPad{position:absolute;left:18px;bottom:26px;width:150px;height:150px;z-index:3}
+#wPad::before{content:'';position:absolute;inset:8px;border-radius:50%;background:#0003;box-shadow:inset 0 0 0 2px #fff3}
+#wPad button{position:absolute;width:52px;height:52px;border:0;border-radius:16px;font-size:20px;color:#fff;cursor:pointer;touch-action:none;
+  background:#1b2340cc;box-shadow:0 3px 0 #0006,inset 0 0 0 1.5px #ffffff40}
+#wPad button.on{background:#5b6cffdd;transform:translateY(2px);box-shadow:none}
+#wPad [data-dir=up]{left:49px;top:0}#wPad [data-dir=down]{left:49px;bottom:0}
+#wPad [data-dir=left]{left:0;top:49px}#wPad [data-dir=right]{right:0;top:49px}
+#wHint{position:absolute;right:14px;bottom:30px;width:170px;font-size:12px;line-height:1.5;color:#fff;text-shadow:0 1px 2px #000;text-align:right;opacity:.85}

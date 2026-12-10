@@ -73,6 +73,12 @@ let ITEMS = [
   {k:'refund',n:'仅退款',     qty:0, cost:-80, rate:0,    desc:'申请 仅退款，消费 倒扣 $80。'},
 ];
 
+/* 剧情版背包：不再抓捕，只有回血和仅退款（cards.json 里的抓捕球留给安卓旧版） */
+const STORY_ITEMS = [
+  {k:'drink', n:'能量饮料', qty:3, cost:5,   desc:'$5 一罐。当前 搭档 回复 40% 体力。'},
+  {k:'refund',n:'仅退款',   qty:0, cost:-80, desc:'申请 仅退款，消费 倒扣 $80。'},
+];
+
 /* ==================== 场景 ==================== */
 let SCENE = 'map';                 /* 'map' | 'battle' */
 function showMap(){
@@ -82,9 +88,7 @@ function showMap(){
   $('battleScene').style.display = 'none';
   $('overlay').classList.remove('show');
   MOT.ally.idle = true;
-  if (typeof findSpawn === 'function' && !MAP.px) findSpawn();
-  if (typeof curRegion === 'function') onRegionChange(curRegion());
-  $('mapMoney').textContent = '$' + (S.total + S.money);
+  if (typeof W !== 'undefined') W.show();      /* 剧情大地图（world.js） */
 }
 function showBattle(){
   SCENE = 'battle';
@@ -102,9 +106,13 @@ const S = {
 };
 function mkMon(key, lv, sex){
   const sp = SPECIES[key], b = sp.base;
-  const hp = b.hp;
+  /* 剧情版（world.js）：各家底子拉近一些，等级真正起作用（每级 +6%） */
+  const g = window.STORY ? 1 + ((lv||1) - 1) * 0.06 : 1;
+  const hp = window.STORY ? Math.round((b.hp*0.25 + 300) * g) : b.hp;
+  const atk = window.STORY ? Math.round((b.atk*0.5 + 65) * g) : b.atk;
+  const df = window.STORY ? Math.round((b.df*0.5 + 50) * g) : b.df;
   return { key, name:sp.name, ref:sp.ref, ship:sp.ship, art:sp.art, type:sp.type, lv, sex:sex||sp.sex||'♀',
-    hpMax:hp, hp, atk:b.atk, df:b.df, spd:b.spd,
+    hpMax:hp, hp, atk, df, spd:b.spd,
     skills:sp.skills.map(s=>Object.assign({},s)), st:null, stTurn:0, acc:1 };
 }
 
@@ -247,6 +255,7 @@ function calcDmg(u,t,sk){
   d *= typeMul(u.type,t.type);
   d *= rnd(0.9,1.06);
   if(u.acc>1) d *= u.acc;
+  if(window.STORY){ if(S.party.includes(u)) d *= 1.4; if(S.party.includes(t)) d *= 0.65; }   /* 训练师 指挥 加成 */
   return Math.max(1, Math.round(d));
 }
 
@@ -367,6 +376,16 @@ async function useItem(i){
     return menuMain();
   }
   if(it.qty<=0){ await say(it.n+' 用完了。'); return menuBag(); }
+  if(it.k==='drink'){
+    S.busy = true; it.qty--; const broke = pay(it.cost);
+    const me = S.party[S.ai]; const v = Math.min(me.hpMax - me.hp, Math.round(me.hpMax*0.4));
+    me.hp += v; HD.heal(true, v); render();
+    await say(`${me.name} 喝了 一罐 能量饮料，回复了 ${v} 体力！（-$${it.cost}）`);
+    if(broke) return endBudget();
+    await foeTurn();
+    if(S.party[S.ai].hp<=0) return resolveKO();
+    return nextTurn();
+  }
   if(S.boss){ await say('这是 大新闻 现场，Boss 抓 不了，只能 打赢！'); return menuMain(); }
   S.busy = true;
   it.qty--;
@@ -410,6 +429,7 @@ async function act(a){
   if(a==='run'){
     S.busy = true; S.fled++;
     if(S.boss){ await say('大新闻 正在 直播，跑不掉 的！'); S.busy=false; return menuMain(); }
+    if(S.storyCb){ await say(`${PNAME()} 先 撤了，准备好 再来。`); const cb=S.storyCb; S.storyCb=null; S.busy=false; S.foe=null; showMap(); return cb(false); }
     if(S.fled>=3){ await say('野生の Claude 挡住了 门口。跑不掉了。'); S.busy=false; return menuMain(); }
     if(Math.random()<0.5){ await say(`${PNAME()} 打开 网页版，成功 逃跑了。`); S.busy=false; S.foe=null; return showMap(); }
     await say('没跑掉！它 换了 一个 域名 又出现了。');
@@ -427,7 +447,7 @@ async function resolveKO(){
     await say(`${me.name} 倒下了！它 的 额度 用完了。`);
     me.hp = 0; render();
     if(S.party.some(m=>m.hp>0)){ await say('还有 能打的，交给 下一只。'); S.busy=false; return menuSwap(); }
-    const next = REINFORCE.find(r=>!S.party.some(m=>m.key===r.key));
+    const next = S.storyCb ? null : REINFORCE.find(r=>!S.party.some(m=>m.key===r.key));   /* 剧情版：伙伴只靠剧情加入 */
     if(next){
       S.party.push(mkMon(next.key, next.lv));
       S.ai = S.party.length-1;
@@ -465,7 +485,7 @@ async function resolveKO(){
 async function nextTurn(){
   S.turn++;
   if (S.boss && S.boss.mech==='viral' && S.foe && S.foe.hp>0){
-    S.foe.atk = Math.round(S.foe.atk*1.08);
+    S.foe.atk = Math.round(S.foe.atk*(window.STORY ? 1.04 : 1.08));
     if (S.turn % 2 === 0) await say(`用户 数 又 翻了 一倍！${S.foe.name} 的 攻击力 上升。`);
   }
   if (S.boss && S.boss.mech==='statute' && S.foe && S.foe.hp>0){
@@ -486,7 +506,7 @@ let REINFORCE = [
   { at:9, key:'deepseek',lv:8, line:'DeepSeek 半夜 上线，悄悄 加入了 队伍。' },
 ];
 async function storyBeat(){
-  const b = REINFORCE.find(r=>r.at===S.turn);
+  const b = window.STORY ? null : REINFORCE.find(r=>r.at===S.turn);   /* 剧情版：伙伴只靠剧情加入，不在战斗中途乱入 */
   if(b && !S.party.some(m=>m.key===b.key)){
     S.party.push(mkMon(b.key,b.lv));
     await say(b.line);
@@ -523,17 +543,20 @@ function ending(kind){
              p:`累计消费 $${sum}，超过 预算 $${S.budget}。<br>Claude 说：这 不是 我的 本意。` },
   };
   const m = map[kind];
-  o.innerHTML = `<h2>${m.h}</h2><p>${m.p}</p>`+
+  if (window.STORY && kind==='lose')
+    o.innerHTML = `<h2>这一仗 输了</h2><p>累计消费 $${sum}。<br>队伍 回 地图 歇一歇，体力 会 恢复 一些。<br>准备好 了 再 去 发光 的 地方 挑战。</p>`+
+      `<button id="toMap">回到地图</button>`;
+  else o.innerHTML = `<h2>${m.h}</h2><p>${m.p}</p>`+
     (kind==='boss' ? '' : `<p style="color:#f5b942">下集预告<br>Claude 更新了，用户 激增</p>`)+
     `<button id="again">再来一集</button>`+
     `<button id="toMap" style="background:#3a3050">回到地图</button>`;
   o.classList.add('show');
-  $('again').onclick = () => { o.classList.remove('show'); location.reload(); };
+  if ($('again')) $('again').onclick = () => { o.classList.remove('show'); location.reload(); };
   const tm = $('toMap');
   if (tm) tm.onclick = () => {
     o.classList.remove('show');
     /* 战斗结束回到地图：倒下的一律复活，免得卡死 */
-    S.party.forEach(m => { if (m.hp <= 0) m.hp = Math.max(1, Math.round(m.hpMax * 0.3)); });
+    S.party.forEach(m => { const f = window.STORY ? 0.6 : 0.3; if (m.hp < m.hpMax * f) m.hp = Math.max(1, Math.round(m.hpMax * f)); });
     S.over = false; S.busy = false; S.boss = null;
     MOT.ally.alpha = 1; MOT.ally.rot = 0; MOT.ally.sx = 1; MOT.ally.sy = 1; MOT.ally.tint = 0;
     showMap();
@@ -614,18 +637,19 @@ async function intro(enemyKey, enemyLv, firstLine, boss){
   $('overlay').classList.remove('show');
   HD.prep(); panelHTML('');
   await say(firstLine || '草丛 里 有 东西 在 动……');
-  await say('它 的 上下文 很长，它 的 价格 更高。');
+  if (!S.storyCb) await say('它 的 上下文 很长，它 的 价格 更高。');
   S.foe = mkMon(enemyKey || 'claude', enemyLv || 10);
   S.boss = boss || null; S.bossBack = false;
-  if (boss) { S.foe.hpMax = S.foe.hp = Math.round(S.foe.hpMax * (boss.hpMul || 2)); }
+  if (boss) { S.foe.hpMax = S.foe.hp = Math.round(S.foe.hpMax * (window.STORY ? 1.0 : (boss.hpMul || 2))); }
   if (!S.party.length) S.party = [mkMon('doubao', 2)];
   S.ai = 0; S.turn = 0; S.fled = 0;
   panelHTML('');
   render();
-  await HD.enter(boss ? '【' + boss.title + '】' : `野生的 ${S.foe.name} 出现了！`, !!boss);
+  const story = !!S.storyCb;
+  await HD.enter(boss ? '【' + boss.title + '】' : story ? `${S.foe.name} 发起了 挑战！` : `野生的 ${S.foe.name} 出现了！`, !!boss);
   if (boss) { await say(`【${boss.title}】${S.foe.name} Lv${S.foe.lv} 登场！`);
               for (const l of boss.lines.slice(1)) await say(l); }
-  else await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
+  else await say(story ? `${S.foe.name} Lv${S.foe.lv} 发起了 挑战！` : `野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
   await say(PNAME() + '：去吧，' + S.party[S.ai].name + '！');
   await HD.allyIn();
   S.busy=false;
@@ -748,7 +772,15 @@ function boot(){
   const er = (typeof eraInfo === 'function') ? eraInfo() : null;
   const bo = (typeof bossOfEra === 'function') ? bossOfEra() : null;
   const where = bo ? (REGIONS[bo.region] ? REGIONS[bo.region].name : '') : '';
-  o.innerHTML = `<h2>第 ${S.ep} 集<br>野生的 Claude<br>又出现了！</h2>`+
+  const story = typeof W !== 'undefined';
+  if (story) S.items = JSON.parse(JSON.stringify(STORY_ITEMS));
+  o.innerHTML = story
+    ? `<h2>AI 训练师<br>市场风云</h2>`+
+      (er ? `<p style="color:#9ad4ff">现在 是 ${er.y} · ${er.name}<br>${er.intro}</p>` : '')+
+      `<p>训练师 <b style="color:#fff">${PNAME()}</b></p>`+
+      `<p>跟着 屏幕 上方 的 <b style="color:#ffd166">主线</b> 走，<br>走到 发光 的 地方 就 开始 剧情。<br>历史累计消费 <b style="color:#f5b942">$${S.total}</b></p>`+
+      `<button id="startBtn">${(FLAGS.q||0) ? '继续 剧情' : '开始 剧情'}</button>`
+    : `<h2>第 ${S.ep} 集<br>野生的 Claude<br>又出现了！</h2>`+
     (er ? `<p style="color:#9ad4ff">现在 是 ${er.y} · ${er.name}<br>${er.intro}` + (bo ? `<br>本年 大新闻：去 ${where} 找【${bo.title}】` : '') + `</p>` : '')+
     `<p>训练师 <b style="color:#fff">${PNAME()}</b></p>` +
     `<p>历史累计消费 <b style="color:#f5b942">$${S.total}</b><br>先看一眼钱包，再进草丛。</p>`+
