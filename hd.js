@@ -9,7 +9,9 @@ const HD = (() => {
   const sleep = ms => (location.search.indexOf('debug') >= 0) ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 
   /* ---------- 素材 ---------- */
-  const HD_ART = { claude:1, deepseek:1, doubao:1, gemini:1, glm:1, gpt:1, kimi:1, qianwen:1, qwen:'qianwen', wolf:1 };
+  const HD_ART = { claude:1, deepseek:1, doubao:1, gemini:1, glm:1, gpt:1, kimi:1, qianwen:1, qwen:'qianwen', wolf:1,
+    /* 真人 Boss 全身立绘（用户提供的插画，tools/cutout.py 抠图） */
+    altman:'boss_altman', liang:'boss_liang', musk:'boss_musk', jensen:'boss_jensen' };
   function artSrc(key) {
     const k = HD_ART[key] === 1 ? key : (HD_ART[key] || null);
     if (k) return { src: 'art/hd/' + k + '.png', px: false };
@@ -225,6 +227,7 @@ const HD = (() => {
   function setUnit(side, m) {
     const u = unitEl(side); if (!u || !m) return; const img = u.querySelector('img'); const a = artSrc(m.art);
     if (img.dataset.k !== m.art) { img.src = a.src; img.dataset.k = m.art; img.className = a.px ? 'px' : ''; }
+    u.classList.toggle('tall', a.src.indexOf('boss_') >= 0);   /* 真人 Boss 是全身比例，站位框放大 */
   }
   function setBg(region) {
     const r = BG[region] || 'plaza'; const img = $('hdBg'); if (img && img.dataset.r !== r) { img.src = 'art/bg/' + r + '.jpg'; img.dataset.r = r; }

@@ -25,6 +25,7 @@
 #hdFoe .body{animation:hdFloat 3.2s ease-in-out infinite}
 @keyframes hdFloat{0%,100%{translate:0 0}50%{translate:0 -7px}}
 #hdFoe{left:236px;top:116px;width:134px;height:174px}
+#hdFoe.tall{left:226px;top:54px;width:150px;height:236px}
 #hdMe{left:24px;top:318px;width:167px;height:220px}
 .hdU.flash img{filter:brightness(4) saturate(0)!important}
 .hdU.hurt{animation:hdHurt .45s}
