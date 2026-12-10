@@ -81,7 +81,8 @@ const W3D = (() => {
   function placeBill(b) {
     const im = b.userData.img; if (!b.visible) { im.style.display = 'none'; return; }
     _v.copy(b.position).project(cam); const x = (_v.x + 1) / 2 * VW, y = (1 - _v.y) / 2 * VH;
-    _v.copy(b.position); _v.y += b.userData.h; _v.project(cam); const hpx = y - (1 - _v.y) / 2 * VH;
+    if (_v.z > 1 || x < -120 || x > VW + 120 || y < -60 || y > VH + 400) { im.style.display = 'none'; return; }   /* 在镜头后面或离屏太远 */
+    _v.copy(b.position); _v.y += b.userData.h; _v.project(cam); const hpx = Math.min(400, Math.max(0, y - (1 - _v.y) / 2 * VH));
     im.style.display = ''; im.style.height = hpx + 'px'; im.style.transform = `translate(${x}px,${y - b.userData.bob * hpx}px) translate(-50%,-100%)`; im.style.zIndex = Math.round(y);
   }
 
@@ -246,7 +247,7 @@ const W3D = (() => {
     /* 立牌：伙伴、路人、Boss */
     syncBills(P, t);
     /* 主线光柱 */
-    const q = wd.curQ(); beacon.visible = !!q && focusK < .2;
+    const q = wd.curQ(); beacon.visible = !!q && focusK < .2 && !document.getElementById('wDlg').classList.contains('show');
     if (q) { beacon.position.copy(v3(q.at.x, q.at.y, 0)); const p = (t % 1400) / 1400; beacon.userData.ring.scale.setScalar(1 + p * 1.6); beacon.userData.ring.material.opacity = 1 - p; beacon.userData.ex.position.y = 3.4 + Math.abs(Math.sin(t / 260)) * .35; }
     foxes.forEach((f, i) => { if (f.isPoints) { const a = f.geometry.attributes.position; for (let j = 0; j < a.count; j += 3) a.setY(j, .3 + ((a.getY(j) + .004) % 2)); a.needsUpdate = true; f.material.opacity = .6 + Math.sin(t / 300) * .3; } else if (f.geometry && f.geometry.type === 'TorusGeometry') { f.rotation.z = t / 1200; f.rotation.y = Math.sin(t / 900) * .4; } else f.material.opacity = .6 + Math.sin(t / 200) * .2; });
     comp.render();

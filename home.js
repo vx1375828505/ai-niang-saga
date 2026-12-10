@@ -66,14 +66,14 @@ const HOME = (() => {
   }
 
   /* ---------- 搭房间 ---------- */
-  const WALL = '#2f3550', WALL_D = '#252a40', FLOOR = '#5a4a5e';
+  const WALL = '#4a5276', WALL_D = '#3a4062', FLOOR = '#5a4a5e';
   function paint(o, color) { o.traverse(m => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach(mm => mm.color = new THREE.Color(color)); }); }
   async function build() {
-    scene = new THREE.Scene(); scene.background = new THREE.Color('#0a0a16');
+    scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0b1a');
     scene.fog = new THREE.Fog('#0a0a16', 18, 30);
     const room = new THREE.Group(); scene.add(room);
     const N = 4;
-    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) { const f = G3D.place(room, 'floorFull', x, z, 0, -.05); paint(f, (x + z) % 2 ? '#2e2a3c' : '#332e42'); }
+    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) { const f = G3D.place(room, 'floorFull', x, z, 0, -.05); paint(f, (x + z) % 2 ? '#4a4258' : '#524a62'); }
     /* 地板边缘一圈薄厚度（像视频里的“模型展台”） */
     const base = new THREE.Mesh(new THREE.BoxGeometry(N + .1, .22, N + .1), new THREE.MeshStandardMaterial({ color: '#1c1a2a', roughness: .9 }));
     base.position.set(N / 2 - .05, -.16, N / 2 - .05); base.receiveShadow = true; room.add(base);
@@ -130,24 +130,24 @@ const HOME = (() => {
     const led = new THREE.MeshBasicMaterial({ color: '#b06bff', toneMapped: false });
     const l1 = new THREE.Mesh(new THREE.BoxGeometry(N, .02, .02), led); l1.position.set(N / 2, 1.24, .08); room.add(l1);
     const l2 = new THREE.Mesh(new THREE.BoxGeometry(.02, .02, N), led); l2.position.set(.08, 1.24, N / 2); room.add(l2);
-    const ledL = new THREE.PointLight('#a35bff', .6, 3, 2); ledL.position.set(.4, 1.15, .4); scene.add(ledL);
+    const ledL = new THREE.PointLight('#a35bff', 1.4, 3.2, 1.6); ledL.position.set(.4, 1.15, .4); scene.add(ledL);
     const poster = new THREE.Mesh(new THREE.PlaneGeometry(.42, .58), new THREE.MeshStandardMaterial({ map: posterTex(), roughness: .8 }));
     poster.rotation.y = Math.PI / 2; poster.position.set(.0, .78, 1.15); room.add(poster);
     const poster2 = new THREE.Mesh(new THREE.PlaneGeometry(.5, .32), new THREE.MeshStandardMaterial({ map: poster2Tex(), roughness: .8 }));
     poster2.position.set(.55, .95, .0); room.add(poster2);
 
     /* 光 */
-    scene.add(new THREE.HemisphereLight('#5a6aaa', '#120d1c', .38));
-    const moon = new THREE.DirectionalLight('#8fa8ff', .9); moon.position.set(1.2, 6, -6); moon.target.position.set(2, 0, 2); moon.castShadow = true;
+    scene.add(new THREE.HemisphereLight('#6a7ad0', '#1a1428', 1.1));
+    const moon = new THREE.DirectionalLight('#8fa8ff', 1.8); moon.position.set(1.2, 6, -6); moon.target.position.set(2, 0, 2); moon.castShadow = true;
     moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 20 }); moon.shadow.bias = -.0008; moon.shadow.normalBias = .02;
     scene.add(moon, moon.target);
-    lampLight = new THREE.PointLight('#ffb35a', 1.6, 2.8, 1.6); lampLight.position.set(1.78, .62, .25); lampLight.castShadow = true; lampLight.shadow.mapSize.set(512, 512); scene.add(lampLight);
+    lampLight = new THREE.PointLight('#ffb35a', 3.2, 3.2, 1.4); lampLight.position.set(1.78, .62, .25); lampLight.castShadow = true; lampLight.shadow.mapSize.set(512, 512); scene.add(lampLight);
     const lampGlow = G3D.glowSprite('#ffc070', .55, .9); lampGlow.position.copy(lampLight.position); scene.add(lampGlow);
-    const floorLamp = new THREE.PointLight('#ffd2a0', .9, 2.2, 1.8); floorLamp.position.set(.8, 1.05, .25); scene.add(floorLamp);
+    const floorLamp = new THREE.PointLight('#ffd2a0', 1.8, 2.6, 1.6); floorLamp.position.set(.8, 1.05, .25); scene.add(floorLamp);
     const fGlow = G3D.glowSprite('#ffd9a8', .45, .8); fGlow.position.copy(floorLamp.position); scene.add(fGlow);
-    monitorLight = new THREE.PointLight('#5ad1ff', 1.1, 2.2, 1.6); monitorLight.position.set(1.48, .55, .45); scene.add(monitorLight);
+    monitorLight = new THREE.PointLight('#5ad1ff', 2.2, 2.4, 1.5); monitorLight.position.set(1.48, .55, .45); scene.add(monitorLight);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(.33, .2), new THREE.MeshBasicMaterial({ map: screenTex(), toneMapped: false })); scr.position.set(1.497, .55, .195); room.add(scr);
-    const doorLight = new THREE.PointLight('#ffdca0', .9, 2, 2); doorLight.position.set(3.5, .8, .2); scene.add(doorLight);
+    const doorLight = new THREE.PointLight('#ffdca0', 1.6, 2.2, 1.8); doorLight.position.set(3.5, .8, .2); scene.add(doorLight);
     room.add(moonBeam(1.1, 1.9)); room.add(moonBeam(2.1, 2.9));
     dust = dustMotes(); room.add(dust);
 
@@ -192,7 +192,7 @@ const HOME = (() => {
     const cv = $('hCv');
     const s = fitScale(); const dpr = Math.min(2.5, (devicePixelRatio || 1) * s);
     R = G3D.renderer(cv, VW * dpr, VH * dpr); cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
-    comp = G3D.composer(R, scene, cam, VW * dpr, VH * dpr, .75, .6, .78);
+    comp = G3D.composer(R, scene, cam, VW * dpr, VH * dpr, .7, .35, .8);
     cv.addEventListener('pointerdown', onTap);
     addEventListener('resize', () => { if (running) fitScale(); });
   }
@@ -306,8 +306,8 @@ const HOME = (() => {
     stepWalk(dt); me.update(dt);
     rainTex.offset.y = (rainTex.offset.y + dt * 1.8) % 1; rainTex.offset.x = (rainTex.offset.x + dt * .25) % 1;
     const pos = dust.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { let y = pos.getY(i) + Math.sin(t * .7 + i) * .0009 + .0006; if (y > 1.15) y = 0; pos.setY(i, y); } pos.needsUpdate = true;
-    monitorLight.intensity = 1.05 + Math.sin(t * 7) * .06 + (Math.random() < .02 ? -.4 : 0);
-    lampLight.intensity = 1.6 + Math.sin(t * 2.1) * .05;
+    monitorLight.intensity = 2.1 + Math.sin(t * 7) * .06 + (Math.random() < .02 ? -.4 : 0);
+    lampLight.intensity = 3.2 + Math.sin(t * 2.1) * .05;
     placeLabels(); comp.render();
     const sp = $('hSpend'); if (sp && typeof S !== 'undefined') sp.textContent = '$' + (S.total + S.money);
     requestAnimationFrame(loop);

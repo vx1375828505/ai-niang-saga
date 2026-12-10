@@ -4,6 +4,7 @@
    - 模型都是 Kenney CC0：家具（OBJ 文本）、城市楼和小人（GLB，base64 打包在 art/3d/models-*.js）
    ============================================================ */
 'use strict';
+if (window.THREE && THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;   /* 颜色按 sRGB 写，画面不发灰 */
 const G3D = (() => {
   const objCache = {}, glbCache = {};
   const b64buf = s => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
@@ -71,10 +72,15 @@ const G3D = (() => {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setSize(w, h, false);
     return r;
   }
+  /* 软件渲染（没有显卡加速）时不开辉光：慢，而且会出花斑 */
+  function soft(r) { try { const gl = r.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software/i.test(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''); } catch (e) { return false; } }
   function composer(r, scene, cam, w, h, strength = .7, radius = .55, threshold = .82) {
     const c = new THREE.EffectComposer(r); c.addPass(new THREE.RenderPass(scene, cam));
-    const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), strength, radius, threshold); c.addPass(bloom);
-    c.bloom = bloom; return c;
+    const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), strength, radius, threshold); if (!/nobloom/.test(location.search) && !soft(r)) c.addPass(bloom);
+    /* 后期处理是在线性空间里做的，最后补一次 sRGB 转换 */
+    const gamma = new THREE.ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader: 'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);gl_FragColor=vec4(mix(pow(c.rgb,vec3(0.41666))*1.055-vec3(0.055),c.rgb*12.92,vec3(lessThanEqual(c.rgb,vec3(0.0031308)))),c.a);}' });
+    c.addPass(gamma); c.bloom = bloom; return c;
   }
   /* 画布纹理：做窗外夜景、招牌、光柱等 */
   function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
