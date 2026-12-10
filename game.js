@@ -102,7 +102,7 @@ const S = {
 function mkMon(key, lv, sex){
   const sp = SPECIES[key], b = sp.base;
   const hp = b.hp;
-  return { key, name:sp.name, ref:sp.ref, ship:sp.ship, art:sp.art, type:sp.type, lv, sex:sex||'♀',
+  return { key, name:sp.name, ref:sp.ref, ship:sp.ship, art:sp.art, type:sp.type, lv, sex:sex||sp.sex||'♀',
     hpMax:hp, hp, atk:b.atk, df:b.df, spd:b.spd,
     skills:sp.skills.map(s=>Object.assign({},s)), st:null, stTurn:0, acc:1 };
 }
@@ -157,7 +157,7 @@ function cardHTML(m, isFoe){
   if(m.st==='conf')  chip = '<span class="statchip conf">混乱</span>';
   if(m.st==='ghost') chip = '<span class="statchip ghost">隐身</span>';
   if(m.st==='over')  chip = '<span class="statchip ban">过载</span>';
-  return `<div class="row1"><span class="nm">${m.name} <span class="fem">♀</span></span>`+
+  return `<div class="row1"><span class="nm">${m.name} <span class="fem">${m.sex||"♀"}</span></span>`+
          (isFoe? `<span>Lv${m.lv}</span>` : chip) +
          (isFoe? chip : '') + `</div>`+
          `<div class="hprow"><span class="hplabel">HP</span><div class="hpbar"><div class="hpfill ${hpColorCls(r)}" style="width:${r*100}%"></div></div></div>`+
@@ -458,9 +458,9 @@ async function resolveKO(){
     if (S.boss){
       if (S.boss.mech==='comeback' && !S.bossBack){
         S.bossBack = true;
-        await say(`${S.foe.name} 被 董事会 罢免了！它 离开了 会议室……`);
+        await say(S.boss.leave || `${S.foe.name} 被 董事会 罢免了！它 离开了 会议室……`);
         await sleep(300);
-        await say('……5 天后，它 又 回来了，满血！');
+        await say(S.boss.back || '……5 天后，它 又 回来了，满血！');
         S.foe.hp = S.foe.hpMax; ACT.revive(MOT.foe); setPose('foe', 'idle'); render();
         return nextTurn();
       }
@@ -481,6 +481,10 @@ async function nextTurn(){
   if (S.boss && S.boss.mech==='viral' && S.foe && S.foe.hp>0){
     S.foe.atk = Math.round(S.foe.atk*1.08);
     if (S.turn % 2 === 0) await say(`用户 数 又 翻了 一倍！${S.foe.name} 的 攻击力 上升。`);
+  }
+  if (S.boss && S.boss.mech==='statute' && S.foe && S.foe.hp>0){
+    S.foe.atk = Math.max(20, Math.round(S.foe.atk*0.9));
+    if (S.turn % 2 === 0) await say(`诉讼时效 又 过去 一截！${S.foe.name} 的 攻击力 下降。`);
   }
   await storyBeat();
   if(S.over) return;
@@ -674,6 +678,13 @@ addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') skipReq=true; 
                             risk:s.risk||null, line:s.line||'' })) };
     });
     SPECIES = sp;
+    /* 真人 Boss（boss.js）也并进来；发行版 用 架空 名 */
+    if (typeof BOSS_CAST !== 'undefined') Object.keys(BOSS_CAST).forEach(k => {
+      const c = BOSS_CAST[k];
+      SPECIES[k] = Object.assign({}, c, { name: (SHIP && c.ship) ? c.ship : c.name,
+                                          skills: c.skills.map(s => Object.assign({}, s)) });
+      if (c.ship && c.name !== c.ship) NAME_MAP[c.name] = c.ship;
+    });
     C.cards.forEach(c => { if(c.ship && c.name && c.ship!==c.name) NAME_MAP[c.name] = c.ship; });
     if (window.preloadSprites) preloadSprites();
     if (window.preloadAnims) preloadAnims();
