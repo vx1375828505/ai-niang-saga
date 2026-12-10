@@ -6,6 +6,7 @@
 <title>AI 训练师 · 野生的 Claude 又出现了！</title>
 <link rel="stylesheet" href="hd.css">
 <link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="home.css">
 <style>
 @font-face{
   font-family:'PixelSC';
@@ -233,15 +234,20 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 
   <div id="mapScene" class="wmap">
    <div id="wApp">
+    <canvas id="map3d"></canvas>
+    <div id="w3bills"></div>
     <canvas id="mapCv"></canvas>
     <div id="wQuest"></div>
     <div id="wSpend">$0</div>
+    <div id="wParty"></div>
+    <div id="wSide"><button id="wBtnParty"><i>◈</i>编队</button><button id="wBtnHome"><i>⌂</i>回家</button></div>
     <div id="wToast"></div>
     <div id="wHint">方向键 / WASD 走路<br>跟着 金色 箭头 去 发光 的 地方</div>
     <div id="wPad">
      <button data-dir="up">▲</button><button data-dir="left">◀</button>
      <button data-dir="right">▶</button><button data-dir="down">▼</button>
     </div>
+    <div id="wScene"></div>
     <div id="wDlg"></div>
    </div>
   </div>
@@ -279,12 +285,18 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 
   <div class="spend">累计消费<b id="spend">$0</b></div>
   <div class="disclaimer">※ 纯属虚构的 AI 拟人恶搞</div>
+  <div class="uiScene" id="homeScene" style="display:none"></div>
+  <div class="uiScene" id="partyScene" style="display:none"></div>
   <div class="overlay" id="overlay"></div>
 </div>
 <script>
 window.__ERR='';
 window.onerror=function(m,s,l,c,e){ window.__ERR=m+' @'+(s||'').split('/').pop()+':'+l; document.title='ERR '+m; };
 </script>
+<script src="lib/three.min.js"></script>
+<script src="lib/three-extras.js"></script>
+<script src="art/3d/models-room.js"></script>
+<script src="art/3d/models-city.js"></script>
 <script src="content/data.js"></script>
 <script src="sprites.js"></script>
 <script src="anim.js"></script>
@@ -298,6 +310,12 @@ window.onerror=function(m,s,l,c,e){ window.__ERR=m+' @'+(s||'').split('/').pop()
 <script src="player.js"></script>
 <script src="world.js"></script>
 <script src="hd.js"></script>
+<script src="g3d.js"></script>
+<script src="home.js"></script>
+<script src="world3d.js"></script>
+<script src="party.js"></script>
+<script src="scene.js"></script>
+<script src="create.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

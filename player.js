@@ -25,7 +25,10 @@ const PLOOK = {
   ]
 };
 
-const PLAYER = { name: '', style: 0, hair: 0, cloth: 1, front: null, back: null };
+const PLAYER = { name: '', style: 0, hair: 0, cloth: 1, model: '', front: null, back: null };
+/* 3D 形象（房间、夜景地图用；Kenney Blocky Characters，CC0）。没选过的按衣服颜色给一个 */
+const PMODELS = [['休闲', 'character-e'], ['夹克', 'character-b'], ['西装', 'character-q'], ['制服', 'character-j'], ['和服', 'character-n'], ['夜行', 'character-r'], ['运动', 'character-f'], ['工装', 'character-k']];
+function playerModel() { return PLAYER.model || ['character-r', 'character-b', 'character-j', 'character-f', 'character-e', 'character-k'][PLAYER.cloth] || 'character-e'; }
 
 function darkHex(hex, k) {
   const n = parseInt(hex.slice(1), 16);
@@ -62,14 +65,14 @@ function loadPlayer() {
   try {
     PLAYER.name = localStorage.getItem('ait_name') || '';
     const look = JSON.parse(localStorage.getItem('ait_look') || 'null');
-    if (look) { PLAYER.style = look.s | 0; PLAYER.hair = look.h | 0; PLAYER.cloth = look.c | 0; }
+    if (look) { PLAYER.style = look.s | 0; PLAYER.hair = look.h | 0; PLAYER.cloth = look.c | 0; PLAYER.model = look.m || ''; }
   } catch (e) {}
   rebuildPlayer();
 }
 function savePlayer() {
   try {
     localStorage.setItem('ait_name', PLAYER.name);
-    localStorage.setItem('ait_look', JSON.stringify({ s: PLAYER.style, h: PLAYER.hair, c: PLAYER.cloth }));
+    localStorage.setItem('ait_look', JSON.stringify({ s: PLAYER.style, h: PLAYER.hair, c: PLAYER.cloth, m: PLAYER.model }));
   } catch (e) {}
 }
 /* 游戏里所有"你"都用它 */

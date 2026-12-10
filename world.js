@@ -60,7 +60,7 @@ const W = (() => {
   const WALL = { x: 1000, y1: 820, y2: 1520, gap: [1010, 1090] };   /* 硅谷高墙（竖墙，中间留门） */
   const LAKE = { x: 1180, y: 1780, rx: 170, ry: 110 };
   const FOUNTAIN = { x: 700, y: 1050, r: 46 };
-  const TREES = [], PROPS = [];
+  const TREES = [], PROPS = [], BLOCKS = [];   /* BLOCKS：3D 夜景里填空地的小楼（走不过去） */
   (function gen() {
     const onRoad = (x, y, pad) => ROADS.some(r => { for (let i = 1; i < r.pts.length; i++) { const [ax, ay] = r.pts[i - 1], [bx, by] = r.pts[i]; const l2 = (bx - ax) ** 2 + (by - ay) ** 2; let t = l2 ? ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l2 : 0; t = Math.max(0, Math.min(1, t)); const dx = x - (ax + t * (bx - ax)), dy = y - (ay + t * (by - ay)); if (dx * dx + dy * dy < (r.w / 2 + pad) ** 2) return true; } return false; });
     const inB = (x, y, pad) => BUILD.some(b => x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad - (b.tall ? 60 : 30) && y < b.y + b.h + pad + 30);
@@ -74,8 +74,13 @@ const W = (() => {
     for (let i = 0; i < 4; i++) PROPS.push({ img: i % 2 ? 'tent_red' : 'tent_blue', x: 300 + (i % 2) * 80, y: 1640 + Math.floor(i / 2) * 110, s: .42, solid: 26 });
     PROPS.push({ img: 'tribune_full', x: 590, y: 455, s: .38, solid: 0 }, { img: 'tribune_full', x: 810, y: 455, s: .38, solid: 0 });
     [[180, 700], [330, 980], [90, 1500], [1290, 1450], [560, 1350], [860, 1360], [1300, 300]].forEach(([x, y], i) => PROPS.push({ img: 'rock' + (i % 3 + 1), x, y, s: .5, solid: 16 }));
+    /* 空地上放一些小楼，让大地图像一座城（先放楼，后面的树就不会长在楼里） */
+    for (let i = 0; i < 400 && BLOCKS.length < 34; i++) { const x = 90 + rnd() * 1220, y = 140 + rnd() * 1780; if (x < 450 && y > 460 && y < 1570) continue; if (free(x, y, 70) && !BLOCKS.some(b => Math.hypot(b.x - x, b.y - y) < 130) && !TREES.some(t => Math.hypot(t.x - x, t.y - y) < 60) && [[900, 1010], [250, 880], [560, 1180], [1240, 980], [330, 700], [1000, 1880], [700, 960]].every(([a, b]) => Math.hypot(x - a, y - b) > 120)) BLOCKS.push({ x, y, s: 70 + rnd() * 30, h: rnd() }); }
     [[640, 1500], [760, 1500], [1040, 1700], [1100, 1880]].forEach(([x, y], i) => PROPS.push({ img: i % 2 ? 'barrel_red' : 'barrel_blue', x, y, s: .5, solid: 12 }));
   })();
+  /* 路灯（3D 夜景用）：沿着柏油路每隔一段放一盏，放在路边 */
+  const LAMPS = [];
+  ROADS.forEach(r => { if (r.k !== 'asphalt') return; for (let i = 1; i < r.pts.length; i++) { const [ax, ay] = r.pts[i - 1], [bx, by] = r.pts[i]; const L = Math.hypot(bx - ax, by - ay); const nx = -(by - ay) / L, ny = (bx - ax) / L; for (let d = 60; d < L - 30; d += 170) { const side = (LAMPS.length % 2 ? 1 : -1) * (r.w / 2 + 14); const x = ax + (bx - ax) * d / L + nx * side, y = ay + (by - ay) * d / L + ny * side; if (Math.hypot(x - 700, y - 1050) > 215 && !BUILD.some(b => x > b.x - 10 && x < b.x + b.w + 10 && y > b.y - 10 && y < b.y + b.h + 30)) LAMPS.push([x, y]); } } });
   const ZONES = [
     ['launch', (x, y) => y < 470 && x > 430 && x < 970], ['hq', (x, y) => x > 980 && y < 780], ['jungle', (x, y) => x < 440 && y > 470 && y < 1560],
     ['valley', (x, y) => x > WALL.x && y >= 780 && y < 1560], ['exchange', (x, y) => y >= 1520], ['plaza', () => true]];
@@ -108,7 +113,7 @@ const W = (() => {
 
   /* ===== 状态 ===== */
   const P = { x: 700, y: 960, dir: 'down', walk: 0, moving: false, trail: [] };
-  let busy = false, cv = null, g = null, dpr = 1, last = 0, camX = 0, camY = 0, toastT = 0, lastRegion = '', talkCool = 0;
+  let use2D = false, busy = false, cv = null, g = null, dpr = 1, last = 0, camX = 0, camY = 0, toastT = 0, lastRegion = '', talkCool = 0;
   const keys = {};
 
   function spawn() {
@@ -131,6 +136,7 @@ const W = (() => {
     if (((x - LAKE.x) / (LAKE.rx + r)) ** 2 + ((y - LAKE.y) / (LAKE.ry + r)) ** 2 < 1) return true;
     for (const t of TREES) if (Math.hypot(x - t.x, y - (t.y + 8)) < 14 + r * .6) return true;
     for (const p of PROPS) if (p.solid && Math.hypot(x - p.x, y - p.y) < p.solid + r * .5) return true;
+    for (const b of BLOCKS) if (Math.abs(x - b.x) < b.s / 2 + r && Math.abs(y - b.y) < b.s / 2 + r) return true;
     return false;
   }
 
@@ -176,6 +182,13 @@ const W = (() => {
     const era = typeof eraInfo === 'function' ? eraInfo() : null;
     el.innerHTML = q ? `<div class="era">${era ? era.y + ' · ' + era.name : ''}</div><div class="qt"><b>主线</b>${q.title}</div>` : `<div class="era">第一季 完</div><div class="qt"><b>主线</b>2026 年底 的 故事，未完待续……到处 走走 吧</div>`;
     const sp = $('wSpend'); if (sp) sp.textContent = '$' + (S.total + S.money);
+    const pt = $('wParty'); if (pt) pt.innerHTML = S.party.slice(0, 6).map((m, i) => { const a = HD.artSrc(m.art); return `<div class="${i ? '' : 'lead'}"><img class="${a.px ? 'px' : ''}" src="${a.src}"><i style="width:${Math.round(m.hp / m.hpMax * 100)}%"></i></div>`; }).join('');
+  }
+  /* 顶栏右边：编队 / 回家（回房间，可以在床上休息） */
+  function wireSide() {
+    const bp = $('wBtnParty'), bh = $('wBtnHome'); if (!bp) return;
+    bp.onclick = () => { if (busy || typeof PARTY === 'undefined') return; busy = true; PARTY.open().then(() => { busy = false; questUI(); }); };
+    bh.onclick = () => { if (busy || typeof HOME === 'undefined') return; savePos(); $('mapScene').style.display = 'none'; SCENE = 'home'; HOME.open(() => showMap()); };
   }
 
   /* ===== 剧情脚本 ===== */
@@ -229,8 +242,19 @@ const W = (() => {
       showBattle(); intro(key, lv, line, boss);
     });
   }
+  /* 走到楼门口：镜头推近 + 场景卡（进去 / 先不去） */
+  const PLACE = { assoc: '训练师 报到、领 搭档 的 地方。', launch: '聚光灯 永远 对着 新模型。', hq: '顶楼 会议室 经常 出 大事。', valley: '墙 里面 是 大公司 的 园区。', datacenter: '风扇 声 震耳欲聋，队 排到了 门外。', exchange: '显卡 价格 一天 三变。' };
+  async function enterPlace(q) {
+    const b = BUILD.find(b => DOOR[b.id] === q.at); if (!b || typeof SCN === 'undefined') return true;
+    const era = typeof eraInfo === 'function' ? eraInfo() : null; const has3d = typeof W3D !== 'undefined' && W3D.ready;
+    if (has3d) await W3D.focus(b.x + b.w / 2, b.y + b.h);
+    const i = await SCN.card({ kicker: (era ? era.y + ' · ' : '') + REGIONS[regionAt(DOOR[b.id].x, DOOR[b.id].y)].name, title: b.name, desc: PLACE[b.id] || '', quest: q.title, options: [q.boss ? '走进去（Boss 战）' : '走进去', '先 不去'] });
+    if (has3d) W3D.unfocus();
+    return i === 0;
+  }
   async function runQuest(q) {
     busy = true; P.moving = false; Object.keys(keys).forEach(k => keys[k] = false);
+    if (!(await enterPlace(q))) { P.y += 34; savePos(); busy = false; talkCool = performance.now() + 900; return; }
     let ok = true;
     if (q.run) ok = await q.run();
     else if (q.boss) {
@@ -268,7 +292,7 @@ const W = (() => {
   function step(dt) {
     if (busy || SCENE !== 'map' || $('wDlg').classList.contains('show')) { P.moving = false; return; }
     let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
-    P.moving = !!(dx || dy);
+    P.moving = !!(dx || dy); P.dx = dx; P.dy = dy;
     if (P.moving) {
       const l = Math.hypot(dx, dy); dx /= l; dy /= l; const sp = 170 * dt;
       P.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -375,6 +399,13 @@ const W = (() => {
   }
   function draw(t) {
     const vw = 390, vh = 844; if (!g) return;
+    /* 有 3D（world3d.js）就画夜景城市；2D 画布只用来画指路箭头 */
+    if (typeof W3D !== 'undefined' && window.THREE && !use2D) {
+      if (!W3D.ready) { W3D.init(WORLD, $('map3d'), Math.min(innerWidth / vw, innerHeight / vh)).catch(e => { console.error(e); use2D = true; }); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#070814'; g.fillRect(0, 0, vw, vh); return; }
+      W3D.render(t, P); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
+      const q = curQ(); if (q && !$('wApp').classList.contains('focus')) { const [sx, sy, sz] = W3D.toScreen(q.at.x, q.at.y); camX = 0; camY = 0; arrowToward(sz > 1 ? vw - sx : sx, sz > 1 ? vh * 2 : sy, vw, vh); }
+      return;
+    }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     camX += (Math.max(0, Math.min(WW - vw, P.x - vw / 2)) - camX) * .15; camY += (Math.max(0, Math.min(WH - vh + 200, P.y - vh / 2 + 60)) - camY) * .15;
     g.save(); g.translate(-Math.round(camX), -Math.round(camY));
@@ -428,10 +459,11 @@ const W = (() => {
   }
   function fit() { const a = $('wApp'); if (!a) return; const s = Math.min(innerWidth / 390, innerHeight / 844); a.style.transform = `scale(${s})`; dpr = Math.min(3, (window.devicePixelRatio || 1) * s); if (cv) { cv.width = 390 * dpr; cv.height = 844 * dpr; } }
   function init() {
-    if (cv) return; cv = $('mapCv'); g = cv.getContext('2d'); addEventListener('resize', fit); fit(); wirePad(); hookEnding(); loadParty(); questUI(); requestAnimationFrame(loop);
+    if (cv) return; cv = $('mapCv'); g = cv.getContext('2d'); addEventListener('resize', fit); fit(); wirePad(); hookEnding(); loadParty(); questUI(); wireSide(); requestAnimationFrame(loop);
   }
+  const WORLD = { WW, WH, ROADS, BUILD, BLOCKS, DOOR, WALL, LAKE, FOUNTAIN, TREES, PROPS, NPCS, LAMPS, curQ, qi };
   return {
-    spawn, toast, init, questUI, saveParty,
+    spawn, toast, init, questUI, saveParty, _world: WORLD,
     show() { init(); fit(); questUI(); lastRegion = ''; },
     /* 调试/测试用 */ _P: P, _Q: Q, _run: runQuest, _talk: talk,
   };
