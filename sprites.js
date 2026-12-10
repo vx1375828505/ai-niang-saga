@@ -188,7 +188,7 @@ function preloadSprites(){
   });
 }
 
-['claude','deepseek','gemini','gpt','kimi','qianwen','wolf','doubao','grok','glm','minimax'].forEach(k => {
+['claude','deepseek','gemini','gpt','kimi','qianwen','wolf','doubao','grok','glm','minimax','jensen','altman','musk','liang'].forEach(k => {
   const img = new Image();
   img.onload = () => { if (window.render) window.render(); };
   img.src = 'art/sprites/' + k + '.png';

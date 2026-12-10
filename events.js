@@ -7,6 +7,7 @@ const EVENTS = [
   { date: '2023.11', text: 'OpenAI 董事会 罢免 CEO，5 天后 又 请回来' },
   { date: '2025.01', text: 'DeepSeek-R1 爆火，英伟达 单日 市值 蒸发 约 5890 亿美元' },
   { date: '2026.02', text: 'Anthropic 公开 指控 三家 中国 公司 用 约 2.4 万个 账号 "蒸馏" Claude' },
+  { date: '2026.05', text: '马斯克 起诉 OpenAI 一案：陪审团 认定 起诉 超过 时效，OpenAI 胜诉' },
   { date: '2026.11', text: '美国 中期选举：多地 选民 对 AI 数据中心 说不' },
   { date: '2026.11', text: '黄仁勋 辞任 英伟达 CEO，11 天后 董事会 一致 投票 请回' },
 ];
