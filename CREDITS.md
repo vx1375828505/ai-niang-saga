@@ -19,6 +19,7 @@
 | Mountain at Dusk / Parallax Forest | Luis Zuno (ansimuz) | CC0 | https://opengameart.org/content/mountain-at-dusk-background ， https://opengameart.org/content/forest-background | 备用 |
 | Backgrounds（10 张手绘战斗背景） | Nidhoggn | CC0 | https://opengameart.org/content/backgrounds-3 | 战斗背景（`art/bg/*.jpg`）和演示（`docs/mockups/demo/bb_*.jpg`） |
 | Fantasy Background | titi_son | CC0 | https://opengameart.org/node/13568 | 算力中心战斗背景（`art/bg/datacenter.jpg`） |
+| Racing Pack | Kenney | CC0 | https://opengameart.org/content/racing-pack （原站 https://kenney.nl/assets/racing-pack ） | 剧情大地图上的树、帐篷、看台、石头、油桶（`art/world/*.png`） |
 | Fantasy RPG Background | AliHamieh | CC0 | https://opengameart.org/node/156320 | 备用 |
 
 CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这里仍然写上，方便查）。每个包里的 `License.txt` 原文写的是：

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>AI 训练师 · 野生的 Claude 又出现了！</title>
 <link rel="stylesheet" href="hd.css">
+<link rel="stylesheet" href="world.css">
 <style>
 @font-face{
   font-family:'PixelSC';
@@ -230,16 +231,19 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
   <div class="subtitle">—— 千问 · 豆包 · Gemini 复仇战 ——</div>
   <div class="epbadge" id="epbadge">第 1 集</div>
 
-  <div id="mapScene">
-    <div class="maphead"><span id="mapName">流量广场</span><span id="mapMoney">$0</span></div>
-    <div class="mapframe"><canvas id="mapCv"></canvas></div>
-    <div class="dpad">
-      <button class="dbtn up" data-dir="up">▲</button>
-      <button class="dbtn left" data-dir="left">◀</button>
-      <button class="dbtn down" data-dir="down">▼</button>
-      <button class="dbtn right" data-dir="right">▶</button>
+  <div id="mapScene" class="wmap">
+   <div id="wApp">
+    <canvas id="mapCv"></canvas>
+    <div id="wQuest"></div>
+    <div id="wSpend">$0</div>
+    <div id="wToast"></div>
+    <div id="wHint">方向键 / WASD 走路<br>跟着 金色 箭头 去 发光 的 地方</div>
+    <div id="wPad">
+     <button data-dir="up">▲</button><button data-dir="left">◀</button>
+     <button data-dir="right">▶</button><button data-dir="down">▼</button>
     </div>
-    <div class="maphint" id="mapHint">走到草丛里 会遇到 野生的 AI 娘</div>
+    <div id="wDlg"></div>
+   </div>
   </div>
 
   <div class="hd" id="battleScene" style="display:none">
@@ -292,7 +296,7 @@ window.onerror=function(m,s,l,c,e){ window.__ERR=m+' @'+(s||'').split('/').pop()
 <script src="events.js"></script>
 <script src="boss.js"></script>
 <script src="player.js"></script>
-<script src="map.js"></script>
+<script src="world.js"></script>
 <script src="hd.js"></script>
 <script src="game.js"></script>
 </body>
