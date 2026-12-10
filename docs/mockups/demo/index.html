@@ -27,11 +27,15 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
 .float .body{animation:float 3.2s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .shadowE{position:absolute;border-radius:50%;background:radial-gradient(#000b,#0000 70%)}
-#foe{left:205px;top:70px;width:200px;height:260px}
-#me{left:-30px;top:250px;width:250px;height:330px}
+#foe{left:236px;top:116px;width:134px;height:174px}
+#me{left:24px;top:318px;width:167px;height:220px}
 #me img{transform:scaleX(-1)}
 #me.idle img{animation:breatheM 2.6s ease-in-out infinite}
 @keyframes breatheM{0%,100%{transform:scale(-1,1)}50%{transform:scale(-1.012,1.028)}}
+.aura-o img{filter:drop-shadow(0 0 10px #ff9a3d) drop-shadow(0 0 20px #ff7a3c)}
+.aura-b img{filter:drop-shadow(0 0 10px #7ab8ff) drop-shadow(0 0 22px #4a8aff)}
+.aura-p img{filter:drop-shadow(0 0 10px #c79bff) drop-shadow(0 0 22px #a35bff)}
+.aura-g img{filter:drop-shadow(0 0 12px #fff1b0) drop-shadow(0 0 26px #ffd76a)}
 .flash img{filter:brightness(4) saturate(0)!important}
 .hurt{animation:hurt .45s}
 @keyframes hurt{0%,100%{transform:translateX(0)}15%{transform:translateX(14px)}35%{transform:translateX(-10px)}55%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
@@ -142,11 +146,11 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
   <div id="cam">
    <img id="bg" src="bb_forest.jpg">
    <div id="rays"></div><div id="bgBlur"></div>
-   <div class="shadowE" style="left:240px;top:318px;width:150px;height:30px"></div>
-   <div class="ring" style="left:214px;top:296px;width:200px;height:60px"><svg viewBox="0 0 200 60" id="r1"></svg></div>
+   <div class="shadowE" style="left:250px;top:280px;width:110px;height:22px"></div>
+   <div class="ring" style="left:233px;top:270px;width:140px;height:42px"><svg viewBox="0 0 200 60" id="r1"></svg></div>
    <div class="unit idle float" id="foe"><div class="body"><img src="qianwen.png"></div></div>
-   <div class="shadowE" style="left:-20px;top:560px;width:260px;height:44px"></div>
-   <div class="ring" style="left:-30px;top:548px;width:280px;height:76px"><svg viewBox="0 0 200 60" id="r2"></svg></div>
+   <div class="shadowE" style="left:30px;top:522px;width:160px;height:30px"></div>
+   <div class="ring" style="left:12px;top:512px;width:190px;height:52px"><svg viewBox="0 0 200 60" id="r2"></svg></div>
    <div class="unit idle" id="me"><div class="body"><img src="claude.png"></div></div>
   </div>
   <canvas id="fx" width="780" height="1120" style="width:390px;height:560px"></canvas>
@@ -184,115 +188,5 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
  <div id="finger"></div>
  <div id="pick"></div>
 </div>
-<script>
-const $=id=>document.getElementById(id);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-// fit to screen
-function fit(){const s=Math.min(innerWidth/390,innerHeight/844);$('app').style.transform=`scale(${s})`}addEventListener('resize',fit);fit();
-// scenes
-const SCENES=[['开源丛林','2025 · 开源冲击','bb_forest.jpg','#fff6d0','丛林'],['流量草原','2023 · 百模大战','bb_meadow.jpg','#fffbe0','草原'],['枫叶谷','2024 · 价格战','bb_autumn.jpg','#ffd9a0','枫叶'],['Boss 擂台','2026 · 世纪官司','bb_arena.jpg','#ffe0b0','擂台']];
-SCENES.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[4];b.onclick=()=>scene(i);$('pick').appendChild(b)});
-function scene(i){const s=SCENES[i];$('bg').src=s[2];$('loc').innerHTML=s[0]+'<small>'+s[1]+'</small>';[...$('pick').children].forEach((b,k)=>b.classList.toggle('on',k===i))}
-scene(0);
-// magic rings
-function ring(id,col){let h=`<defs><radialGradient id="${id}g"><stop offset="0" stop-color="${col}" stop-opacity=".6"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="30" rx="98" ry="28" fill="url(#${id}g)"/><g style="transform-origin:100px 30px;transform:scaleY(.28)"><g class="spin" style="transform-origin:100px 30px">`;
- for(const [r,w,d] of [[90,1.6,''],[74,1,'5 4'],[56,1.3,''],[40,.9,'2 5']])h+=`<circle cx="100" cy="30" r="${r}" fill="none" stroke="${col}" stroke-width="${w*2.4}" stroke-dasharray="${d}"/>`;
- for(let k=0;k<6;k++){const a=k/6*Math.PI*2,b=a+Math.PI*2/3;h+=`<line x1="${100+Math.cos(a)*74}" y1="${30+Math.sin(a)*74}" x2="${100+Math.cos(b)*74}" y2="${30+Math.sin(b)*74}" stroke="${col}" stroke-width="1.6" opacity=".7"/>`}
- h+='</g></g>';$(id).innerHTML=h}
-ring('r1','#7ab8ff');ring('r2','#ffd76a');
-// particles
-const cv=$('fx'),g=cv.getContext('2d');let P=[];
-function add(p){P.push(Object.assign({life:1,vx:0,vy:0,g:0,size:3,col:'#fff',drag:.98,kind:'dot'},p))}
-for(let k=0;k<40;k++)add({x:Math.random()*780,y:Math.random()*1120,vx:(Math.random()-.5)*.3,vy:-.2-Math.random()*.4,size:1+Math.random()*2.5,col:'#fff7d6',life:1e9,kind:'mote',ph:Math.random()*6});
-function burst(x,y,c1,c2,n=60){for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,s=4+Math.random()*16;add({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:2+Math.random()*4,col:k%2?c1:c2,decay:.018+Math.random()*.02,kind:'streak',drag:.9})}
- for(let k=0;k<16;k++){const a=Math.random()*Math.PI*2,s=1+Math.random()*4;add({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,size:10+Math.random()*16,col:c2,decay:.02,kind:'glow',drag:.95})}
- add({x,y,size:20,col:'#fff',decay:.05,kind:'shock'})}
-function slash(x,y,col){for(let k=0;k<3;k++)add({x:x+(k-1)*26,y:y+(k-1)*20,size:150,col,decay:.045,kind:'slash',rot:-.65+k*.08,delay:k*4})}
-function rise(x,y,col,n=70){for(let k=0;k<n;k++)add({x:x+(Math.random()-.5)*160,y:y+(Math.random()-.5)*300,vx:(Math.random()-.5)*.6,vy:-1-Math.random()*3,size:2+Math.random()*4,col,decay:.008+Math.random()*.01,kind:'glow2',drag:1})}
-function stars(x,y){for(let k=0;k<40;k++){const a=Math.random()*Math.PI*2,s=3+Math.random()*9;add({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:4+Math.random()*6,col:k%3?'#e8dcff':'#ffd76a',decay:.015,kind:'star',drag:.93})}}
-function tick(){g.clearRect(0,0,780,1120);g.globalCompositeOperation='lighter';
- P=P.filter(p=>{if(p.delay){p.delay--;return true}
-  if(p.kind==='mote'){p.ph+=.03;p.x+=p.vx+Math.sin(p.ph)*.3;p.y+=p.vy;if(p.y<-10){p.y=1130;p.x=Math.random()*780}g.globalAlpha=.35+.3*Math.sin(p.ph*1.7);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.size,0,7);g.fill();return true}
-  p.x+=p.vx;p.y+=p.vy;p.vx*=p.drag;p.vy=p.vy*p.drag+p.g;p.life-=p.decay;if(p.life<=0)return false;g.globalAlpha=Math.min(1,p.life*1.4);
-  if(p.kind==='streak'){g.strokeStyle=p.col;g.lineWidth=p.size*p.life;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*3,p.y-p.vy*3);g.stroke()}
-  else if(p.kind==='glow'||p.kind==='glow2'){const r=p.size*(p.kind==='glow'?(1.5-p.life):1);const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);gr.addColorStop(0,p.col);gr.addColorStop(1,p.col+'00');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill()}
-  else if(p.kind==='shock'){const r=(1-p.life)*260;g.strokeStyle=p.col;g.lineWidth=14*p.life;g.beginPath();g.ellipse(p.x,p.y,r,r*.8,0,0,7);g.stroke()}
-  else if(p.kind==='slash'){g.save();g.translate(p.x,p.y);g.rotate(p.rot);const t=1-p.life;const len=p.size*2;g.shadowColor=p.col;g.shadowBlur=20;g.fillStyle='#fff';g.beginPath();g.moveTo(-len*(1-t*.3),0);g.quadraticCurveTo(0,-26*p.life,len,0);g.quadraticCurveTo(0,-8*p.life,-len*(1-t*.3),0);g.fill();g.restore()}
-  else if(p.kind==='star'){g.save();g.translate(p.x,p.y);g.rotate(p.life*6);g.fillStyle=p.col;g.beginPath();for(let i=0;i<8;i++){const r=i%2?p.size*.35:p.size;const a=i/8*Math.PI*2;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill();g.restore()}
-  return true});
- g.globalAlpha=1;g.globalCompositeOperation='source-over';requestAnimationFrame(tick)}
-tick();
-// camera shake
-function shake(power=10,ms=380){const c=$('cam');const t0=performance.now();(function f(){const t=(performance.now()-t0)/ms;if(t>=1){c.style.transform='';return}const k=power*(1-t);c.style.transform=`translate(${(Math.random()-.5)*2*k}px,${(Math.random()-.5)*2*k}px)`;requestAnimationFrame(f)})()}
-function tween(el,from,to,ms,fmt){const t0=performance.now();(function f(){const t=Math.min(1,(performance.now()-t0)/ms);const e=1-Math.pow(1-t,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(t<1)requestAnimationFrame(f)})()}
-function pop(cls,text,x,y){const d=document.createElement('div');d.className=cls;d.textContent=text;d.style.left=x+'px';d.style.top=y+'px';$('field').appendChild(d);setTimeout(()=>d.remove(),1400)}
-function setHp(v,gh,pct){v.style.width=pct+'%';v.classList.toggle('mid',pct<=50&&pct>20);v.classList.toggle('low',pct<=20);setTimeout(()=>gh.style.width=pct+'%',10)}
-let typing=0;
-async function say(html,hint){const id=++typing;const el=$('say');const plain=html.replace(/<[^>]+>/g,'');el.innerHTML='';
- for(let i=1;i<=plain.length;i++){if(id!==typing)return;el.innerHTML=plain.slice(0,i);await sleep(28)}
- el.innerHTML=html+(hint?`<span class="hint">💡 ${hint}</span>`:'')}
-function anim(el,frames,opt){return el.animate(frames,opt).finished}
-async function cutin(foe,name,who,img){const c=$('cut');c.className=foe?'foeCut':'';c.querySelector('.name').textContent=name;c.querySelector('.who').textContent=who;c.querySelector('img').src=img;
- $('dim').style.opacity=.55;void c.offsetWidth;c.classList.add('go');await sleep(1150);c.classList.remove('go');$('dim').style.opacity=0}
-async function press(id){const el=$(id),r=el.getBoundingClientRect(),a=$('app').getBoundingClientRect(),s=a.width/390;const f=$('finger');
- f.style.left=((r.left-a.left)/s+r.width/s/2-22)+'px';f.style.top=((r.top-a.top)/s+r.height/s/2-22)+'px';f.style.opacity=1;await sleep(500);el.classList.add('press');await sleep(160);el.classList.remove('press');f.style.opacity=0}
-async function wipeIn(){const w=$('wipe');w.innerHTML='';for(let i=0;i<8;i++){const b=document.createElement('i');b.style.top=(i*14-8)+'%';w.appendChild(b)}
- const bars=[...w.children];bars.forEach(b=>b.style.transform='skewY(-12deg) translateX(0)');
- $('banner').style.opacity=1;await anim($('banner'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:300,easing:'cubic-bezier(.2,1.4,.4,1)'});await sleep(700);
- anim($('banner'),[{opacity:1},{opacity:0}],{duration:250,fill:'forwards'}).then(()=>$('banner').style.opacity=0);
- await Promise.all(bars.map((b,i)=>anim(b,[{transform:'skewY(-12deg) translateX(0)'},{transform:`skewY(-12deg) translateX(${i%2?'':'-'}110%)`}],{duration:520,delay:i*40,easing:'cubic-bezier(.7,0,.3,1)',fill:'forwards'})))}
-let running=false,manual=null;
-async function enter(){
- const foe=$('foe'),me=$('me');
- $('pe').className='plate out-l';$('pm').className='plate out-r';$('intent').style.opacity=0;$('conf').style.opacity=1;
- setHp($('eHp'),$('eGh'),100);$('eGh').style.width='100%';setHp($('mHp'),$('mGh'),84);$('mNum').textContent='HP 842/1000';$('xp').style.width='64%';$('mXp').textContent='EXP 64%';$('mLv').textContent='Lv12';
- foe.style.opacity=1;foe.style.transform='';
- const wipe=wipeIn();
- anim(foe,[{transform:'translateX(260px)',filter:'brightness(0)'},{transform:'translateX(0)',filter:'brightness(0)',offset:.7},{transform:'translateX(0)',filter:'brightness(1)'}],{duration:1500,easing:'cubic-bezier(.2,.9,.3,1)'});
- anim(me,[{transform:'translateX(-280px)'},{transform:'translateX(0)'}],{duration:1300,delay:300,easing:'cubic-bezier(.2,.9,.3,1)'});
- await wipe;$('pe').className='plate';await sleep(150);$('pm').className='plate';
- await say('野生的 <em>千问</em> 出现了！');await sleep(500);
- $('intent').style.opacity=1;await say('<em>千问</em> 开始蓄力了……','长文 克制 代码 · 选【长文写作】伤害 ×2')}
-async function playerAttack(){
- await cutin(false,'长文写作','CLAUDE','claude.png');
- const me=$('me'),foe=$('foe');
- await anim(me,[{transform:'translate(0,0) scale(1)'},{transform:'translate(-14px,8px) scale(.97)',offset:.35},{transform:'translate(150px,-150px) scale(.78)'}],{duration:330,easing:'cubic-bezier(.5,0,.8,.4)'});
- slash(600,370,'#ffb347');burst(610,380,'#ffd76a','#ff7a3c',70);shake(14,420);
- $('whiteout').animate([{opacity:.55},{opacity:0}],{duration:180});
- foe.classList.add('flash','hurt');setTimeout(()=>foe.classList.remove('flash'),130);setTimeout(()=>foe.classList.remove('hurt'),460);
- pop('num','-168',196,150);setTimeout(()=>pop('tag','克制 ×2 效果拔群！',200,128),90);
- setHp($('eHp'),$('eGh'),34);
- anim(me,[{transform:'translate(150px,-150px) scale(.78)'},{transform:'translate(0,0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1)'});
- await say('<em>Claude</em> 使用了 长文写作！效果拔群！');await sleep(600);
- $('intent').style.opacity=0;$('conf').style.opacity=0;await say('千问 被打断了蓄力！');await sleep(700)}
-async function foeAttack(){
- await cutin(true,'超长上下文','QWEN','qianwen.png');
- const foe=$('foe'),me=$('me');
- await anim(foe,[{transform:'translate(0,0)'},{transform:'translate(10px,-6px)',offset:.4},{transform:'translate(-140px,150px) scale(1.1)'}],{duration:300,easing:'cubic-bezier(.5,0,.8,.4)'});
- burst(170,820,'#bfe0ff','#4a8aff',55);shake(10,360);
- me.classList.add('flash','hurt');setTimeout(()=>me.classList.remove('flash'),130);setTimeout(()=>me.classList.remove('hurt'),460);
- pop('num small','-94',120,420);setHp($('mHp'),$('mGh'),75);tween($('mNum'),842,748,700,v=>'HP '+v+'/1000');
- anim(foe,[{transform:'translate(-140px,150px) scale(1.1)'},{transform:'translate(0,0)'}],{duration:450,easing:'cubic-bezier(.2,.9,.3,1)'});
- await say('<em>千问</em> 使用了 超长上下文！不太有效……');await sleep(900)}
-async function finish(){
- await say('<em>Claude</em> 使用了 长文写作！');
- const me=$('me'),foe=$('foe');
- await anim(me,[{transform:'translate(0,0)'},{transform:'translate(150px,-150px) scale(.78)'}],{duration:300,easing:'cubic-bezier(.5,0,.8,.4)'});
- slash(600,370,'#ffb347');burst(610,380,'#ffd76a','#ff7a3c',60);shake(12,380);foe.classList.add('flash','hurt');setTimeout(()=>foe.classList.remove('flash','hurt'),300);
- pop('num','-171',196,150);setHp($('eHp'),$('eGh'),0);
- anim(me,[{transform:'translate(150px,-150px) scale(.78)'},{transform:'translate(0,0)'}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1)'});
- await sleep(650);
- rise(600,300,'#cfe3ff',90);await anim(foe,[{opacity:1,filter:'brightness(1)',transform:'translateY(0)'},{opacity:1,filter:'brightness(3)',offset:.3},{opacity:0,filter:'brightness(3)',transform:'translateY(-30px) scaleY(1.1)'}],{duration:900,fill:'forwards'});
- await say('千问 倒下了！获得 <em>+120 EXP</em>　融资 <em>+$60</em>');
- $('xp').style.width='100%';tween($('mXp'),64,100,900,v=>'EXP '+v+'%');await sleep(1000);
- stars(200,700);rise(160,780,'#ffd76a',60);$('mLv').textContent='Lv13';$('xp').style.transition='none';$('xp').style.width='0%';void $('xp').offsetWidth;$('xp').style.transition='';$('xp').style.width='8%';$('mXp').textContent='EXP 8%';
- $('lvup').style.opacity=1;await anim($('lvup'),[{transform:'scale(2.5)',opacity:0},{transform:'scale(1)',opacity:1,offset:.2},{transform:'scale(1)',opacity:1,offset:.8},{transform:'translateY(-20px)',opacity:0}],{duration:2200,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'forwards'});
- $('lvup').style.opacity=0;await say('Claude 升到了 <em>Lv13</em>，学会了新招【引用溯源】！');await sleep(1600)}
-async function loop(){if(running)return;running=true;
- for(;;){await enter();await sleep(900);
-  const auto=sleep(1400);const pick=new Promise(r=>manual=r);await Promise.race([auto,pick]);manual=null;
-  await press('sk0');await playerAttack();await foeAttack();await say('轮到你了。','对手只剩 1/3 血，再来一下！');await sleep(900);await press('sk0');await finish();await sleep(600)}}
-document.querySelectorAll('.sk').forEach(el=>el.addEventListener('click',()=>manual&&manual()));
-Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>i.onload=i.onerror=r))).then(()=>{document.title='AI 训练师 · 新画面战斗演示';window.READY=1;loop()});
-</script>
+<script src="fx.js"></script>
 </body></html>
