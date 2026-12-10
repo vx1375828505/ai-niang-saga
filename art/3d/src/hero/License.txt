@@ -1,9 +1,9 @@
 	
 
-	Blocky Characters (2.0)
+	Animated Characters Protagonists (1.2)
 
 	Created/distributed by Kenney (www.kenney.nl)
-	Creation date: 10-06-2025 11:19
+	Creation date: 23-11-2026
 	
 			------------------------------
 
@@ -24,5 +24,5 @@
 	Follow on social media for updates:
 
 	• Twitter:	 twitter.com/KenneyNL
-	• BlueSky:	 kenney.bsky.social
-	• Instagram: instagram.com/kenney_nl
+	• BlueSky:	 bsky.app/profile/kenney.nl
+	• Instagram:	 instagram.com/kenney_nl

@@ -13,7 +13,8 @@ const FURN = ['floorFull', 'wall', 'wallWindow', 'wallDoorway', 'doorwayOpen', '
   'loungeChair', 'coatRackStanding', 'radio', 'laptop', 'bear', 'paneling'];
 const CITY = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map(c => 'building-' + c)
   .concat(['a', 'b', 'c', 'd', 'e'].map(c => 'building-skyscraper-' + c), ['detail-awning', 'detail-awning-wide', 'detail-parasol-a', 'detail-parasol-b']);
-const CHARS = ['b', 'e', 'f', 'j', 'k', 'n', 'q', 'r'].map(c => 'character-' + c);
+/* 主角：tools/build-hero.js 合成的 hero.glb（Kenney Animated Characters Protagonists，CC0） */
+const CHARS = ['hero'];
 
 /* GLB：把外链贴图换成 data URI，重新拼一个 GLB */
 function embedGlb(file, texDir) {
@@ -31,13 +32,13 @@ function embedGlb(file, texDir) {
 
 /* 分两个文件：房间（家具 + 人物）和城市（楼），各自 Object.assign 进 window.M3D */
 function write(name, obj) {
-  const txt = '/* 自动生成：node tools/pack3d.js。Kenney Furniture Kit / City Kit Commercial / Blocky Characters，CC0 */\n' +
+  const txt = '/* 自动生成：node tools/pack3d.js。Kenney Furniture Kit / City Kit Commercial / Animated Characters Protagonists，CC0 */\n' +
     'window.M3D=window.M3D||{furn:{},glb:{}};Object.assign(M3D.furn,' + JSON.stringify(obj.furn) + ');Object.assign(M3D.glb,' + JSON.stringify(obj.glb) + ');\n';
   fs.writeFileSync(path.join(ROOT, 'art/3d', name), txt);
   console.log('art/3d/' + name, (txt.length / 1024 / 1024).toFixed(2), 'MB');
 }
 const room = { furn: {}, glb: {} }, city = { furn: {}, glb: {} };
 FURN.forEach(n => room.furn[n] = { obj: fs.readFileSync(path.join(SRC, 'furniture', n + '.obj'), 'utf8').replace(/^#.*\n/gm, ''), mtl: fs.readFileSync(path.join(SRC, 'furniture', n + '.mtl'), 'utf8').replace(/^#.*\n/gm, '') });
-CHARS.forEach(n => room.glb[n] = embedGlb(path.join(SRC, 'chars', n + '.glb'), path.join(SRC, 'chars')));
+CHARS.forEach(n => room.glb[n] = embedGlb(path.join(SRC, n, n + '.glb'), path.join(SRC, n)));
 CITY.forEach(n => city.glb[n] = embedGlb(path.join(SRC, 'city', n + '.glb'), path.join(SRC, 'city')));
 write('models-room.js', room); write('models-city.js', city);

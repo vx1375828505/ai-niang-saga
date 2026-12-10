@@ -23,7 +23,7 @@
 | Fantasy RPG Background | AliHamieh | CC0 | https://opengameart.org/node/156320 | 备用 |
 | Furniture Kit | Kenney | CC0 | https://opengameart.org/content/furniture-kit （原站 https://kenney.nl/assets/furniture-kit ） | 主角房间的 3D 家具、墙、地板（`art/3d/src/furniture/`，打包进 `art/3d/models-room.js`） |
 | City Kit (Commercial) 2.1 | Kenney | CC0 | https://opengameart.org/content/city-kit-commercial （原站 https://kenney.nl/assets/city-kit-commercial ） | 3D 夜景地图的楼（`art/3d/src/city/`，打包进 `art/3d/models-city.js`） |
-| Blocky Characters 2.0 | Kenney | CC0 | https://opengameart.org/content/blocky-characters （原站 https://kenney.nl/assets/blocky-characters ） | 主角的 3D 形象和走路/待机等动作（`art/3d/src/chars/`，打包进 `art/3d/models-room.js`） |
+| Animated Characters Protagonists 1.2 | Kenney | CC0 | https://opengameart.org/content/animated-characters-protagonists （原站 https://kenney.nl/assets/animated-characters-protagonists ） | 主角的 3D 形象和走路/待机等动作（`art/3d/src/hero/`，贴图上衣改了颜色，合成 `hero.glb` 后打包进 `art/3d/models-room.js`） |
 | three.js r147 | three.js authors | MIT | https://github.com/mrdoob/three.js （npm `three@0.147.0`） | 3D 渲染（`lib/three.min.js`、`lib/three-extras.js`：GLTF/OBJ/MTL 加载、骨骼动画克隆、辉光后期） |
 
 CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这里仍然写上，方便查）。每个包里的 `License.txt` 原文写的是：
