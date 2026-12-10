@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Px;src:url(../../fusion-pixel.ttf)}
+@font-face{font-family:KF;src:url("Kenney Future.ttf")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;font-family:"WenQuanYi Zen Hei",sans-serif}
+.screen{position:relative;width:390px;height:844px;overflow:hidden}
+.top{position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.field{position:absolute;left:0;right:0;top:54px;height:400px;overflow:hidden}
+.spr{position:absolute;image-rendering:pixelated}
+.foe{right:22px;top:64px;width:150px}
+.me{left:14px;top:205px;width:180px;transform:scaleX(-1)}
+.plat{position:absolute;border-radius:50%}
+.pf{right:6px;top:182px;width:180px;height:46px}
+.pm{left:0;top:348px;width:220px;height:52px}
+.card{position:absolute;padding:8px 10px}
+.cf{left:10px;top:12px;width:200px}
+.cm{right:10px;top:256px;width:200px}
+.nm{display:flex;align-items:center;gap:6px;font-size:15px}
+.lv{margin-left:auto;font-size:13px}
+.type{font-size:11px;padding:1px 5px;border-radius:3px;line-height:15px}
+.bar{height:8px;margin-top:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0}
+.hpn{font-size:12px;text-align:right;margin-top:3px}
+.xp{height:4px;margin-top:4px;position:relative}
+.xp i{position:absolute;left:0;top:0;bottom:0;width:62%}
+.cpu{display:flex;gap:3px;margin-top:6px;align-items:center;font-size:11px}
+.cpu b{width:14px;height:8px;display:inline-block}
+.st{font-size:11px;padding:0 4px;margin-left:4px}
+.intent{position:absolute;left:10px;top:74px;font-size:12px;padding:4px 8px;white-space:nowrap}
+.hint{position:absolute;left:10px;right:10px;top:460px;font-size:13px;padding:7px 10px}
+.dlg{position:absolute;left:10px;right:10px;top:500px;height:62px;padding:10px 12px;font-size:15px;line-height:21px}
+.skills{position:absolute;left:10px;right:10px;top:572px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sk{height:74px;padding:8px 10px;position:relative}
+.sk .n{font-size:16px}
+.sk .m{font-size:11px;margin-top:4px;display:flex;gap:6px;align-items:center}
+.sk .pip{display:inline-flex;gap:2px}
+.sk .pip b{width:9px;height:9px;display:inline-block}
+.badge{position:absolute;right:6px;top:6px;font-size:11px;padding:1px 5px}
+.acts{position:absolute;left:10px;right:10px;top:744px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ac{height:44px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.foot{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px}
+
+/* ========== A 精致像素 ========== */
+.A{background:#2b2140;font-family:Px,"WenQuanYi Zen Hei";color:#3a2a1a}
+.A .top{background:#3b2d55;color:#ffe9a8;border-bottom:3px solid #1c1428;font-size:15px}
+.A .top .r{color:#fff;font-size:13px}
+.A .field{background:linear-gradient(#8fd3ff 0,#c8ecff 120px,#e9f7ff 150px);border-bottom:3px solid #1c1428}
+.A .field .bg{position:absolute;left:-100px;top:110px;width:1152px;image-rendering:pixelated;opacity:1}
+.A .cloud{position:absolute;background:#fff;height:14px;box-shadow:12px -8px 0 #fff,24px 0 0 #fff}
+.A .plat{background:radial-gradient(#b7e07a 0,#8cc152 60%,#5e9b37 61%,#5e9b37 70%,transparent 71%)}
+.A .card{border:9px solid transparent;border-image:url(a/panel.png) 9 fill / 9px stretch;image-rendering:pixelated;padding:2px 4px;color:#3a2a1a}
+.A .bar{background:#3a2a1a;border:2px solid #3a2a1a;height:10px}
+.A .bar i{background:#5ec94a}
+.A .bar.f i{background:#f0b429}
+.A .xp{background:#3a2a1a}.A .xp i{background:#4aa8ff}
+.A .cpu b{background:#ffd84a;border:2px solid #3a2a1a}.A .cpu b.e{background:#d9c7a3}
+.A .type.t1{background:#e8695a;color:#fff}.A .type.t2{background:#4a7fe0;color:#fff}
+.A .st{background:#b26ad8;color:#fff}
+.A .intent{background:#3a2a1a;color:#ffd84a;border:2px solid #ffd84a}
+.A .hint{background:#3b2d55;color:#ffe9a8;border:3px solid #ffd84a}
+.A .dlg{border:9px solid transparent;border-image:url(a/panel2.png) 12 fill / 12px stretch;image-rendering:pixelated;padding:6px 8px}
+.A .sk{border:9px solid transparent;border-image:url(a/panel.png) 9 fill / 9px stretch;padding:2px 4px}
+.A .sk.best{border-image:url(a/panel2.png) 12 fill / 12px stretch}
+.A .sk .pip b{background:#ffd84a;border:2px solid #3a2a1a}.A .sk .pip b.e{background:#d9c7a3}
+.A .badge{background:#e8695a;color:#fff;right:2px;top:0}
+.A .ac{border:9px solid transparent;border-image:url(a/panel3.png) 9 fill / 9px stretch;color:#1d2a3a;image-rendering:pixelated}
+.A .foot{color:#8c7fb0}
+
+/* ========== B 赛博霓虹 ========== */
+.B{background:#07060f;color:#e8f6ff}
+.B .top{background:linear-gradient(90deg,#12062a,#061a2a);border-bottom:1px solid #2affef55;font-size:14px;letter-spacing:1px}
+.B .top .l{color:#2affef;text-shadow:0 0 8px #2affef}
+.B .top .r{color:#ff4fd8;text-shadow:0 0 8px #ff4fd8;font-family:KF,sans-serif;font-size:13px}
+.B .field{background:radial-gradient(ellipse at 50% 30%,#3a0d5c 0,#12062a 55%,#07060f 100%)}
+.B .grid{position:absolute;left:-200px;right:-200px;bottom:-40px;height:230px;transform:perspective(220px) rotateX(58deg);background-image:linear-gradient(#ff4fd855 2px,transparent 2px),linear-gradient(90deg,#2affef44 2px,transparent 2px);background-size:40px 40px}
+.B .sky{position:absolute;left:0;right:0;top:120px;height:70px;background:linear-gradient(#0000,#ff4fd822)}
+.B .city{position:absolute;left:0;right:0;top:120px;height:60px;display:flex;align-items:flex-end;gap:3px;opacity:.85}
+.B .city i{background:#1a0f33;border-top:2px solid #ff4fd8;box-shadow:0 -2px 10px #ff4fd8aa}
+.B .sun{position:absolute;left:150px;top:112px;width:90px;height:90px;border-radius:50%;background:linear-gradient(#ffd84a,#ff4fd8);box-shadow:0 0 40px #ff4fd8;-webkit-mask:linear-gradient(#000 55%,#0000 55%,#0000 62%,#000 62%,#000 72%,#0000 72%,#0000 78%,#000 78%)}
+.B .plat{border:2px solid #2affef;box-shadow:0 0 16px #2affef,inset 0 0 16px #2affef;background:#2affef18}
+.B .spr{filter:drop-shadow(0 0 6px #2affefaa)}
+.B .foe{filter:drop-shadow(0 0 7px #ff4fd8)}
+.B .card{background:#0d0a1fcc;border:1px solid #2affef;box-shadow:0 0 12px #2affef66,inset 0 0 10px #2affef22;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.B .cf{border-color:#ff4fd8;box-shadow:0 0 12px #ff4fd866}
+.B .lv{font-family:KF;color:#ffd84a}
+.B .bar{background:#1d1736;height:6px}
+.B .bar i{background:linear-gradient(90deg,#2affef,#7cffb2);box-shadow:0 0 8px #2affef}
+.B .bar.f i{background:linear-gradient(90deg,#ff4fd8,#ffd84a);box-shadow:0 0 8px #ff4fd8}
+.B .hpn{font-family:KF;color:#2affef}
+.B .xp{background:#1d1736}.B .xp i{background:#a46bff;box-shadow:0 0 6px #a46bff}
+.B .cpu b{background:#ffd84a;box-shadow:0 0 6px #ffd84a;transform:skewX(-20deg)}.B .cpu b.e{background:#2a2440;box-shadow:none}
+.B .type{border:1px solid currentColor}.B .type.t1{color:#ff7a6b}.B .type.t2{color:#6bb7ff}
+.B .st{color:#c07bff;border:1px solid #c07bff}
+.B .intent{background:#ff4fd822;color:#ff9ae9;border:1px solid #ff4fd8;box-shadow:0 0 10px #ff4fd8}
+.B .hint{background:#2affef14;border-left:3px solid #2affef;color:#9ffcf4}
+.B .dlg{background:#0d0a1f;border:1px solid #6b5bff;box-shadow:0 0 14px #6b5bff66}
+.B .sk{background:linear-gradient(135deg,#140d2e,#0b0a1a);border:1px solid #3d3470;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+.B .sk.best{border-color:#2affef;box-shadow:inset 0 0 18px #2affef44}
+.B .sk .n{color:#fff}
+.B .sk .pip b{background:#ffd84a;box-shadow:0 0 5px #ffd84a;transform:skewX(-20deg)}.B .sk .pip b.e{background:#2a2440;box-shadow:none}
+.B .badge{background:#2affef;color:#07060f;font-weight:bold}
+.B .ac{border:1px solid #ff4fd8;color:#ff9ae9;background:#ff4fd810;font-size:14px;letter-spacing:2px}
+.B .foot{color:#4b4670}
+.B .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#fff0 0 2px,#ffffff06 2px 3px)}
+
+/* ========== C 扁平卡牌 ========== */
+.C{background:#f3efe8;color:#2b2d42}
+.C .top{background:#fff;box-shadow:0 2px 10px #0001;font-size:14px;font-weight:bold}
+.C .top .r{background:#2b2d42;color:#ffd166;border-radius:14px;padding:4px 10px;font-family:KF;font-size:12px;font-weight:normal}
+.C .field{background:linear-gradient(#a8dadc 0,#d8f0ee 55%,#f6e7cf 56%,#efd9b6 100%);border-radius:0 0 26px 26px}
+.C .hill{position:absolute;border-radius:50%;background:#9fcf9a}
+.C .cl{position:absolute;background:#fff;border-radius:30px;height:22px;opacity:.9}
+.C .plat{background:#e0c393;box-shadow:inset 0 -6px 0 #c9a774}
+.C .spr{filter:drop-shadow(0 6px 0 #0002)}
+.C .card{background:#fff;border-radius:16px;box-shadow:0 6px 18px #0002;padding:10px 12px}
+.C .nm{font-weight:bold}
+.C .lv{font-family:KF;color:#8d99ae}
+.C .bar{background:#edf2f4;border-radius:5px;height:9px}
+.C .bar i{background:#06d6a0;border-radius:5px}
+.C .bar.f i{background:#ffd166}
+.C .hpn{font-family:KF;color:#8d99ae}
+.C .xp{background:#edf2f4;border-radius:2px}.C .xp i{background:#118ab2;border-radius:2px}
+.C .cpu b{background:#ffd166;border-radius:50%;width:10px;height:10px}.C .cpu b.e{background:#e3e3e3}
+.C .type{border-radius:10px;padding:1px 7px}.C .type.t1{background:#ffe0dc;color:#e5484d}.C .type.t2{background:#dceaff;color:#2f6fdc}
+.C .st{background:#efe2ff;color:#8a3ffc;border-radius:8px}
+.C .intent{background:#ef476f;color:#fff;border-radius:12px;box-shadow:0 4px 10px #ef476f55}
+.C .hint{background:#fff;border-radius:12px;color:#118ab2;box-shadow:0 2px 8px #0001}
+.C .dlg{background:#2b2d42;color:#fff;border-radius:16px}
+.C .sk{background:#fff;border-radius:16px;box-shadow:0 4px 0 #d9d2c5}
+.C .sk.best{box-shadow:0 4px 0 #06a77d,0 0 0 2px #06d6a0}
+.C .sk .n{font-weight:bold}
+.C .sk .pip b{background:#ffd166;border-radius:50%}.C .sk .pip b.e{background:#e3e3e3}
+.C .badge{background:#06d6a0;color:#fff;border-radius:8px}
+.C .ac{background:#2b2d42;color:#fff;border-radius:14px;box-shadow:0 4px 0 #14152a}
+.C .ac.k{background:#ef476f;box-shadow:0 4px 0 #b0294d}
+.C .foot{color:#b5ada0}
+</style></head>
+<body>
+<div class="screen" id="s">
+  <div class="top"><span class="l">流量广场 · 2023 百模大战</span><span class="r">图鉴 7/24 · $128</span></div>
+  <div class="field" id="f">
+    <div class="plat pf"></div><div class="plat pm"></div>
+    <img class="spr foe" src="../../art/sprites/qianwen.png"><img class="spr me" src="../../art/poses/claude/idle.png">
+    <div class="intent">⚠ 千问 蓄力中：下回合【流量压制】</div>
+    <div class="card cf">
+      <div class="nm">千问 ♀ <span class="type t2">代码</span><span class="st">混乱</span><span class="lv">Lv10</span></div>
+      <div class="bar f"><i style="width:46%"></i></div>
+    </div>
+    <div class="card cm">
+      <div class="nm">Claude <span class="type t1">长文</span><span class="lv">Lv12</span></div>
+      <div class="bar"><i style="width:74%"></i></div>
+      <div class="hpn">742 / 1000</div>
+      <div class="xp"><i></i></div>
+      <div class="cpu">算力 <b></b><b></b><b></b><b class="e"></b><b class="e"></b></div>
+    </div>
+  </div>
+  <div class="hint">💡 长文 克制 代码：用【长文写作】伤害 ×2</div>
+  <div class="dlg">阿星：Claude，趁它蓄力，先打断它！</div>
+  <div class="skills">
+    <div class="sk best"><span class="badge">克制 ×2</span><div class="n">长文写作</div><div class="m"><span class="type t1">长文</span>威力 66<span class="pip"><b></b><b class="e"></b><b class="e"></b></span></div></div>
+    <div class="sk"><div class="n">深度思考</div><div class="m"><span class="type t1">长文</span>威力 80 · 必中<span class="pip"><b></b><b></b><b></b></span></div></div>
+    <div class="sk"><div class="n">对齐说教</div><div class="m">打断蓄力 · 混乱<span class="pip"><b></b><b class="e"></b><b class="e"></b></span></div></div>
+    <div class="sk"><div class="n">账号封禁</div><div class="m">封印对方 1 招<span class="pip"><b></b><b></b><b class="e"></b></span></div></div>
+  </div>
+  <div class="acts"><div class="ac">背包</div><div class="ac">换人</div><div class="ac k">抓捕</div><div class="ac">逃跑</div></div>
+  <div class="foot">※ 纯属虚构的 AI 拟人恶搞</div>
+</div>
+<script>
+const st=(location.hash||'#A').slice(1); const s=document.getElementById('s'); s.classList.add(st);
+const f=document.getElementById('f');
+function add(h){f.insertAdjacentHTML('afterbegin',h)}
+if(st==='A'){add('<img class="bg" src="a/field.png">');add('<div class="cloud" style="left:40px;top:40px;width:40px"></div><div class="cloud" style="left:250px;top:24px;width:30px"></div>');}
+if(st==='B'){let c='<div class="city">';for(let i=0;i<34;i++)c+=`<i style="width:${8+(i*7)%9}px;height:${14+((i*37)%46)}px"></i>`;c+='</div>';add('<div class="grid"></div>'+c+'<div class="sun"></div>');s.insertAdjacentHTML('beforeend','<div class="scan"></div>');}
+if(st==='C'){add('<div class="hill" style="left:-60px;top:130px;width:260px;height:120px"></div><div class="hill" style="left:170px;top:140px;width:300px;height:110px;background:#b5dbad"></div><div class="cl" style="left:30px;top:40px;width:90px"></div><div class="cl" style="left:220px;top:20px;width:70px"></div>');}
+</script>
+</body></html>
