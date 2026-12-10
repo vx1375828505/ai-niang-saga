@@ -91,6 +91,7 @@ function showBattle(){
   if (typeof bgmPlay === 'function') bgmPlay('battle');
   $('mapScene').style.display = 'none';
   $('battleScene').style.display = '';
+  HD.init(); HD.fit();
 }
 
 /* ==================== 状态 ==================== */
@@ -167,10 +168,7 @@ function cardHTML(m, isFoe){
 function render(){
   const a = S.party[S.ai], f = S.foe;
   if(!a || !f){ $('spend').textContent = '$'+(S.total+S.money); return; }
-  $('aCard').innerHTML = cardHTML(a,false);
-  $('eCard').innerHTML = cardHTML(f,true);
-  drawSprite($('aSpr'), a.art, 1.15, false, 'ally', a.st);
-  drawSprite($('eSpr'), f.art, 1.0, true, 'foe', f.st);
+  HD.render(S, (typeof MAP !== 'undefined' && MAP.region) || 'plaza');
   const sp = $('spend');
   sp.textContent = '$'+(S.total+S.money);
   sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump');
@@ -200,41 +198,42 @@ function menuMain(){
     const ok = S.party.findIndex(m=>m.hp>0);
     if(ok>=0){ S.ai = ok; render(); }
   }
-  panelHTML(
-    `<button class="menuBtn on" data-a="fight">战斗</button>`+
-    `<button class="menuBtn" data-a="bag">背包</button>`+
-    `<button class="menuBtn" data-a="swap">交换</button>`+
-    `<button class="menuBtn" data-a="run">逃跑</button>`);
-  $('panel').querySelectorAll('.menuBtn').forEach(b=>{
-    b.onclick = () => { if(S.busy) return; act(b.dataset.a); };
-  });
+  const m = S.party[S.ai], f = S.foe;
+  const EFF = {ban:'封禁对方', conf:'让对方混乱', heal:'回血 25%', acc:'精度提升', spDn:'降低攻击', defDn:'降低防御', miss:'可能卡住'};
+  const sk = m.skills.map((s,i)=>{
+    const sup = !s.pw || s.pw<=20;
+    const mul = (!sup && f) ? typeMul(m.type, f.type) : 1;
+    const badge = mul>1 ? `<span class="badge">克制 ×${mul}</span>` : (mul<1 ? '<span class="badge weak">被抵抗</span>' : '');
+    const info = s.pw ? `威力 <span class="pw">${s.pw}</span>` + (s.eff&&EFF[s.eff] ? ' · '+EFF[s.eff] : '') : (EFF[s.eff]||'辅助');
+    return `<button class="hdSk ${mul>1?'best':''}" data-i="${i}">${badge}<div class="n"><span class="tpc t-${sup?'辅':m.type}">${sup?'辅':m.type[0]}</span>${s.n}</div>`+
+           `<div class="m">${info}<span class="cost">${s.cost?'$'+s.cost:'免费'}</span></div></button>`;
+  }).join('');
+  const party = S.party.map((p,i)=>{ const a = HD.artSrc(p.art);
+    return `<button class="hdPt ${i===S.ai?'on':''} ${p.hp<=0?'down':''}" data-p="${i}" title="${p.name}"><img class="${a.px?'px':''}" src="${a.src}"></button>`; }).join('');
+  panelHTML(`<div class="hdSkills">${sk}</div>`+
+    `<div class="hdActs"><button class="hdAc" data-a="bag">🎒 背包</button><button class="hdAc" data-a="swap">⇄ 换人</button><button class="hdAc" data-a="run">↩ 逃跑</button></div>`+
+    `<div class="hdParty">${party}<span class="sp">队伍 ${S.party.length}/6</span></div>`);
+  $('panel').querySelectorAll('.hdSk').forEach(b=>{ b.onclick = () => { if(S.busy) return; useSkill(+b.dataset.i); }; });
+  $('panel').querySelectorAll('.hdAc').forEach(b=>{ b.onclick = () => { if(S.busy) return; act(b.dataset.a); }; });
+  $('panel').querySelectorAll('.hdPt').forEach(b=>{ b.onclick = () => { if(S.busy) return; const i=+b.dataset.p; if(i!==S.ai) swapTo(i); }; });
 }
 
-function menuSkills(){
-  const m = S.party[S.ai];
-  panelHTML('<div class="skills">' + m.skills.map((s,i)=>
-    `<button class="skillBtn" data-i="${i}">${s.n}<span class="tp">威力 ${s.pw} · $${s.cost}</span></button>`).join('') +
-    `</div><div class="side"><span>PP 99/99 · 类型/${m.type}</span><button class="back" data-a="back">返回</button></div>`);
-  $('panel').querySelectorAll('.skillBtn').forEach(b=>{
-    b.onclick = () => { if(S.busy) return; useSkill(+b.dataset.i); };
-  });
-  $('panel').querySelector('.back').onclick = () => { if(!S.busy) menuMain(); };
-}
+function menuSkills(){ menuMain(); }
 
 function menuBag(){
-  panelHTML('<div class="items">' + S.items.map((it,i)=>
-    `<button class="itemBtn ${it.qty<=0?'dis':''}" data-i="${i}"><span>${it.n}</span><span>×${it.qty}</span></button>`).join('') +
-    `<button class="itemBtn" data-i="-1"><span>关闭背包</span><span></span></button></div>`);
-  $('panel').querySelectorAll('.itemBtn').forEach(b=>{
+  panelHTML('<div class="hdList">' + S.items.map((it,i)=>
+    `<button class="hdItem ${it.qty<=0?'dis':''}" data-i="${i}"><span>${it.n}<br><small>${it.desc||''}</small></span><span>×${it.qty}</span></button>`).join('') +
+    `<button class="hdItem back" data-i="-1">返回</button></div>`);
+  $('panel').querySelectorAll('.hdItem').forEach(b=>{
     b.onclick = () => { if(S.busy) return; const i=+b.dataset.i; if(i<0) return menuMain(); useItem(i); };
   });
 }
 
 function menuSwap(){
-  panelHTML('<div class="items">' + S.party.map((m,i)=>
-    `<button class="itemBtn ${i===S.ai?'dis':''}" data-i="${i}"><span>${m.name} Lv${m.lv}</span><span>${Math.max(0,m.hp)}/${m.hpMax}${i===S.ai?' 出战中':''}</span></button>`).join('') +
-    `<button class="itemBtn" data-i="-1"><span>返回</span><span></span></button></div>`);
-  $('panel').querySelectorAll('.itemBtn').forEach(b=>{
+  panelHTML('<div class="hdList">' + S.party.map((m,i)=>
+    `<button class="hdItem ${i===S.ai||m.hp<=0?'dis':''}" data-i="${i}"><span>${m.name} Lv${m.lv}<br><small>${m.type}${i===S.ai?' · 出战中':''}</small></span><span>${Math.max(0,m.hp)}/${m.hpMax}</span></button>`).join('') +
+    `<button class="hdItem back" data-i="-1">返回</button></div>`);
+  $('panel').querySelectorAll('.hdItem').forEach(b=>{
     b.onclick = () => { if(S.busy) return; const i=+b.dataset.i; if(i<0) return menuMain(); swapTo(i); };
   });
 }
@@ -255,12 +254,12 @@ async function applyEffect(sk, src, tgt, isPlayer){
   const tEl = isPlayer ? $('eSpr') : $('aSpr');
   switch(sk.eff){
     case 'ban':
-      if(Math.random()<0.55){ tgt.st='ban'; tgt.stTurn=1; stamp('封禁');
+      if(Math.random()<0.55){ tgt.st='ban'; tgt.stTurn=1; render();
         await say(`${tgt.name} 被 封禁了！ 下回合 无法行动。`); }
       else await say(`${tgt.name} 申诉 成功了，没有 被封。`);
       break;
     case 'conf':
-      tgt.st='conf'; tgt.stTurn=3; stamp('混乱');
+      tgt.st='conf'; tgt.stTurn=3; HD.dizzy(!isPlayer); render();
       await say(`${tgt.name} 陷入 混乱，开始 自我对齐。`);
       break;
     case 'acc':
@@ -268,7 +267,7 @@ async function applyEffect(sk, src, tgt, isPlayer){
       await say(`${src.name} 的 检索精度 提升了。`);
       break;
     case 'heal':
-      src.hp = Math.min(src.hpMax, src.hp + Math.round(src.hpMax*0.25));
+      { const h = Math.min(src.hpMax - src.hp, Math.round(src.hpMax*0.25)); src.hp += h; HD.heal(isPlayer, h); render(); }
       await say(`${src.name} 靠 超长上下文 回了一大口。`);
       break;
     case 'spDn':
@@ -295,37 +294,23 @@ async function attack(who, sk){
 
   await say(`${src.name} 使用了 ${sk.n}！`);
   if(sk.cost>0){
-    const broke = pay(sk.cost);
+    const broke = pay(sk.cost); if (isPlayer) HD.money(sk.cost);
     await say(`扣费 $${sk.cost}。（累计消费 $${S.total+S.money}）`);
     if(broke) return endBudget();
   }
   if(src.st==='ghost'){ src.st=null; await say(`${tgt.name} 找不到 目标，打空了。`); return; }
-  if(sk.eff==='miss') return applyEffect(sk,src,tgt,isPlayer);
+  if(sk.eff==='miss'){ await HD.cast(isPlayer, sk, src); return applyEffect(sk,src,tgt,isPlayer); }
 
   let d = calcDmg(src,tgt,sk);
   if (S.boss && S.boss.mech==='distill' && !isPlayer && ACCUSED.includes(tgt.key)) d = Math.round(d*1.5);
-  const mine = isPlayer ? MOT.ally : MOT.foe;
-  const theirs = isPlayer ? MOT.foe : MOT.ally;
-  ACT.charge(mine);
-  setPose(isPlayer ? 'ally' : 'foe', 'charge', 300);
-  await sleep(120);
-  ACT.lunge(mine, isPlayer ? 1 : -1);
-  setPose(isPlayer ? 'ally' : 'foe', 'attack');
-  if (typeof playVfx === 'function' && typeof vfxKindFor === 'function') {
-    playVfx(vfxKindFor(sk, src.type), isPlayer);
-  }
-  await sleep(150);
-  blink(tEl); shake();
-  ACT.hurt(theirs, isPlayer ? 1 : -1);
-  setPose(isPlayer ? 'foe' : 'ally', 'hit');
-  popNumber($('field'), '-' + d, isPlayer ? 300 : 40, isPlayer ? 60 : 150);
-  tgt.hp -= d;
   const mul = typeMul(src.type,tgt.type);
+  await HD.cast(isPlayer, sk, src);
+  if (d > 0) { HD.hit(isPlayer, d, mul); tgt.hp -= d; render(); }
   await say(`${tgt.name} 受到 ${d} 点伤害${mul>1?'，类型 克制！':(mul<1?'，类型 被抵抗。':'')}`);
-  if(sk.risk==='ban' && Math.random()<0.34){ src.st='ban'; src.stTurn=1; stamp('封禁');
+  if(sk.risk==='ban' && Math.random()<0.34){ src.st='ban'; src.stTurn=1; stamp('封禁'); render();
     await say(`${src.name} 因为 太能 白嫖，被 平台 封禁了！`); }
   if (S.boss && S.boss.mech==='distill' && !isPlayer && ACCUSED.includes(tgt.key) && tgt.hp>0 && !tgt.st && Math.random()<0.4){
-    tgt.st='ban'; tgt.stTurn=1; stamp('追责');
+    tgt.st='ban'; tgt.stTurn=1; stamp('追责'); render();
     await say(`${tgt.name} 被 查出 蒸馏 记录，账号 被封 一回合！`); }
   if(sk.risk==='over'){ src.hp -= Math.round(src.hpMax*0.08);
     await say(`${src.name} 的 机房 烧了 8% 的血。`); }
@@ -336,10 +321,10 @@ async function attack(who, sk){
 async function tickStatus(m, isPlayer){
   if(!m.st) return true;
   const el = isPlayer ? $('aSpr') : $('eSpr');
-  if(m.st==='ban'){ m.stTurn--; m.st = m.stTurn>0?'ban':null; blink(el); ACT.banned(m===S.party[S.ai]?MOT.ally:MOT.foe);
+  if(m.st==='ban'){ m.stTurn--; m.st = m.stTurn>0?'ban':null; HD.hurt(isPlayer?'me':'foe'); render();
     await say(`${m.name} 的 账号 还在 审核中，无法 行动。`); return false; }
   if(m.st==='conf'){ m.stTurn--; if(m.stTurn<=0){m.st=null;}
-    if(Math.random()<0.4){ const d=Math.max(3,Math.round(m.hpMax*0.06)); m.hp-=d; blink(el);
+    if(Math.random()<0.4){ const d=Math.max(3,Math.round(m.hpMax*0.06)); m.hp-=d; HD.dizzy(isPlayer); HD.hurt(isPlayer?'me':'foe');
       await say(`${m.name} 在 混乱中 幻觉了，自己 掉了 ${d} 点血。`); render(); return false; } }
   if(m.st==='ghost'){ m.stTurn--; if(m.stTurn<=0) m.st=null; }
   if(m.st==='over'){ const d=Math.max(2,Math.round(m.hpMax*0.05)); m.hp-=d; render();
@@ -411,7 +396,7 @@ async function useItem(i){
 async function swapTo(i){
   if(i===S.ai || S.party[i].hp<=0) return menuSwap();
   S.busy = true;
-  S.ai = i; render(); ACT.revive(MOT.ally); setPose('ally', 'idle');
+  S.ai = i; render(); HD.revive('me'); menuMain();
   await say(`${PNAME()}：就决定你了，${S.party[i].name}！`);
   await foeTurn();
   if(S.party[S.ai].hp<=0) return resolveKO();
@@ -438,7 +423,7 @@ async function act(a){
 async function resolveKO(){
   const me = S.party[S.ai];
   if(me.hp<=0){
-    blink($('aSpr')); ACT.faint(MOT.ally, -1); setPose('ally', 'faint');
+    await HD.faint('me');
     await say(`${me.name} 倒下了！它 的 额度 用完了。`);
     me.hp = 0; render();
     if(S.party.some(m=>m.hp>0)){ await say('还有 能打的，交给 下一只。'); S.busy=false; return menuSwap(); }
@@ -446,6 +431,7 @@ async function resolveKO(){
     if(next){
       S.party.push(mkMon(next.key, next.lv));
       S.ai = S.party.length-1;
+      HD.revive('me');
       await say(next.line);
       await say(`${SPECIES[next.key].name} 顶了上来！`);
       render();
@@ -454,14 +440,14 @@ async function resolveKO(){
     return ending('lose');
   }
   if(S.foe.hp<=0){
-    blink($('eSpr')); ACT.faint(MOT.foe, 1); setPose('foe', 'faint'); stamp('下线');
+    await HD.faint('foe');
     if (S.boss){
       if (S.boss.mech==='comeback' && !S.bossBack){
         S.bossBack = true;
         await say(S.boss.leave || `${S.foe.name} 被 董事会 罢免了！它 离开了 会议室……`);
         await sleep(300);
         await say(S.boss.back || '……5 天后，它 又 回来了，满血！');
-        S.foe.hp = S.foe.hpMax; ACT.revive(MOT.foe); setPose('foe', 'idle'); render();
+        S.foe.hp = S.foe.hpMax; HD.revive('foe'); render();
         return nextTurn();
       }
       return bossWin();
@@ -469,7 +455,7 @@ async function resolveKO(){
     await say(`野生の ${S.foe.name} 的 上下文 耗尽了，它 倒下了！`);
     await sleep(200);
     if (S.foe.key !== 'claude') return ending('win');   /* 只有 Claude 会 "连夜 发布 新版" 复活 */
-    S.foe.hp = Math.round(S.foe.hpMax*0.5); S.foe.lv += 5;
+    S.foe.hp = Math.round(S.foe.hpMax*0.5); S.foe.lv += 5; HD.revive('foe');
     await say(`……但 它 连夜 发布了 新版，Lv${S.foe.lv} 满血 复活。`);
     render();
     return nextTurn();
@@ -626,6 +612,7 @@ function onEncounter(opts){
 async function intro(enemyKey, enemyLv, firstLine, boss){
   S.over=false; S.busy=true;
   $('overlay').classList.remove('show');
+  HD.prep(); panelHTML('');
   await say(firstLine || '草丛 里 有 东西 在 动……');
   await say('它 的 上下文 很长，它 的 价格 更高。');
   S.foe = mkMon(enemyKey || 'claude', enemyLv || 10);
@@ -633,13 +620,14 @@ async function intro(enemyKey, enemyLv, firstLine, boss){
   if (boss) { S.foe.hpMax = S.foe.hp = Math.round(S.foe.hpMax * (boss.hpMul || 2)); }
   if (!S.party.length) S.party = [mkMon('doubao', 2)];
   S.ai = 0; S.turn = 0; S.fled = 0;
+  panelHTML('');
   render();
-  ACT.enter(MOT.foe, 'right');
-  if (boss) { stamp('BOSS'); await say(`【${boss.title}】${S.foe.name} Lv${S.foe.lv} 登场！`);
+  await HD.enter(boss ? '【' + boss.title + '】' : `野生的 ${S.foe.name} 出现了！`, !!boss);
+  if (boss) { await say(`【${boss.title}】${S.foe.name} Lv${S.foe.lv} 登场！`);
               for (const l of boss.lines.slice(1)) await say(l); }
   else await say(`野生的 ${S.foe.name} 出现了！ Lv${S.foe.lv}！`);
-  ACT.enter(MOT.ally, 'left');
   await say(PNAME() + '：去吧，' + S.party[S.ai].name + '！');
+  await HD.allyIn();
   S.busy=false;
   menuMain();
 }

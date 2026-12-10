@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:KF;src:url(KF.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;overflow:hidden;font-family:"WenQuanYi Zen Hei",sans-serif;background:#000;color:#fff}
+.scr{position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg0)}
+.field{position:absolute;left:0;top:0;width:390px;height:540px;overflow:hidden}
+.field img.l{position:absolute;image-rendering:auto}
+canvas{position:absolute;left:0;top:0}
+.char{position:absolute}
+.foe{right:-6px;top:92px;height:250px;filter:drop-shadow(0 0 2px var(--rim)) drop-shadow(0 0 14px var(--rimS)) brightness(.96)}
+.me{left:-18px;top:268px;height:310px;transform:scaleX(-1);filter:drop-shadow(0 0 2px var(--rim2)) drop-shadow(0 0 18px var(--rimS2))}
+.shadow{position:absolute;border-radius:50%;background:radial-gradient(#000a,#0000 70%)}
+svg.circle{position:absolute;opacity:.9;mix-blend-mode:screen}
+/* hit fx */
+.hit{position:absolute;left:232px;top:178px;width:150px;height:150px;mix-blend-mode:screen}
+.dmg{position:absolute;left:196px;top:168px;font-family:KF;font-size:44px;letter-spacing:-1px;color:#fff;
+  -webkit-text-stroke:2px var(--dmgS);text-shadow:0 3px 0 var(--dmgS),0 0 18px var(--dmgG);transform:rotate(-6deg)}
+.eff{position:absolute;left:206px;top:150px;font-size:14px;font-weight:bold;padding:2px 8px;border-radius:4px;background:linear-gradient(90deg,#ff3d6e,#ff9a3d);transform:rotate(-6deg);box-shadow:0 0 12px #ff3d6e}
+/* plates */
+.plate{position:absolute;backdrop-filter:blur(8px);background:var(--glass);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0006, inset 0 1px 0 #ffffff30;padding:8px 10px 9px 54px}
+.plate .av{position:absolute;left:7px;top:7px;width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--acc);background:#fff2;box-shadow:0 0 10px var(--accS)}
+.plate .av img{width:150%;margin-left:-25%;margin-top:-6%}
+.pe{left:10px;top:44px;width:212px}
+.pm{right:10px;top:418px;width:212px}
+.row{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:bold;text-shadow:0 1px 2px #000}
+.lv{margin-left:auto;font-family:KF;font-size:12px;color:var(--gold)}
+.tp{width:18px;height:18px;border-radius:50%;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;box-shadow:0 0 6px currentColor}
+.t-wen{background:linear-gradient(#ff8a5c,#e8453c);color:#fff}
+.t-ma{background:linear-gradient(#6fb6ff,#3a63e8);color:#fff}
+.st{font-size:10px;padding:1px 5px;border-radius:8px;background:#a35bff;box-shadow:0 0 8px #a35bff}
+.hp{position:relative;height:9px;margin-top:6px;border-radius:5px;background:#0008;overflow:hidden;box-shadow:inset 0 1px 2px #000}
+.hp i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.hp .ghost{background:#fff;opacity:.85}
+.hp .v{background:linear-gradient(#7dffb0,#16c47a);box-shadow:0 0 8px #2affa0}
+.hp.y .v{background:linear-gradient(#ffe27a,#ff9d1f);box-shadow:0 0 8px #ffb020}
+.hp i.v::after{content:"";position:absolute;left:0;right:0;top:1px;height:3px;background:#fff6;border-radius:3px}
+.sub{display:flex;justify-content:space-between;font-family:KF;font-size:10px;margin-top:4px;color:#dfe8ff}
+.xp{height:3px;margin-top:4px;background:#0008;border-radius:2px}
+.xp i{display:block;height:100%;width:64%;background:linear-gradient(90deg,#5ad8ff,#b57bff);border-radius:2px;box-shadow:0 0 6px #5ad8ff}
+.cpu{display:flex;gap:4px;margin-top:6px;align-items:center;font-size:10px;color:#ffe9a8}
+.cpu b{width:16px;height:7px;border-radius:2px;background:linear-gradient(#fff3b0,#ffb800);box-shadow:0 0 6px #ffb800;transform:skewX(-20deg)}
+.cpu b.e{background:#ffffff22;box-shadow:none}
+.intent{position:absolute;left:10px;top:112px;display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px 5px 6px;border-radius:16px;background:linear-gradient(90deg,#ff2d55dd,#ff2d5500);font-weight:bold}
+.intent b{width:18px;height:18px;border-radius:50%;background:#fff;color:#ff2d55;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.topbar{position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:12px;background:linear-gradient(#000a,#0000)}
+.chip{padding:3px 10px;border-radius:12px;background:#0007;border:1px solid var(--line);font-family:KF;font-size:11px;color:var(--gold)}
+.loc{font-weight:bold;letter-spacing:1px;text-shadow:0 1px 3px #000}
+.loc small{display:block;font-size:9px;opacity:.75;font-weight:normal;letter-spacing:2px}
+/* bottom */
+.panel{position:absolute;left:0;right:0;top:530px;bottom:0;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -10px 30px #0008}
+.panel::before{content:"";position:absolute;left:30px;right:30px;top:-1px;height:2px;background:linear-gradient(90deg,#0000,var(--acc),#0000);box-shadow:0 0 12px var(--acc)}
+.say{position:absolute;left:14px;right:14px;top:12px;font-size:14px;line-height:20px;color:#eef}
+.say em{font-style:normal;color:var(--gold);font-weight:bold}
+.say .hint{display:block;font-size:11px;color:#9fe8ff;margin-top:2px}
+.skills{position:absolute;left:12px;right:12px;top:60px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sk{position:relative;height:66px;border-radius:12px;padding:9px 11px;overflow:hidden;background:var(--card);border:1px solid #ffffff1c;box-shadow:inset 0 1px 0 #ffffff22,0 4px 10px #0005}
+.sk::after{content:"";position:absolute;right:-20px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(var(--glowc,#ffffff14),#0000 70%)}
+.sk.wen{--glowc:#ff6a4a33}.sk.sup{--glowc:#a35bff33}
+.sk.best{border:1px solid #ffd76a;box-shadow:0 0 0 1px #ffd76a66,0 0 18px #ffb80066,inset 0 0 20px #ffb80022}
+.sk .n{font-size:16px;font-weight:bold;display:flex;align-items:center;gap:6px}
+.sk .m{font-size:11px;margin-top:7px;color:#c9d2f0;display:flex;align-items:center;gap:8px}
+.sk .pw{font-family:KF;color:#fff}
+.pip{display:inline-flex;gap:3px;margin-left:auto}
+.pip b{width:8px;height:8px;border-radius:50%;background:radial-gradient(#fff6b0,#ffb800);box-shadow:0 0 5px #ffb800}
+.pip b.e{background:#ffffff26;box-shadow:none}
+.badge{position:absolute;right:8px;top:7px;font-size:10px;font-weight:bold;padding:2px 6px;border-radius:6px;color:#3a2200;background:linear-gradient(#ffe9a0,#ffb800);box-shadow:0 0 10px #ffb800}
+.acts{position:absolute;left:12px;right:12px;top:212px;display:flex;gap:8px;align-items:center}
+.ac{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:bold;background:#ffffff12;border:1px solid #ffffff22}
+.ac.cap{background:linear-gradient(#ff6d8f,#e0245e);border:none;box-shadow:0 4px 14px #e0245e88}
+.ac i{font-style:normal;font-size:15px;opacity:.9}
+.party{position:absolute;left:12px;right:12px;top:266px;display:flex;gap:10px;align-items:center;font-size:10px;color:#aab}
+.pt{width:34px;height:34px;border-radius:50%;overflow:hidden;border:2px solid #fff4;position:relative;background:#fff1}
+.pt img{width:160%;margin-left:-30%;margin-top:-8%}
+.pt.on{border-color:var(--acc);box-shadow:0 0 10px var(--acc)}
+.party span{margin-left:auto;font-family:KF;color:#778}
+/* ===== themes ===== */
+.N{--bg0:#0b0515;--glass:linear-gradient(135deg,#2a0f45cc,#12082acc);--line:#ff4fd855;--acc:#2affef;--accS:#2affef88;--gold:#ffd84a;--rim:#ff4fd8;--rimS:#ff4fd8aa;--rim2:#2affef;--rimS2:#2affef88;--panel:linear-gradient(#150a2af2,#07040ff7);--card:linear-gradient(135deg,#241347,#120a26);--dmgS:#c5006a;--dmgG:#ff4fd8}
+.F{--bg0:#0f1d33;--glass:linear-gradient(135deg,#ffffff38,#ffffff14);--line:#ffffff55;--acc:#ffd76a;--accS:#ffd76a88;--gold:#ffe08a;--rim:#fff8d0;--rimS:#ffe9a080;--rim2:#fff6d6;--rimS2:#ffd98a77;--panel:linear-gradient(#1b2b4cf2,#0e1830f7);--card:linear-gradient(135deg,#2a4170,#17284a);--dmgS:#b4410d;--dmgG:#ffb347}
+.S{--bg0:#05060c;--glass:linear-gradient(135deg,#1d2230dd,#0c0f18dd);--line:#7aa7ff44;--acc:#7ab8ff;--accS:#7ab8ff88;--gold:#ffd27a;--rim:#cfe3ff;--rimS:#7ab8ffaa;--rim2:#ffffff;--rimS2:#7ab8ff88;--panel:linear-gradient(#11141ff4,#07080df8);--card:linear-gradient(135deg,#1e2436,#10131d);--dmgS:#1b3fae;--dmgG:#7ab8ff}
+</style></head>
+<body>
+<div class="scr" id="s">
+ <div class="field" id="f">
+  <canvas id="cv" width="780" height="1080" style="width:390px;height:540px"></canvas>
+  <div class="shadow" style="left:250px;top:318px;width:150px;height:30px"></div>
+  <svg class="circle" id="mc1" viewBox="0 0 200 60" style="left:228px;top:304px;width:190px;height:56px"></svg>
+  <img class="char foe" src="qianwen.png">
+  <svg class="hit" viewBox="0 0 150 150" id="hit"></svg>
+  <div class="dmg">-168</div><div class="eff">克制 ×2</div>
+  <div class="shadow" style="left:-10px;top:582px;width:240px;height:40px"></div>
+  <svg class="circle" id="mc2" viewBox="0 0 200 60" style="left:-20px;top:575px;width:260px;height:70px"></svg>
+  <img class="char me" src="claude.png">
+  <canvas id="fx" width="780" height="1080" style="width:390px;height:540px;mix-blend-mode:screen;pointer-events:none"></canvas>
+  <div class="topbar"><div class="loc" id="loc"></div><div class="chip">图鉴 7/24 · $128</div></div>
+  <div class="plate pe"><div class="av"><img src="qianwen.png"></div>
+   <div class="row">千问 <span class="tp t-ma">码</span><span class="st">混乱</span><span class="lv">Lv10</span></div>
+   <div class="hp y"><i class="ghost" style="width:66%"></i><i class="v" style="width:42%"></i></div>
+  </div>
+  <div class="intent"><b>!</b>千问 正在蓄力 · 下回合【流量压制】</div>
+  <div class="plate pm"><div class="av"><img src="claude.png"></div>
+   <div class="row">Claude <span class="tp t-wen">文</span><span class="lv">Lv12</span></div>
+   <div class="hp"><i class="v" style="width:74%"></i></div>
+   <div class="sub"><span>HP 742/1000</span><span>EXP 64%</span></div>
+   <div class="xp"><i></i></div>
+   <div class="cpu">算力 <b></b><b></b><b></b><b class="e"></b><b class="e"></b></div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="say"><em>Claude</em> 使用了 长文写作！效果拔群！<span class="hint">💡 长文 克制 代码 · 趁它蓄力，用【对齐说教】可以打断</span></div>
+  <div class="skills">
+   <div class="sk wen best"><span class="badge">克制 ×2</span><div class="n"><span class="tp t-wen">文</span>长文写作</div><div class="m">威力 <span class="pw">66</span><span class="pip"><b></b><b class="e"></b><b class="e"></b></span></div></div>
+   <div class="sk wen"><div class="n"><span class="tp t-wen">文</span>深度思考</div><div class="m">威力 <span class="pw">80</span> · 必中<span class="pip"><b></b><b></b><b></b></span></div></div>
+   <div class="sk sup"><div class="n"><span class="tp" style="background:linear-gradient(#c79bff,#7b3fe0)">辅</span>对齐说教</div><div class="m">打断蓄力 · 混乱<span class="pip"><b></b><b class="e"></b><b class="e"></b></span></div></div>
+   <div class="sk sup"><div class="n"><span class="tp" style="background:linear-gradient(#c79bff,#7b3fe0)">辅</span>账号封禁</div><div class="m">封印对方 1 招<span class="pip"><b></b><b></b><b class="e"></b></span></div></div>
+  </div>
+  <div class="acts"><div class="ac"><i>🎒</i>背包</div><div class="ac"><i>⇄</i>换人</div><div class="ac cap"><i>◎</i>抓捕</div><div class="ac"><i>↩</i>逃跑</div></div>
+  <div class="party"><div class="pt on"><img src="claude.png"></div><div class="pt"><img src="kimi.png"></div><div class="pt"><img src="deepseek.png"></div><div class="pt" style="opacity:.35"></div><span>队伍 3/6</span></div>
+ </div>
+</div>
+<script>
+const T=(location.hash||'#N').slice(1);const s=document.getElementById('s');s.classList.add(T);
+const f=document.getElementById('f');const cv=document.getElementById('cv');const g=cv.getContext('2d');
+const fx=document.getElementById('fx').getContext('2d');
+const loc={N:['流量广场 · 夜','2023 百模大战'],F:['开源丛林 · 天空岛','2025 开源冲击'],S:['发布会现场','2023 · ONE MORE THING']}[T];
+document.getElementById('loc').innerHTML=loc[0]+'<small>'+loc[1]+'</small>';
+function img(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src})}
+function rnd(a){let x=Math.sin(a*999)*10000;return x-Math.floor(x)}
+async function layer(src,y,scale,blur,alpha,bright){const i=await img(src);g.save();g.imageSmoothingEnabled=blur>0;g.filter=`blur(${blur}px) brightness(${bright||1})`;g.globalAlpha=alpha||1;g.drawImage(i,0,y,i.width*scale,i.height*scale);g.restore()}
+function bokeh(n,cols,ymin,ymax,rmin,rmax,a){for(let k=0;k<n;k++){const x=rnd(k+1)*780,y=ymin+rnd(k+7)*(ymax-ymin),r=rmin+rnd(k+3)*(rmax-rmin);const c=cols[k%cols.length];const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,c+'cc');gr.addColorStop(.6,c+'55');gr.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1}}
+function rays(x,y,col,n,spread,len,a){g.save();g.globalCompositeOperation='screen';for(let k=0;k<n;k++){const ang=Math.PI/2+(k-(n-1)/2)*spread;const gr=g.createLinearGradient(x,y,x+Math.cos(ang)*len,y+Math.sin(ang)*len);gr.addColorStop(0,col+'aa');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.globalAlpha=a;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(ang-.05)*len,y+Math.sin(ang-.05)*len);g.lineTo(x+Math.cos(ang+.05)*len,y+Math.sin(ang+.05)*len);g.fill()}g.restore()}
+function vign(c){const gr=g.createRadialGradient(390,520,200,390,520,760);gr.addColorStop(0,'#0000');gr.addColorStop(1,c);g.fillStyle=gr;g.fillRect(0,0,780,1080)}
+function floorGrid(col,y0){g.save();g.strokeStyle=col;g.lineWidth=2;for(let k=-20;k<=20;k++){g.globalAlpha=.5;g.beginPath();g.moveTo(390+k*30,y0);g.lineTo(390+k*260,1080);g.stroke()}for(let j=0;j<14;j++){const y=y0+Math.pow(j/13,2.2)*(1080-y0);g.globalAlpha=.15+.5*j/13;g.beginPath();g.moveTo(0,y);g.lineTo(780,y);g.stroke()}g.restore()}
+function magic(id,col){const sv=document.getElementById(id);let h=`<defs><radialGradient id="${id}g"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="30" rx="98" ry="28" fill="url(#${id}g)"/>`;
+ for(const [rx,ry,w,d] of [[90,25,1.5,''],[74,20,1,'4 3'],[56,15,1.2,''],[40,11,.8,'2 4']])h+=`<ellipse cx="100" cy="30" rx="${rx}" ry="${ry}" fill="none" stroke="${col}" stroke-width="${w}" stroke-dasharray="${d}" style="filter:drop-shadow(0 0 2px ${col})"/>`;
+ for(let k=0;k<12;k++){const a=k/12*Math.PI*2;h+=`<line x1="${100+Math.cos(a)*56}" y1="${30+Math.sin(a)*15}" x2="${100+Math.cos(a)*74}" y2="${30+Math.sin(a)*20}" stroke="${col}" stroke-width=".8"/>`}
+ sv.innerHTML=h}
+function hit(c1,c2){const sv=document.getElementById('hit');let h=`<defs><radialGradient id="hg"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient></defs><circle cx="75" cy="75" r="70" fill="url(#hg)" opacity=".8"/>`;
+ let p='';for(let k=0;k<14;k++){const a=k/14*Math.PI*2+.2,r1=(k%2?62:74),r2=16;p+=`${75+Math.cos(a)*r1},${75+Math.sin(a)*r1} ${75+Math.cos(a+.22)*r2},${75+Math.sin(a+.22)*r2} `}
+ h+=`<polygon points="${p}" fill="#fff" opacity=".9"/>`;
+ h+=`<path d="M10 120 Q 70 60 140 22" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".95" style="filter:drop-shadow(0 0 6px ${c1})"/><path d="M18 128 Q 80 74 146 40" stroke="${c1}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+ sv.innerHTML=h}
+function sparks(x,y,col,n){for(let k=0;k<n;k++){const a=rnd(k+11)*Math.PI*2,r=40+rnd(k+5)*130,l=10+rnd(k+2)*30;const x1=x+Math.cos(a)*r,y1=y+Math.sin(a)*r;fx.strokeStyle=col;fx.lineWidth=2+rnd(k)*2;fx.globalAlpha=.9;fx.beginPath();fx.moveTo(x1,y1);fx.lineTo(x1+Math.cos(a)*l,y1+Math.sin(a)*l);fx.stroke()}
+ for(let k=0;k<40;k++){const xx=rnd(k+31)*780,yy=rnd(k+41)*1080,r=1+rnd(k+51)*2.5;fx.fillStyle=col;fx.globalAlpha=.25+rnd(k)*.5;fx.beginPath();fx.arc(xx,yy,r,0,7);fx.fill()}fx.globalAlpha=1}
+(async()=>{
+ if(T==='N'){
+  const sky=g.createLinearGradient(0,0,0,1080);sky.addColorStop(0,'#1a0630');sky.addColorStop(.5,'#3c0d4f');sky.addColorStop(1,'#0b0515');g.fillStyle=sky;g.fillRect(0,0,780,1080);
+  await layer('n_back.png',140,4,6,.9,.9);bokeh(26,['#ff4fd8','#2affef','#ffd84a','#ff2d55'],120,640,10,38,.55);
+  await layer('n_middle.png',220,4.6,3.5,1,.85);await layer('n_front.png',360,5,1.6,1,.75);
+  const fog=g.createLinearGradient(0,560,0,1080);fog.addColorStop(0,'#0b051500');fog.addColorStop(.35,'#1a0630ee');fog.addColorStop(1,'#0b0515');g.fillStyle=fog;g.fillRect(0,560,780,520);
+  floorGrid('#ff4fd8',700);rays(600,0,'#2affef',5,.09,800,.18);rays(140,0,'#ff4fd8',4,.1,700,.16);vign('#000a');
+  magic('mc1','#ff4fd8');magic('mc2','#2affef');hit('#ff4fd8','#7a1aff');sparks(610,500,'#ffd0f6',22);
+ }
+ if(T==='F'){
+  await layer('f_sky.png',-40,4,0,1);await layer('f_clouds.png',60,3.4,5,.95,1.05);
+  const sun=g.createRadialGradient(620,120,0,620,120,420);sun.addColorStop(0,'#fff8e0ff');sun.addColorStop(.15,'#fff2c0aa');sun.addColorStop(1,'#fff2c000');g.fillStyle=sun;g.fillRect(0,0,780,1080);
+  await layer('f_sea.png',560,4,2.5,1);await layer('f_far-grounds.png',470,3.2,2,1,.95);
+  rays(640,40,'#fff4c8',9,.13,1100,.28);
+  const gnd=g.createLinearGradient(0,640,0,1080);gnd.addColorStop(0,'#6d9b4c00');gnd.addColorStop(.25,'#7aa856');gnd.addColorStop(1,'#2f4a2a');g.fillStyle=gnd;g.fillRect(0,640,780,440);
+  bokeh(22,['#fff6c8','#ffffff','#d8ffb0'],200,1000,4,16,.5);vign('#0a1a3088');
+  magic('mc1','#ffe08a');magic('mc2','#ffffff');hit('#ffb347','#ff5a1f');sparks(610,500,'#fff2b0',22);
+ }
+ if(T==='S'){
+  g.fillStyle='#05060c';g.fillRect(0,0,780,1080);
+  // giant LED screen
+  const scr=g.createLinearGradient(0,90,0,560);scr.addColorStop(0,'#0d1c4a');scr.addColorStop(1,'#1a0d3d');g.fillStyle=scr;g.fillRect(40,90,700,430);
+  const glow=g.createRadialGradient(390,300,10,390,300,360);glow.addColorStop(0,'#5b8cff88');glow.addColorStop(1,'#5b8cff00');g.fillStyle=glow;g.fillRect(40,90,700,430);
+  g.save();g.filter='blur(2.5px)';g.fillStyle='#e8f0ff';g.font='bold 120px "KF"';g.textAlign='center';g.fillText('AI DAY',390,330);g.font='bold 40px "WenQuanYi Zen Hei"';g.fillStyle='#9fc0ff';g.fillText('百 模 大 战 · 2023',390,410);g.restore();
+  g.strokeStyle='#ffffff10';for(let x=40;x<740;x+=6){g.beginPath();g.moveTo(x,90);g.lineTo(x,520);g.stroke()}
+  // stage floor reflective
+  const fl=g.createLinearGradient(0,600,0,1080);fl.addColorStop(0,'#1a2238');fl.addColorStop(1,'#05060c');g.fillStyle=fl;g.fillRect(0,600,780,480);
+  g.save();g.globalAlpha=.25;g.translate(0,1120);g.scale(1,-1);g.filter='blur(6px)';g.drawImage(cv,40,90,700,430,40,0,700,520);g.restore();
+  g.fillStyle='#7ab8ff';g.fillRect(0,600,780,3);g.globalAlpha=.4;g.fillRect(0,603,780,8);g.globalAlpha=1;
+  rays(120,-40,'#cfe3ff',3,.12,1200,.35);rays(660,-40,'#cfe3ff',3,.12,1200,.35);rays(390,-80,'#ffffff',1,.2,1200,.2);
+  // audience heads + phone lights
+  g.fillStyle='#000';for(let k=0;k<30;k++){const x=k*28+rnd(k)*10-10,y=1000+rnd(k+3)*30;g.beginPath();g.arc(x,y,26,0,7);g.fill()}
+  bokeh(30,['#ffffff','#7ab8ff','#ffd27a'],860,1060,4,12,.7);vign('#000c');
+  magic('mc1','#7ab8ff');magic('mc2','#cfe3ff');hit('#7ab8ff','#3a5bff');sparks(610,500,'#e6f0ff',22);
+ }
+ document.title='ok';
+})();
+</script>
+</body></html>

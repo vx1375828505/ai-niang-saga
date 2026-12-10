@@ -1,0 +1,31 @@
+# 素材来源（CREDITS）
+
+本游戏用到的第三方素材。只用 CC0 或明确允许商用的素材，每一项都写清来源和许可。
+
+| 素材包 | 作者 | 许可 | 下载地址 | 用在哪 |
+|---|---|---|---|---|
+| Tiny Town 1.1 | Kenney (kenney.nl) | CC0 | https://opengameart.org/content/tiny-town （原站 https://kenney.nl/assets/tiny-town ） | 样图 A 的草地和树（`docs/mockups/a/field.png`）；计划用于地图瓦片 |
+| UI Pack - Pixel Adventure 2.0 | Kenney | CC0 | https://opengameart.org/content/ui-pack-pixel-adventure | 样图 A 的面板边框（`docs/mockups/a/panel*.png`） |
+| UI Pack 2.0（含 Kenney Future 字体） | Kenney | CC0 | https://opengameart.org/content/ui-pack | 战斗数字字体（`art/fonts/KenneyFuture.ttf`） |
+| UI Pack: Sci-fi 2.0 | Kenney | CC0 | https://opengameart.org/content/ui-pack-sci-fi | 备用（选 B 风格时用） |
+| Tiny Dungeon 1.0 | Kenney | CC0 | https://opengameart.org/content/tiny-dungeon | 备用（室内/机房场景） |
+| Tiny Battle 1.0 | Kenney | CC0 | https://opengameart.org/content/tiny-battle | 备用 |
+| RPG Urban Pack 1.0 | Kenney | CC0 | https://opengameart.org/content/rpg-urban-pack | 备用（城市/公司场景） |
+| Interface Sounds 1.0 | Kenney | CC0 | https://opengameart.org/content/interface-sounds | 备用（按钮音效） |
+| Sci-fi Sounds | Kenney | CC0 | https://opengameart.org/content/sci-fi-sounds | 备用（招式音效） |
+| Warped City 2（cyberpunk city 2） | Luis Zuno (ansimuz) | CC0 / 公共领域 | https://opengameart.org/content/warped-city-2 | 高清样图 1 的城市背景（`docs/mockups/hd/n_*.png`） |
+| Warped City | Luis Zuno (ansimuz) | CC0 / 公共领域 | https://opengameart.org/content/warped-city | 备用 |
+| Magic Cliffs Environment | Luis Zuno (ansimuz) | CC0 / 公共领域 | https://opengameart.org/content/magic-cliffs-environment | 高清样图 2 的天空/云/海/远山（`docs/mockups/hd/f_*.png`） |
+| Mountain at Dusk / Parallax Forest | Luis Zuno (ansimuz) | CC0 | https://opengameart.org/content/mountain-at-dusk-background ， https://opengameart.org/content/forest-background | 备用 |
+| Backgrounds（10 张手绘战斗背景） | Nidhoggn | CC0 | https://opengameart.org/content/backgrounds-3 | 战斗背景（`art/bg/*.jpg`）和演示（`docs/mockups/demo/bb_*.jpg`） |
+| Fantasy Background | titi_son | CC0 | https://opengameart.org/node/13568 | 算力中心战斗背景（`art/bg/datacenter.jpg`） |
+| Fantasy RPG Background | AliHamieh | CC0 | https://opengameart.org/node/156320 | 备用 |
+
+CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这里仍然写上，方便查）。每个包里的 `License.txt` 原文写的是：
+"License: (Creative Commons Zero, CC0) … This content is free to use in personal, educational and commercial projects."
+
+项目自己的素材：AI 角色立绘、真人 Q 版像素形象（`tools/make_people.py`）、背景音乐（`tools/make_bgm.py`）、玩家小人（`PlayerLook.kt` / `player.js`）都是本项目原创。
+字体 `fusion-pixel.ttf`：缝合像素字体，SIL OFL 1.1（可商用）。
+
+**角色高清立绘**：高清样图里的 AI 娘用的是仓库里 `art/raw/*.png` 的原图（之前像素版就是从这些图缩出来的），用 `tools/cutout_raw.py` 去掉白底。这批原图来自参考视频截图（`art/raw/dy/`），原作者没有记录。本项目免费开源、不收费；如果原作者有异议就换成自己画的。
+**许可放宽（Agnes 12-10）**：游戏免费开源，除 CC0 外也可以用 CC-BY、CC-BY-SA 等允许开源使用的素材，必须在本文件写清作者和许可；不用从别人商业游戏里提取的资源。
