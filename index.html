@@ -202,6 +202,23 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
 .overlay p{font-size:14px;color:#b8a8d0;line-height:1.7}
 .overlay button{font-family:inherit;font-size:16px;background:var(--red);color:#fff;border:0;
   padding:10px 22px;border-radius:4px;cursor:pointer;margin-top:6px}
+/* ===== 新建角色 ===== */
+.cc-frame{width:min(86vw,360px);padding:6px;background:var(--frame);border-radius:8px;box-shadow:0 0 0 3px #2a2434}
+.cc-sky{position:relative;height:210px;border:3px solid #1a1420;border-radius:4px;
+  background:repeating-linear-gradient(#b8dff4 0 8px,#cfe9f7 8px 9px)}
+.cc-front{position:absolute;left:22%;top:16px;image-rendering:pixelated}
+.cc-back{position:absolute;right:14%;top:60px;image-rendering:pixelated}
+.cc-msg{position:absolute;left:6px;right:6px;bottom:6px;padding:6px 8px;text-align:left;font-size:13px;line-height:1.5;
+  background:var(--teal);border:3px solid var(--red);border-radius:3px;color:#fff;text-shadow:1px 1px 0 #2a3a3a}
+.cc-name{font-family:inherit;font-size:15px;width:min(86vw,360px);padding:9px;text-align:center;color:#fff;
+  background:var(--teal);border:3px solid var(--red);border-radius:3px;outline:none}
+.cc-name::placeholder{color:#dff}
+.cc-row{display:flex;align-items:center;gap:10px;width:min(86vw,360px);font-size:15px}
+.cc-row span{color:var(--gold);width:44px;text-align:left}
+.cc-row b{flex:1;font-weight:normal}
+.overlay .cc-row button{background:#45386a;margin:0;padding:6px 14px;font-size:14px}
+.music-btn{position:fixed;top:10px;right:10px;z-index:30;font-family:inherit;font-size:16px;width:34px;height:28px;
+  border:0;border-radius:4px;background:#45386a;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -262,6 +279,7 @@ window.onerror=function(m,s,l,c,e){ window.__ERR=m+' @'+(s||'').split('/').pop()
 <script src="vfx.js"></script>
 <script src="events.js"></script>
 <script src="boss.js"></script>
+<script src="player.js"></script>
 <script src="map.js"></script>
 <script src="game.js"></script>
 </body>

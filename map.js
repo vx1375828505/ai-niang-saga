@@ -614,21 +614,17 @@ function drawMap(ctx, cv, t) {
   for (let y = 0; y < MAP.h; y++) {
     for (let x = 0; x < MAP.w; x++) drawTile(g, rows[y][x], x * TILE, y * TILE, TILE, t, MAP.region, x, y);
   }
-  /* 玩家：用当前主力的立绘缩到 22px，脚下加影子 */
-  const rawCast = (typeof S !== 'undefined' && S.party && S.party[S.ai]) ? S.party[S.ai].art : 'doubao';
-  const cast = (typeof artAlias === 'function') ? artAlias(rawCast) : rawCast;
-  const img = (typeof SPR !== 'undefined') ? (SPR[rawCast] || SPR[cast]) : null;
+  /* 玩家：训练师本人（新建角色时选的样子），往上走显示背影，脚下加影子 */
+  const img = (typeof PLAYER !== 'undefined') ? (MAP.dir === 'up' ? PLAYER.back : PLAYER.front) : null;
   const CX = MAP.px * TILE + TILE / 2, CY = MAP.py * TILE + TILE;
   const bob = MAP.moving ? Math.round(Math.sin(MAP.stepT / 60) * 1.5) : 0;
   g.fillStyle = 'rgba(0,0,0,.18)';
   g.beginPath(); g.ellipse(CX, CY - 1, 7, 3, 0, 0, 6.3); g.fill();
-  if (img && img.complete && img.naturalWidth) {
-    const h = 22;
-    const w = Math.round(h * img.naturalWidth / img.naturalHeight);
-    g.drawImage(img, Math.round(CX - w / 2), Math.round(CY - h + bob), w, h);
+  if (img) {
+    g.drawImage(img, Math.round(CX - img.width / 2), Math.round(CY - img.height + 1 + bob));
   } else {
-    g.fillStyle = '#f26b2a'; g.fillRect(CX - 4, CY - 14 + bob, 8, 12);
-    g.fillStyle = '#ffdcc2'; g.fillRect(CX - 4, CY - 18 + bob, 8, 5);
+    g.fillStyle = '#d0413a'; g.fillRect(CX - 4, CY - 14 + bob, 8, 12);
+    g.fillStyle = '#f5d0b0'; g.fillRect(CX - 4, CY - 18 + bob, 8, 5);
   }
   /* 四向指示（很小，只是提示朝向） */
   g.fillStyle = 'rgba(255,255,255,.75)';
