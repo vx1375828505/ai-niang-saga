@@ -86,6 +86,7 @@ python3 tools/check_font.py      # 字体字形覆盖校验（需要 pip install
 安卓安装包由 GitHub Actions 自动打：每次推到 `main` 都会打一个测试包（在 Actions 运行页的 Artifacts 里）。
 **发新版**：改 `android/build.gradle` 里的 `versionName`，更新 [`docs/release-notes.md`](docs/release-notes.md)，推到 `main`——
 这个版本号没发过的话，会自动建发行版并附上安装包。
+**PR 自动合并**：目标是 `main` 的 PR 也会跑打包检查；PR 不是草稿时，检查一通过就自动合并到 `main` 并触发上面的打包 / 发版。草稿 PR 只检查不合并。
 
 ### 规划与设计文档
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — 总规划与分期路线图

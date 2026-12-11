@@ -66,6 +66,8 @@ def harvest(paths):
                     s = m.group(1)
                     if re.search(r'[\u3000-\u9fff\uff00-\uffef]', s):
                         hits |= set(s)
+                # 网页文件里的 emoji（如 🎒）由浏览器的系统 emoji 字体显示，不需要像素字体覆盖
+                hits = {c for c in hits if ord(c) < 0x1F000}
             hits = {c for c in hits if c == '\u4e00' or ord(c) >= 32}
             hits = {c for c in hits if c in ASCII_KEEP or ord(c) > 127}
             chars |= hits
