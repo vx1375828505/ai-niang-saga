@@ -7,11 +7,15 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 class AndroidLauncher : AndroidApplication() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 报错日志：先装上，后面启动时出的错也能记下来
+        val errorLog = ErrorLog(this)
+        errorLog.install()
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false
             useCompass = false
             useImmersiveMode = true
         }
-        initialize(AiTrainerGame(), config)
+        initialize(AiTrainerGame(errorLog), config)
+        setApplicationLogger(errorLog.wrap(getApplicationLogger()))
     }
 }
