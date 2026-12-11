@@ -44,7 +44,9 @@ object SaveFile {
         val activeIdx: Int,
         val freeBalls: Int,
         val maxBalls: Int,
-        val story: StoryState? = null
+        val story: StoryState? = null,
+        /** 候补伙伴（v0.5.7 起）：队伍满 6 个后加入的；老存档没有 → 空 */
+        val bench: List<Member> = emptyList()
     )
 
     sealed class Result {
@@ -115,21 +117,26 @@ object SaveFile {
         if (root.getString("game", "") != GAME) return Result.Bad(I18n.t("save.err.notSave"))
         if (root.getInt("format", 0) > FORMAT) return Result.Bad(I18n.t("save.err.newer"))
 
-        val party = mutableListOf<Member>()
-        var p = root.get("party")?.child
-        while (p != null) {
-            party.add(
-                Member(
-                    id = p.getString("id", ""),
-                    lv = p.getInt("lv", 1),
-                    hp = p.getInt("hp", 1),
-                    hpMax = p.getInt("hpMax", 1),
-                    atk = p.getInt("atk", 1),
-                    df = p.getInt("df", 1)
+        fun members(key: String): List<Member> {
+            val out = mutableListOf<Member>()
+            var p = root.get(key)?.child
+            while (p != null) {
+                out.add(
+                    Member(
+                        id = p.getString("id", ""),
+                        lv = p.getInt("lv", 1),
+                        hp = p.getInt("hp", 1),
+                        hpMax = p.getInt("hpMax", 1),
+                        atk = p.getInt("atk", 1),
+                        df = p.getInt("df", 1)
+                    )
                 )
-            )
-            p = p.next
+                p = p.next
+            }
+            return out
         }
+        val party = members("party")
+        val bench = members("bench")
         val look = root.get("look")
         val pos = root.get("pos")
         val balls = root.get("balls")
@@ -154,7 +161,8 @@ object SaveFile {
                 maxBalls = balls?.getInt("max", 1) ?: 1,
                 story = story?.let {
                     StoryState(it.getInt("q", 0), it.getInt("teamLv", 6), it.getString("starter", ""), it.getInt("drinks", 3))
-                }
+                },
+                bench = bench
             )
         )
     }
@@ -174,17 +182,21 @@ object SaveFile {
             .append(", \"hairColor\": ").append(d.hairColor)
             .append(", \"clothColor\": ").append(d.clothColor).append(" },\n")
         append("  \"pos\": { \"x\": ").append(d.px).append(", \"y\": ").append(d.py).append(" },\n")
-        append("  \"party\": [\n")
-        d.party.forEachIndexed { i, m ->
-            append("    { \"id\": ").append(esc(m.id))
-                .append(", \"lv\": ").append(m.lv)
-                .append(", \"hp\": ").append(m.hp)
-                .append(", \"hpMax\": ").append(m.hpMax)
-                .append(", \"atk\": ").append(m.atk)
-                .append(", \"df\": ").append(m.df).append(" }")
-            append(if (i < d.party.size - 1) ",\n" else "\n")
+        fun list(key: String, ms: List<Member>) {
+            append("  \"").append(key).append("\": [\n")
+            ms.forEachIndexed { i, m ->
+                append("    { \"id\": ").append(esc(m.id))
+                    .append(", \"lv\": ").append(m.lv)
+                    .append(", \"hp\": ").append(m.hp)
+                    .append(", \"hpMax\": ").append(m.hpMax)
+                    .append(", \"atk\": ").append(m.atk)
+                    .append(", \"df\": ").append(m.df).append(" }")
+                append(if (i < ms.size - 1) ",\n" else "\n")
+            }
+            append("  ],\n")
         }
-        append("  ],\n")
+        list("party", d.party)
+        if (d.bench.isNotEmpty()) list("bench", d.bench)
         append("  \"activeIdx\": ").append(d.activeIdx).append(",\n")
         append("  \"balls\": { \"free\": ").append(d.freeBalls).append(", \"max\": ").append(d.maxBalls).append(" }")
         d.story?.let { st ->

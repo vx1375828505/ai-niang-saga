@@ -24,6 +24,11 @@ LOOKS = {
     'kimi': ['kimi', 'kimi_v2', 'kimi_v3'],
     'minimax': ['minimax', 'minimax_v2', 'minimax_v3'],
     'qianwen': ['qianwen', 'qianwen_v2', 'qianwen_v3'],
+    # 第二批 19 个（路边切磋加入），各 1 套
+    **{k: [k] for k in ['stepfun', 'ernie', 'hunyuan', 'ling', 'llama', 'longcat', 'unisound', 'cohere',
+                        'mistral', 'cursor', 'nemotron', 'rwkv', 'comfyui', 'ollama', 'moss', 'suno',
+                        'stability', 'ascend']},
+    'mimo': ['mimo_v2'],
 }
 PEOPLE = ['boss_altman', 'boss_jensen', 'boss_liang', 'boss_musk']
 H = 420
