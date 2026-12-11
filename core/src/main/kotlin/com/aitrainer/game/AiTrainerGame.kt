@@ -30,7 +30,7 @@ import kotlin.random.Random
  * 画面布局照参考视频：上面金色大标题 + 副标题 + 集数小牌，中间一块像素边框"游戏屏"
  * （屏里下方是青底橙边的对话框），屏下面是"累计消费"大字，最底下一行小字。
  */
-class AiTrainerGame : ApplicationAdapter() {
+class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAdapter() {
     companion object {
         const val VW = 270f
         const val VH = 480f
@@ -343,6 +343,7 @@ class AiTrainerGame : ApplicationAdapter() {
                 volume = 0.45f
             } else null
         } catch (e: Exception) {
+            platform?.logError("载入音乐 $path", e)
             null
         }
         bgmMap = load("art/audio/bgm_map.ogg")
@@ -599,6 +600,10 @@ class AiTrainerGame : ApplicationAdapter() {
             updateMusic()
             rebuildButtons()
         })
+        // 左上角：导出报错日志（存到手机「下载/AI训练师」并打开分享）
+        if (platform != null) {
+            buttons.add(Btn(Rectangle(6f, 456f, 34f, 20f), "日志", 0) { platform.exportLog() })
+        }
         when (scene) {
             "CREATE" -> {
                 buttons.add(Btn(Rectangle(16f, 154f, 238f, 32f), "", 1) { askName() })
