@@ -97,7 +97,7 @@ Agnes 提过的需求（大意）和进度。✅ 已做　🔧 在做/等合并�
 
 **修复**：战斗名牌上版本名太长会压到 HP，改成截断；版本造型的旧姿势图 404。
 
-**没用上的**：素材包里还有文心、混元、Llama、Mistral、Cohere、MiMo、Cursor、Nemotron、RWKV、Suno 等十几家的三视图，现在游戏里没有这些角色，先不加。她要的话可以做成新的野生 AI。
+**没用上的**：文心、混元、Llama、Mistral、Cohere、MiMo、Cursor、Nemotron、RWKV、Suno 等 19 家三视图 + Q 版设定集，她说后面剧情会用。已存进 `art/hd/src/girls/_reserve/`（按公司命名，清单见那里的 README.md）。
 
 **检查**：Playwright 截图看了编队、地图、战斗三处，版本造型都对；无 JS 报错。
 
