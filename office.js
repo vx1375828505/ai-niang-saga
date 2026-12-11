@@ -145,7 +145,7 @@ const OFFICE = (() => {
     R = G3D.renderer(cv, VW * dpr, VH * dpr); cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
     comp = G3D.composer(R, scene, cam, VW * dpr, VH * dpr, .6, .4, .85); clock = new THREE.Clock();
     boss = stand(b.key, 2.3, 'boss');
-    const lead = FLAGS.starter && S.party[0]; if (lead) pal = stand(lead.key || lead.art, 1.25, 'pal');
+    const lead = FLAGS.starter && S.party[0]; if (lead) pal = stand(lead.art || lead.key, 1.25, 'pal');
     loop();
     requestAnimationFrame(() => $('oFade').classList.add('out'));
     await new Promise(r => walk = { to: [3.6, 3.4], res: r });

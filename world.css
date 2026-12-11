@@ -120,3 +120,8 @@
 #office #oFade{position:absolute;inset:0;background:#000;z-index:80;pointer-events:none;transition:opacity .45s}
 #office #oFade.out{opacity:0}
 #wApp.inOffice #wSide,#wApp.inOffice #wHint,#wApp.inOffice #wPad{display:none}
+
+/* 主线下面的挑战门槛 */
+#wQuest .gate{margin-top:4px;font:600 11px system-ui,"PingFang SC",sans-serif;color:#ff9a9a;letter-spacing:.5px}
+#wQuest .gate.ok{color:#7dffb0}
+#wQuest .gate small{display:block;font-weight:400;font-size:10px;color:#9aa3c7}

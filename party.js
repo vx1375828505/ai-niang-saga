@@ -21,13 +21,31 @@ const PARTY = (() => {
         <div class="pName"><b>${m.name}</b><span style="background:${TYPE_C[m.type]}">${m.type}</span><small>Lv${m.lv}</small></div>
         <div class="pBars"><div><small>体力</small><i><em style="width:${Math.round(m.hp / m.hpMax * 100)}%"></em></i><b>${m.hp}/${m.hpMax}</b></div>
           <div class="pStat"><span>攻击 <b>${m.atk}</b></span><span>防御 <b>${m.df}</b></span><span>速度 <b>${m.spd}</b></span></div></div>
-        <div class="pSkills">${m.skills.map(s => `<div><b>${s.n || s.name}</b><small>${s.pw ? '威力 ' + s.pw : '辅助'} · ${s.cost ? '$' + s.cost : '免费'}</small></div>`).join('')}</div>
+        ${verBox(m)}
+        <div class="pSkills">${m.skills.map(s => `<div><b>${s.n || s.name}</b><small>${s.pw ? '威力 ' + s.pw : '辅助'} · ${skCost(m, s)}</small></div>`).join('')}</div>
       </div>
       <div class="pFoot"><button class="uiBtn ghost pBack">返回</button><button class="uiBtn gold pLead" ${sel === 0 ? 'disabled' : ''}>设为 领队</button></div>
     </div>`;
     el.querySelectorAll('.pAv[data-i],.pCard').forEach(d => d.onclick = () => { sel = +d.dataset.i; render(); });
     el.querySelector('.pLead').onclick = () => { if (!sel) return; const [x] = S.party.splice(sel, 1); S.party.unshift(x); S.ai = 0; sel = 0; if (typeof W !== 'undefined') W.saveParty(); render(); };
+    el.querySelectorAll('.pVer button[data-d]').forEach(b => b.onclick = () => setVer(m, +b.dataset.d));
     el.querySelector('.pBack').onclick = close; el.querySelector('.pX').onclick = close; fit();
+  }
+  /* 版本：花 累计消费 解锁（不扣钱），可以 随时 切回 旧版本 */
+  const E = () => typeof ECON !== 'undefined' && window.STORY ? ECON : null;
+  function skCost(m, s) { const e = E(); if (e && m.verE) { const c = e.cost(m, s); return `${e.usdTxt(c.usd)} · ${e.tokTxt(c.tok)} token`; } return s.cost ? '$' + s.cost : '免费'; }
+  function verBox(m) {
+    const e = E(); const l = e && e.line(m.key); if (!l) return '';
+    const i = m.verI || 0, v = l[i], nx = l[i + 1], sp = e.spend(), need = nx ? e.unlockAt(nx) : 0;
+    const nTxt = !nx ? '已是 最新 版本' : sp >= need ? `下一版：${nx.v}` : `下一版 ${nx.v} 需 累计消费 ${e.usdTxt(need)}（现 ${e.usdTxt(sp)}）`;
+    return `<div class="pVer"><div class="pVerN"><small>当前 版本 ${i + 1}/${l.length} · ${v.d}</small><b>${v.v}</b><small>API $${v.i} / $${v.o} 每百万 token（入 / 出）</small></div>
+      <div class="pVerB"><button class="uiBtn ghost" data-d="-1" ${i ? '' : 'disabled'}>◀ 旧版</button><button class="uiBtn gold" data-d="1" ${nx && sp >= need ? '' : 'disabled'}>升级 ▶</button></div><small class="pVerT">${nTxt}</small></div>`;
+  }
+  function setVer(m, d) {
+    const e = E(); const l = e && e.line(m.key); if (!l) return;
+    const i = Math.max(0, Math.min(l.length - 1, (m.verI || 0) + d)); if (d > 0 && e.spend() < e.unlockAt(l[i])) return;
+    e.setVer(m.key, i); const r = m.hp / m.hpMax; const n = e.dress(mkMon(m.key, m.lv)); n.hp = Math.max(1, Math.round(n.hpMax * r));
+    S.party[sel] = n; if (typeof W !== 'undefined') W.saveParty(); render();
   }
   let done = null;
   function fit() { const a = el && el.querySelector('.pApp'); if (a) a.style.transform = `scale(${Math.min(innerWidth / 390, innerHeight / 844)})`; }

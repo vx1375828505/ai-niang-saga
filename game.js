@@ -191,6 +191,8 @@ function render(){
   }
 }
 function pay(n){
+  if(window.STORY && typeof ECON !== 'undefined'){   /* 剧情版：消费 = 进度，不会超预算 */
+    ECON.add(n); S.total = ECON.spend(); S.money = 0; render(); return false; }
   if(n>0) S.money += n;
   else S.money = Math.max(0, S.money + n);
   render();
@@ -215,7 +217,7 @@ function menuMain(){
     const badge = mul>1 ? `<span class="badge">克制 ×${mul}</span>` : (mul<1 ? '<span class="badge weak">被抵抗</span>' : '');
     const info = s.pw ? `威力 <span class="pw">${s.pw}</span>` + (s.eff&&EFF[s.eff] ? ' · '+EFF[s.eff] : '') : (EFF[s.eff]||'辅助');
     return `<button class="hdSk ${mul>1?'best':''}" data-i="${i}">${badge}<div class="n"><span class="tpc t-${sup?'辅':m.type}">${sup?'辅':m.type[0]}</span>${s.n}</div>`+
-           `<div class="m">${info}<span class="cost">${s.cost?'$'+s.cost:'免费'}</span></div></button>`;
+           `<div class="m">${info}<span class="cost">${(window.STORY && m.verE && typeof ECON!=='undefined') ? ECON.usdTxt(ECON.cost(m,s).usd) : s.cost?'$'+s.cost:'免费'}</span></div></button>`;
   }).join('');
   const party = S.party.map((p,i)=>{ const a = HD.artSrc(p.art);
     return `<button class="hdPt ${i===S.ai?'on':''} ${p.hp<=0?'down':''}" data-p="${i}" title="${p.name}"><img class="${a.px?'px':''}" src="${a.src}"></button>`; }).join('');
@@ -314,8 +316,10 @@ async function attack(who, sk){
   const tEl = isPlayer ? $('eSpr') : $('aSpr');
 
   await say(`${src.name} 使用了 ${sk.n}！`);
+  if(isPlayer && window.STORY && src.verE && typeof ECON !== 'undefined'){   /* 按 当前 版本 的 API 价格 记账 */
+    const c = ECON.cost(src, sk); pay(c.usd); HD.money(c.usd, `+${ECON.usdTxt(c.usd)} · ${ECON.tokTxt(c.tok)} token`); }
   if(!isPlayer && S.boss && sk.line) await say(sk.line);
-  if(sk.cost>0){
+  if(sk.cost>0 && !window.STORY){
     const broke = pay(sk.cost); if (isPlayer) HD.money(sk.cost);
     await say(`扣费 $${sk.cost}。（累计消费 $${S.total+S.money}）`);
     if(broke) return endBudget();

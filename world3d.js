@@ -338,6 +338,7 @@ const W3D = (() => {
       if (n.id === 'deepseek' && qn !== 'deepseek') return;
       put(n.id, n.art, 1.9, n.x, n.y, true);
     });
+    if (wd.MOBS) wd.MOBS.forEach(m => { if (wd.mobOn(m)) put('mob' + m.i, m.key, 1.35, m.x, m.y, true, '#ff9a3d'); });
     if (q && q.boss) { const b = BOSSES.find(x => x.id === q.boss); if (b) put('boss', b.key, 2.2, q.at.x + 46, q.at.y + 30, true, '#ff3d6a'); }
     const lead = FLAGS.starter && S.party[0];
     if (lead) { const [fx, fy] = P.trail.length > 12 ? P.trail[P.trail.length - 12] : [P.x - 34, P.y - 4]; put('lead', lead.art, 1.45, fx - 4, fy, P.moving, '#ffd88a'); }

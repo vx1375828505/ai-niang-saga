@@ -9,7 +9,7 @@ const HD = (() => {
   const sleep = ms => (location.search.indexOf('debug') >= 0) ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 
   /* ---------- 素材 ---------- */
-  const HD_ART = { claude:1, deepseek:1, doubao:1, gemini:1, glm:1, gpt:1, kimi:1, qianwen:1, qwen:'qianwen', wolf:1,
+  const HD_ART = { claude:1, deepseek:1, doubao:1, gemini:1, glm:1, gpt:1, kimi:1, qianwen:1, qwen:'qianwen', wolf:1, claude_maid:1, claude_noble:1,
     /* 真人 Boss 全身立绘（用户提供的插画，tools/cutout.py 抠图） */
     altman:'boss_altman', liang:'boss_liang', musk:'boss_musk', jensen:'boss_jensen' };
   function artSrc(key) {
@@ -329,7 +329,7 @@ const HD = (() => {
       `<div class="row">${m.name} <span class="sex ${m.sex === '♂' ? 'm' : ''}">${m.sex || '♀'}</span><span class="tpc t-${m.type}">${(m.type || '?')[0]}</span>` +
       (m.st ? `<span class="st ${m.st}">${ST_NAME[m.st] || m.st}</span>` : '') + `<span class="lv">Lv${m.lv}</span></div>` +
       `<div class="hp"><i class="gh" style="width:${Math.max(prev, r) * 100}%"></i><i class="v ${cls}" style="width:${r * 100}%"></i></div>` +
-      (side === 'me' ? `<div class="sub"><span>HP ${Math.max(0, m.hp)}/${m.hpMax}</span><span>${m.type}</span></div>` : '') + (extra || '');
+      (side === 'me' ? `<div class="sub"><span>HP ${Math.max(0, m.hp)}/${m.hpMax}</span><span>${m.verName || m.type}</span></div>` : '') + (extra || '');
     const gh = el.querySelector('.gh'); requestAnimationFrame(() => requestAnimationFrame(() => { gh.style.width = r * 100 + '%'; }));
     PREV[side] = { key: m.key, r };
   }
@@ -399,7 +399,7 @@ const HD = (() => {
     fx(name, isPlayerSrc, sk) { api.init(); const { from, to } = posOf(isPlayerSrc); return FX[name] ? FX[name](from, to, sk) : Promise.resolve(); },
     tag(isPlayerSrc, text) { pop('hdTag', text, isPlayerSrc ? 200 : 60, isPlayerSrc ? 126 : 336); },
     heal(isPlayer, n) { pop('hdNum heal', '+' + n, isPlayer ? 80 : 240, isPlayer ? 360 : 150); },
-    money(n) { pop('hdNum money', '-$' + n, 150, 500); },
+    money(n, txt) { pop('hdNum money', txt || ('-$' + n), 150, 500); },
     dizzy(isPlayerTarget) { dizzy(isPlayerTarget ? ME : FOE); },
     hurt(side) { hurtFx(side); shake(6, 260); },
     async faint(side) { const u = unitEl(side); const at = side === 'me' ? ME : FOE; rise(at.x, at.y, '#cfe3ff', 80); await u.animate([{ opacity: 1, filter: 'brightness(1)' }, { opacity: 1, filter: 'brightness(3)', offset: .3 }, { opacity: 0, filter: 'brightness(3)', transform: 'translateY(-30px) scaleY(1.1)' }], { duration: 900, fill: 'forwards' }).finished; },

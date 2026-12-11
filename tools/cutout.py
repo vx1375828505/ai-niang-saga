@@ -2,7 +2,8 @@
 """真人 Boss 立绘抠图：art/hd/src/boss/*.webp（白底插画）→ art/hd/boss_<名字>.png（透明底）
 做法：跟画面边缘连通的「浅色、低饱和」像素当背景（插画有黑色描边，白衬衫不会被当成背景），
 再把边缘羽化 1px，裁掉空白，缩到高 900。
-用法：python3 tools/cutout.py [名字...]"""
+用法：python3 tools/cutout.py [名字...]
+      通用：python3 tools/cutout.py --file 图片 --out art/hd/xxx.png [--crop x0,y0,x1,y1] [--nopocket]"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -12,8 +13,8 @@ SRC = os.path.join(ROOT, 'art/hd/src/boss'); OUT = os.path.join(ROOT, 'art/hd')
 # 白衣服的人（阿莫迪的白西装）不做「围起来的白底」这一步，不然衣服会被挖洞
 NO_POCKET = {'amodei'}
 
-def cut(name, H=900):
-    im = Image.open(os.path.join(SRC, name + '.webp')).convert('RGB')
+def cut(name, H=900, im=None, outp=None, nopocket=False):
+    if im is None: im = Image.open(os.path.join(SRC, name + '.webp')).convert('RGB')
     a = np.asarray(im).astype(int)
     lo, hi = a.min(2), a.max(2)
     bg = (lo > 172) & (hi - lo < 24)                       # 浅色、低饱和 = 可能是背景（含脚下的灰影子，这样两腿之间的白底也连得到边缘）
@@ -29,7 +30,7 @@ def cut(name, H=900):
     mm = np.asarray(m); ref = a[mm == 128].mean(0)
     for y in range(0, h, 8):
         for x in range(0, w, 8):
-            if name in NO_POCKET or m.getpixel((x, y)) != 255: continue
+            if nopocket or name in NO_POCKET or m.getpixel((x, y)) != 255: continue
             ImageDraw.floodfill(m, (x, y), 60); mm = np.asarray(m); sel = mm == 60
             px = a[sel]; flat = px.std(0).max() < 14; same = np.abs(px.mean(0) - ref).max() < 10
             ImageDraw.floodfill(m, (x, y), 128 if (flat and same and sel.sum() > 1500) else 10)
@@ -38,8 +39,14 @@ def cut(name, H=900):
     out = im.convert('RGBA'); out.putalpha(alpha)
     out = out.crop(alpha.point(lambda v: 255 if v > 40 else 0).getbbox())
     k = H / out.height; out = out.resize((round(out.width * k), H), Image.LANCZOS)
-    p = os.path.join(OUT, 'boss_' + name + '.png'); out.save(p, optimize=True)
+    p = outp or os.path.join(OUT, 'boss_' + name + '.png'); out.save(p, optimize=True)
     print(p, out.size, os.path.getsize(p) // 1024, 'KB')
 
-for n in (sys.argv[1:] or sorted(f[:-5] for f in os.listdir(SRC) if f.endswith('.webp'))):
-    cut(n)
+A = sys.argv[1:]
+if '--file' in A:
+    im = Image.open(A[A.index('--file') + 1]).convert('RGB')
+    if '--crop' in A: im = im.crop(tuple(int(v) for v in A[A.index('--crop') + 1].split(',')))
+    cut('file', im=im, outp=A[A.index('--out') + 1], nopocket='--nopocket' in A)
+else:
+    for n in (A or sorted(f[:-5] for f in os.listdir(SRC) if f.endswith('.webp'))):
+        cut(n)

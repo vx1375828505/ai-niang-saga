@@ -111,6 +111,28 @@ const W = (() => {
     { id: 'minimax', art: 'minimax', x: 1000, y: 1880, name: 'MiniMax', lines: ['交易所 的 显卡 价格 一天 三变！', '我 在 海外 赚钱，你 懂 的。', '听说 皮衣 大佬 今天 来 交易所 了……'] },
   ];
 
+  /* 野生 小怪：在 各区 游荡，碰到 就 打，打赢 了 过 一会儿 换个 地方 重生。打 的 时候 烧 token = 涨 消费 */
+  const MOB_SPOTS = [[420, 980, 'plaza'], [1040, 860, 'plaza'], [300, 560, 'jungle'], [520, 420, 'jungle'], [1180, 600, 'valley'], [880, 1640, 'exchange'], [1200, 1500, 'exchange'], [380, 1500, 'datacenter']];
+  const MOB_KEYS = ['doubao', 'qianwen', 'kimi', 'glm', 'minimax', 'gemini', 'deepseek', 'gpt', 'grok', 'claude'];
+  const MOBS = MOB_SPOTS.map(([x, y, r], i) => ({ i, hx: x, hy: y, x, y, r, key: MOB_KEYS[i % MOB_KEYS.length], away: 0, ph: i * 1.7 }));
+  function mobKey() { const k = MOB_KEYS[Math.floor(Math.random() * MOB_KEYS.length)]; return SPECIES[k] ? k : 'doubao'; }
+  function mobTick(dt, now) {
+    for (const m of MOBS) {
+      if (m.away && now > m.away) { m.away = 0; m.key = mobKey(); }
+      if (m.away) continue;
+      m.ph += dt * .6; const nx = m.hx + Math.cos(m.ph) * 40, ny = m.hy + Math.sin(m.ph * 1.3) * 26;
+      if (!blocked(nx, ny)) { m.x = nx; m.y = ny; }
+    }
+  }
+  const mobOn = m => !m.away && SPECIES[m.key];
+  async function mobFight(m) {
+    busy = true; P.moving = false; Object.keys(keys).forEach(k => keys[k] = false);
+    const lv = Math.max(2, plv() - 2 + Math.floor(Math.random() * 3)); const nm = SPECIES[m.key].name;
+    const ok = await fight(m.key, lv, m.r, `野生 的 ${nm} 扑了 过来！它 要 跟 你 抢 token！`);
+    if (ok) { m.away = performance.now() + 20000; }
+    P.x -= (m.x - P.x) > 0 ? 30 : -30; savePos(); busy = false; talkCool = performance.now() + 1500; questUI();
+  }
+
   /* ===== 状态 ===== */
   const P = { x: 700, y: 960, dir: 'down', walk: 0, moving: false, trail: [] };
   let use2D = false, busy = false, cv = null, g = null, dpr = 1, last = 0, camX = 0, camY = 0, toastT = 0, lastRegion = '', talkCool = 0;
@@ -121,9 +143,11 @@ const W = (() => {
     MAP.region = regionAt(P.x, P.y);
   }
   function savePos() { FLAGS.pos = [Math.round(P.x), Math.round(P.y)]; saveFlags(); }
+  const mk = (k, lv) => (typeof ECON !== 'undefined' ? ECON.dress(mkMon(k, lv)) : mkMon(k, lv));
   function saveParty() { FLAGS.party = S.party.map(m => [m.key, m.lv]); saveFlags(); }
   function loadParty() {
-    if (FLAGS.party && FLAGS.party.length) { S.party = FLAGS.party.filter(([k]) => SPECIES[k]).map(([k, lv]) => mkMon(k, lv)); S.ai = 0; }
+    if (FLAGS.party && FLAGS.party.length) { S.party = FLAGS.party.filter(([k]) => SPECIES[k]).map(([k, lv]) => mk(k, lv)); S.ai = 0; }
+    if (typeof ECON !== 'undefined') { S.total = ECON.spend(); S.money = 0; }
   }
 
   /* ===== 碰撞 ===== */
@@ -169,7 +193,7 @@ const W = (() => {
   }
 
   /* 当前 跟在 身边 的 AI 娘（剧本里 写 {搭档}） */
-  function palInfo() { const l = FLAGS.starter && S.party && S.party[0]; return l ? { name: l.name, key: l.key || l.art } : { name: '搭档', key: null }; }
+  function palInfo() { const l = FLAGS.starter && S.party && S.party[0]; return l ? { name: l.name, key: l.art || l.key } : { name: '搭档', key: null }; }
   /* 剧本：一行 [名字, 立绘key, 台词]；选项 { ask: [名字, key, 台词], opts: ['A', 'B'], then: [[A 之后 的 台词…], [B 之后…]] } */
   async function runScript(script) {
     for (const it of script || []) {
@@ -208,9 +232,12 @@ const W = (() => {
   function questUI() {
     const q = curQ(); const el = $('wQuest'); if (!el) return;
     const era = typeof eraInfo === 'function' ? eraInfo() : null;
-    el.innerHTML = q ? `<div class="era">${era ? era.y + ' · ' + era.name : ''}</div><div class="qt"><b>主线</b>${q.title}</div>` : `<div class="era">第一季 完</div><div class="qt"><b>主线</b>2026 年底 的 故事，未完待续……到处 走走 吧</div>`;
-    const sp = $('wSpend'); if (sp) sp.textContent = '$' + (S.total + S.money);
+    const gt = q && q.boss && typeof ECON !== 'undefined' && ECON.gate(q.boss);
+    const gl = gt ? `<div class="gate ${ECON.spend() >= gt.need ? 'ok' : ''}">挑战 门槛 ${ECON.usdTxt(gt.need)} · 已 消费 ${ECON.usdTxt(ECON.spend())}<small>（${gt.who} 身价 $${ECON.bigTxt(gt.usd)} 的 千万分之一）</small></div>` : '';
+    el.innerHTML = q ? `<div class="era">${era ? era.y + ' · ' + era.name : ''}</div><div class="qt"><b>主线</b>${q.title}</div>${gl}` : `<div class="era">第一季 完</div><div class="qt"><b>主线</b>2026 年底 的 故事，未完待续……到处 走走 吧</div>`;
+    const sp = $('wSpend'); if (sp) sp.textContent = typeof ECON !== 'undefined' ? ECON.usdTxt(ECON.spend()) : '$' + (S.total + S.money);
     const pt = $('wParty'); if (pt) pt.innerHTML = S.party.slice(0, 6).map((m, i) => { const a = HD.artSrc(m.art); return `<div class="${i ? '' : 'lead'}"><img class="${a.px ? 'px' : ''}" src="${a.src}"><i style="width:${Math.round(m.hp / m.hpMax * 100)}%"></i></div>`; }).join('');
+    if (pt) pt.style.top = (el.offsetTop + el.offsetHeight + 8) + 'px';
   }
   /* 顶栏右边：编队 / 回家（回房间，可以在床上休息） */
   function wireSide() {
@@ -225,7 +252,7 @@ const W = (() => {
                 ['协会会长', null, '{名}，你 是 这一届 新 训练师。先 挑 一个 搭档 吧。']]);
     const pick = ['kimi', 'qianwen', 'doubao'];
     const i = await choose('协会会长', null, '选 一个 搭档：', ['Kimi（长文）', '千问（代码）', '豆包（流量）']);
-    S.party = [mkMon(pick[i], plv())]; S.ai = 0; FLAGS.starter = pick[i]; saveParty();
+    S.party = [mk(pick[i], plv())]; S.ai = 0; FLAGS.starter = pick[i]; saveParty();
     const sp = SPECIES[pick[i]];
     await talk([[sp.name, pick[i], ['我 能 一口气 读完 两百万字，交给 我！', '我 开源、免费、还会 写代码，冲！', '我 免费 不限量，跟着 我 准没错～'][i]],
                 ['协会会长', null, '长文 克 代码，代码 克 流量，流量 克 长文。战斗 时 看准 属性！'],
@@ -253,14 +280,14 @@ const W = (() => {
   const plv = () => FLAGS.lv || 6;
   function levelUp() {
     FLAGS.lv = plv() + 2;
-    S.party = S.party.map(m => mkMon(m.key, FLAGS.lv)); saveParty();
+    S.party = S.party.map(m => mk(m.key, FLAGS.lv)); saveParty();
     setTimeout(() => toast(`全队 升到 <b>Lv${FLAGS.lv}</b>，体力 回满！`, true), 2600);
   }
   function addPartner(key, lv) {
     lv = lv || plv();
     if (!SPECIES[key] || S.party.some(m => m.key === key)) return;
     if (S.party.length >= 6) S.party.pop();
-    S.party.push(mkMon(key, lv)); saveParty();
+    S.party.push(mk(key, lv)); saveParty();
     toast(`<b>${SPECIES[key].name}</b> 加入了 队伍！`, true);
   }
   /* 打一场：resolve(true) = 赢 */
@@ -282,6 +309,14 @@ const W = (() => {
   }
   async function runQuest(q) {
     busy = true; P.moving = false; Object.keys(keys).forEach(k => keys[k] = false);
+    const gt = q.boss && typeof ECON !== 'undefined' && ECON.gate(q.boss);
+    if (gt && ECON.spend() < gt.need) {
+      await talk([['保安', null, `站住。见 ${gt.who} 要 先 验资。`],
+        ['保安', null, `${gt.who} 身价 $${ECON.bigTxt(gt.usd)}。你 的 累计 消费 至少 要 到 ${ECON.usdTxt(gt.need)}（身价 的 一千万 分之一）。`],
+        ['保安', null, `你 现在 才 ${ECON.usdTxt(ECON.spend())}。去 外面 打 野生 AI 多 烧点 token 再 来。`],
+        ['{搭档}', '{搭档}', '…… 他 说 我们 穷。']]);
+      P.y += 34; savePos(); busy = false; talkCool = performance.now() + 1200; return;
+    }
     if (!(await enterPlace(q))) { P.y += 34; savePos(); busy = false; talkCool = performance.now() + 900; return; }
     let ok = true;
     if (q.run) ok = await q.run();
@@ -310,6 +345,7 @@ const W = (() => {
     const orig = ending;
     ending = function (kind) {
       const cb = S.storyCb;
+      if (cb && kind === 'catch' && S.foe) { addPartner(S.foe.key, S.foe.lv); kind = 'win'; }
       if (cb && (kind === 'win' || kind === 'boss')) {
         S.storyCb = null; S.over = false; S.busy = false; S.boss = null;
         S.party.forEach(m => { if (m.hp <= 0) m.hp = Math.max(1, Math.round(m.hpMax * .3)); });
@@ -339,6 +375,7 @@ const W = (() => {
     const now = performance.now(); if (now < talkCool) return;
     const q = curQ();
     if (q && Math.hypot(P.x - q.at.x, P.y - q.at.y) < 40) { runQuest(q); return; }
+    for (const m of MOBS) if (mobOn(m) && Math.hypot(P.x - m.x, P.y - m.y) < 30) { mobFight(m); return; }
     for (const n of NPCS) {
       if (!n.lines || (n.hideAfter && qi() > n.hideAfter)) continue;
       if (S.party.some(m => m.key === n.art)) continue;
@@ -473,6 +510,7 @@ const W = (() => {
       if (n.id === 'deepseek' && qn !== 'deepseek') return;
       items.push([n.y, () => { chibi(n.art, n.x, n.y, 62, true, t); if (n.lines) { g.fillStyle = '#fff'; g.strokeStyle = '#0006'; g.lineWidth = 2; rr(n.x - 14, n.y - 92, 28, 18, 9); g.fill(); g.stroke(); g.fillStyle = '#555'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.fillText('…', n.x, n.y - 82); } }]);
     });
+    MOBS.forEach(m => { if (mobOn(m)) items.push([m.y, () => chibi(m.key, m.x, m.y, 48, true, t)]); });
     // Boss 站在门口
     if (q && q.boss) { const b = BOSSES.find(x => x.id === q.boss); if (b) items.push([q.at.y + 30, () => chibi(b.key, q.at.x + 46, q.at.y + 30, 64, true, t)]); }
     // 跟随伙伴
@@ -486,7 +524,7 @@ const W = (() => {
   }
   function loop(now) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-    if (SCENE === 'map' && cv) { step(dt); draw(now); }
+    if (SCENE === 'map' && cv) { mobTick(dt, now); step(dt); draw(now); }
     const tt = $('wToast'); if (tt && toastT && now > toastT) { tt.className = ''; toastT = 0; }
     requestAnimationFrame(loop);
   }
@@ -494,10 +532,10 @@ const W = (() => {
   function init() {
     if (cv) return; cv = $('mapCv'); g = cv.getContext('2d'); addEventListener('resize', fit); fit(); wirePad(); hookEnding(); loadParty(); questUI(); wireSide(); requestAnimationFrame(loop);
   }
-  const WORLD = { WW, WH, ROADS, BUILD, BLOCKS, DOOR, WALL, LAKE, FOUNTAIN, TREES, PROPS, NPCS, LAMPS, curQ, qi };
+  const WORLD = { WW, WH, ROADS, BUILD, BLOCKS, DOOR, WALL, LAKE, FOUNTAIN, TREES, PROPS, NPCS, LAMPS, MOBS, mobOn, curQ, qi };
   return {
     spawn, toast, init, questUI, saveParty, loadParty, _world: WORLD,
     show() { init(); fit(); questUI(); lastRegion = ''; },
-    /* 调试/测试用 */ _P: P, _Q: Q, _run: runQuest, _talk: talk,
+    /* 调试/测试用 */ _P: P, _Q: Q, _mobs: MOBS, _run: runQuest, _talk: talk,
   };
 })();
