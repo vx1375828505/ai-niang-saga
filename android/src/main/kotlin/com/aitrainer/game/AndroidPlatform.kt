@@ -37,7 +37,7 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
         val (ok, msg) = try {
             if (Build.VERSION.SDK_INT >= 29) {
                 writeDownloads(fileName, bytes)
-                true to "下载/AI训练师/$fileName"
+                true to "${I18n.t("plat.downloads")}/AI训练师/$fileName"
             } else {
                 val dir = File(app.getExternalFilesDir(null) ?: app.filesDir, "AI训练师").apply { mkdirs() }
                 File(dir, fileName).writeBytes(bytes)
@@ -48,7 +48,7 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
             false to (e.message ?: e.javaClass.simpleName)
         }
         app.runOnUiThread {
-            val tip = if (ok) "存档已保存到：$msg" else "存档没存成：$msg"
+            val tip = if (ok) I18n.t("plat.saved", msg) else I18n.t("save.fail", msg)
             Toast.makeText(app, tip, Toast.LENGTH_LONG).show()
         }
         onDone(ok, msg)
@@ -70,8 +70,8 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
         } catch (e: IllegalArgumentException) {
             null
         }
-        val uri = first ?: insert("application/octet-stream") ?: throw IllegalStateException("系统没给出保存位置")
-        resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IllegalStateException("打不开要写的文件")
+        val uri = first ?: insert("application/octet-stream") ?: throw IllegalStateException(I18n.t("plat.noLocation"))
+        resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IllegalStateException(I18n.t("plat.cantWrite"))
     }
 
     override fun pickSave(onPicked: (String?, String?) -> Unit) {
@@ -86,7 +86,7 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
                 app.startActivityForResult(intent, REQ_PICK)
             } catch (e: Throwable) {
                 log.logError("打开选文件窗口", e)
-                finish(null, "打不开选文件窗口")
+                finish(null, I18n.t("plat.pickerFail"))
             }
         }
     }
@@ -100,7 +100,7 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
             return
         }
         try {
-            val input = app.contentResolver.openInputStream(uri) ?: throw IllegalStateException("打不开这个文件")
+            val input = app.contentResolver.openInputStream(uri) ?: throw IllegalStateException(I18n.t("plat.unreadable"))
             val out = ByteArrayOutputStream()
             input.use {
                 val buf = ByteArray(8192)
@@ -109,7 +109,7 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
                     if (n < 0) break
                     out.write(buf, 0, n)
                     if (out.size() > SaveFile.MAX_BYTES) {
-                        finish(null, "文件太大，不是存档文件")
+                        finish(null, I18n.t("plat.tooBig"))
                         return
                     }
                 }
@@ -117,7 +117,7 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
             finish(out.toString("UTF-8"), null)
         } catch (e: Throwable) {
             log.logError("读取存档", e, uri.toString())
-            finish(null, "这个文件读不出来")
+            finish(null, I18n.t("plat.unreadable"))
         }
     }
 
