@@ -166,6 +166,7 @@ function cardHTML(m, isFoe){
   if(m.st==='conf')  chip = '<span class="statchip conf">混乱</span>';
   if(m.st==='ghost') chip = '<span class="statchip ghost">隐身</span>';
   if(m.st==='over')  chip = '<span class="statchip ban">过载</span>';
+  if(m.st==='mute')  chip = '<span class="statchip conf">静音</span>';
   return `<div class="row1"><span class="nm">${m.name} <span class="fem">${m.sex||"♀"}</span></span>`+
          (isFoe? `<span>Lv${m.lv}</span>` : chip) +
          (isFoe? chip : '') + `</div>`+
@@ -290,6 +291,17 @@ async function applyEffect(sk, src, tgt, isPlayer){
     case 'miss':
       await say(`${src.name} 卡住了，这回合 什么都没 输出。`);
       break;
+    case 'mute':
+      tgt.st='mute'; tgt.stTurn=1; render();
+      await say(`${tgt.name} 被 嘘住了，下回合 不敢 说话。`);
+      break;
+    case 'dodge':
+      src.dodge = true;
+      await say(`${src.name} 进入了 排队 状态，下一次 攻击 打不中 它。`);
+      break;
+    case 'noop':
+      await say(sk.after || '……什么 都 没 发生。');
+      break;
     default: break;
   }
   void tEl;
@@ -302,19 +314,22 @@ async function attack(who, sk){
   const tEl = isPlayer ? $('eSpr') : $('aSpr');
 
   await say(`${src.name} 使用了 ${sk.n}！`);
+  if(!isPlayer && S.boss && sk.line) await say(sk.line);
   if(sk.cost>0){
     const broke = pay(sk.cost); if (isPlayer) HD.money(sk.cost);
     await say(`扣费 $${sk.cost}。（累计消费 $${S.total+S.money}）`);
     if(broke) return endBudget();
   }
   if(src.st==='ghost'){ src.st=null; await say(`${tgt.name} 找不到 目标，打空了。`); return; }
-  if(sk.eff==='miss'){ await HD.cast(isPlayer, sk, src); return applyEffect(sk,src,tgt,isPlayer); }
+  if(sk.eff==='miss' || (!sk.pw && sk.fx)){ await HD.cast(isPlayer, sk, src); return applyEffect(sk,src,tgt,isPlayer); }
+  if(tgt.dodge && sk.pw){ tgt.dodge=false; await HD.cast(isPlayer, sk, src); HD.tag(isPlayer, '503 请求失败');
+    await say(`${tgt.name}：服务器繁忙。这一招 排队 排丢了，没打中。`); return; }
 
   let d = calcDmg(src,tgt,sk);
   if (S.boss && S.boss.mech==='distill' && !isPlayer && ACCUSED.includes(tgt.key)) d = Math.round(d*1.5);
   const mul = typeMul(src.type,tgt.type);
   await HD.cast(isPlayer, sk, src);
-  if (d > 0) { HD.hit(isPlayer, d, mul); tgt.hp -= d; render(); }
+  if (d > 0) { HD.hit(isPlayer, d, mul); tgt.hp -= d; render(); if (sk.tag) setTimeout(() => HD.tag(isPlayer, sk.tag), 420); }
   await say(`${tgt.name} 受到 ${d} 点伤害${mul>1?'，类型 克制！':(mul<1?'，类型 被抵抗。':'')}`);
   if(sk.risk==='ban' && Math.random()<0.34){ src.st='ban'; src.stTurn=1; stamp('封禁'); render();
     await say(`${src.name} 因为 太能 白嫖，被 平台 封禁了！`); }
@@ -335,6 +350,8 @@ async function tickStatus(m, isPlayer){
   if(m.st==='conf'){ m.stTurn--; if(m.stTurn<=0){m.st=null;}
     if(Math.random()<0.4){ const d=Math.max(3,Math.round(m.hpMax*0.06)); m.hp-=d; HD.dizzy(isPlayer); HD.hurt(isPlayer?'me':'foe');
       await say(`${m.name} 在 混乱中 幻觉了，自己 掉了 ${d} 点血。`); render(); return false; } }
+  if(m.st==='mute'){ m.stTurn--; m.st = m.stTurn>0?'mute':null; render();
+    await say(`${m.name} 想 说话，但 想起了 那一声「嘘」。这回合 没 出招。`); return false; }
   if(m.st==='ghost'){ m.stTurn--; if(m.stTurn<=0) m.st=null; }
   if(m.st==='over'){ const d=Math.max(2,Math.round(m.hpMax*0.05)); m.hp-=d; render();
     await say(`${m.name} 持续 过载，掉 ${d} 点血。`); if(m.hp<=0) return false; }
@@ -467,7 +484,7 @@ async function resolveKO(){
         await say(S.boss.leave || `${S.foe.name} 被 董事会 罢免了！它 离开了 会议室……`);
         await sleep(300);
         await say(S.boss.back || '……5 天后，它 又 回来了，满血！');
-        S.foe.hp = S.foe.hpMax; HD.revive('foe'); render();
+        S.foe.hp = S.foe.hpMax; HD.revive('foe'); if (HD.fx) HD.fx('letters', true); render();
         return nextTurn();
       }
       return bossWin();
