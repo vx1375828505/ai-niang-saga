@@ -113,6 +113,19 @@ Agnes 12-11 提的三项，先登记，后面慢慢开发。下面按她的原�
   - 现在用的像素字体对繁体字和英文显示效果要先查
 ---
 
+## 2026-12-11 · AI 娘图包全部角色图放进 art/hd，加 19 个新角色
+
+**为什么**：Agnes 定的：图包全部是游戏角色资产，新角色也要；视频和非角色图不要；GitHub 上的图包压缩包删掉。
+**改了什么**：
+- 19 个新角色各一张立绘（三视图取正面）：`stepfun` `ernie` `hunyuan` `ling` `llama` `longcat` `unisound` `cohere` `mistral` `mimo_v2` `cursor` `nemotron` `rwkv` `comfyui` `ollama` `moss` `suno` `stability` `ascend`
+- MiMo：`mimo`（主形象）、科技 / 奇幻两条线小中大形态 `mimo_tech_s/m/l`、`mimo_fantasy_s/m/l`、兔耳女仆 `mimo_bunny`；阶跃星辰另有 `stepfun_v2`、`stepfun_q`
+- 章鱼 MiniMax（另一位画师的设计）：`minimax_tech_q/s/m/l`、`minimax_fantasy_s`
+- 千问 `qianwen_puppeteer`（人偶师）、`qianwen_sticker`，Kimi `kimi_sticker`
+- 从草稿 PR 9 拿过来同样的文件（图包里的原图抠的）：各家 `_v2`、`gpt_v3`、`grok`、`minimax`、`claude_noble`、`claude_maid`、11 张 `boss_*`
+- 图包目录删了视频、3 张梗图、GPT App 截图、Gemini 长截图、千问推文截图、重复的小图和 5 张重复 `.jpg`；README 改成原图→立绘对照表；`CREDITS.md` 加一节
+- 删了 GitHub Release `ai-niangtu-assets-20261211` 和它的 zip
+**没做**：新角色还没接进安卓游戏（没有卡牌数据、没有剧情），版本号没动。Q 版设定集、各家三视图只留原图，没抠
+
 ## 2026-12-11 · 豆包第 3 个造型：黄色 3D 豆包
 
 - Agnes 给了一张抖音视频截图（黄色 3D 豆包，白肚皮、黑短发、捧肚子大笑），定为豆包缺的那一套。图包和仓库里都没有这张图的原件。
