@@ -112,8 +112,18 @@ object Story {
         else -> "plaza"
     }
 
-    /** 路人。lines = 不同年代说的话（key 后缀 .0 .1 .2）；hideAfterQ = 主线过了第几段就不再出现 */
-    data class Npc(val id: String, val art: String?, val x: Int, val y: Int, val lines: Int = 0, val hideAfterQ: Int = 99)
+    /**
+     * 路人。lines = 不同年代说的话（key 后缀 .0 .1 .2）；hideAfterQ = 主线过了第几段就不再出现
+     * recruit = 能切磋、赢了加入的 AI 娘（2026-12-11 第二批 19 个）；fromQ = 主线到第几段才出现（按真实发布年份）
+     */
+    data class Npc(val id: String, val art: String?, val x: Int, val y: Int, val lines: Int = 0, val hideAfterQ: Int = 99,
+                   val recruit: Boolean = false, val fromQ: Int = 0)
+
+    /** 年代对应的主线段：2022 从第 1 段起（先选了搭档），2023 从第 2 段起，2025 从第 4 段起 */
+    private const val Q2022 = 1
+    private const val Q2023 = 2
+    private const val Q2025 = 4
+    private fun side(id: String, x: Int, y: Int, fromQ: Int) = Npc(id, id, x, y, recruit = true, fromQ = fromQ)
 
     val NPCS = listOf(
         Npc("rival", null, 18, 20),
@@ -121,7 +131,20 @@ object Story {
         Npc("kimi", "kimi", 11, 26, lines = 3),
         Npc("gemini", "gemini", 25, 18, lines = 3),
         Npc("glm", "glm", 6, 12, lines = 3),
-        Npc("minimax", "minimax", 20, 38, lines = 3)
+        Npc("minimax", "minimax", 20, 38, lines = 3),
+        // ---- 第二批：路边切磋、赢了加入（站在路边一格，不挡路） ----
+        // 开源丛林：开源模型和工具
+        side("llama", 7, 13, Q2023), side("mistral", 4, 14, Q2023), side("moss", 8, 16, Q2023),
+        side("rwkv", 5, 19, Q2023), side("comfyui", 7, 19, Q2023), side("ollama", 4, 20, Q2023),
+        // 算力中心：芯片和显卡家的
+        side("ascend", 8, 25, Q2023), side("nemotron", 1, 25, Q2025),
+        // 流量广场：国内大厂和做歌的
+        side("ernie", 11, 19, Q2023), side("hunyuan", 17, 23, Q2023), side("suno", 12, 24, Q2023), side("ling", 17, 19, Q2025),
+        // 硅谷高墙里：海外公司
+        side("stability", 23, 17, Q2022), side("cohere", 23, 22, Q2023), side("cursor", 25, 23, Q2023),
+        // 发布会现场 / 总部大楼 / 算力交易所
+        side("stepfun", 12, 7, Q2025), side("mimo", 25, 13, Q2025),
+        side("longcat", 11, 33, Q2025), side("unisound", 17, 33, Q2023)
     )
 
     /**

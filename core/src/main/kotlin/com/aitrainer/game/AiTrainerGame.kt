@@ -138,6 +138,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private var introT = 0f
 
     private val party = mutableListOf<Mon>()
+    private val bench = mutableListOf<Mon>()   // 候补：队伍满 6 个后新加入的伙伴先放这里（地图右下角「队伍」换人）
+    private var teamView = false               // 正在看「队伍」画面
+    private var teamSel = -1                   // 队伍画面里选中的出战队员
+    private var teamPage = 0                   // 候补翻页（一页 6 个）
+    private var sideFight = false              // 正在打路边切磋（不是主线）
     private var activeIdx = 0
     private var foe: Mon? = null
 
@@ -158,7 +163,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private sealed class Step {
         class Talk(val who: () -> String, val art: String?, val text: () -> String) : Step()
         class Choose(val who: () -> String, val art: String?, val text: () -> String, val options: List<() -> String>, val pick: (Int) -> Unit) : Step()
-        class Fight(val foe: String, val lv: Int, val boss: Story.Boss? = null, val intro: () -> String) : Step()
+        class Fight(val foe: String, val lv: Int, val boss: Story.Boss? = null, val side: Boolean = false, val intro: () -> String) : Step()
         class Do(val fn: () -> Unit) : Step()
     }
     private val script = ArrayDeque<Step>()
@@ -392,7 +397,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         "grok" to listOf("grok", "grok_v2", "grok_v3"),
         "kimi" to listOf("kimi", "kimi_v2", "kimi_v3"),
         "minimax" to listOf("minimax", "minimax_v2", "minimax_v3"),
-        "qianwen" to listOf("qianwen", "qianwen_v2", "qianwen_v3")
+        "qianwen" to listOf("qianwen", "qianwen_v2", "qianwen_v3"),
+        // 第二批 19 个（路边切磋加入）：各 1 套
+        "stepfun" to listOf("stepfun"), "ernie" to listOf("ernie"), "hunyuan" to listOf("hunyuan"),
+        "ling" to listOf("ling"), "llama" to listOf("llama"), "longcat" to listOf("longcat"),
+        "unisound" to listOf("unisound"), "cohere" to listOf("cohere"), "mistral" to listOf("mistral"),
+        "mimo" to listOf("mimo_v2"), "cursor" to listOf("cursor"), "nemotron" to listOf("nemotron"),
+        "rwkv" to listOf("rwkv"), "comfyui" to listOf("comfyui"), "ollama" to listOf("ollama"),
+        "moss" to listOf("moss"), "suno" to listOf("suno"), "stability" to listOf("stability"),
+        "ascend" to listOf("ascend")
     )
 
     private fun hdArt(key: String?): Texture? {
@@ -531,13 +544,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun curQuest(): Story.Quest? = Story.QUESTS.getOrNull(questIdx)
     private fun era() = Story.eraOf(questIdx)
     private fun questTitle(): String = curQuest()?.let { t("q.${it.id}") } ?: t("q.done")
-    private fun storyBusy() = questRunning || talk != null || choice != null || sceneCard != null
+    private fun storyBusy() = questRunning || talk != null || choice != null || sceneCard != null || teamView
+    private fun recruited(id: String) = party.any { it.def.id == id } || bench.any { it.def.id == id }
 
     /** 这个路人现在在不在地图上：主线人物只在轮到他的那段出现；已经入队的 AI 娘不再站在路边 */
     private fun npcVisible(n: Story.Npc): Boolean {
         val q = curQuest()
         if (Story.QUESTS.any { it.npc == n.id }) return q?.npc == n.id
-        return party.none { it.def.id == n.art }
+        if (n.recruit) return questIdx >= n.fromQ && !recruited(n.id)
+        return n.art == null || !recruited(n.art)
     }
 
     private fun npcAt(x: Int, y: Int) = Story.NPCS.firstOrNull { it.x == x && it.y == y && npcVisible(it) }
@@ -601,10 +616,29 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             startQuest(q)
             return
         }
+        if (n.recruit) {
+            startSide(n.id)
+            return
+        }
         if (n.lines > 0) {
             val line = min(n.lines - 1, era() / 2)
             runScript(listOf(Step.Talk({ npcName(n) }, n.art, { t("npc.${n.id}.$line") })))
         }
+    }
+
+    /** 路边切磋（第二批 19 个）：打个招呼 → 问要不要切磋 → 赢了加入（满 6 个进候补） */
+    private fun startSide(id: String) {
+        val lv = max(1, teamLv - 1)
+        runScript(listOf(
+            aiSays(id, "side.$id.hi"),
+            Step.Choose({ cardName(id) }, id, { t("side.ask", cardName(id)) }, listOf({ t("side.yes") }, { t("side.no") })) { i ->
+                if (i == 0) pushFront(listOf(
+                    Step.Fight(id, lv, null, side = true) { t("side.in", cardName(id)) },
+                    aiSays(id, "side.$id.win"),
+                    Step.Do { addPartner(id); saveProgress() }
+                ))
+            }
+        ))
     }
 
     private fun npcName(n: Story.Npc): String = n.art?.let { cards[it] }?.let { name(it) } ?: t("npc.${n.id}")
@@ -709,6 +743,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val old = party.toList()
         party.clear()
         old.forEach { party.add(mkUnit(it.def.id, teamLv)) }
+        val oldBench = bench.toList()
+        bench.clear()
+        oldBench.forEach { bench.add(mkUnit(it.def.id, teamLv)) }
         drinks = Story.DRINKS
         questIdx++
         saveProgress()
@@ -720,10 +757,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (next != null && e != oldEra) pushFront(listOf(Step.Talk(::narrator, null) { "【" + t("era.$e") + "】\n" + t("era.$e.intro") }))
     }
 
-    /** 伙伴加入（和大家同级）；满 6 个就替掉最后一个 */
+    /** 伙伴加入（和大家同级）；满 6 个就先进候补，地图右下角「队伍」可以换人 */
     private fun addPartner(id: String) {
-        if (!cards.containsKey(id) || party.any { it.def.id == id }) return
-        if (party.size >= 6) party.removeAt(party.size - 1)
+        if (!cards.containsKey(id) || recruited(id)) return
+        if (party.size >= 6) {
+            bench.add(mkUnit(id, teamLv))
+            pushFront(listOf(Step.Talk(::narrator, id) { t("story.joinedBench", cardName(id)) }))
+            return
+        }
         party.add(mkUnit(id, teamLv))
         pushFront(listOf(Step.Talk(::narrator, id) { t("story.joined", cardName(id)) }))
     }
@@ -736,6 +777,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         party.forEach { if (it.hp <= 0) it.hp = (it.hpMax * 0.5f).roundToInt() }
         foe = mkUnit(s.foe, s.lv)
         boss = s.boss
+        sideFight = s.side
         bossBack = false
         turn = 0
         battleRegion = Story.regionAt(px, py)
@@ -857,7 +899,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 activeIdx = nextAlive
                 message = t("battle.meDown", name(me), playerName, name(party[activeIdx]))
             } else {
-                storyLose(t("battle.storyLose"))
+                storyLose(t(if (sideFight) "side.lose" else "battle.storyLose"))
             }
         }
     }
@@ -905,6 +947,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         scene = "MAP"
         foe = null
         boss = null
+        sideFight = false
         party.forEach { it.status = null }
         introT = 0f
         rebuildButtons()
@@ -936,6 +979,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         prefs.putInteger("px", px)
         prefs.putInteger("py", py)
         prefs.putString("party", party.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
+        prefs.putString("bench", bench.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
         prefs.putInteger("active", activeIdx)
         prefs.flush()
     }
@@ -949,15 +993,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val x = prefs.getInteger("px", Story.START_X)
         val y = prefs.getInteger("py", Story.START_Y)
         if (Story.walkable(Story.tile(x, y))) { px = x; py = y } else { px = Story.START_X; py = Story.START_Y }
-        party.clear()
-        prefs.getString("party", "").split("|").forEach { e ->
-            val p = e.split(":")
-            if (p.size == 3 && cards.containsKey(p[0])) {
-                val m = mkUnit(p[0], p[1].toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
-                m.hp = p[2].toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
-                party.add(m)
+        fun readList(key: String, into: MutableList<Mon>) {
+            into.clear()
+            prefs.getString(key, "").split("|").forEach { e ->
+                val p = e.split(":")
+                if (p.size == 3 && cards.containsKey(p[0]) && !recruited(p[0])) {
+                    val m = mkUnit(p[0], p[1].toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
+                    m.hp = p[2].toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
+                    into.add(m)
+                }
             }
         }
+        party.clear()
+        bench.clear()
+        readList("party", party)
+        readList("bench", bench)
         activeIdx = prefs.getInteger("active", 0).coerceIn(0, max(0, party.size - 1))
         lastRegion = Story.regionAt(px, py)
     }
@@ -983,12 +1033,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             px = px,
             py = py,
             party = party.map { SaveFile.Member(it.def.id, it.lv, it.hp, it.hpMax, it.atk, it.df) },
+            bench = bench.map { SaveFile.Member(it.def.id, it.lv, it.hp, it.hpMax, it.atk, it.df) },
             activeIdx = activeIdx,
             freeBalls = 0,
             maxBalls = 0,
             story = SaveFile.StoryState(questIdx, teamLv, starter, drinks)
         )
-        val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" }
+        val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" } +
+            (if (bench.isEmpty()) "" else "（" + t("team.bench", bench.size) + "）")
         val storyText = t("era.${era()}") + " · " + questTitle()
         pf.writeSave(SaveFile.fileName(d), SaveFile.toMarkdown(d, partyText, storyText)) { ok, msg ->
             val where = if (msg.startsWith("Android/")) t("save.whereOther") else t("save.whereDownloads")
@@ -1026,6 +1078,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             if (!cards.containsKey(m.id)) return@mapNotNull null
             mkUnit(m.id, m.lv.coerceIn(1, 999)).also { it.hp = m.hp.coerceIn(0, it.hpMax) }
         }
+        val benchMembers = if (st == null) emptyList() else d.bench.mapNotNull { m ->
+            if (!cards.containsKey(m.id) || members.any { it.def.id == m.id }) return@mapNotNull null
+            mkUnit(m.id, m.lv.coerceIn(1, 999)).also { it.hp = m.hp.coerceIn(0, it.hpMax) }
+        }.distinctBy { it.def.id }
         val q = st?.q?.coerceIn(0, Story.QUESTS.size) ?: 0
         if (members.isEmpty() && q > 0) {
             message = t("load.fail", t("load.emptyParty"))
@@ -1040,6 +1096,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         clothColor = d.clothColor.mod(PlayerLook.CLOTH_COLORS.size)
         party.clear()
         party.addAll(members)
+        bench.clear()
+        bench.addAll(benchMembers)
+        teamView = false
         activeIdx = d.activeIdx.coerceIn(0, max(0, party.size - 1))
         questIdx = q
         teamLv = st?.teamLv?.coerceIn(1, 999) ?: Story.START_LV
@@ -1113,7 +1172,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 val tk = talk
                 val ch = choice
                 val card = sceneCard
-                if (card != null) {
+                if (teamView) {
+                    addTeamButtons()
+                } else if (card != null) {
                     // 场景卡：走进去 / 先不去
                     buttons.add(Btn(Rectangle(16f, 108f, 238f, 34f), t(if (card.boss != null) "scene.enterBoss" else "scene.enter"), 2) {
                         sceneCard = null
@@ -1147,6 +1208,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                         buttons.add(Btn(Rectangle(6f, 106f, 46f, 30f), t("btn.save"), 0) { saveToFile() })
                         buttons.add(Btn(Rectangle(6f, 70f, 46f, 30f), t("btn.load"), 0) { loadFromFile() })
                     }
+                    // 右下角：队伍（换人、看候补）
+                    if (party.isNotEmpty()) buttons.add(Btn(Rectangle(218f, 106f, 46f, 30f), t("btn.team"), 0) {
+                        heldDir = null
+                        teamView = true
+                        teamSel = -1
+                        teamPage = 0
+                        message = t("team.hint")
+                        rebuildButtons()
+                    })
                 }
             }
             "BATTLE" -> {
@@ -1204,6 +1274,100 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 if (platform != null) buttons.add(Btn(Rectangle(65f, 56f, 140f, 32f), t("btn.loadSave"), 0) { loadFromFile() })
             }
         }
+    }
+
+    // ==================== 队伍画面（出战 6 个 + 候补） ====================
+
+    private val TEAM_PAGE = 6
+
+    private fun teamInfo(m: Mon) = t("team.info", name(m), m.lv, m.hp, m.hpMax)
+
+    private fun addTeamButtons() {
+        fun cell(i: Int, top: Float) = Rectangle(SX + 6f + (i % 2) * 118f, top - (i / 2) * 28f, 112f, 24f)
+        party.forEachIndexed { i, m ->
+            buttons.add(Btn(cell(i, 362f), name(m), if (teamSel == i) 2 else 1) {
+                if (teamSel == i) {
+                    teamSel = -1
+                    message = t("team.hint")
+                } else {
+                    teamSel = i
+                    message = teamInfo(m)
+                }
+                rebuildButtons()
+            })
+        }
+        val pages = max(1, (bench.size + TEAM_PAGE - 1) / TEAM_PAGE)
+        teamPage = teamPage.coerceIn(0, pages - 1)
+        bench.drop(teamPage * TEAM_PAGE).take(TEAM_PAGE).forEachIndexed { k, m ->
+            buttons.add(Btn(cell(k, 262f), name(m), 0) {
+                val sel = teamSel
+                when {
+                    sel in party.indices -> {
+                        val out = party[sel]
+                        party[sel] = m
+                        bench[bench.indexOf(m)] = out
+                        message = t("team.swapped", name(m), name(out))
+                    }
+                    party.size < 6 -> {
+                        bench.remove(m)
+                        party.add(m)
+                        message = t("team.toParty", name(m))
+                    }
+                    else -> message = t("team.full")
+                }
+                teamSel = -1
+                activeIdx = activeIdx.coerceIn(0, max(0, party.size - 1))
+                saveProgress()
+                rebuildButtons()
+            })
+        }
+        if (pages > 1) {
+            buttons.add(Btn(Rectangle(16f, 112f, 60f, 30f), "◀", 0) { teamPage = (teamPage + pages - 1) % pages; rebuildButtons() })
+            buttons.add(Btn(Rectangle(194f, 112f, 60f, 30f), "▶", 0) { teamPage = (teamPage + 1) % pages; rebuildButtons() })
+        }
+        buttons.add(Btn(Rectangle(82f, 112f, 106f, 30f), t("team.out"), 1) {
+            val sel = teamSel
+            if (sel !in party.indices) {
+                message = t("team.hint")
+            } else if (party.size <= 1) {
+                message = t("team.last")
+            } else {
+                val m = party.removeAt(sel)
+                bench.add(m)
+                message = t("team.toBench", name(m))
+                teamSel = -1
+                activeIdx = activeIdx.coerceIn(0, max(0, party.size - 1))
+                saveProgress()
+            }
+            rebuildButtons()
+        })
+        buttons.add(Btn(Rectangle(16f, 70f, 238f, 32f), t("team.done"), 2) {
+            teamView = false
+            teamSel = -1
+            saveProgress()
+            message = t("msg.mapHint", playerName)
+            rebuildButtons()
+        })
+    }
+
+    /** 队伍画面：屏幕里画两个标题，按钮由 addTeamButtons 放；提示文字写在按钮下面 */
+    private fun drawTeam() {
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        shapes.setColor(0.16f, 0.12f, 0.26f, 1f)
+        shapes.rect(SX, SY, SW, SH)
+        shapes.end()
+        batch.begin()
+        drawShadowText(font, t("team.title") + "  ${party.size}/6", SX, SY + SH - 6f, SW, cGold)
+        val pages = max(1, (bench.size + TEAM_PAGE - 1) / TEAM_PAGE)
+        val benchTitle = t("team.bench", bench.size) + if (pages > 1) "  ${teamPage + 1}/$pages" else ""
+        drawShadowText(font, benchTitle, SX, 300f, SW, cGold)
+        if (bench.isEmpty()) {
+            font.color = Color.LIGHT_GRAY
+            font.draw(batch, t("team.empty"), SX, 262f, SW, Align.center, true)
+        }
+        font.color = Color.WHITE
+        font.draw(batch, message, 16f, 62f, 238f, Align.center, true)
+        batch.end()
     }
 
     // ==================== 画面 ====================
@@ -1381,6 +1545,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     }
 
     private fun renderMap() {
+        if (teamView) { drawTeam(); return }
         val cols = 15
         val rows = 13
         val cx0 = (px - cols / 2).coerceIn(0, Story.W - cols)

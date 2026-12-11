@@ -646,6 +646,863 @@
         }
       ],
       "flavorKey": "card.minimax.flavor"
+    },
+    {
+      "id": "stepfun",
+      "name": "阶跃星辰",
+      "ship": "阶阶",
+      "ref": "阶跃星辰",
+      "nick": "阶阶",
+      "faction": "newco",
+      "type": "多模态",
+      "art": "stepfun",
+      "stats": {
+        "hp": 480,
+        "atk": 132,
+        "df": 90,
+        "spd": 66
+      },
+      "skills": [
+        {
+          "id": "step",
+          "name": "步步推理",
+          "pw": 64,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "阶跃 一步 一个 台阶"
+        },
+        {
+          "id": "voice",
+          "name": "实时语音",
+          "pw": 50,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "阶跃 开口 就 接上 了 话"
+        },
+        {
+          "id": "star",
+          "name": "跃迁星辰",
+          "pw": 78,
+          "cost": 4,
+          "acc": 0.9,
+          "line": "阶跃 一跃 上了 星辰"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "ernie",
+      "name": "文心",
+      "ship": "一言",
+      "ref": "文心",
+      "nick": "一言",
+      "faction": "bigco",
+      "type": "长文",
+      "art": "ernie",
+      "stats": {
+        "hp": 560,
+        "atk": 124,
+        "df": 100,
+        "spd": 48
+      },
+      "skills": [
+        {
+          "id": "couplet",
+          "name": "对对联",
+          "pw": 52,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "conf",
+          "line": "文心 出了 上联"
+        },
+        {
+          "id": "baidu",
+          "name": "百度一下",
+          "pw": 60,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "文心 搜了 一下"
+        },
+        {
+          "id": "launch",
+          "name": "开发布会",
+          "pw": 74,
+          "cost": 4,
+          "acc": 0.95,
+          "line": "文心 又 开了 一场 发布会"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "hunyuan",
+      "name": "混元",
+      "ship": "元元",
+      "ref": "混元",
+      "nick": "元元",
+      "faction": "bigco",
+      "type": "多模态",
+      "art": "hunyuan",
+      "stats": {
+        "hp": 540,
+        "atk": 126,
+        "df": 96,
+        "spd": 52
+      },
+      "skills": [
+        {
+          "id": "abacus",
+          "name": "铁算盘",
+          "pw": 58,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "defDn",
+          "line": "混元 噼里啪啦 打 算盘"
+        },
+        {
+          "id": "bundle",
+          "name": "微信全家桶",
+          "pw": 66,
+          "cost": 3,
+          "acc": 1.0,
+          "line": "混元 拉了 一个 群"
+        },
+        {
+          "id": "make3d",
+          "name": "一键生成3D",
+          "pw": 72,
+          "cost": 0,
+          "acc": 0.9,
+          "eff": "acc",
+          "line": "混元 变出了 一个 3D 模型"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "ling",
+      "name": "百灵",
+      "ship": "灵灵",
+      "ref": "百灵",
+      "nick": "灵灵",
+      "faction": "bigco",
+      "type": "长文",
+      "art": "ling",
+      "stats": {
+        "hp": 500,
+        "atk": 128,
+        "df": 92,
+        "spd": 60
+      },
+      "skills": [
+        {
+          "id": "pay",
+          "name": "扫码支付",
+          "pw": 56,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "百灵 亮出了 二维码"
+        },
+        {
+          "id": "trillion",
+          "name": "万亿参数",
+          "pw": 76,
+          "cost": 5,
+          "acc": 0.9,
+          "line": "百灵 搬出了 一万亿 个 参数"
+        },
+        {
+          "id": "song",
+          "name": "百灵鸣唱",
+          "pw": 40,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "百灵 唱 了 一段"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "llama",
+      "name": "Llama",
+      "ship": "羊驼",
+      "ref": "Llama",
+      "nick": "羊驼",
+      "faction": "overseas",
+      "type": "代码",
+      "art": "llama",
+      "stats": {
+        "hp": 620,
+        "atk": 130,
+        "df": 98,
+        "spd": 50
+      },
+      "skills": [
+        {
+          "id": "weights",
+          "name": "权重放出",
+          "pw": 68,
+          "cost": 0,
+          "acc": 1.0,
+          "line": "Llama 把 权重 扔进了 丛林"
+        },
+        {
+          "id": "spit",
+          "name": "羊驼吐口水",
+          "pw": 44,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "conf",
+          "line": "Llama 呸 了 一口"
+        },
+        {
+          "id": "tune",
+          "name": "社区微调",
+          "pw": 56,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "heal",
+          "line": "社区 给 Llama 调 了 一版"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "longcat",
+      "name": "LongCat",
+      "ship": "龙猫",
+      "ref": "LongCat",
+      "nick": "龙猫",
+      "faction": "bigco",
+      "type": "流量",
+      "art": "longcat",
+      "stats": {
+        "hp": 450,
+        "atk": 128,
+        "df": 84,
+        "spd": 82
+      },
+      "skills": [
+        {
+          "id": "deliver",
+          "name": "三十分钟送达",
+          "pw": 62,
+          "cost": 0,
+          "acc": 1.1,
+          "eff": "acc",
+          "line": "LongCat 骑着 电动车 冲 过来"
+        },
+        {
+          "id": "flash",
+          "name": "闪电推理",
+          "pw": 70,
+          "cost": 2,
+          "acc": 1.0,
+          "line": "LongCat 一眨眼 就 想 完了"
+        },
+        {
+          "id": "paw",
+          "name": "猫猫拳",
+          "pw": 46,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "LongCat 喵 了 一拳"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "unisound",
+      "name": "云知声",
+      "ship": "小云",
+      "ref": "云知声",
+      "nick": "小云",
+      "faction": "newco",
+      "type": "多模态",
+      "art": "unisound",
+      "stats": {
+        "hp": 440,
+        "atk": 122,
+        "df": 88,
+        "spd": 64
+      },
+      "skills": [
+        {
+          "id": "fork",
+          "name": "音叉校准",
+          "pw": 48,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "云知声 敲了 一下 音叉"
+        },
+        {
+          "id": "hear",
+          "name": "远场识别",
+          "pw": 58,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "云知声 听见了 你 的 悄悄话"
+        },
+        {
+          "id": "bell",
+          "name": "港股敲钟",
+          "pw": 72,
+          "cost": 4,
+          "acc": 0.9,
+          "line": "云知声 在 交易所 敲了 钟"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "cohere",
+      "name": "Cohere",
+      "ship": "小可",
+      "ref": "Cohere",
+      "nick": "小可",
+      "faction": "overseas",
+      "type": "搜索",
+      "art": "cohere",
+      "stats": {
+        "hp": 460,
+        "atk": 124,
+        "df": 94,
+        "spd": 56
+      },
+      "skills": [
+        {
+          "id": "rerank",
+          "name": "重新排序",
+          "pw": 58,
+          "cost": 0,
+          "acc": 1.1,
+          "eff": "acc",
+          "line": "Cohere 把 结果 重新 排 了 一遍"
+        },
+        {
+          "id": "rag",
+          "name": "检索增强",
+          "pw": 66,
+          "cost": 0,
+          "acc": 1.0,
+          "line": "Cohere 翻出了 公司 文档"
+        },
+        {
+          "id": "b2b",
+          "name": "只做企业",
+          "pw": 36,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "defDn",
+          "line": "Cohere 递上了 一份 合同"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "ship": "米丝",
+      "ref": "Mistral",
+      "nick": "米丝",
+      "faction": "overseas",
+      "type": "代码",
+      "art": "mistral",
+      "stats": {
+        "hp": 520,
+        "atk": 134,
+        "df": 86,
+        "spd": 68
+      },
+      "skills": [
+        {
+          "id": "wind",
+          "name": "西北风",
+          "pw": 64,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "Mistral 刮起了 一阵 西北风"
+        },
+        {
+          "id": "magnet",
+          "name": "磁力链接",
+          "pw": 70,
+          "cost": 0,
+          "acc": 1.0,
+          "line": "Mistral 只发了 一个 磁力 链接"
+        },
+        {
+          "id": "moe",
+          "name": "混合专家",
+          "pw": 78,
+          "cost": 4,
+          "acc": 0.9,
+          "eff": "acc",
+          "line": "Mistral 叫来了 八个 专家"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "mimo",
+      "name": "MiMo",
+      "ship": "咪莫",
+      "ref": "MiMo",
+      "nick": "咪莫",
+      "faction": "bigco",
+      "type": "代码",
+      "art": "mimo",
+      "stats": {
+        "hp": 470,
+        "atk": 132,
+        "df": 88,
+        "spd": 72
+      },
+      "skills": [
+        {
+          "id": "small",
+          "name": "小身板大推理",
+          "pw": 66,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "MiMo 只有 7B 却 做出了 难题"
+        },
+        {
+          "id": "eco",
+          "name": "人车家全生态",
+          "pw": 58,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "defDn",
+          "line": "MiMo 连上了 手机 汽车 和 家电"
+        },
+        {
+          "id": "dash",
+          "name": "兔兔冲刺",
+          "pw": 74,
+          "cost": 3,
+          "acc": 0.95,
+          "line": "MiMo 蹦 了 过去"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "ship": "光标",
+      "ref": "Cursor",
+      "nick": "光标",
+      "faction": "newco",
+      "type": "代码",
+      "art": "cursor",
+      "stats": {
+        "hp": 430,
+        "atk": 138,
+        "df": 82,
+        "spd": 76
+      },
+      "skills": [
+        {
+          "id": "tab",
+          "name": "Tab补全",
+          "pw": 56,
+          "cost": 0,
+          "acc": 1.2,
+          "eff": "acc",
+          "line": "Cursor 按了 一下 Tab"
+        },
+        {
+          "id": "agent",
+          "name": "代理模式",
+          "pw": 76,
+          "cost": 5,
+          "acc": 1.0,
+          "line": "Cursor 自己 把 活 干完了"
+        },
+        {
+          "id": "diff",
+          "name": "改了一千行",
+          "pw": 62,
+          "cost": 0,
+          "acc": 0.9,
+          "eff": "conf",
+          "line": "Cursor 交上了 一千 行 改动"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "nemotron",
+      "name": "Nemotron",
+      "ship": "绿绿",
+      "ref": "Nemotron",
+      "nick": "绿绿",
+      "faction": "overseas",
+      "type": "代码",
+      "art": "nemotron",
+      "stats": {
+        "hp": 580,
+        "atk": 130,
+        "df": 100,
+        "spd": 58
+      },
+      "skills": [
+        {
+          "id": "synth",
+          "name": "合成数据",
+          "pw": 60,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "heal",
+          "line": "Nemotron 自己 造了 一堆 数据"
+        },
+        {
+          "id": "cuda",
+          "name": "CUDA加持",
+          "pw": 72,
+          "cost": 3,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "Nemotron 开足了 显卡"
+        },
+        {
+          "id": "reward",
+          "name": "奖励模型",
+          "pw": 50,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "defDn",
+          "line": "Nemotron 给 你 打了 个 低分"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "rwkv",
+      "name": "RWKV",
+      "ship": "渡鸦",
+      "ref": "RWKV",
+      "nick": "渡鸦",
+      "faction": "wild",
+      "type": "长文",
+      "art": "rwkv",
+      "stats": {
+        "hp": 480,
+        "atk": 122,
+        "df": 92,
+        "spd": 62
+      },
+      "skills": [
+        {
+          "id": "rnn",
+          "name": "RNN复活",
+          "pw": 60,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "heal",
+          "line": "RWKV 从 旧论文 里 站了 起来"
+        },
+        {
+          "id": "linear",
+          "name": "线性注意力",
+          "pw": 64,
+          "cost": 0,
+          "acc": 1.1,
+          "eff": "acc",
+          "line": "RWKV 只 花了 一点点 内存"
+        },
+        {
+          "id": "feather",
+          "name": "黑羽飞散",
+          "pw": 52,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "spDn",
+          "line": "RWKV 洒 下 一片 黑羽"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "comfyui",
+      "name": "ComfyUI",
+      "ship": "节点酱",
+      "ref": "ComfyUI",
+      "nick": "节点酱",
+      "faction": "wild",
+      "type": "多模态",
+      "art": "comfyui",
+      "stats": {
+        "hp": 460,
+        "atk": 128,
+        "df": 90,
+        "spd": 60
+      },
+      "skills": [
+        {
+          "id": "node",
+          "name": "连连节点",
+          "pw": 58,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "ComfyUI 拖出了 一串 节点"
+        },
+        {
+          "id": "wires",
+          "name": "一团乱线",
+          "pw": 46,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "conf",
+          "line": "ComfyUI 的 线 缠 成了 一团"
+        },
+        {
+          "id": "render",
+          "name": "出图",
+          "pw": 74,
+          "cost": 3,
+          "acc": 0.95,
+          "line": "ComfyUI 跑完了 工作流"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "ship": "小欧",
+      "ref": "Ollama",
+      "nick": "小欧",
+      "faction": "wild",
+      "type": "代码",
+      "art": "ollama",
+      "stats": {
+        "hp": 500,
+        "atk": 120,
+        "df": 98,
+        "spd": 54
+      },
+      "skills": [
+        {
+          "id": "pull",
+          "name": "拉取模型",
+          "pw": 52,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "Ollama 拉下来 一个 模型"
+        },
+        {
+          "id": "local",
+          "name": "本地运行",
+          "pw": 60,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "heal",
+          "line": "Ollama 在 你 电脑 里 跑了 起来"
+        },
+        {
+          "id": "offline",
+          "name": "断网也能打",
+          "pw": 68,
+          "cost": 0,
+          "acc": 1.0,
+          "line": "断网 了，Ollama 照样 出手"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "moss",
+      "name": "MOSS",
+      "ship": "摩丝",
+      "ref": "MOSS",
+      "nick": "摩丝",
+      "faction": "wild",
+      "type": "长文",
+      "art": "moss",
+      "stats": {
+        "hp": 440,
+        "atk": 120,
+        "df": 94,
+        "spd": 52
+      },
+      "skills": [
+        {
+          "id": "paper",
+          "name": "发论文",
+          "pw": 56,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "MOSS 投了 一篇 论文"
+        },
+        {
+          "id": "crowd",
+          "name": "服务器挤爆",
+          "pw": 0,
+          "cost": 0,
+          "acc": 0.6,
+          "eff": "miss",
+          "line": "MOSS 的 服务器 被 挤爆了"
+        },
+        {
+          "id": "earth",
+          "name": "流浪地球",
+          "pw": 74,
+          "cost": 3,
+          "acc": 0.9,
+          "line": "MOSS 推着 地球 走了"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "suno",
+      "name": "Suno",
+      "ship": "小苏",
+      "ref": "Suno",
+      "nick": "小苏",
+      "faction": "newco",
+      "type": "流量",
+      "art": "suno",
+      "stats": {
+        "hp": 420,
+        "atk": 126,
+        "df": 82,
+        "spd": 74
+      },
+      "skills": [
+        {
+          "id": "song",
+          "name": "两分钟一首歌",
+          "pw": 62,
+          "cost": 0,
+          "acc": 1.0,
+          "line": "Suno 写好了 一首 歌"
+        },
+        {
+          "id": "hook",
+          "name": "洗脑副歌",
+          "pw": 46,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "conf",
+          "line": "副歌 在 你 脑子 里 转个 不停"
+        },
+        {
+          "id": "chart",
+          "name": "冲上榜单",
+          "pw": 74,
+          "cost": 4,
+          "acc": 0.9,
+          "eff": "acc",
+          "line": "Suno 的 歌 冲上了 榜单"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "stability",
+      "name": "Stability AI",
+      "ship": "稳稳",
+      "ref": "Stability AI",
+      "nick": "稳稳",
+      "faction": "overseas",
+      "type": "多模态",
+      "art": "stability",
+      "stats": {
+        "hp": 480,
+        "atk": 130,
+        "df": 86,
+        "spd": 60
+      },
+      "skills": [
+        {
+          "id": "diffuse",
+          "name": "扩散去噪",
+          "pw": 66,
+          "cost": 0,
+          "acc": 1.0,
+          "line": "一张 图 从 噪点 里 浮 了 出来"
+        },
+        {
+          "id": "brush",
+          "name": "画笔一挥",
+          "pw": 54,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "Stability 挥了 一下 画笔"
+        },
+        {
+          "id": "fingers",
+          "name": "六根手指",
+          "pw": 40,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "conf",
+          "line": "画出来 的 手 有 六根 手指"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "ascend",
+      "name": "昇腾",
+      "ship": "腾腾",
+      "ref": "昇腾",
+      "nick": "腾腾",
+      "faction": "bigco",
+      "type": "代码",
+      "art": "ascend",
+      "stats": {
+        "hp": 640,
+        "atk": 124,
+        "df": 105,
+        "spd": 44
+      },
+      "skills": [
+        {
+          "id": "chip",
+          "name": "国产芯片",
+          "pw": 64,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "defDn",
+          "line": "昇腾 亮出了 自家 芯片"
+        },
+        {
+          "id": "cluster",
+          "name": "万卡集群",
+          "pw": 76,
+          "cost": 5,
+          "acc": 0.9,
+          "line": "一万 张 卡 一起 转了 起来"
+        },
+        {
+          "id": "cann",
+          "name": "CANN适配",
+          "pw": 48,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "heal",
+          "line": "昇腾 把 代码 移植 好了"
+        }
+      ],
+      "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
     }
   ],
   "items": [
