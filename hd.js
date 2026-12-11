@@ -10,7 +10,7 @@ const HD = (() => {
 
   /* ---------- 素材 ---------- */
   const HD_ART = { claude:1, deepseek:1, doubao:1, gemini:1, glm:1, gpt:1, kimi:1, qianwen:1, qwen:'qianwen', wolf:1, claude_maid:1, claude_noble:1, grok:1, minimax:1,
-    gpt_v2:1, gpt_v3:1, gemini_v2:1, deepseek_v2:1, kimi_v2:1, qianwen_v2:1, doubao_v2:1, grok_v2:1, glm_v2:1,
+    gpt_v2:1, gpt_v3:1, gemini_v2:1, deepseek_v2:1, kimi_v2:1, qianwen_v2:1, doubao_v2:1, grok_v2:1, glm_v2:1, gemini_v3:1, deepseek_v3:1,
     /* 真人 Boss 全身立绘（用户提供的插画，tools/cutout.py 抠图） */
     altman:'boss_altman', liang:'boss_liang', musk:'boss_musk', jensen:'boss_jensen' };
   function artSrc(key) {

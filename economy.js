@@ -64,8 +64,8 @@ const ECON = (() => {
      GPT-6 照她给的视频「思考强度有了形象」：Luna = Q 版，Sol = 成年，Astra = 终极形态（_v3，展翅浮空） */
   const LOOK = {
     gpt: e => /Astra/.test(e.v) ? 'gpt_v3' : /Luna/.test(e.v) ? 'gpt' : e.d >= '2024-05' ? 'gpt_v2' : null,
-    gemini: e => e.d >= '2025-01' ? 'gemini_v2' : null,
-    deepseek: e => e.d >= '2025-01' ? 'deepseek_v2' : null,
+    gemini: e => /Gemini 4|3\.8/.test(e.v) ? 'gemini_v3' : e.d >= '2025-01' ? 'gemini_v2' : null,
+    deepseek: e => /V4/.test(e.v) ? 'deepseek_v3' : e.d >= '2025-01' ? 'deepseek_v2' : null,
     kimi: e => e.d >= '2025-01' ? 'kimi_v2' : null,
     qianwen: e => e.d >= '2025-01' ? 'qianwen_v2' : null,
     doubao: e => e.d >= '2025-06' ? 'doubao_v2' : null,
