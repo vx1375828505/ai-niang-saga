@@ -20,7 +20,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 
-## 2. 角色设定、文案、卡面与像素立绘（`docs/`、卡面美术）
+## 2. 项目自己做的角色设定、文案、卡面与像素立绘（`docs/`、卡面美术）
 
 **保留所有权利（All rights reserved）。**
 允许个人学习、评论、非商业转发；**禁止商用、禁止用于任何实体卡牌或付费产品**，
@@ -29,7 +29,18 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 > 原因：这个项目的资产是形象，不是代码。代码开放可以拉人共建，
 > 形象开放等于把资产送人。
 
-## 3. 字体
+## 2.5 第三方 AI 娘形象（不属于本项目，不在上面任何一条授权里）
+
+`art/hd/` 里的 AI 娘高清立绘（GPT 白龙娘、Claude 大小姐、DeepSeek 鲸鱼女仆、Grok、Gemini、Kimi、千问、GLM 等各版本造型）
+以及 `art/hd/src/girls/` 里的原图，**版权归原作者**：
+
+- AI 娘拟人形象设计：**B站 UP 主 ZipZipPipe**（https://space.bilibili.com/4168597）
+- 各家三视图、Q 版设定集、GPT「思考强度」视频等：网络上的 AI 娘二创作者（由项目作者整理提供）
+
+本项目只是**非商业的同人使用**，并标明出处以示尊重。这些图**不随 MIT 协议开放**：
+fork 本仓库的人不得把它们用于商业用途；原作者如不希望在此使用，请开 issue，我们会撤下。
+
+
 
 `fusion-pixel.ttf` — Fusion Pixel Font（缝合像素字体）
 SIL Open Font License 1.1，详见 https://fonts.google.com/origin 与上游仓库
@@ -37,6 +48,6 @@ TakWolf/fusion-pixel-font。许可证随字体一并保留，不得移除。
 
 ## 4. 内容性质声明
 
-本项目为**虚构的 AI 行业拟人恶搞**。所有角色均为原创像素形象，
-不使用任何厂商的商标、logo 或官方美术资产；卡面上的"疑似真身"仅为调侃指代，
+本项目为**虚构的 AI 行业拟人恶搞**。像素形象为原创；高清 AI 娘立绘来自二创作者（见 2.5）。
+不使用任何厂商的 logo 或官方美术资产；卡面上的"疑似真身"仅为调侃指代，
 不构成事实陈述、评测结论或商业指控。
