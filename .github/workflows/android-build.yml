@@ -59,7 +59,7 @@ jobs:
           VER=$(grep -oP "versionName '\K[^']+" android/build.gradle)
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
           mkdir -p dist
-          cp android/build/outputs/apk/debug/*.apk "dist/ai-trainer-v${VER}.apk"
+          cp android/build/outputs/apk/debug/*.apk "dist/ai-niang-saga-v${VER}.apk"
           ls -la dist
           # 这个版本号有没有发过（看仓库里有没有同名标签）
           if git ls-remote --exit-code --tags origin "refs/tags/v${VER}" >/dev/null; then
@@ -71,7 +71,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ai-trainer-android-apk
+          name: ai-niang-saga-android-apk
           path: dist/*.apk
           retention-days: 30
 
@@ -81,7 +81,7 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.ver }}
           target_commitish: ${{ github.sha }}
-          name: AI 训练师 v${{ steps.ver.outputs.ver }}（安卓测试版）
+          name: AI 娘物语 v${{ steps.ver.outputs.ver }}（安卓测试版）
           files: dist/*.apk
           body_path: docs/release-notes.md
 
