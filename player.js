@@ -27,8 +27,8 @@ const PLOOK = {
 
 const PLAYER = { name: '', style: 0, hair: 0, cloth: 1, model: '', front: null, back: null };
 /* 3D 形象（房间、夜景地图用；Kenney Blocky Characters，CC0）。没选过的按衣服颜色给一个 */
-const PMODELS = [['休闲', 'character-e'], ['夹克', 'character-b'], ['西装', 'character-q'], ['制服', 'character-j'], ['和服', 'character-n'], ['夜行', 'character-r'], ['运动', 'character-f'], ['工装', 'character-k']];
-function playerModel() { return PLAYER.model || ['character-r', 'character-b', 'character-j', 'character-f', 'character-e', 'character-k'][PLAYER.cloth] || 'character-e'; }
+/* 主角 3D 模型固定一个：Kenney Animated Characters Protagonists（CC0），深色上衣（见 tools/build-hero.js） */
+function playerModel() { return 'hero'; }
 
 function darkHex(hex, k) {
   const n = parseInt(hex.slice(1), 16);

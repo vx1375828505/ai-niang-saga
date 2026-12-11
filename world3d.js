@@ -116,6 +116,70 @@ const W3D = (() => {
       m.castShadow = m.receiveShadow = true; scene.add(m);
     });
   }
+  /* ---------- 公司大楼：每家一种造型（代码搭的），顶上挂公司招牌 ---------- */
+  function facadeTex(glow, body) {
+    return G3D.canvasTex(128, 256, (c, w, h) => {
+      c.fillStyle = body; c.fillRect(0, 0, w, h);
+      for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 14) { const r = Math.random(); c.fillStyle = r < .45 ? glow : (r < .6 ? '#ffd9a0' : '#0a0c16'); c.globalAlpha = r < .6 ? .55 + Math.random() * .45 : 1; c.fillRect(x, y, 8, 10); }
+      c.globalAlpha = 1;
+    });
+  }
+  function brandTex(b) {
+    return G3D.canvasTex(512, 160, (g, w, h) => {
+      g.fillStyle = b.plate; g.strokeStyle = b.glow; g.lineWidth = 8; rr(g, 6, 6, w - 12, h - 12, 18); g.fill(); g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 84; const F = 'system-ui,"PingFang SC","Noto Sans SC","WenQuanYi Zen Hei",sans-serif';
+      g.font = `900 ${fs}px ${F}`; while (g.measureText(b.text).width > w - 50 && fs > 30) { fs -= 4; g.font = `900 ${fs}px ${F}`; }
+      g.shadowColor = b.glow; g.shadowBlur = 22; g.fillStyle = b.col; g.fillText(b.text, w / 2, b.sub ? h / 2 - 14 : h / 2 + 4);
+      if (b.sub) { g.shadowBlur = 0; g.font = `700 30px ${F}`; g.fillStyle = '#ffffffcc'; g.fillText(b.sub, w / 2, h - 34); }
+    });
+  }
+  function brandSign(b, x, z, h, k = 1) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: brandTex(b), transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); s.renderOrder = 5;
+    s.scale.set(4.2 * k, 1.3 * k, 1); s.center.set(.5, 0); s.position.set(x, h, z); scene.add(s); signs.push(s); return s;
+  }
+  /* kind：glass 玻璃塔+光环 / round 圆柱+光带 / hex 六棱柱+绿边 / stepped 阶梯塔 / spire 细高塔+天线 / twist 错层旋转 */
+  function brandTower(brand, kind, w, d, h, podium = 0) {
+    const b = BRAND[brand], grp = new THREE.Group(), glow = new THREE.Color(b.glow);
+    const body = { glass: '#1b2a44', round: '#141c3a', hex: '#0b0d0b', stepped: '#3a2218', spire: '#1a1d2e', twist: '#151428' }[kind] || '#1a1d2e';
+    const mat = (rw, rh) => { const t = facadeTex(b.glow, body); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(1, rw), Math.max(1, rh));
+      return new THREE.MeshStandardMaterial({ color: '#8a93b0', map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .75, metalness: kind === 'glass' ? .7 : .3, roughness: kind === 'glass' ? .2 : .6 }); };
+    const edge = (geo, m) => { const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: glow, toneMapped: false })); l.position.copy(m.position); l.rotation.copy(m.rotation); grp.add(l); };
+    const add = (geo, y, rw, rh, withEdge = true, rot = 0) => { const m = new THREE.Mesh(geo, mat(rw, rh)); m.position.y = y; m.rotation.y = rot; m.castShadow = m.receiveShadow = true; grp.add(m); if (withEdge) edge(geo, m); return m; };
+    const glowMat = new THREE.MeshBasicMaterial({ color: glow, toneMapped: false });
+    let top = h;
+    if (podium) { add(new THREE.BoxGeometry(w, podium, d), podium / 2, w / 1.5, podium / 1.2); }
+    const y0 = podium, H = h - podium, sw = podium ? Math.min(w, d) * .55 : w, sd = podium ? Math.min(w, d) * .55 : d;
+    if (kind === 'glass') {
+      add(new THREE.BoxGeometry(sw, H * .82, sd), y0 + H * .41, sw / 1.2, H / 1.4);
+      add(new THREE.BoxGeometry(sw * .8, H * .18, sd * .8), y0 + H * .91, sw / 1.4, 1);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.max(sw, sd) * .55, .08, 8, 48), glowMat); ring.rotation.x = Math.PI / 2; ring.position.y = y0 + H + .2; grp.add(ring); foxes.push(ring);
+    } else if (kind === 'round') {
+      const r = Math.min(sw, sd) / 2; add(new THREE.CylinderGeometry(r * .9, r, H, 28, 1), y0 + H / 2, 6, H / 1.4, false);
+      for (let i = 1; i < 6; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(r * .97, .05, 6, 40), glowMat); t.rotation.x = Math.PI / 2; t.position.y = y0 + H * i / 6; grp.add(t); }
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(r * .8, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2a3a7a', emissive: glow, emissiveIntensity: .35, metalness: .6, roughness: .3 })); dome.position.y = y0 + H; grp.add(dome);
+      top = h + r * .8;
+    } else if (kind === 'hex') {
+      const r = Math.min(sw, sd) / 2; add(new THREE.CylinderGeometry(r * .85, r, H, 6, 1), y0 + H / 2, 5, H / 1.4);
+      add(new THREE.ConeGeometry(r * .85, 1.4, 6), y0 + H + .7, 1, 1); top = h + 1.4;
+    } else if (kind === 'stepped') {
+      [[1, .45], [.78, .3], [.56, .25]].reduce((yy, [k, f]) => { add(new THREE.BoxGeometry(sw * k, H * f, sd * k), yy + H * f / 2, sw * k / 1.2, H * f / 1.4); return yy + H * f; }, y0);
+    } else if (kind === 'spire') {
+      add(new THREE.BoxGeometry(sw * .7, H, sd * .7), y0 + H / 2, sw / 1.6, H / 1.4, true, Math.PI / 4);
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, 2.4, 6), new THREE.MeshStandardMaterial({ color: '#9aa0c0', metalness: .8 })); ant.position.y = h + 1.2; grp.add(ant);
+      const tip = G3D.glowSprite('#ff3b3b', .7, .9); tip.position.y = h + 2.4; grp.add(tip); top = h + .3;
+    } else {   /* twist */
+      const n = 6; for (let i = 0; i < n; i++) add(new THREE.BoxGeometry(sw * .8, H / n * .92, sd * .8), y0 + H / n * (i + .5), sw / 1.4, 1, true, i * .14);
+    }
+    grp.userData.top = top; return grp;
+  }
+  /* 有 Boss 的地点 → 哪家公司、什么造型、多高 */
+  const TOWER = {
+    hq: { brand: 'openai', kind: 'glass', hgt: 9 },
+    launch: { brand: 'openai', kind: 'spire', hgt: 6.5, podium: 1.6 },
+    datacenter: { brand: 'deepseek', kind: 'round', hgt: 6 },
+    exchange: { brand: 'nvidia', kind: 'hex', hgt: 7 },
+    valley: { brand: 'anthropic', kind: 'stepped', hgt: 6.5 },
+  };
   /* ---------- 楼 ---------- */
   const STYLE = {
     assoc: { glb: ['building-a', 'building-c'], color: '#8fb0ff', hgt: 3.2 },
@@ -128,7 +192,12 @@ const W3D = (() => {
   async function buildings() {
     for (const b of wd.BUILD) {
       const st = STYLE[b.id] || STYLE.assoc; const n = st.glb.length; const w = b.w / U, d = b.h / U;
-      for (let i = 0; i < n; i++) {
+      const tw = (typeof BRAND !== 'undefined') && TOWER[b.id];
+      if (tw) {
+        const t = brandTower(tw.brand, tw.kind, w * .96, d * .96, tw.hgt, tw.podium || 0); t.position.set(b.x / U + w / 2, 0, b.y / U + d / 2); scene.add(t);
+        brandSign(BRAND[tw.brand], b.x / U + w / 2, b.y / U + d + .3, Math.min(tw.hgt * .55, 4.6), tw.hgt > 8 ? 1.15 : 1);
+      }
+      for (let i = 0; i < (tw ? 0 : n); i++) {
         const o = await G3D.building(st.glb[i]); const bb = new THREE.Box3().setFromObject(o); const sz = bb.getSize(new THREE.Vector3());
         const k = Math.min((w / n) / sz.x, d / sz.z) * .98; const ky = Math.max(k, st.hgt / sz.y);
         o.scale.set(k, ky, k); const c = bb.getCenter(new THREE.Vector3());
@@ -153,9 +222,16 @@ const W3D = (() => {
     for (let y = 60; y < WH; y += 120) { ring.push([-90, y], [WW + 90, y]); }
     const pool = ['building-skyscraper-a', 'building-skyscraper-c', 'building-skyscraper-d', 'building-skyscraper-e', 'building-b', 'building-e', 'building-h'];
     let s = 3; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-    for (const [x, y] of ring) {
+    const RB = ['google', 'alibaba', 'zhipu', 'minimax', 'moonshot', 'bytedance', 'xai', 'meta'], KINDS = ['twist', 'round', 'hex', 'stepped', 'glass', 'spire'];
+    let bi = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const [x, y] = ring[i];
+      if (typeof BRAND !== 'undefined' && y < WH && i % 3 === 0 && bi < RB.length) {   /* 南边那排在镜头前面，不放高楼 */
+        const h = 6 + rnd() * 3, t = brandTower(RB[bi], KINDS[bi % KINDS.length], 2.8, 2.8, h); t.position.set(x / U, 0, y / U); scene.add(t);
+        brandSign(BRAND[RB[bi]], x / U, y / U + 1.7, h * .55, 1); bi++; continue;
+      }
       const o = await G3D.building(pool[Math.floor(rnd() * pool.length)]); const bb = new THREE.Box3().setFromObject(o); const sz = bb.getSize(new THREE.Vector3());
-      const k = 2.8 / Math.max(sz.x, sz.z), ky = k * (1 + rnd() * 1.6); o.scale.set(k, ky, k); o.rotation.y = Math.floor(rnd() * 4) * Math.PI / 2;
+      const k = 2.8 / Math.max(sz.x, sz.z), ky = y > WH ? Math.min(k * .5, 1.2 / sz.y) : k * (1 + rnd() * 1.6);   /* 南边那排在镜头前，压矮 */ o.scale.set(k, ky, k); o.rotation.y = Math.floor(rnd() * 4) * Math.PI / 2;
       o.position.set(x / U, -bb.min.y * ky, y / U); scene.add(o); winGlow(o, rnd() < .5 ? '#ffc47a' : '#7fd8ff');
     }
   }
@@ -262,6 +338,7 @@ const W3D = (() => {
       if (n.id === 'deepseek' && qn !== 'deepseek') return;
       put(n.id, n.art, 1.9, n.x, n.y, true);
     });
+    if (wd.MOBS) wd.MOBS.forEach(m => { if (wd.mobOn(m)) put('mob' + m.i, m.key, 1.35, m.x, m.y, true, '#ff9a3d'); });
     if (q && q.boss) { const b = BOSSES.find(x => x.id === q.boss); if (b) put('boss', b.key, 2.2, q.at.x + 46, q.at.y + 30, true, '#ff3d6a'); }
     const lead = FLAGS.starter && S.party[0];
     if (lead) { const [fx, fy] = P.trail.length > 12 ? P.trail[P.trail.length - 12] : [P.x - 34, P.y - 4]; put('lead', lead.art, 1.45, fx - 4, fy, P.moving, '#ffd88a'); }

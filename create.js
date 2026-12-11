@@ -1,6 +1,6 @@
 /* ============================================================
    新建角色（新版）：深色背景 + 发光底座 + 3D 人物慢慢转，选造型、起名字
-   造型 = Kenney Blocky Characters（CC0）里挑的 8 个；名字最多 8 个字
+   主角模型固定一个（playerModel）；名字最多 8 个字
    旧的像素版 showCreate（player.js）留给没有 3D 的情况
    ============================================================ */
 'use strict';
@@ -8,11 +8,9 @@ const CREATE = (() => {
   const $ = id => document.getElementById(id);
   function open(done) {
     const el = $('homeScene'); el.style.display = '';
-    let idx = Math.max(0, PMODELS.findIndex(m => m[1] === playerModel()));
     el.innerHTML = `<div class="uiApp cApp">
       <canvas id="cCv"></canvas>
       <div class="cHead"><small>NEW TRAINER</small><b>新建角色</b><span>你 就是 这一届 的 训练师</span></div>
-      <div class="cPick"><button class="cArr" data-d="-1">‹</button><div class="cName"><small>造型</small><b id="cLook"></b><i id="cDots"></i></div><button class="cArr" data-d="1">›</button></div>
       <div class="cForm">
         <label>训练师 名字</label>
         <input id="cNameIn" maxlength="8" placeholder="点这里 输入名字（最多 8 个字）" value="${(PLAYER.name || '').replace(/"/g, '')}">
@@ -40,18 +38,16 @@ const CREATE = (() => {
     const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: .035, color: '#9fb4ff', transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(pts);
     let ch = null, alive = true, spin = 0; const clock = new THREE.Clock();
     async function load() {
-      const m = PMODELS[idx]; $('cLook').textContent = m[0]; $('cDots').innerHTML = PMODELS.map((_, i) => `<em class="${i === idx ? 'on' : ''}"></em>`).join('');
-      const c = await G3D.character(m[1], 1.1); if (ch) scene.remove(ch.obj); ch = c; scene.add(ch.obj); ch.play('emote-yes', 0, true); setTimeout(() => ch === c && c.play('idle', .4), 1000);
+      ch = await G3D.character(playerModel(), 1.3); scene.add(ch.obj); ch.play('jump', 0, true); setTimeout(() => ch.play('idle', .4), 900);
     }
-    el.querySelectorAll('.cArr').forEach(b => b.onclick = () => { idx = (idx + (+b.dataset.d) + PMODELS.length) % PMODELS.length; load(); });
     (function loop() { if (!alive) return; const dt = Math.min(.05, clock.getDelta()); spin += dt * .5; if (ch) { ch.obj.rotation.y = Math.sin(spin) * .7; ch.update(dt); } ring.rotation.z += dt * .4; pts.rotation.y += dt * .05; comp.render(); requestAnimationFrame(loop); })();
     load();
     const inp = $('cNameIn');
-    inp.oninput = () => { const t = inp.value.trim(); $('cMsg').textContent = t ? `${t}，好名字！挑好 造型，点「确定」出发。` : '先 给 自己 起 个 名字。'; };
+    inp.oninput = () => { const t = inp.value.trim(); $('cMsg').textContent = t ? `${t}，好名字！点「确定」出发。` : '先 给 自己 起 个 名字。'; };
     $('cOk').onclick = () => {
       const t = inp.value.trim().slice(0, 8);
       if (!t) { $('cMsg').textContent = '名字 还 空着 呢。'; inp.focus(); return; }
-      PLAYER.name = t; PLAYER.model = PMODELS[idx][1]; savePlayer(); rebuildPlayer();
+      PLAYER.name = t; PLAYER.model = playerModel(); savePlayer(); rebuildPlayer();
       alive = false; removeEventListener('resize', fit); R.dispose(); el.innerHTML = ''; el.style.display = 'none';
       done && done();
     };

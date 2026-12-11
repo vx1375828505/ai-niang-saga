@@ -23,7 +23,7 @@
 | Fantasy RPG Background | AliHamieh | CC0 | https://opengameart.org/node/156320 | 备用 |
 | Furniture Kit | Kenney | CC0 | https://opengameart.org/content/furniture-kit （原站 https://kenney.nl/assets/furniture-kit ） | 主角房间的 3D 家具、墙、地板（`art/3d/src/furniture/`，打包进 `art/3d/models-room.js`） |
 | City Kit (Commercial) 2.1 | Kenney | CC0 | https://opengameart.org/content/city-kit-commercial （原站 https://kenney.nl/assets/city-kit-commercial ） | 3D 夜景地图的楼（`art/3d/src/city/`，打包进 `art/3d/models-city.js`） |
-| Blocky Characters 2.0 | Kenney | CC0 | https://opengameart.org/content/blocky-characters （原站 https://kenney.nl/assets/blocky-characters ） | 主角的 3D 形象和走路/待机等动作（`art/3d/src/chars/`，打包进 `art/3d/models-room.js`） |
+| Animated Characters Protagonists 1.2 | Kenney | CC0 | https://opengameart.org/content/animated-characters-protagonists （原站 https://kenney.nl/assets/animated-characters-protagonists ） | 主角的 3D 形象和走路/待机等动作（`art/3d/src/hero/`，贴图上衣改了颜色，合成 `hero.glb` 后打包进 `art/3d/models-room.js`） |
 | three.js r147 | three.js authors | MIT | https://github.com/mrdoob/three.js （npm `three@0.147.0`） | 3D 渲染（`lib/three.min.js`、`lib/three-extras.js`：GLTF/OBJ/MTL 加载、骨骼动画克隆、辉光后期） |
 
 CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这里仍然写上，方便查）。每个包里的 `License.txt` 原文写的是：
@@ -34,3 +34,19 @@ CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这�
 
 **角色高清立绘**：高清样图里的 AI 娘用的是仓库里 `art/raw/*.png` 的原图（之前像素版就是从这些图缩出来的），用 `tools/cutout_raw.py` 去掉白底。这批原图来自参考视频截图（`art/raw/dy/`），原作者没有记录。本项目免费开源、不收费；如果原作者有异议就换成自己画的。
 **许可放宽（Agnes 12-10）**：游戏免费开源，除 CC0 外也可以用 CC-BY、CC-BY-SA 等允许开源使用的素材，必须在本文件写清作者和许可；不用从别人商业游戏里提取的资源。
+
+## 用户提供的素材（不是 CC 授权，上架前要再确认）
+
+| 素材 | 来源 | 用在哪 | 备注 |
+|---|---|---|---|
+| 真人 Boss 全身插画 11 张（唐杰、吴泳铭、闫俊杰、梁文锋、杨植麟、阿莫迪、皮查伊×2、奥特曼、马斯克、黄仁勋） | 用户 2026-12-10 提供的插画（`art/hd/src/boss/*.webp`） | 抠图后放 `art/hd/boss_*.png`；现在战斗里用了奥特曼、梁文锋、马斯克、黄仁勋 | 画的是真人：只当新闻 Boss 用。正式上架前要确认肖像权，必要时换掉 |
+
+
+- Claude 娘新造型参考图（女仆装设定图、贵族长裙全身 / 三视图 / Q 版）：用户 12-11 提供，`art/hd/src/girls/claude/`。来源和授权待她确认。
+- AI 娘版本造型素材包（「AI 娘形象对照图」、各家三视图、Q 版设定集、GPT「思考强度」视频）：用户 12-11 提供（`ai_娘图包.zip`），用到的原图在 `art/hd/src/girls/<名字>/`，抠图后是 `art/hd/*_v2.png`、`gpt_v3.png`、`grok.png`、`minimax.png`。部分是抖音 / 小红书截图，**来源和授权待她确认，发行前必须确认能用**。
+  - 12-11 查到：这套 AI 娘形象（白龙 GPT、橙发 Claude、鲸鱼女仆 DeepSeek、金发 Grok 等）的原设计是 **B站 UP 主 ZipZipPipe**（space.bilibili.com/4168597）。证据：B站视频「各ai娘的创造之父」简介写「(ai娘二创形象设计)——UP主ZipZipPipe」；YouTube「AI Girls Daily」等频道封面标注「角色形象：B站 ZipZipPipe AI娘（二创）」。素材包里的图多半是这套设计或其二创。
+  - 12-11 从 B站视频封面截取的造型（原图存 `art/hd/src/girls/<名字>/web_*.png`）：
+    - `gemini_v3.png`（彩虹尾巴版 Gemini）← B站 BV1hEWJ6NEis，UP 主「Gemini娘」
+    - `deepseek_v3.png`（雪地双剑 DeepSeek）← B站 BV1yMsP6SEfs，UP 主「阿佐az」（封面带 RunningHub AI 水印）
+  - 另记：「千问APP」官方号置顶「欢迎大家二创」，并用千问大小姐形象发了《千问GO》；B站「无知少女の末路」分享了 97 个 Q 版 GLM 娘透明素材（BV1gkW362ErA），以后 GLM 可以优先用
+  - ⚠️ 仓库是公开的，这些图已经推到 GitHub。正式发行前要向 ZipZipPipe（以及具体画图的二创作者）要授权，或换成自己授权的图。

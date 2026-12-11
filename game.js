@@ -166,6 +166,7 @@ function cardHTML(m, isFoe){
   if(m.st==='conf')  chip = '<span class="statchip conf">混乱</span>';
   if(m.st==='ghost') chip = '<span class="statchip ghost">隐身</span>';
   if(m.st==='over')  chip = '<span class="statchip ban">过载</span>';
+  if(m.st==='mute')  chip = '<span class="statchip conf">静音</span>';
   return `<div class="row1"><span class="nm">${m.name} <span class="fem">${m.sex||"♀"}</span></span>`+
          (isFoe? `<span>Lv${m.lv}</span>` : chip) +
          (isFoe? chip : '') + `</div>`+
@@ -190,6 +191,8 @@ function render(){
   }
 }
 function pay(n){
+  if(window.STORY && typeof ECON !== 'undefined'){   /* 剧情版：消费 = 进度，不会超预算 */
+    ECON.add(n); S.total = ECON.spend(); S.money = 0; render(); return false; }
   if(n>0) S.money += n;
   else S.money = Math.max(0, S.money + n);
   render();
@@ -204,9 +207,10 @@ function menuMain(){
   if(S.over) return;
   if(S.party[S.ai] && S.party[S.ai].hp<=0){
     const ok = S.party.findIndex(m=>m.hp>0);
-    if(ok>=0){ S.ai = ok; render(); }
+    if(ok>=0){ resetThink(); S.ai = ok; render(); }
   }
   const m = S.party[S.ai], f = S.foe;
+  const TH = thinkOn(m);
   const EFF = {ban:'封禁对方', conf:'让对方混乱', heal:'回血 25%', acc:'精度提升', spDn:'降低攻击', defDn:'降低防御', miss:'可能卡住'};
   const sk = m.skills.map((s,i)=>{
     const sup = !s.pw || s.pw<=20;
@@ -214,19 +218,38 @@ function menuMain(){
     const badge = mul>1 ? `<span class="badge">克制 ×${mul}</span>` : (mul<1 ? '<span class="badge weak">被抵抗</span>' : '');
     const info = s.pw ? `威力 <span class="pw">${s.pw}</span>` + (s.eff&&EFF[s.eff] ? ' · '+EFF[s.eff] : '') : (EFF[s.eff]||'辅助');
     return `<button class="hdSk ${mul>1?'best':''}" data-i="${i}">${badge}<div class="n"><span class="tpc t-${sup?'辅':m.type}">${sup?'辅':m.type[0]}</span>${s.n}</div>`+
-           `<div class="m">${info}<span class="cost">${s.cost?'$'+s.cost:'免费'}</span></div></button>`;
+           `<div class="m">${info}<span class="cost">${(window.STORY && m.verE && typeof ECON!=='undefined') ? ECON.usdTxt(ECON.cost(m,s,S.think).usd) : s.cost?'$'+s.cost:'免费'}</span></div></button>`;
   }).join('');
   const party = S.party.map((p,i)=>{ const a = HD.artSrc(p.art);
     return `<button class="hdPt ${i===S.ai?'on':''} ${p.hp<=0?'down':''}" data-p="${i}" title="${p.name}"><img class="${a.px?'px':''}" src="${a.src}"></button>`; }).join('');
-  panelHTML(`<div class="hdSkills">${sk}</div>`+
+  const tb = TH ? `<div class="hdThink"><span>思考强度</span>${ECON.THINK.map((t,i)=>`<button class="t${i} ${i===S.think?'on':''} ${i>ECON.thinkCap(m.verE)?'lock':''}" data-t="${i}">${t.n}</button>`).join('')}</div>` : '';
+  panelHTML(tb + `<div class="hdSkills">${sk}</div>`+
     `<div class="hdActs"><button class="hdAc" data-a="bag">🎒 背包</button><button class="hdAc" data-a="swap">⇄ 换人</button><button class="hdAc" data-a="run">↩ 逃跑</button></div>`+
     `<div class="hdParty">${party}<span class="sp">队伍 ${S.party.length}/6</span></div>`);
   $('panel').querySelectorAll('.hdSk').forEach(b=>{ b.onclick = () => { if(S.busy) return; useSkill(+b.dataset.i); }; });
+  $('panel').querySelectorAll('.hdThink button').forEach(b=>{ b.onclick = () => { if(S.busy) return; setThink(+b.dataset.t); }; });
   $('panel').querySelectorAll('.hdAc').forEach(b=>{ b.onclick = () => { if(S.busy) return; act(b.dataset.a); }; });
   $('panel').querySelectorAll('.hdPt').forEach(b=>{ b.onclick = () => { if(S.busy) return; const i=+b.dataset.p; if(i!==S.ai) swapTo(i); }; });
 }
 
 function menuSkills(){ menuMain(); }
+
+/* ==================== 思考强度（剧情版，有 版本 的 AI 娘 才有） ==================== */
+function thinkOn(m){ return !!(window.STORY && typeof ECON!=='undefined' && m && m.verE); }
+function resetThink(){ S.think = 1; S.party.forEach(p=>{ p.tArt = null; }); if (HD.aura) HD.aura(0); }
+const THINK_SAY = [
+  m => `${m.name} 把 思考 调到 低……眼神 逐渐 清澈 又 愚蠢。`,
+  m => `${m.name} 恢复了 正常 思考。`,
+  m => `${m.name} 开始 深度 思考！气场 变了！`,
+  m => `${m.name} 思考 强度 拉满！！金光 炸裂，token 在 燃烧！`];
+async function setThink(i){
+  const m = S.party[S.ai]; if (!thinkOn(m) || i === S.think) return;
+  if (i > ECON.thinkCap(m.verE)) { S.busy = true; await say(`${m.verName} 还 不 支持「${ECON.THINK[i].n}」思考。去 编队 里 升级 版本 才行。`); S.busy = false; return menuMain(); }
+  S.busy = true; const prev = S.think; S.think = i;
+  const art = ECON.thinkArt(m, i); m.tArt = art === m.art ? null : art;
+  await HD.think(i, prev, art); render();
+  await say(THINK_SAY[i](m)); S.busy = false; menuMain();
+}
 
 function menuBag(){
   panelHTML('<div class="hdList">' + S.items.map((it,i)=>
@@ -290,6 +313,17 @@ async function applyEffect(sk, src, tgt, isPlayer){
     case 'miss':
       await say(`${src.name} 卡住了，这回合 什么都没 输出。`);
       break;
+    case 'mute':
+      tgt.st='mute'; tgt.stTurn=1; render();
+      await say(`${tgt.name} 被 嘘住了，下回合 不敢 说话。`);
+      break;
+    case 'dodge':
+      src.dodge = true;
+      await say(`${src.name} 进入了 排队 状态，下一次 攻击 打不中 它。`);
+      break;
+    case 'noop':
+      await say(sk.after || '……什么 都 没 发生。');
+      break;
     default: break;
   }
   void tEl;
@@ -302,19 +336,27 @@ async function attack(who, sk){
   const tEl = isPlayer ? $('eSpr') : $('aSpr');
 
   await say(`${src.name} 使用了 ${sk.n}！`);
-  if(sk.cost>0){
+  if(isPlayer && window.STORY && src.verE && typeof ECON !== 'undefined'){   /* 按 当前 版本 的 API 价格 记账 */
+    const c = ECON.cost(src, sk, S.think); pay(c.usd); HD.money(c.usd, `+${ECON.usdTxt(c.usd)} · ${ECON.tokTxt(c.tok)} token` + (c.think ? `（思考 ${ECON.tokTxt(c.think)}）` : '')); }
+  if(isPlayer && thinkOn(src) && ECON.THINK[S.think].timeout && Math.random() < ECON.THINK[S.think].timeout){
+    HD.tag(isPlayer, '思考 超时'); await say(`${src.name} 想 得 太 深 了…… 请求 超时，这一招 没 发 出去！（token 照 扣）`); return; }
+  if(!isPlayer && S.boss && sk.line) await say(sk.line);
+  if(sk.cost>0 && !window.STORY){
     const broke = pay(sk.cost); if (isPlayer) HD.money(sk.cost);
     await say(`扣费 $${sk.cost}。（累计消费 $${S.total+S.money}）`);
     if(broke) return endBudget();
   }
   if(src.st==='ghost'){ src.st=null; await say(`${tgt.name} 找不到 目标，打空了。`); return; }
-  if(sk.eff==='miss'){ await HD.cast(isPlayer, sk, src); return applyEffect(sk,src,tgt,isPlayer); }
+  if(sk.eff==='miss' || (!sk.pw && sk.fx)){ await HD.cast(isPlayer, sk, src); return applyEffect(sk,src,tgt,isPlayer); }
+  if(tgt.dodge && sk.pw){ tgt.dodge=false; await HD.cast(isPlayer, sk, src); HD.tag(isPlayer, '503 请求失败');
+    await say(`${tgt.name}：服务器繁忙。这一招 排队 排丢了，没打中。`); return; }
 
   let d = calcDmg(src,tgt,sk);
+  if (isPlayer && thinkOn(src) && d > 0) d = Math.max(1, Math.round(d * ECON.THINK[S.think].dmg));
   if (S.boss && S.boss.mech==='distill' && !isPlayer && ACCUSED.includes(tgt.key)) d = Math.round(d*1.5);
   const mul = typeMul(src.type,tgt.type);
   await HD.cast(isPlayer, sk, src);
-  if (d > 0) { HD.hit(isPlayer, d, mul); tgt.hp -= d; render(); }
+  if (d > 0) { HD.hit(isPlayer, d, mul); tgt.hp -= d; render(); if (sk.tag) setTimeout(() => HD.tag(isPlayer, sk.tag), 420); }
   await say(`${tgt.name} 受到 ${d} 点伤害${mul>1?'，类型 克制！':(mul<1?'，类型 被抵抗。':'')}`);
   if(sk.risk==='ban' && Math.random()<0.34){ src.st='ban'; src.stTurn=1; stamp('封禁'); render();
     await say(`${src.name} 因为 太能 白嫖，被 平台 封禁了！`); }
@@ -335,6 +377,8 @@ async function tickStatus(m, isPlayer){
   if(m.st==='conf'){ m.stTurn--; if(m.stTurn<=0){m.st=null;}
     if(Math.random()<0.4){ const d=Math.max(3,Math.round(m.hpMax*0.06)); m.hp-=d; HD.dizzy(isPlayer); HD.hurt(isPlayer?'me':'foe');
       await say(`${m.name} 在 混乱中 幻觉了，自己 掉了 ${d} 点血。`); render(); return false; } }
+  if(m.st==='mute'){ m.stTurn--; m.st = m.stTurn>0?'mute':null; render();
+    await say(`${m.name} 想 说话，但 想起了 那一声「嘘」。这回合 没 出招。`); return false; }
   if(m.st==='ghost'){ m.stTurn--; if(m.stTurn<=0) m.st=null; }
   if(m.st==='over'){ const d=Math.max(2,Math.round(m.hpMax*0.05)); m.hp-=d; render();
     await say(`${m.name} 持续 过载，掉 ${d} 点血。`); if(m.hp<=0) return false; }
@@ -415,7 +459,7 @@ async function useItem(i){
 async function swapTo(i){
   if(i===S.ai || S.party[i].hp<=0) return menuSwap();
   S.busy = true;
-  S.ai = i; render(); HD.revive('me'); menuMain();
+  resetThink(); S.ai = i; render(); HD.revive('me'); menuMain();
   await say(`${PNAME()}：就决定你了，${S.party[i].name}！`);
   await foeTurn();
   if(S.party[S.ai].hp<=0) return resolveKO();
@@ -467,7 +511,7 @@ async function resolveKO(){
         await say(S.boss.leave || `${S.foe.name} 被 董事会 罢免了！它 离开了 会议室……`);
         await sleep(300);
         await say(S.boss.back || '……5 天后，它 又 回来了，满血！');
-        S.foe.hp = S.foe.hpMax; HD.revive('foe'); render();
+        S.foe.hp = S.foe.hpMax; HD.revive('foe'); if (HD.fx) HD.fx('letters', true); render();
         return nextTurn();
       }
       return bossWin();
@@ -642,7 +686,7 @@ async function intro(enemyKey, enemyLv, firstLine, boss){
   S.boss = boss || null; S.bossBack = false;
   if (boss) { S.foe.hpMax = S.foe.hp = Math.round(S.foe.hpMax * (window.STORY ? 1.0 : (boss.hpMul || 2))); }
   if (!S.party.length) S.party = [mkMon('doubao', 2)];
-  S.ai = 0; S.turn = 0; S.fled = 0;
+  S.ai = 0; S.turn = 0; S.fled = 0; resetThink();
   panelHTML('');
   render();
   const story = !!S.storyCb;
