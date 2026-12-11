@@ -55,53 +55,60 @@ object SaveFile {
 
     /** 文件名：AI训练师_玩家名_存档编码.md（名字里文件名不能用的字符换成 _） */
     fun fileName(d: Data): String {
-        val safe = d.playerName.replace(Regex("[\\\\/:*?\"<>|\\s]"), "_").ifBlank { "玩家" }
-        return "AI训练师_${safe}_${d.saveCode}.md"
+        val safe = d.playerName.replace(Regex("[\\\\/:*?\"<>|\\s]"), "_").ifBlank { I18n.t("save.noName") }
+        return "${I18n.t("save.filePrefix")}_${safe}_${d.saveCode}.md"
     }
 
-    /** partyText 是给人看的队伍概况，比如「豆包 Lv2、千问 Lv3」 */
+    /**
+     * partyText 是给人看的队伍概况，比如「豆包 Lv2、千问 Lv3」。
+     * 给人看的部分用保存时的游戏语言写；数据块和校验码跟语言无关，哪种语言存的都能读。
+     */
     fun toMarkdown(d: Data, partyText: String): String {
         val json = toJson(d)
         val show = { s: String -> s.replace("\n", " ") }
+        val t = { key: String -> I18n.t(key) }
+        val colon = t("save.md.colon")
+        fun item(key: String, value: String) = "- **${t(key)}**$colon$value\n"
         return buildString {
-            append("# AI 训练师 存档\n\n")
-            append("- **玩家**：").append(show(d.playerName)).append('\n')
-            append("- **玩家 ID**：").append(d.playerId).append('\n')
-            append("- **存档编码**：").append(d.saveCode).append('\n')
-            append("- **保存时间**：").append(d.savedAt).append('\n')
-            append("- **游戏版本**：v").append(d.version).append('\n')
-            append("- **进度**：第 ").append(d.episode).append(" 集，累计消费 $").append(d.totalSpend).append('\n')
-            append("- **队伍**：").append(show(partyText)).append('\n')
+            append("# ").append(t("save.md.title")).append("\n\n")
+            append(item("save.md.player", show(d.playerName)))
+            append(item("save.md.playerId", d.playerId))
+            append(item("save.md.code", d.saveCode))
+            append(item("save.md.time", d.savedAt))
+            append(item("save.md.version", "v" + d.version))
+            append(item("save.md.progress", I18n.t("save.md.progressText", d.episode, d.totalSpend)))
+            append(item("save.md.party", show(partyText)))
             append('\n')
-            append("**怎么读取**：打开游戏，点「读取」，在弹出的选文件窗口里选中这个文件。\n\n")
-            append("**换手机**：把这个文件发到新手机（微信、QQ 都行），再按上面的方法读取。\n\n")
-            append("## 存档数据\n\n")
-            append("下面这段给游戏读取用，改动任何一个字都会读取失败。\n\n")
+            append(t("save.md.howLoad")).append("\n\n")
+            append(t("save.md.newPhone")).append("\n\n")
+            append("## ").append(t("save.md.dataHead")).append("\n\n")
+            append(t("save.md.dataNote")).append("\n\n")
             append("```json\n").append(json).append("\n```\n\n")
-            append("校验码：`").append(checksum(json)).append("`\n")
+            append(t("save.md.checksum")).append(colon).append('`').append(checksum(json)).append("`\n")
         }
     }
 
     fun parse(raw: String): Result {
         val text = raw.removePrefix("﻿").replace("\r\n", "\n").replace('\r', '\n')
         val start = text.indexOf("```json\n")
-        if (start < 0) return Result.Bad("这不是 AI 训练师的存档文件")
+        if (start < 0) return Result.Bad(I18n.t("save.err.notSave"))
         val bodyStart = start + "```json\n".length
         val end = text.indexOf("\n```", bodyStart)
-        if (end < 0) return Result.Bad("存档数据不完整，文件可能坏了")
+        if (end < 0) return Result.Bad(I18n.t("save.err.incomplete"))
         val json = text.substring(bodyStart, end)
-        val m = Regex("校验码：`?([0-9A-Fa-f]{16})`?").find(text, end)
-            ?: return Result.Bad("存档缺少校验码，文件可能坏了")
+        // 简体、繁体、英文存的都认（v0.5.2 存的是「校验码：`…`」）
+        val m = Regex("(?:校验码|校驗碼|Checksum)\\s*[：:]\\s*`?([0-9A-Fa-f]{16})`?").find(text, end)
+            ?: return Result.Bad(I18n.t("save.err.noChecksum"))
         if (!m.groupValues[1].equals(checksum(json), ignoreCase = true)) {
-            return Result.Bad("存档被改过或已损坏，读不了")
+            return Result.Bad(I18n.t("save.err.tampered"))
         }
         val root: JsonValue = try {
             JsonReader().parse(json)
         } catch (e: Exception) {
-            return Result.Bad("存档数据读不出来")
+            return Result.Bad(I18n.t("save.err.unreadable"))
         }
-        if (root.getString("game", "") != GAME) return Result.Bad("这不是 AI 训练师的存档文件")
-        if (root.getInt("format", 0) > FORMAT) return Result.Bad("这个存档来自更新的版本，\n请先更新游戏")
+        if (root.getString("game", "") != GAME) return Result.Bad(I18n.t("save.err.notSave"))
+        if (root.getInt("format", 0) > FORMAT) return Result.Bad(I18n.t("save.err.newer"))
 
         val party = mutableListOf<Member>()
         var p = root.get("party")?.child

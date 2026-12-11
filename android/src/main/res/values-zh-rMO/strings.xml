@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面上的 App 名字（需求 #19）：其他语言 English，中文简体，台港澳/繁体用繁体 -->
+<resources>
+    <string name="app_name">AI 訓練師</string>
+</resources>

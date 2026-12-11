@@ -117,19 +117,19 @@ class ErrorLog(private val activity: Activity) {
                 }
                 val resolver = activity.contentResolver
                 val u = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("系统没给出保存位置")
+                    ?: throw IllegalStateException(I18n.t("plat.noLocation"))
                 resolver.openOutputStream(u)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                    ?: throw IllegalStateException("打不开要写的文件")
+                    ?: throw IllegalStateException(I18n.t("plat.cantWrite"))
                 uri = u
-                "日志已保存到：下载/AI训练师/$name"
+                I18n.t("log.saved", "${I18n.t("plat.downloads")}/AI训练师/$name")
             } else {
                 val outDir = activity.getExternalFilesDir(null) ?: activity.filesDir
                 File(outDir, name).writeText(text, Charsets.UTF_8)
-                "日志已保存到：Android/data/${activity.packageName}/files/$name"
+                I18n.t("log.saved", "Android/data/${activity.packageName}/files/$name")
             }
         } catch (e: Throwable) {
             logError("导出日志", e)
-            "日志没存成文件，改用分享发出去"
+            I18n.t("log.shareInstead")
         }
 
         activity.runOnUiThread {
@@ -137,7 +137,7 @@ class ErrorLog(private val activity: Activity) {
             try {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, "AI 训练师 报错日志")
+                    putExtra(Intent.EXTRA_SUBJECT, I18n.t("log.subject"))
                     val u = uri
                     if (u != null) {
                         putExtra(Intent.EXTRA_STREAM, u)
@@ -147,7 +147,7 @@ class ErrorLog(private val activity: Activity) {
                         putExtra(Intent.EXTRA_TEXT, text.takeLast(MAX_SHARE_CHARS))
                     }
                 }
-                activity.startActivity(Intent.createChooser(send, "发送报错日志"))
+                activity.startActivity(Intent.createChooser(send, I18n.t("log.chooser")))
             } catch (e: Throwable) {
                 logError("打开分享", e)
             }

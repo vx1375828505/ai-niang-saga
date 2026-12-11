@@ -186,6 +186,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         shapes = ShapeRenderer()
 
         loadCards()
+        I18n.load({ path -> if (Gdx.files.internal(path).exists()) Gdx.files.internal(path).readString("UTF-8") else null }) { where, e ->
+            platform?.logError(where, e)
+        }
         loadFonts()
         loadSprites()
         loadMusic()
@@ -205,15 +208,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         hairColor = prefs.getInteger("hairColor", 0)
         clothColor = prefs.getInteger("clothColor", 1)
         musicOn = prefs.getBoolean("music", true)
+        // 语言：玩家选过就用选的，没选过跟手机系统语言
+        I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
         rebuildPlayerLook()
 
         resetParty()
         if (playerName.isBlank()) {
             scene = "CREATE"
-            message = "你好！新的训练师。\n先给自己起个名字吧。"
+            message = t("msg.welcomeNew")
         } else {
             scene = "MAP"
-            message = "${playerName}，走到草丛里会遇到野生的 AI 娘！"
+            message = t("msg.mapHint", playerName)
         }
         rebuildButtons()
         updateMusic()
@@ -396,24 +401,41 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         maxBalls = 1
     }
 
+    // ==================== 多语言（需求 #19） ====================
+
+    private fun t(key: String, vararg args: Any?) = I18n.t(key, *args)
+
+    /** 角色名：当前语言有译名就用，没有用 cards.json 里的原名（简体） */
+    private fun name(def: CardDef) = I18n.opt("card.${def.id}") ?: def.name
+    private fun name(m: Mon) = name(m.def)
+    private fun skillName(def: CardDef, sk: Skill) = I18n.opt("skill.${def.id}.${sk.id}") ?: sk.name
+
+    /** 右上角语言按钮：简 → 繁 → EN 轮流，选了就记住（之后不再跟系统语言） */
+    private fun switchLang() {
+        I18n.set(I18n.next())
+        Gdx.app.getPreferences("ai_trainer_save").putString("lang", I18n.lang.code).flush()
+        message = t("lang.switched")
+        rebuildButtons()
+    }
+
     // ==================== 新建角色 ====================
 
     private fun askName() {
         Gdx.input.getTextInput(object : Input.TextInputListener {
             override fun input(text: String?) {
-                val t = (text ?: "").trim().replace("\n", "").take(NAME_MAX)
-                playerName = t
-                message = if (t.isEmpty()) "名字不能是空的哦。" else "${t}，好名字！\n选好样子后，点「确定」出发。"
+                val nm = (text ?: "").trim().replace("\n", "").take(NAME_MAX)
+                playerName = nm
+                message = if (nm.isEmpty()) t("name.empty") else t("name.ok", nm)
                 rebuildButtons()
             }
 
             override fun canceled() {}
-        }, "给你的角色起个名字", playerName, "最多 $NAME_MAX 个字")
+        }, t("name.dialogTitle"), playerName, t("name.dialogHint", NAME_MAX))
     }
 
     private fun finishCreate() {
         if (playerName.isBlank()) {
-            message = "先点上面的名字框，\n给自己起个名字吧！"
+            message = t("name.needFirst")
             return
         }
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
@@ -426,7 +448,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         prefs.flush()
         scene = "MAP"
         facingUp = false
-        message = "${playerName}，走到草丛里会遇到野生的 AI 娘！"
+        message = t("msg.mapHint", playerName)
         rebuildButtons()
         updateMusic()
     }
@@ -452,14 +474,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (ch == 'H') {
             val need = party.filter { it.hp < it.hpMax }
             if (need.isEmpty()) {
-                message = "队伍全员满血，不需要休息。"
+                message = t("camp.full")
             } else {
                 val cost = 30 * need.size
                 totalSpend += cost
                 need.forEach { it.hp = it.hpMax }
-                message = "${playerName}在营地花了 $$cost，\n全员回满！"
+                message = t("camp.heal", playerName, cost)
                 saveProgress()
-                if (totalSpend >= budgetCap) triggerEnd("信用卡被拒！\n${playerName}的累计消费 $$totalSpend")
+                if (totalSpend >= budgetCap) triggerEnd(t("end.cardDeclined", playerName, totalSpend))
             }
         } else if (ch == '*' && Random.nextFloat() < 0.2f) {
             startBattle()
@@ -480,7 +502,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         scene = "BATTLE"
         battleMenu = "MAIN"
         introT = 1.6f
-        message = "野生的 ${foe!!.def.name} 出现了！"
+        message = t("battle.wild", name(foe!!))
         rebuildButtons()
         updateMusic()
     }
@@ -489,7 +511,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (introT <= 0f) return
         introT = 0f
         val me = party.getOrNull(activeIdx) ?: return
-        message = "${playerName}：去吧，${me.def.name}！"
+        message = t("battle.go", playerName, name(me))
     }
 
     private fun typeMul(a: String, b: String): Float {
@@ -512,17 +534,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             totalSpend += sk.cost
             saveProgress()
             if (totalSpend >= budgetCap) {
-                triggerEnd("信用卡被拒！\n${playerName}的累计消费 $$totalSpend")
+                triggerEnd(t("end.cardDeclined", playerName, totalSpend))
                 return
             }
         }
 
         val dmg = calcDmg(me, target, sk)
         target.hp = max(0, target.hp - dmg)
-        message = "${me.def.name} 使用了 ${sk.name}！\n造成 $dmg 点伤害"
+        message = t("battle.used", name(me), skillName(me.def, sk), dmg)
 
         if (target.hp <= 0) {
-            message = "${target.def.name} 倒下了！\n${playerName}回到地图继续探索。"
+            message = t("battle.foeDown", name(target), playerName)
             leaveBattle()
             return
         }
@@ -535,44 +557,44 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val sk = target.def.skills[Random.nextInt(target.def.skills.size)]
         val dmg = calcDmg(target, me, sk)
         me.hp = max(0, me.hp - dmg)
-        message = "$message\n${target.def.name} 反击 ${sk.name}，伤害 $dmg！"
+        message = "$message\n" + t("battle.counter", name(target), skillName(target.def, sk), dmg)
 
         if (me.hp <= 0) {
             val nextAlive = party.indexOfFirst { it.hp > 0 }
             if (nextAlive >= 0) {
                 activeIdx = nextAlive
-                message = "${me.def.name} 倒下了！\n${playerName}：去吧，${party[activeIdx].def.name}！"
+                message = t("battle.meDown", name(me), playerName, name(party[activeIdx]))
             } else {
-                triggerEnd("全员下线！\n${playerName}眼前一黑……\n本集累计消费 $$totalSpend")
+                triggerEnd(t("end.wipe", playerName, totalSpend))
             }
         }
     }
 
     private fun tryCatch(useMax: Boolean) {
         val target = foe ?: return
-        val ballName = if (useMax) "Max订阅球" else "免费球"
+        val ballName = if (useMax) t("ball.max") else t("ball.free")
         if (useMax) {
-            if (maxBalls <= 0) { message = "Max订阅球已经用完了！"; return }
+            if (maxBalls <= 0) { message = t("ball.maxOut"); return }
             maxBalls--
             totalSpend += 200
             saveProgress()
             if (totalSpend >= budgetCap) {
-                triggerEnd("${playerName}买订阅球刷爆了信用卡！\n累计消费 $$totalSpend")
+                triggerEnd(t("end.maxBroke", playerName, totalSpend))
                 return
             }
         } else {
-            if (freeBalls <= 0) { message = "免费球已经用完了！"; return }
+            if (freeBalls <= 0) { message = t("ball.freeOut"); return }
             freeBalls--
         }
         val hpRatio = target.hp.toFloat() / max(1, target.hpMax)
         val p = if (useMax) (0.95f - hpRatio * 0.45f) else (0.18f - hpRatio * 0.14f)
         if (Random.nextFloat() < p) {
             party.add(target)
-            message = "成功！${playerName}抓到了 ${target.def.name}！"
+            message = t("catch.ok", playerName, name(target))
             leaveBattle()
         } else {
-            message = "${playerName}丢出了 $ballName！\n" +
-                (if (useMax) "差一点！${target.def.name} 挣脱了！" else "免费球根本抓不住！")
+            message = t("catch.threw", playerName, ballName) + "\n" +
+                (if (useMax) t("catch.almost", name(target)) else t("catch.freeFail"))
             foeAttack()
         }
     }
@@ -625,10 +647,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             freeBalls = freeBalls,
             maxBalls = maxBalls
         )
-        val partyText = party.joinToString("、") { "${it.def.name} Lv${it.lv}" }
+        val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" }
         pf.writeSave(SaveFile.fileName(d), SaveFile.toMarkdown(d, partyText)) { ok, msg ->
-            val where = if (msg.startsWith("下载")) "在 下载/AI训练师 文件夹里" else "位置见屏幕下方提示"
-            message = if (ok) "存档成功！编码 ${d.saveCode}\n$where" else "存档没存成：$msg"
+            val where = if (msg.startsWith("Android/")) t("save.whereOther") else t("save.whereDownloads")
+            message = if (ok) t("save.ok", d.saveCode, where) else t("save.fail", msg)
         }
     }
 
@@ -644,10 +666,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                     is SaveFile.Result.Ok -> applySave(r.data)
                     is SaveFile.Result.Bad -> {
                         pf.logError("读取存档", null, r.reason)
-                        message = "读取失败：${r.reason}"
+                        message = t("load.fail", r.reason)
                     }
                 }
-                err != null -> message = "读取失败：$err"
+                err != null -> message = t("load.fail", err)
             }
         }
     }
@@ -666,10 +688,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             )
         }
         if (members.isEmpty()) {
-            message = "读取失败：存档里的队伍是空的"
+            message = t("load.fail", t("load.emptyParty"))
             return
         }
-        playerName = d.playerName.trim().take(NAME_MAX).ifBlank { "训练师" }
+        playerName = d.playerName.trim().take(NAME_MAX).ifBlank { t("player.default") }
         playerId = d.playerId.ifBlank { playerId.ifBlank { SaveFile.newPlayerId() } }
         episode = max(1, d.episode)
         totalSpend = max(0, d.totalSpend)
@@ -702,7 +724,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         saveProgress()
 
         scene = "MAP"
-        message = "读取成功！欢迎回来，${playerName}\n第 $episode 集 · 存档 ${d.saveCode}"
+        message = t("load.ok", playerName, episode, d.saveCode)
         rebuildButtons()
         updateMusic()
     }
@@ -718,9 +740,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             updateMusic()
             rebuildButtons()
         })
+        // 音乐左边：语言（简 → 繁 → EN 轮流切换，记住选择）
+        buttons.add(Btn(Rectangle(198f, 456f, 32f, 20f), I18n.lang.short, 0) { switchLang() })
         // 左上角：导出报错日志（存到手机「下载/AI训练师」并打开分享）
         if (platform != null) {
-            buttons.add(Btn(Rectangle(6f, 456f, 34f, 20f), "日志", 0) { platform.exportLog() })
+            buttons.add(Btn(Rectangle(6f, 456f, 34f, 20f), t("btn.log"), 0) { platform.exportLog() })
         }
         when (scene) {
             "CREATE" -> {
@@ -735,9 +759,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 row(118f, { hairStyle = (hairStyle + ns - 1) % ns }, { hairStyle = (hairStyle + 1) % ns })
                 row(84f, { hairColor = (hairColor + nh - 1) % nh }, { hairColor = (hairColor + 1) % nh })
                 row(50f, { clothColor = (clothColor + nc - 1) % nc }, { clothColor = (clothColor + 1) % nc })
-                buttons.add(Btn(Rectangle(75f, 8f, 120f, 32f), "确定", 2) { finishCreate() })
+                buttons.add(Btn(Rectangle(75f, 8f, 120f, 32f), t("btn.ok"), 2) { finishCreate() })
                 // 换手机或重装后：直接读存档，不用重新建角色
-                if (platform != null) buttons.add(Btn(Rectangle(8f, 8f, 62f, 32f), "读取存档", 0) { loadFromFile() })
+                if (platform != null) buttons.add(Btn(Rectangle(8f, 8f, 62f, 32f), t("btn.loadSave"), 0) { loadFromFile() })
             }
             "MAP" -> {
                 buttons.add(Btn(Rectangle(111f, 106f, 48f, 34f), "▲", 0) { movePlayer(0, -1) })
@@ -746,26 +770,26 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 buttons.add(Btn(Rectangle(111f, 34f, 48f, 34f), "▼", 0) { movePlayer(0, 1) })
                 // 左下角：保存 / 读取 存档文件
                 if (platform != null) {
-                    buttons.add(Btn(Rectangle(6f, 106f, 46f, 30f), "保存", 0) { saveToFile() })
-                    buttons.add(Btn(Rectangle(6f, 70f, 46f, 30f), "读取", 0) { loadFromFile() })
+                    buttons.add(Btn(Rectangle(6f, 106f, 46f, 30f), t("btn.save"), 0) { saveToFile() })
+                    buttons.add(Btn(Rectangle(6f, 70f, 46f, 30f), t("btn.load"), 0) { loadFromFile() })
                 }
             }
             "BATTLE" -> {
                 if (battleMenu == "MAIN") {
-                    buttons.add(Btn(Rectangle(16f, 104f, 116f, 36f), "战斗") { endIntro(); battleMenu = "FIGHT"; rebuildButtons() })
-                    buttons.add(Btn(Rectangle(138f, 104f, 116f, 36f), "背包") { endIntro(); battleMenu = "BAG"; rebuildButtons() })
-                    buttons.add(Btn(Rectangle(16f, 62f, 116f, 36f), "换人") {
+                    buttons.add(Btn(Rectangle(16f, 104f, 116f, 36f), t("btn.fight")) { endIntro(); battleMenu = "FIGHT"; rebuildButtons() })
+                    buttons.add(Btn(Rectangle(138f, 104f, 116f, 36f), t("btn.bag")) { endIntro(); battleMenu = "BAG"; rebuildButtons() })
+                    buttons.add(Btn(Rectangle(16f, 62f, 116f, 36f), t("btn.switch")) {
                         endIntro()
                         val old = party[activeIdx]
                         for (k in 1 until party.size) {
                             val nxt = (activeIdx + k) % party.size
                             if (party[nxt].hp > 0) { activeIdx = nxt; break }
                         }
-                        message = if (party[activeIdx] === old) "没有能换上的队友了！"
-                        else "${playerName}：回来吧，${old.def.name}！\n去吧，${party[activeIdx].def.name}！"
+                        message = if (party[activeIdx] === old) t("switch.none")
+                        else t("switch.ok", playerName, name(old), name(party[activeIdx]))
                     })
-                    buttons.add(Btn(Rectangle(138f, 62f, 116f, 36f), "逃跑") {
-                        message = "${playerName}顺利逃回了地图。"
+                    buttons.add(Btn(Rectangle(138f, 62f, 116f, 36f), t("btn.run")) {
+                        message = t("run.ok", playerName)
                         leaveBattle()
                     })
                 } else if (battleMenu == "FIGHT") {
@@ -775,37 +799,38 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                         val col = i % 2
                         val row = i / 2
                         val sk = sks[i]
-                        val lbl = if (sk.cost > 0) "${sk.name} $${sk.cost}" else sk.name
+                        val skn = skillName(me!!.def, sk)
+                        val lbl = if (sk.cost > 0) "$skn $${sk.cost}" else skn
                         buttons.add(Btn(Rectangle(16f + col * 122f, 104f - row * 42f, 116f, 36f), lbl) {
                             battleMenu = "MAIN"
                             playerAttack(i)
                             if (scene == "BATTLE") rebuildButtons()
                         })
                     }
-                    buttons.add(Btn(Rectangle(16f, 24f, 238f, 30f), "返回") { battleMenu = "MAIN"; rebuildButtons() })
+                    buttons.add(Btn(Rectangle(16f, 24f, 238f, 30f), t("btn.back")) { battleMenu = "MAIN"; rebuildButtons() })
                 } else if (battleMenu == "BAG") {
-                    buttons.add(Btn(Rectangle(16f, 104f, 116f, 36f), "免费球 ×$freeBalls") {
+                    buttons.add(Btn(Rectangle(16f, 104f, 116f, 36f), t("btn.freeBall", freeBalls)) {
                         battleMenu = "MAIN"; tryCatch(false); if (scene == "BATTLE") rebuildButtons()
                     })
-                    buttons.add(Btn(Rectangle(138f, 104f, 116f, 36f), "Max球 ×$maxBalls") {
+                    buttons.add(Btn(Rectangle(138f, 104f, 116f, 36f), t("btn.maxBall", maxBalls)) {
                         battleMenu = "MAIN"; tryCatch(true); if (scene == "BATTLE") rebuildButtons()
                     })
-                    buttons.add(Btn(Rectangle(16f, 62f, 238f, 36f), "返回") { battleMenu = "MAIN"; rebuildButtons() })
+                    buttons.add(Btn(Rectangle(16f, 62f, 238f, 36f), t("btn.back")) { battleMenu = "MAIN"; rebuildButtons() })
                 }
             }
             "END" -> {
-                buttons.add(Btn(Rectangle(65f, 100f, 140f, 38f), "再来一集", 2) {
+                buttons.add(Btn(Rectangle(65f, 100f, 140f, 38f), t("btn.again"), 2) {
                     episode++
                     totalSpend = 0
                     resetParty()
                     px = 7; py = 9
                     scene = "MAP"
-                    message = "第 $episode 集开始！\n${playerName}，出发吧！"
+                    message = t("again.start", episode, playerName)
                     saveProgress()
                     rebuildButtons()
                     updateMusic()
                 })
-                if (platform != null) buttons.add(Btn(Rectangle(65f, 56f, 140f, 32f), "读取存档", 0) { loadFromFile() })
+                if (platform != null) buttons.add(Btn(Rectangle(65f, 56f, 140f, 32f), t("btn.loadSave"), 0) { loadFromFile() })
             }
         }
     }
@@ -867,21 +892,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         shapes.end()
 
         batch.begin()
-        val title = if (scene == "CREATE") "新建角色" else "AI 训练师"
+        val title = if (scene == "CREATE") t("create.title") else t("app.title")
         drawShadowText(fontBig, title, 0f, 474f, VW, cGold)
-        val sub = if (scene == "CREATE") "—— 你就是这次的训练师 ——" else "—— 训练师 $playerName ——"
+        val sub = if (scene == "CREATE") t("create.sub") else t("map.sub", playerName)
         drawShadowText(font, sub, 0f, 446f, VW, Color.WHITE)
         if (scene != "CREATE") {
             font.color = Color.WHITE
-            font.draw(batch, "第 $episode 集", 108f, 432f, 54f, Align.center, false)
+            font.draw(batch, t("ep.badge", episode), 108f, 432f, 54f, Align.center, false)
         }
         if (scene == "MAP" || scene == "BATTLE" || scene == "END") {
             font.color = Color.LIGHT_GRAY
-            font.draw(batch, "累计消费", 0f, 190f, VW, Align.center, false)
+            font.draw(batch, t("spend.label"), 0f, 190f, VW, Align.center, false)
             val over = totalSpend >= budgetCap * 0.75f
             drawShadowText(fontBig, "$$totalSpend", 0f, 176f, VW, if (over) Color.valueOf("ff5a4a") else cGold)
             font.color = cGrey
-            font.draw(batch, "※ 纯属虚构的 AI 拟人恶搞", 0f, 16f, VW, Align.center, false)
+            font.draw(batch, t("disclaimer"), 0f, 16f, VW, Align.center, false)
         }
         font.color = Color.WHITE
         batch.end()
@@ -959,19 +984,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         playerFront?.let { batch.draw(it, 110f - it.width * 3f, 284f + bob * 2f, it.width * 6f, it.height * 6f) }
         playerBack?.let { batch.draw(it, 206f - it.width * 1.5f, 296f, it.width * 3f, it.height * 3f) }
         font.color = Color.valueOf("3a4a6a")
-        font.draw(batch, "背影", 184f, 368f, 44f, Align.center, false)
+        font.draw(batch, t("create.back"), 184f, 368f, 44f, Align.center, false)
 
         font.color = Color.WHITE
-        val nameShown = if (playerName.isBlank()) "点这里 输入名字" else "名字：$playerName"
+        val nameShown = if (playerName.isBlank()) t("create.tapName") else t("create.name", playerName)
         font.draw(batch, nameShown, 16f, 176f, 238f, Align.center, false)
         font.color = cGold
-        font.draw(batch, "发型", 24f, 138f)
-        font.draw(batch, "发色", 24f, 104f)
-        font.draw(batch, "衣服", 24f, 70f)
+        font.draw(batch, t("create.hairStyle"), 24f, 138f)
+        font.draw(batch, t("create.hairColor"), 24f, 104f)
+        font.draw(batch, t("create.cloth"), 24f, 70f)
         font.color = Color.WHITE
-        font.draw(batch, PlayerLook.HAIR_STYLES[hairStyle], 114f, 138f, 104f, Align.center, false)
-        font.draw(batch, PlayerLook.HAIR_COLORS[hairColor].first, 160f, 104f)
-        font.draw(batch, PlayerLook.CLOTH_COLORS[clothColor].first, 160f, 70f)
+        font.draw(batch, t("hairStyle.$hairStyle"), 114f, 138f, 104f, Align.center, false)
+        font.draw(batch, t("hairColor.$hairColor"), 160f, 104f)
+        font.draw(batch, t("clothColor.$clothColor"), 160f, 70f)
         batch.end()
 
         drawDialog(message)
@@ -1088,9 +1113,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             if (aSpr != null) batch.draw(aSpr, 30f, 256f - bob, 92f, 92f)
         }
         font.color = cInk
-        font.draw(batch, "${target.def.name}  Lv${target.lv}", 26f, 404f)
+        font.draw(batch, "${name(target)}  Lv${target.lv}", 26f, 404f)
         if (!inIntro) {
-            font.draw(batch, "${me.def.name}  Lv${me.lv}", 146f, 300f)
+            font.draw(batch, "${name(me)}  Lv${me.lv}", 146f, 300f)
             font.draw(batch, "${me.hp}/${me.hpMax}", 146f, 276f, 100f, Align.right, false)
         }
         font.color = Color.WHITE
@@ -1121,7 +1146,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun renderEnd() {
         // 黑底"下集预告"式画面
         batch.begin()
-        drawShadowText(fontBig, "本集结束", SX, SY + SH - 40f, SW, cGold)
+        drawShadowText(fontBig, t("end.title"), SX, SY + SH - 40f, SW, cGold)
         font.color = Color.WHITE
         font.draw(batch, message, SX + 16f, SY + SH - 90f, SW - 32f, Align.center, true)
         batch.end()
