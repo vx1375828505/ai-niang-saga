@@ -4,7 +4,7 @@
 
 ## AI 娘新造型（2026-12-11，来自「AI 娘图包 20261211」）
 
-都是 Agnes 用 Google Gemini 生成的，基于 B站 UP 主 ZipZipPipe 的 AI娘设定（二创）。原图在 `art/hd/src/girls/<名字>/gemini_*.jpg`，抠成透明立绘后放 `art/hd/`。图包原件在 `人物虚拟形象资产/ai娘图包_20261211/`：Kimi 长袍那张是 `1796980194212.jpeg`，其余 6 张是从 Gemini 对话长截图 `Screenshot_2026-12-11-17-13-10-272_…-edit.jpg` 里裁出来的。
+都是 Agnes 用 Google Gemini 生成的，基于 B站 UP 主 ZipZipPipe 的 AI娘设定（二创）。原图在 `art/hd/src/girls/<名字>/gemini_*.jpg`，抠成透明立绘后放 `art/hd/`。Kimi 长袍那张的原件是图包里的 `1796980194212.jpeg`，其余 6 张是从 Gemini 对话长截图里裁出来的（长截图 12-11 已从图包删掉，裁好的原图在 `art/hd/src/girls/`）。
 
 | 角色 | 文件 | 造型 | 来源 |
 |---|---|---|---|
@@ -25,6 +25,20 @@
 | 豆包 | `art/hd/doubao_v3.png` | 黄色 3D 圆滚滚、白肚皮、黑色短发、捧着肚子大笑 | 抖音视频截图，原作者未知（Agnes 12-11 提供）；原图 `art/hd/src/girls/doubao/douyin_yellow.jpg`，去掉楼梯背景后抠成透明图 |
 
 原图只有 463×679，抠出来 297×577，比其他立绘小，放大会糊。同样非商用同人使用、不随 MIT 开放；找到原作者后补上署名，原作者有意见就撤下。
+
+## AI 娘图包全部角色（2026-12-11）
+
+Agnes 12-11 定：图包 `人物虚拟形象资产/ai娘图包_20261211/` 全部作为游戏角色资产。原图和立绘的对照见那个目录的 `README.md`。都是非商用同人使用、不随 MIT 开放，原作者有意见就撤下；正式发行前要找作者授权。
+
+| 立绘 | 角色 | 原设计 / 作者 |
+|---|---|---|
+| `art/hd/{gpt,gemini,deepseek,kimi,qianwen,grok,glm,doubao}_v2.png`、`gpt_v3.png`、`grok.png`、`minimax.png`、`claude_noble.png`、`claude_maid.png` | 现有 AI 娘 | B站 UP 主 ZipZipPipe 的 AI 娘设定及二创，具体画图的人没记录 |
+| `art/hd/{stepfun,ernie,hunyuan,ling,llama,longcat,unisound,cohere,mistral,mimo_v2,cursor,nemotron,rwkv,comfyui,ollama,moss,suno,stability,ascend}.png` | 19 个新角色（阶跃星辰、文心、混元、百灵、Llama、LongCat、云知声 U2、Cohere、Mistral、MiMo、Cursor、Nemotron、RWKV、ComfyUI、Ollama、MOSS、Suno、Stability AI、昇腾） | 和现有 AI 娘同一批三视图，多半是 ZipZipPipe 的 AI 娘设定或其二创，具体画图的人没记录；取最左边正面 |
+| `art/hd/mimo.png`、`mimo_tech_{s,m,l}.png`、`mimo_fantasy_{s,m,l}.png`、`mimo_bunny.png`、`stepfun_q.png`、`minimax_tech_{q,s,m,l}.png`、`minimax_fantasy_s.png` | MiMo、阶跃 Q 版、章鱼 MiniMax | 图上水印 pixiv 72492206（画师名被截掉），抠图时去掉了水印。`mimo.png`、`mimo_bunny.png` 原图没有水印，出处没记录，设计和这套一样 |
+| `art/hd/stepfun_v2.png` | 阶跃星辰 | 出处没记录 |
+| `art/hd/qianwen_puppeteer.png` | 千问 人偶师 | 出处没记录（设定图英文标「Qwen The Young Lady Dollmaker & Puppet Master」） |
+| `art/hd/qianwen_sticker.png`、`kimi_sticker.png` | 千问、Kimi 贴纸 Q 版 | 出处没记录 |
+| `art/hd/boss_*.png`（11 张） | 真人 Boss | 用户 12-10 提供的插画，画的是真人：只当新闻 Boss 用，正式上架前要确认肖像权 |
 
 ## 素材包
 
