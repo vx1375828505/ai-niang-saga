@@ -13,8 +13,8 @@ android {
         applicationId 'com.aitrainer.game'
         minSdk 24
         targetSdk 35
-        versionCode 6
-        versionName '0.5.4'
+        versionCode 7
+        versionName '0.5.5'
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -77,7 +77,10 @@ tasks.register('syncGameAssets', Copy) {
     }
     from(rootProject.file('art')) {
         into 'art'
-        include 'sprites/*.png', 'poses/**/*.png', 'anim/**/*', 'audio/*.ogg'
+        include 'sprites/*.png', 'poses/**/*.png', 'anim/**/*', 'audio/*.ogg',
+                // 7 个区域的背景图（场景卡、战斗背景）
+                'bg/plaza.jpg', 'bg/jungle.jpg', 'bg/valley.jpg', 'bg/exchange.jpg',
+                'bg/launch.jpg', 'bg/hq.jpg', 'bg/datacenter.jpg'
     }
     from(rootProject.file('fusion-pixel.ttf'))
 }

@@ -158,10 +158,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private sealed class Step {
         class Talk(val who: () -> String, val art: String?, val text: () -> String) : Step()
         class Choose(val who: () -> String, val art: String?, val text: () -> String, val options: List<() -> String>, val pick: (Int) -> Unit) : Step()
-        class Fight(val foe: String, val lv: Int, val intro: () -> String) : Step()
+        class Fight(val foe: String, val lv: Int, val boss: Story.Boss? = null, val intro: () -> String) : Step()
         class Do(val fn: () -> Unit) : Step()
     }
     private val script = ArrayDeque<Step>()
+    private var sceneCard: Story.Quest? = null   // 走到楼门口：先弹场景卡（进去 / 先不去）
+    private var boss: Story.Boss? = null          // 正在打的大新闻 Boss（null = 普通剧情战）
+    private var bossBack = false                  // 「卷土重来」型 Boss 已经回来过一次
+    private var turn = 0
+    private var battleRegion = "plaza"
+    private val bgs = mutableMapOf<String, Texture>()
     private var talk: Step.Talk? = null
     private var choice: Step.Choose? = null
     private var questRunning = false
@@ -361,6 +367,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 sprites[k] = tex
             }
         }
+        Story.REGIONS.forEach { r ->
+            val path = "art/bg/$r.jpg"
+            if (Gdx.files.internal(path).exists()) {
+                val tex = Texture(Gdx.files.internal(path))
+                tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+                bgs[r] = tex
+            }
+        }
     }
 
     private fun loadMusic() {
@@ -478,7 +492,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun curQuest(): Story.Quest? = Story.QUESTS.getOrNull(questIdx)
     private fun era() = Story.eraOf(questIdx)
     private fun questTitle(): String = curQuest()?.let { t("q.${it.id}") } ?: t("q.done")
-    private fun storyBusy() = questRunning || talk != null || choice != null
+    private fun storyBusy() = questRunning || talk != null || choice != null || sceneCard != null
 
     /** 这个路人现在在不在地图上：主线人物只在轮到他的那段出现；已经入队的 AI 娘不再站在路边 */
     private fun npcVisible(n: Story.Npc): Boolean {
@@ -518,7 +532,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val q = curQuest()
         if (q != null && q.npc == null && px == q.atX && py == q.atY) {
             heldDir = null
-            startQuest(q)
+            sceneCard = q
+            rebuildButtons()
             return
         }
         if (ch == 'D') {
@@ -618,14 +633,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 val foeId = if (starter == "doubao") "qianwen" else "doubao"
                 steps += say({ t("npc.rival") }, null, "story.arena.1")
                 steps += aiSays(foeId, "story.arena.2")
-                steps += Step.Fight(foeId, 8) { t("story.arena.in", cardName(foeId)) }
+                steps += Step.Fight(foeId, 8, null) { t("story.arena.in", cardName(foeId)) }
                 steps += aiSays(foeId, "story.arena.win")
                 steps += Step.Do { addPartner(foeId) }
             }
             "ds2025" -> {
                 steps += aiSays("deepseek", "story.ds.1")
                 steps += aiSays("deepseek", "story.ds.2")
-                steps += Step.Fight("deepseek", 14) { t("story.ds.in") }
+                steps += Step.Fight("deepseek", 14, null) { t("story.ds.in") }
                 steps += aiSays("deepseek", "story.ds.win1")
                 steps += aiSays("deepseek", "story.ds.win2")
                 steps += Step.Do { addPartner("deepseek") }
@@ -634,7 +649,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 val b = q.boss ?: return
                 steps += Step.Talk(::narrator, null) { "【" + t("boss.${b.id}.title") + "】" }
                 for (n in 1..b.lines) steps += say(::narrator, null, "boss.${b.id}.$n")
-                steps += Step.Fight(b.foe, b.lv) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
+                if (I18n.opt("boss.${b.id}.mech") != null) steps += say(::narrator, null, "boss.${b.id}.mech")
+                steps += Step.Fight(b.foe, b.lv, b) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
                 if (b.refund > 0) steps += Step.Do { totalSpend = max(0, totalSpend - b.refund) }
                 steps += say(::narrator, null, "boss.${b.id}.win")
                 b.after?.let { a ->
@@ -649,6 +665,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     /** 过了一段主线：全队升 2 级、体力回满、饮料补满，进入下一段 */
     private fun completeQuest() {
+        val oldEra = era()
         teamLv += Story.LV_PER_QUEST
         val old = party.toList()
         party.clear()
@@ -659,6 +676,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val next = curQuest()
         message = t("story.levelUp", teamLv) + "\n" +
             (if (next != null) t("story.newQuest", t("q.${next.id}")) else t("q.done"))
+        // 进入新年代：旁白交代一句（照网页版 ERAS.intro）
+        val e = era()
+        if (next != null && e != oldEra) pushFront(listOf(Step.Talk(::narrator, null) { "【" + t("era.$e") + "】\n" + t("era.$e.intro") }))
     }
 
     /** 伙伴加入（和大家同级）；满 6 个就替掉最后一个 */
@@ -676,6 +696,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         // 倒下的先扶起来一半体力（照网页版）
         party.forEach { if (it.hp <= 0) it.hp = (it.hpMax * 0.5f).roundToInt() }
         foe = mkUnit(s.foe, s.lv)
+        boss = s.boss
+        bossBack = false
+        turn = 0
+        battleRegion = Story.regionAt(px, py)
+        party.forEach { it.status = null; it.statusTurn = 0 }
         if ((party.getOrNull(activeIdx)?.hp ?: 0) <= 0) {
             val alive = party.indexOfFirst { it.hp > 0 }
             activeIdx = if (alive >= 0) alive else 0
@@ -713,6 +738,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
         val sk = me.def.skills.getOrNull(idx) ?: return
+        if (me.status == "ban") {
+            me.status = null
+            message = t("mech.banned", name(me))
+            foeAttack()
+            return
+        }
 
         if (sk.cost > 0) {
             totalSpend += sk.cost
@@ -728,19 +759,58 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         message = t("battle.used", name(me), skillName(me.def, sk), dmg)
 
         if (target.hp <= 0) {
+            val b = boss
+            if (b != null && b.mech == "comeback" && !bossBack) {
+                // 罢免 / 辞任了……过几天又回来，满血（照网页版）
+                bossBack = true
+                target.hp = target.hpMax
+                message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
+                endTurn()
+                return
+            }
             storyWin(target)
             return
         }
         foeAttack()
     }
 
+    /** 一回合结束：Boss 机制（越打越强 / 越打越弱） */
+    private fun endTurn() {
+        turn++
+        val f = foe ?: return
+        if (f.hp <= 0) return
+        when (boss?.mech) {
+            "viral" -> {
+                f.atk = (f.atk * 1.04f).roundToInt()
+                if (turn % 2 == 0) message = "$message\n" + t("mech.viral", name(f))
+            }
+            "statute" -> {
+                f.atk = max(20, (f.atk * 0.9f).roundToInt())
+                if (turn % 2 == 0) message = "$message\n" + t("mech.statute", name(f))
+            }
+        }
+    }
+
     private fun foeAttack() {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
+        val mech = boss?.mech
+        if (mech == "busy" && Random.nextFloat() < 0.3f) {
+            message = "$message\n" + t("mech.busy", name(target))
+            endTurn()
+            return
+        }
         val sk = target.def.skills[Random.nextInt(target.def.skills.size)]
-        val dmg = calcDmg(target, me, sk)
+        var dmg = calcDmg(target, me, sk)
+        val accused = mech == "distill" && me.def.id in Story.ACCUSED
+        if (accused) dmg = (dmg * 1.5f).roundToInt()
         me.hp = max(0, me.hp - dmg)
         message = "$message\n" + t("battle.counter", name(target), skillName(target.def, sk), dmg)
+        if (accused && me.hp > 0 && me.status == null && Random.nextFloat() < 0.4f) {
+            me.status = "ban"
+            message = "$message\n" + t("mech.distill", name(me))
+        }
+        endTurn()
 
         if (me.hp <= 0) {
             val nextAlive = party.indexOfFirst { it.hp > 0 }
@@ -795,6 +865,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun leaveBattle() {
         scene = "MAP"
         foe = null
+        boss = null
+        party.forEach { it.status = null }
         introT = 0f
         rebuildButtons()
         updateMusic()
@@ -1001,7 +1073,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             "MAP" -> {
                 val tk = talk
                 val ch = choice
-                if (tk != null) {
+                val card = sceneCard
+                if (card != null) {
+                    // 场景卡：走进去 / 先不去
+                    buttons.add(Btn(Rectangle(16f, 108f, 238f, 34f), t(if (card.boss != null) "scene.enterBoss" else "scene.enter"), 2) {
+                        sceneCard = null
+                        startQuest(card)
+                    })
+                    buttons.add(Btn(Rectangle(16f, 66f, 238f, 32f), t("scene.notNow"), 1) {
+                        sceneCard = null
+                        if (Story.walkable(Story.tile(px, py + 1)) && npcAt(px, py + 1) == null) py += 1
+                        saveProgress()
+                        rebuildButtons()
+                    })
+                } else if (tk != null) {
                     // 对话中：点屏幕或「继续」翻下一句
                     buttons.add(Btn(Rectangle(16f, 40f, 238f, 60f), t("btn.next"), 1) { nextStep() })
                     buttons.add(Btn(Rectangle(SX, SY, SW, SH), "", -1) { nextStep() })
@@ -1173,19 +1258,22 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     /** 视频里的对话框：橙色边、青色底、白字 */
     private fun drawDialog(text: String) {
+        // 字多（Boss 机制多一行）就往上长高，不让字跑出框
+        layout.setText(font, text, Color.WHITE, DW - 16f, Align.left, true)
+        val dh = max(DH, layout.height + 16f)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = cOrange
-        shapes.rect(DX, DY, DW, DH)
+        shapes.rect(DX, DY, DW, dh)
         shapes.color = cTeal
-        shapes.rect(DX + 3f, DY + 3f, DW - 6f, DH - 6f)
+        shapes.rect(DX + 3f, DY + 3f, DW - 6f, dh - 6f)
         shapes.color = cTealHi
-        shapes.rect(DX + 3f, DY + DH - 5f, DW - 6f, 2f)
+        shapes.rect(DX + 3f, DY + dh - 5f, DW - 6f, 2f)
         shapes.end()
         batch.begin()
         font.color = Color.valueOf("2a3a3a")
-        font.draw(batch, text, DX + 9f, DY + DH - 7f, DW - 16f, Align.left, true)
+        font.draw(batch, text, DX + 9f, DY + dh - 7f, DW - 16f, Align.left, true)
         font.color = Color.WHITE
-        font.draw(batch, text, DX + 8f, DY + DH - 6f, DW - 16f, Align.left, true)
+        font.draw(batch, text, DX + 8f, DY + dh - 6f, DW - 16f, Align.left, true)
         batch.end()
     }
 
@@ -1342,16 +1430,58 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         batch.end()
 
-        drawQuestBanner(q, cx0, cy0, cols, rows, ox, top, pulse)
+        if (sceneCard == null) drawQuestBanner(q, cx0, cy0, cols, rows, ox, top, pulse)
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
         val tk = talk
         val ch = choice
+        val card = sceneCard
         when {
+            card != null -> drawSceneCard(card)
             tk != null -> drawTalk(tk.who(), tk.art, tk.text())
             ch != null -> drawTalk(ch.who(), ch.art, ch.text())
             else -> drawDialog(message)
         }
+    }
+
+    /** 一个区域的背景图，按比例裁中间铺满 (x, y, w, h)；没有图就不画 */
+    private fun drawBg(region: String, x: Float, y: Float, w: Float, h: Float): Boolean {
+        val tex = bgs[region] ?: bgs["plaza"] ?: return false
+        val tw = tex.width.toFloat()
+        val th = tex.height.toFloat()
+        var sw = tw
+        var sh = tw * h / w
+        if (sh > th) { sh = th; sw = th * w / h }
+        val sx0 = ((tw - sw) / 2f).toInt()
+        val sy0 = ((th - sh) / 2f).toInt()
+        batch.draw(tex, x, y, w, h, sx0, sy0, sw.toInt(), sh.toInt(), false, false)
+        return true
+    }
+
+    /** 场景卡（照网页版 scene.js）：区域背景图 + 年代·地点小字 + 楼名大字 + 一句说明，下面对话框写主线 */
+    private fun drawSceneCard(q: Story.Quest) {
+        val b = Story.BUILDINGS.firstOrNull { it.doorX == q.atX && it.doorY == q.atY }
+        val region = Story.regionAt(q.atX, q.atY)
+        batch.begin()
+        drawBg(region, SX, SY, SW, SH)
+        batch.end()
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        shapes.setColor(0.05f, 0.04f, 0.10f, 0.72f)
+        shapes.rect(SX, SY + 50f, SW, 100f)
+        shapes.color = cGold
+        shapes.rect(SX + 10f, SY + 122f, 2f, 18f)
+        shapes.end()
+        Gdx.gl.glDisable(GL20.GL_BLEND)
+        batch.begin()
+        font.color = cGold
+        font.draw(batch, t("era.${era()}") + " · " + t("region.$region"), SX + 16f, SY + 140f, SW - 24f, Align.left, false)
+        fontBig.color = Color.WHITE
+        fontBig.draw(batch, b?.let { t("bld.${it.id}") } ?: "", SX + 16f, SY + 124f, SW - 24f, Align.left, false)
+        font.color = Color.WHITE
+        font.draw(batch, b?.let { t("place.${it.id}") } ?: "", SX + 10f, SY + 92f, SW - 20f, Align.left, true)
+        batch.end()
+        drawDialog(t("q.label") + "  " + questTitle())
     }
 
     /** 顶部「主线」横条；目标不在屏幕里时，屏幕边上画箭头指过去 */
@@ -1496,8 +1626,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val target = foe ?: return
         val inIntro = introT > 0f
 
+        batch.begin()
+        val hasBg = drawBg(battleRegion, SX, SY, SW, SH)
+        batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        drawSky(SX, SY, SW, SH)
+        if (!hasBg) drawSky(SX, SY, SW, SH)
         drawPlatform(196f, 334f, 100f, 20f)
         drawPlatform(78f, 264f, 120f, 22f)
         // 敌方信息框（左上）
