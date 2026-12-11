@@ -144,3 +144,7 @@
 .hdItem small{color:#9aa4c8;font-size:11px}
 .hdItem.dis{opacity:.45}
 .hdItem.back{background:#ffffff10;justify-content:center}
+
+/* 版本名 太长 时 换成 正常 字体、截断，别 压到 HP */
+.plate .sub .ver{font-family:system-ui,"PingFang SC",sans-serif;font-size:10px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:6px;opacity:.85}
+.plate .sub span{white-space:nowrap}

@@ -113,7 +113,7 @@ const W = (() => {
 
   /* 野生 小怪：在 各区 游荡，碰到 就 打，打赢 了 过 一会儿 换个 地方 重生。打 的 时候 烧 token = 涨 消费 */
   const MOB_SPOTS = [[420, 980, 'plaza'], [1040, 860, 'plaza'], [300, 560, 'jungle'], [520, 420, 'jungle'], [1180, 600, 'valley'], [880, 1640, 'exchange'], [1200, 1500, 'exchange'], [380, 1500, 'datacenter']];
-  const MOB_KEYS = ['doubao', 'qianwen', 'kimi', 'glm', 'minimax', 'gemini', 'deepseek', 'gpt', 'grok', 'claude'];
+  const MOB_KEYS = ['doubao', 'qianwen', 'kimi', 'wolf', 'minimax', 'gemini', 'deepseek', 'gpt', 'grok', 'claude'];
   const MOBS = MOB_SPOTS.map(([x, y, r], i) => ({ i, hx: x, hy: y, x, y, r, key: MOB_KEYS[i % MOB_KEYS.length], away: 0, ph: i * 1.7 }));
   function mobKey() { const k = MOB_KEYS[Math.floor(Math.random() * MOB_KEYS.length)]; return SPECIES[k] ? k : 'doubao'; }
   function mobTick(dt, now) {

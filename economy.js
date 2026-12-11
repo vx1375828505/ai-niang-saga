@@ -52,8 +52,27 @@ const ECON = (() => {
     minimax: [
       { v: 'abab6.5s', d: '2024-04', i: .14, o: .14 }, { v: 'abab6.5', d: '2024-04', i: 4.23, o: 4.23 }, { v: 'MiniMax-Text-01', d: '2025-01', i: .2, o: 1.1 },
       { v: 'MiniMax M1', d: '2025-06', i: .4, o: 2.2 }, { v: 'MiniMax M2', d: '2025-10', i: .3, o: 1.2 }, { v: 'MiniMax M3', d: '2026-06', i: .3, o: 1.2 } ],
+    glm: [
+      { v: 'ChatGLM-Turbo', d: '2023-06', i: .7, o: .7 }, { v: 'GLM-4', d: '2024-01', i: 14.08, o: 14.08 }, { v: 'GLM-4-Air', d: '2024-06', i: .14, o: .14 },
+      { v: 'GLM-4-Plus', d: '2024-08', i: 7.04, o: 7.04 }, { v: 'GLM-4.5', d: '2025-07', i: .6, o: 2.2 }, { v: 'GLM-4.6', d: '2025-09', i: .6, o: 2.2 },
+      { v: 'GLM-4.7', d: '2025-12', i: .6, o: 2.2 }, { v: 'GLM-5', d: '2026-02', i: 1, o: 3.2 } ],
   };
-  L.qwen = L.qianwen;
+  L.qwen = L.qianwen; L.wolf = L.glm;   /* 游戏里的 GLM 是「Z 字眼罩」那张卡（id = wolf），素材包确认这个形象就是 Z.ai / GLM */
+
+  /* 各版本造型（她给的「AI 娘形象对照图」素材包，2026-12-11）：
+     早期版本 = Q 版（原立绘）；2025 年起 = 成年全身立绘（_v2）；
+     GPT-6 照她给的视频「思考强度有了形象」：Luna = Q 版，Sol = 成年，Astra = 终极形态（_v3，展翅浮空） */
+  const LOOK = {
+    gpt: e => /Astra/.test(e.v) ? 'gpt_v3' : /Luna/.test(e.v) ? 'gpt' : e.d >= '2024-05' ? 'gpt_v2' : null,
+    gemini: e => e.d >= '2025-01' ? 'gemini_v2' : null,
+    deepseek: e => e.d >= '2025-01' ? 'deepseek_v2' : null,
+    kimi: e => e.d >= '2025-01' ? 'kimi_v2' : null,
+    qianwen: e => e.d >= '2025-01' ? 'qianwen_v2' : null,
+    doubao: e => e.d >= '2025-06' ? 'doubao_v2' : null,
+    grok: e => e.d >= '2025-01' ? 'grok_v2' : null,
+    glm: e => e.d >= '2025-01' ? 'glm_v2' : null,
+  };
+  Object.keys(LOOK).forEach(k => L[k].forEach(e => { if (!e.art) { const a = LOOK[k](e); if (a) e.art = a; } }));
 
   /* 版本解锁额度：按发布时间（越新越贵）。和老板门槛放在同一把尺子上 */
   function unlockAt(e) {

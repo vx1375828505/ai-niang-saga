@@ -36,6 +36,7 @@ const POSE_NOW = { ally: 'idle', foe: 'idle' };   // 当前姿势
 const POSE_UNTIL = { ally: 0, foe: 0 };
 
 function poseKey(key) {
+  key = String(key).replace(/_(v\d+|maid|noble)$/, '');   /* 版本造型（gpt_v3、claude_noble…）用本体的姿势库 */
   return (typeof artAlias === 'function') ? artAlias(key) : (key === 'qianwen' ? 'qwen' : key);
 }
 
