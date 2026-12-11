@@ -124,6 +124,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     // ---------- 玩家（训练师）本人 ----------
     private var playerName = ""
+    private var playerId = "" // 新建角色时生成一次，之后不变（写进存档）
+    private var saveBusy = false // 选文件窗口开着时不重复弹
     private var hairStyle = 0
     private var hairColor = 0
     private var clothColor = 1
@@ -192,6 +194,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         episode = prefs.getInteger("ep", 1)
         totalSpend = prefs.getInteger("total", 0)
         playerName = prefs.getString("name", "")
+        playerId = prefs.getString("playerId", "")
+        if (playerName.isNotBlank() && playerId.isBlank()) {
+            // 老玩家（v0.5.1 及以前建的角色）补发一个玩家 ID
+            playerId = SaveFile.newPlayerId()
+            prefs.putString("playerId", playerId)
+            prefs.flush()
+        }
         hairStyle = prefs.getInteger("hairStyle", 0)
         hairColor = prefs.getInteger("hairColor", 0)
         clothColor = prefs.getInteger("clothColor", 1)
@@ -408,7 +417,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             return
         }
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
+        if (playerId.isBlank()) playerId = SaveFile.newPlayerId()
         prefs.putString("name", playerName)
+        prefs.putString("playerId", playerId)
         prefs.putInteger("hairStyle", hairStyle)
         prefs.putInteger("hairColor", hairColor)
         prefs.putInteger("clothColor", clothColor)
@@ -589,6 +600,113 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         prefs.flush()
     }
 
+    // ==================== 存档文件（需求 #18） ====================
+
+    /** 地图上点「保存」：生成 .md 存档文件放进「下载/AI训练师」 */
+    private fun saveToFile() {
+        val pf = platform ?: return
+        if (scene != "MAP") return
+        if (playerId.isBlank()) playerId = SaveFile.newPlayerId()
+        val d = SaveFile.Data(
+            playerName = playerName,
+            playerId = playerId,
+            saveCode = SaveFile.newSaveCode(),
+            savedAt = SaveFile.now(),
+            version = pf.appVersion,
+            episode = episode,
+            totalSpend = totalSpend,
+            hairStyle = hairStyle,
+            hairColor = hairColor,
+            clothColor = clothColor,
+            px = px,
+            py = py,
+            party = party.map { SaveFile.Member(it.def.id, it.lv, it.hp, it.hpMax, it.atk, it.df) },
+            activeIdx = activeIdx,
+            freeBalls = freeBalls,
+            maxBalls = maxBalls
+        )
+        val partyText = party.joinToString("、") { "${it.def.name} Lv${it.lv}" }
+        pf.writeSave(SaveFile.fileName(d), SaveFile.toMarkdown(d, partyText)) { ok, msg ->
+            val where = if (msg.startsWith("下载")) "在 下载/AI训练师 文件夹里" else "位置见屏幕下方提示"
+            message = if (ok) "存档成功！编码 ${d.saveCode}\n$where" else "存档没存成：$msg"
+        }
+    }
+
+    /** 点「读取」：弹出选文件窗口，选中存档就恢复进度 */
+    private fun loadFromFile() {
+        val pf = platform ?: return
+        if (saveBusy) return
+        saveBusy = true
+        pf.pickSave { text, err ->
+            saveBusy = false
+            when {
+                text != null -> when (val r = SaveFile.parse(text)) {
+                    is SaveFile.Result.Ok -> applySave(r.data)
+                    is SaveFile.Result.Bad -> {
+                        pf.logError("读取存档", null, r.reason)
+                        message = "读取失败：${r.reason}"
+                    }
+                }
+                err != null -> message = "读取失败：$err"
+            }
+        }
+    }
+
+    private fun applySave(d: SaveFile.Data) {
+        val members = d.party.mapNotNull { m ->
+            val def = cards[m.id] ?: return@mapNotNull null
+            val hpMax = m.hpMax.coerceIn(1, 99999)
+            Mon(
+                def = def,
+                lv = m.lv.coerceIn(1, 999),
+                hp = m.hp.coerceIn(0, hpMax),
+                hpMax = hpMax,
+                atk = m.atk.coerceIn(1, 99999),
+                df = m.df.coerceIn(1, 99999)
+            )
+        }
+        if (members.isEmpty()) {
+            message = "读取失败：存档里的队伍是空的"
+            return
+        }
+        playerName = d.playerName.trim().take(NAME_MAX).ifBlank { "训练师" }
+        playerId = d.playerId.ifBlank { playerId.ifBlank { SaveFile.newPlayerId() } }
+        episode = max(1, d.episode)
+        totalSpend = max(0, d.totalSpend)
+        hairStyle = d.hairStyle.mod(PlayerLook.HAIR_STYLES.size)
+        hairColor = d.hairColor.mod(PlayerLook.HAIR_COLORS.size)
+        clothColor = d.clothColor.mod(PlayerLook.CLOTH_COLORS.size)
+        party.clear()
+        party.addAll(members)
+        activeIdx = d.activeIdx.coerceIn(0, party.size - 1)
+        freeBalls = max(0, d.freeBalls)
+        maxBalls = max(0, d.maxBalls)
+        val tile = mapRows.getOrNull(d.py)?.getOrNull(d.px)
+        if (tile != null && tile != '#' && tile != '~') {
+            px = d.px; py = d.py
+        } else {
+            px = 7; py = 9
+        }
+        foe = null
+        introT = 0f
+        facingUp = false
+        rebuildPlayerLook()
+
+        val prefs = Gdx.app.getPreferences("ai_trainer_save")
+        prefs.putString("name", playerName)
+        prefs.putString("playerId", playerId)
+        prefs.putInteger("hairStyle", hairStyle)
+        prefs.putInteger("hairColor", hairColor)
+        prefs.putInteger("clothColor", clothColor)
+        prefs.flush()
+        saveProgress()
+
+        scene = "MAP"
+        message = "读取成功！欢迎回来，${playerName}\n第 $episode 集 · 存档 ${d.saveCode}"
+        rebuildButtons()
+        updateMusic()
+    }
+
     // ==================== 按钮 ====================
 
     private fun rebuildButtons() {
@@ -618,12 +736,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 row(84f, { hairColor = (hairColor + nh - 1) % nh }, { hairColor = (hairColor + 1) % nh })
                 row(50f, { clothColor = (clothColor + nc - 1) % nc }, { clothColor = (clothColor + 1) % nc })
                 buttons.add(Btn(Rectangle(75f, 8f, 120f, 32f), "确定", 2) { finishCreate() })
+                // 换手机或重装后：直接读存档，不用重新建角色
+                if (platform != null) buttons.add(Btn(Rectangle(8f, 8f, 62f, 32f), "读取存档", 0) { loadFromFile() })
             }
             "MAP" -> {
                 buttons.add(Btn(Rectangle(111f, 106f, 48f, 34f), "▲", 0) { movePlayer(0, -1) })
                 buttons.add(Btn(Rectangle(57f, 70f, 48f, 34f), "◀", 0) { movePlayer(-1, 0) })
                 buttons.add(Btn(Rectangle(165f, 70f, 48f, 34f), "▶", 0) { movePlayer(1, 0) })
                 buttons.add(Btn(Rectangle(111f, 34f, 48f, 34f), "▼", 0) { movePlayer(0, 1) })
+                // 左下角：保存 / 读取 存档文件
+                if (platform != null) {
+                    buttons.add(Btn(Rectangle(6f, 106f, 46f, 30f), "保存", 0) { saveToFile() })
+                    buttons.add(Btn(Rectangle(6f, 70f, 46f, 30f), "读取", 0) { loadFromFile() })
+                }
             }
             "BATTLE" -> {
                 if (battleMenu == "MAIN") {
@@ -680,6 +805,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                     rebuildButtons()
                     updateMusic()
                 })
+                if (platform != null) buttons.add(Btn(Rectangle(65f, 56f, 140f, 32f), "读取存档", 0) { loadFromFile() })
             }
         }
     }

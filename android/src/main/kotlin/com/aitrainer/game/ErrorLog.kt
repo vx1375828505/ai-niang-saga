@@ -24,12 +24,12 @@ import java.util.Locale
  * - 导出：左上角「日志」→ 安卓 10 及以上存到「下载/AI训练师/」，再打开系统分享；
  *   安卓 7–9 存到 Android/data/com.aitrainer.game/files/，分享时直接发文字。
  */
-class ErrorLog(private val activity: Activity) : GamePlatform {
+class ErrorLog(private val activity: Activity) {
     private val dir = File(activity.filesDir, "logs").apply { mkdirs() }
     private val cur = File(dir, "error.log")
     private val old = File(dir, "error-old.log")
 
-    private val version: String = try {
+    val version: String = try {
         activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "?"
     } catch (e: Exception) {
         "?"
@@ -49,7 +49,7 @@ class ErrorLog(private val activity: Activity) : GamePlatform {
         write("启动", "v$version", device, null)
     }
 
-    override fun logError(where: String, error: Throwable?, detail: String) {
+    fun logError(where: String, error: Throwable? = null, detail: String = "") {
         write("报错", where, detail, error)
     }
 
@@ -104,7 +104,7 @@ class ErrorLog(private val activity: Activity) : GamePlatform {
         return sb.toString()
     }
 
-    override fun exportLog() {
+    fun exportLog() {
         val text = fullText()
         val name = "ai-trainer-log-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
         var uri: Uri? = null
