@@ -168,6 +168,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private var turn = 0
     private var battleRegion = "plaza"
     private val bgs = mutableMapOf<String, Texture>()
+    private val hdTex = mutableMapOf<String, Texture?>() // 高清立绘（art/hd_android，用到才读）
     private var talk: Step.Talk? = null
     private var choice: Step.Choose? = null
     private var questRunning = false
@@ -375,6 +376,44 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 bgs[r] = tex
             }
         }
+    }
+
+    /**
+     * 高清立绘：每个 AI 娘 3 套造型，跟年代换（2022-23 第 1 套，2025-26 初第 2 套，2026 年中以后第 3 套）；
+     * 只有 2 套的（DeepSeek、Gemini）后面一直用第 2 套。真人 Boss 各 1 张。和 tools/make_android_hd.py 保持一致。
+     */
+    private val LOOKS = mapOf(
+        "claude" to listOf("claude", "claude_maid", "claude_noble"),
+        "deepseek" to listOf("deepseek", "deepseek_v2"),
+        "doubao" to listOf("doubao", "doubao_v3", "doubao_v2"),
+        "gemini" to listOf("gemini", "gemini_v2"),
+        "glm" to listOf("glm", "glm_v2", "glm_v3"),
+        "gpt" to listOf("gpt", "gpt_v2", "gpt_v3"),
+        "grok" to listOf("grok", "grok_v2", "grok_v3"),
+        "kimi" to listOf("kimi", "kimi_v2", "kimi_v3"),
+        "minimax" to listOf("minimax", "minimax_v2", "minimax_v3"),
+        "qianwen" to listOf("qianwen", "qianwen_v2", "qianwen_v3")
+    )
+
+    private fun hdArt(key: String?): Texture? {
+        if (key == null) return null
+        val id = if (key == "qwen") "qianwen" else key
+        val file = if (Story.PEOPLE.any { it.id == id }) "boss_$id"
+        else LOOKS[id]?.let { it[min(era() / 2, it.size - 1)] } ?: return null
+        return hdTex.getOrPut(file) {
+            val path = "art/hd_android/$file.png"
+            if (Gdx.files.internal(path).exists()) Texture(Gdx.files.internal(path)).also {
+                it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+            } else null
+        }
+    }
+
+    /** 站在 (cx, bottom) 上的立绘，最高 h、最宽 maxW，按比例缩 */
+    private fun drawStanding(tex: Texture, cx: Float, bottom: Float, h: Float, maxW: Float, flip: Boolean = false) {
+        var dh = h
+        var dw = tex.width * dh / tex.height
+        if (dw > maxW) { dw = maxW; dh = tex.height * dw / tex.width }
+        batch.draw(tex, cx - dw / 2f, bottom, dw, dh, 0, 0, tex.width, tex.height, flip, false)
     }
 
     private fun loadMusic() {
@@ -1397,7 +1436,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         shapes.setColor(0f, 0f, 0f, 0.3f)
         for (n in Story.NPCS) if (npcVisible(n) && n.x in cx0 until cx0 + cols && n.y in cy0 until cy0 + rows) {
             shapes.ellipse(sx(n.x) + 2f, sy(n.y), 12f, 4f)
-            if (sprites[n.art ?: ""] == null) {
+            if (sprites[n.art ?: ""] == null && hdArt(n.art) == null) {
                 // 没有像素图的（擂台主、MiniMax）先画个小人
                 shapes.color = if (n.id == "rival") Color.valueOf("e76f51") else Color.valueOf("9b5de5")
                 shapes.rect(sx(n.x) + 4f, sy(n.y) + 2f, 8f, 8f)
@@ -1410,7 +1449,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
         batch.begin()
         for (n in Story.NPCS) if (npcVisible(n) && n.x in cx0 until cx0 + cols && n.y in cy0 until cy0 + rows) {
-            val spr = sprites[n.art ?: ""] ?: continue
+            val lift = if (q?.npc == n.id) pulse * 2f else 0f
+            val spr = sprites[n.art ?: ""]
+            if (spr == null) {
+                // 没有像素图的（MiniMax）用高清立绘缩小
+                hdArt(n.art)?.let { drawStanding(it, sx(n.x) + 8f, sy(n.y) + 1f + lift, 24f, 16f) }
+                continue
+            }
             val h = 22f
             val w = spr.width * h / spr.height
             batch.draw(spr, sx(n.x) + 8f - w / 2f, sy(n.y) + 1f + if (q?.npc == n.id) pulse * 2f else 0f, w, h)
@@ -1525,6 +1570,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val bw = SW - 8f
         val bh = 74f
         val portrait = art?.let { sprites[it] }
+        // 说话的人的高清立绘站在对话框右上（视觉小说那样）
+        hdArt(art)?.let { tex ->
+            batch.begin()
+            drawStanding(tex, bx + bw - 46f, by + 70f, 112f, 90f)
+            batch.end()
+        }
         layout.setText(font, who)
         val tagW = layout.width + 14f + if (portrait != null) 22f else 0f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -1645,15 +1696,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
         batch.begin()
         val bob = sin(animT * 4f) * 1.5f
+        val fHd = hdArt(target.def.id)
         val fSpr = sprites[target.def.art] ?: sprites[target.def.id]
-        if (fSpr != null) batch.draw(fSpr, 158f, 330f + bob, 76f, 76f)
+        if (fHd != null) drawStanding(fHd, 196f, 320f + bob, SY + SH - 320f - 2f, 96f)
+        else if (fSpr != null) batch.draw(fSpr, 158f, 330f + bob, 76f, 76f)
         if (inIntro) {
             // 训练师背影（玩家本人），快结束时往左退场
             val slide = if (introT < 0.4f) (0.4f - introT) / 0.4f * 90f else 0f
             playerBack?.let { batch.draw(it, 50f - slide, 254f, it.width * 4f, it.height * 4f) }
         } else {
+            val aHd = hdArt(me.def.id)
             val aSpr = sprites[me.def.art] ?: sprites[me.def.id]
-            if (aSpr != null) batch.draw(aSpr, 30f, 256f - bob, 92f, 92f)
+            if (aHd != null) drawStanding(aHd, 74f, 254f - bob, 122f, 110f)
+            else if (aSpr != null) batch.draw(aSpr, 30f, 256f - bob, 92f, 92f)
         }
         font.color = cInk
         font.draw(batch, "${name(target)}  Lv${target.lv}", 26f, 404f)
