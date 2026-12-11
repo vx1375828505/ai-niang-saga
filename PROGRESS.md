@@ -2,6 +2,47 @@
 
 > 接手的人先读这份。顶部三节是"现在的样子"，下面按日期**新的在上**记每次改动和原因。每次提交都要更新本文件。
 
+## 交接 / 待办（2026-12-11，转到别的会话继续，从这里开始读）
+
+分支 `claude/hero-model`，草稿 PR 9。最后一次代码提交 1143447（Gemini、DeepSeek 第三套形象）。预览 artifact：https://claude.ai/artifact/VKLLeSDxnWeAUm1hbqE5bN
+
+**已做完**
+- 版本线（`economy.js` 的 `L`，含发布日期、API 价格）、按版本换造型（`LOOK` → `dress(m)` 设 `m.art`）、消费系统
+- 对战思考强度 低/中/高/Max（`THINK` / `thinkCap`，思考 token 按该版本输出价计费），赛亚人气场（`hd.js` 的 `HD.think` / `setAura`），伙伴换版本的变身动画（`party.js` 的 `evolve`）
+- AI 娘形象出处写进 `CREDITS.md`、`README.md`「素材出处」、`LICENSE` 第 2.5 节
+
+**她的要求：每个 AI 娘至少 3 套形象**（豆包初始形象必须保持流口水的写实版）
+
+| AI 娘 | 现有 | 还差 | 进度 |
+|---|---|---|---|
+| Claude / GPT / Gemini / DeepSeek | 3 | 0 | 完成 |
+| Kimi | 2 | 1 | 她找到一张：银发蓝眼、长袍法师风、抱厚书、白底全身，已确认能用，等原图和出处 |
+| 豆包 | 2 | 1 | 候选：B站「传成君」BV1C9CczTEWB 封面「AGI.GO!」中间紫发护目镜、穿战斗装甲的 Seed 娘，还没抠图 |
+| 千问 / Grok / GLM | 2 | 各 1 | 她打算让 Gemini 生成，提示词见 `docs/gemini-prompts.md` |
+| MiniMax | 1 | 2 | 同上（Q版记者装 + 舞台歌手） |
+
+**立绘接入步骤（每张新图）**
+1. 原图存进 `art/hd/src/girls/<名字>/`，文件名用 `web_xxx.jpg`（网上找的）或 `gemini_xxx.png`（Gemini 生成的）
+2. 抠图用 rembg 的 isnet-anime 模型（`pip install rembg onnxruntime`；`remove(img, session=new_session('isnet-anime'))`）。效果比 `tools/cutout.py` 好得多，白头发不会被抠掉。先裁到人物，再把高度缩到约 900px，导出透明 PNG；原图偏暗可以先提亮（deepseek_v3 提亮了 1.35 倍）
+3. 成品放 `art/hd/<名字>_v3.png`。命名规则：基础形象 `<名字>.png`，往后依次 `_v2`、`_v3`、`_v4`。GLM 文件名用 `glm`，但游戏里卡片 id 是 `wolf`（`economy.js` 里有 `L.wolf = L.glm`）
+4. `hd.js`：名字加进 `HD_ART`
+5. `economy.js`：在该角色的 `LOOK` 里加条件，让最新或最强的版本用 `_v3`。照抄 Gemini（`/Gemini 4|3\.8/` → gemini_v3）和 DeepSeek（`/V4/` → deepseek_v3）的写法
+6. `pose.js` 的 `poseKey` 会去掉 `_vN` 后缀，动作图自动沿用基础形象，不用另外处理
+
+**CREDITS 写法**
+- `CREDITS.md` 的 AI 娘形象那一节，一张图写一行：角色、文件名、来源（B站 BV 号 + UP 主名，或「Google Gemini 生成，基于 ZipZipPipe 的 AI娘设定」）
+- 所有 AI 娘形象的原设计都是 B站 ZipZipPipe（二创）。新增来源时，`README.md`「素材出处」和 `LICENSE` 第 2.5 节要对得上（第三方图不随 MIT 开放、非商用、作者要求就删）
+
+**测试**：Playwright 打开 `file://…/index.html?debug`。控制台不能有新报错（sprites/grok、sprites/minimax 的 404 是老问题），并截图看大地图、伙伴界面、对战里的形象。
+
+**注意事项**
+- 每次提交都要更新本文件、推送到远端，并更新 PR 9 的描述（用 `gh api -X PATCH repos/vx1375828505/ai-trainer/pulls/9 -F body=@文件`）
+- 不要绕过 B站登录、验证码或接口签名去抓图，只用公开的搜索页和封面
+- 根目录的中间文件（`*_preview.png`、`*_palette.txt`、`*_px*.png`）未经她同意不要删
+- 她说中文，喜欢简短直接的回答；图让她找时，要说清楚缺什么
+
+**以后再做**：`art/hd/src/girls/_reserve/` 里 19 家公司的 AI 娘留给后续剧情；扎克伯格、哈萨比斯的 Boss 图；核实 GLM 和 2025 年以后的价格。
+
 ## 收尾交接（2026-12-10 晚，Agnes 结束这个项目，改用普通会话继续）
 
 **已定方向（Agnes 拍板，别改）**
