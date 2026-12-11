@@ -2,6 +2,24 @@
 
 本游戏用到的第三方素材。只用 CC0 或明确允许商用的素材，每一项都写清来源和许可。
 
+## AI 娘新造型（2026-12-11，来自「AI 娘图包 20261211」）
+
+都是 Agnes 用 Google Gemini 生成的，基于 B站 UP 主 ZipZipPipe 的 AI娘设定（二创）。原图在 `art/hd/src/girls/<名字>/gemini_*.jpg`，抠成透明立绘后放 `art/hd/`。图包原件在 `人物虚拟形象资产/ai娘图包_20261211/`：Kimi 长袍那张是 `1796980194212.jpeg`，其余 6 张是从 Gemini 对话长截图 `Screenshot_2026-12-11-17-13-10-272_…-edit.jpg` 里裁出来的。
+
+| 角色 | 文件 | 造型 | 来源 |
+|---|---|---|---|
+| Kimi | `art/hd/kimi_v3.png` | 银发、白蓝长袍、抱书 | Google Gemini 生成，基于 ZipZipPipe 的 AI娘设定 |
+| Kimi | `art/hd/kimi_v4.png` | 水手服、月亮法杖 | 同上 |
+| 千问 | `art/hd/qianwen_v3.png` | 紫发、白色科技夹克、拿平板（没有礼帽和折扇） | 同上 |
+| Grok | `art/hd/grok_v3.png` | 金发双马尾、皮夹克、X 字大斧 | 同上 |
+| GLM | `art/hd/glm_v3.png` | 狼耳狼尾、书卷长外套、拿书 | 同上 |
+| MiniMax | `art/hd/minimax_v2.png` | Q 版：贝雷帽、黄外套、放大镜 | 同上 |
+| MiniMax | `art/hd/minimax_v3.png` | 贝雷帽、牛仔外套、挎包 | 同上 |
+
+这批图非商用同人使用、不随 MIT 开放；原作者有意见就撤下。
+
+## 素材包
+
 | 素材包 | 作者 | 许可 | 下载地址 | 用在哪 |
 |---|---|---|---|---|
 | Tiny Town 1.1 | Kenney (kenney.nl) | CC0 | https://opengameart.org/content/tiny-town （原站 https://kenney.nl/assets/tiny-town ） | 样图 A 的草地和树（`docs/mockups/a/field.png`）；计划用于地图瓦片 |
