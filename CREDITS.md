@@ -44,3 +44,5 @@ CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这�
 
 - Claude 娘新造型参考图（女仆装设定图、贵族长裙全身 / 三视图 / Q 版）：用户 12-11 提供，`art/hd/src/girls/claude/`。来源和授权待她确认。
 - AI 娘版本造型素材包（「AI 娘形象对照图」、各家三视图、Q 版设定集、GPT「思考强度」视频）：用户 12-11 提供（`ai_娘图包.zip`），用到的原图在 `art/hd/src/girls/<名字>/`，抠图后是 `art/hd/*_v2.png`、`gpt_v3.png`、`grok.png`、`minimax.png`。部分是抖音 / 小红书截图，**来源和授权待她确认，发行前必须确认能用**。
+  - 12-11 查到：这套 AI 娘形象（白龙 GPT、橙发 Claude、鲸鱼女仆 DeepSeek、金发 Grok 等）的原设计是 **B站 UP 主 ZipZipPipe**（space.bilibili.com/4168597）。证据：B站视频「各ai娘的创造之父」简介写「(ai娘二创形象设计)——UP主ZipZipPipe」；YouTube「AI Girls Daily」等频道封面标注「角色形象：B站 ZipZipPipe AI娘（二创）」。素材包里的图多半是这套设计或其二创。
+  - ⚠️ 仓库是公开的，这些图已经推到 GitHub。正式发行前要向 ZipZipPipe（以及具体画图的二创作者）要授权，或换成自己授权的图。
