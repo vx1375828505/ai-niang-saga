@@ -323,7 +323,7 @@ const HD = (() => {
   const ST_NAME = { ban: '封禁', conf: '混乱', ghost: '隐身', over: '过载', mute: '静音' };
   function plate(side, m, extra) {
     const el = side === 'me' ? $('aCard') : $('eCard'); if (!el || !m) return;
-    const r = Math.max(0, m.hp / m.hpMax); const a = artSrc(m.art);
+    const r = Math.max(0, m.hp / m.hpMax); const a = artSrc(m.tArt || m.art);
     const prev = PREV[side].key === m.key ? PREV[side].r : r;
     const cls = r <= .2 ? 'low' : (r <= .5 ? 'mid' : '');
     el.innerHTML = `<div class="av"><img class="${a.px ? 'px' : ''}" src="${a.src}"></div>` +
@@ -335,8 +335,8 @@ const HD = (() => {
     PREV[side] = { key: m.key, r };
   }
   function setUnit(side, m) {
-    const u = unitEl(side); if (!u || !m) return; const img = u.querySelector('img'); const a = artSrc(m.art);
-    if (img.dataset.k !== m.art) { img.src = a.src; img.dataset.k = m.art; img.className = a.px ? 'px' : ''; }
+    const u = unitEl(side); if (!u || !m) return; const img = u.querySelector('img'); const k = m.tArt || m.art; const a = artSrc(k);
+    if (img.dataset.k !== k) { img.src = a.src; img.dataset.k = k; img.className = a.px ? 'px' : ''; }
     u.classList.toggle('tall', a.src.indexOf('boss_') >= 0);   /* 真人 Boss 是全身比例，站位框放大 */
   }
   function setBg(region) {
@@ -345,9 +345,78 @@ const HD = (() => {
     const loc = $('hdLoc'); if (loc) { const era = (typeof eraInfo === 'function') ? eraInfo() : null; loc.innerHTML = (REGION_NAME[region] || '') + '<small>' + (era ? era.y + ' · ' + era.name : '') + '</small>'; }
   }
 
+  /* ---------- 思考强度：赛亚人 式 气场 + 变身 ---------- */
+  /* 我方 立绘 在 特效 画布 上 大约 占 x 48–382、y 636–1076 */
+  const BODY = { x: 214, top: 650, feet: 1070 };
+  let AURA = 0, auraOn = false;
+  const AURA_C = { 2: ['#ffd84a', '#fff3a0'], 3: ['#ffc21a', '#b27bff'] };
+  function bolt(x, y, len, col) {
+    g.strokeStyle = col; g.lineWidth = 2.5; g.shadowColor = col; g.shadowBlur = 14; g.beginPath(); g.moveTo(x, y);
+    let px = x, py = y; for (let i = 0; i < 6; i++) { px += (Math.random() - .5) * 46; py += len / 6; g.lineTo(px, py); } g.stroke(); g.shadowBlur = 0;
+  }
+  function auraDraw(o) {
+    if (!AURA) { auraOn = false; return true; }
+    const me = $('hdMe'); if (!me || me.style.opacity === '0') return false;
+    const L = AURA, [c1, c2] = AURA_C[L], k = L === 3 ? 1.32 : 1, cy = (BODY.top + BODY.feet) / 2, rx = 150 * k, ry = 250 * k;
+    const pulse = .22 + .1 * Math.sin(o.t * .25) + (L === 3 ? .1 : 0);
+    g.save(); g.translate(BODY.x, cy + 20); g.scale(1, ry / rx);
+    const gr = g.createRadialGradient(0, 0, rx * .25, 0, 0, rx); gr.addColorStop(0, c1 + '00'); gr.addColorStop(.6, c1 + '55'); gr.addColorStop(.85, c2 + '33'); gr.addColorStop(1, c1 + '00');
+    g.globalAlpha = pulse * 1.6; g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore();
+    /* 火焰 往上 窜：沿 身体 外圈 冒，越 往上 越 细 */
+    const n = L === 3 ? 6 : 3;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI, side = Math.random() < .5 ? -1 : 1;
+      const x = BODY.x + side * Math.sin(a) * rx * (.55 + Math.random() * .4), y = BODY.feet - 20 - Math.random() * (BODY.feet - BODY.top) * .85;
+      add({ x, y, vx: -side * .3, vy: -(5 + Math.random() * 6) * k, size: (4 + Math.random() * 7) * k, col: Math.random() < .3 ? c2 : c1, decay: .05 + Math.random() * .03, kind: 'glow2', drag: .99 });
+      if (Math.random() < .5) add({ x, y, vx: 0, vy: -(10 + Math.random() * 8) * k, size: 2 + Math.random() * 2, col: '#fff8d0', decay: .06, kind: 'streak', drag: 1 });
+    }
+    if (L === 3) {
+      if (Math.random() < .14) bolt(BODY.x + (Math.random() - .5) * rx * 1.4, BODY.top - 40 + Math.random() * 120, 220 + Math.random() * 180, Math.random() < .5 ? '#cfe8ff' : '#e6c8ff');
+      if (o.t % 46 === 0) add({ x: BODY.x, y: BODY.feet - 10, col: c1, kind: 'shock', decay: .035, size: 1 });
+      if (Math.random() < .2) add({ x: BODY.x + (Math.random() - .5) * 260, y: BODY.feet, vx: (Math.random() - .5) * 2, vy: -2 - Math.random() * 4, size: 3 + Math.random() * 3, col: '#c8b8a0', decay: .02, kind: 'glow2', drag: .99 });
+    }
+    return false;
+  }
+  function setAura(L) {
+    AURA = L >= 2 ? L : 0; const me = $('hdMe');
+    if (me) { me.classList.toggle('aura2', AURA === 2); me.classList.toggle('aura3', AURA === 3); }
+    if (AURA && !auraOn) { auraOn = true; obj({ draw: auraDraw }); }
+  }
+  function pillar(col, w) {
+    obj({ draw(o) { if (o.t > 46) return true; const t = o.t / 46, ww = w * Math.sin(t * Math.PI);
+      const gr = g.createLinearGradient(BODY.x - ww, 0, BODY.x + ww, 0); gr.addColorStop(0, col + '00'); gr.addColorStop(.5, '#ffffff'); gr.addColorStop(1, col + '00');
+      g.globalAlpha = 1 - t * .5; g.fillStyle = gr; g.fillRect(BODY.x - ww, 0, ww * 2, BODY.feet); return false; } });
+  }
+  const THINK_TXT = ['思考：低…… 变回 Q 版', '思考：中', '思考：高！ 气 场 觉醒', '思考：MAX！！ 全力 推理'];
+  /* 切换 思考 强度：往上 = 聚气 → 发白 → 光柱 → 换 造型 → 炸开；往下 = 噗 的 一声 泄气 */
+  async function think(lv, prev, art) {
+    api.init(); const me = $('hdMe'); if (!me) return; const img = me.querySelector('img'); const up = lv > prev;
+    const col = lv >= 3 ? '#ffc21a' : lv === 2 ? '#ffd84a' : '#9fd0ff';
+    let wh = null;
+    if (up) {
+      converge(BODY.x, BODY.top + 200, col, 30 + lv * 25); if (lv === 3) converge(BODY.x, BODY.top + 200, '#b27bff', 40);
+      await sleep(380);
+      wh = me.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(5) saturate(0)' }], { duration: 260, fill: 'forwards' });
+      pillar(col, lv === 3 ? 200 : 130); shake(5 + lv * 4, 520); await sleep(280);
+    } else {
+      rise(BODY.x, BODY.top + 220, '#cfd6e6', 26, 160, 260);
+      wh = me.animate([{ transform: 'scale(1)' }, { transform: 'scale(.92,1.06)' }, { transform: 'scale(1)' }], { duration: 300 });
+    }
+    if (art && img.dataset.k !== art) { const a = artSrc(art); img.src = a.src; img.dataset.k = art; img.className = a.px ? 'px' : ''; }
+    setAura(lv);
+    if (up) {
+      $('hdWhite').animate([{ opacity: lv === 3 ? .85 : .55 }, { opacity: 0 }], { duration: 450 });
+      if (wh) wh.cancel(); me.animate([{ filter: 'brightness(2.4)' }, { filter: 'brightness(1)' }], { duration: 500 });
+      burst(BODY.x, BODY.top + 180, col, '#ffffff', 40 + lv * 30, 12 + lv * 4); add({ x: BODY.x, y: BODY.feet - 10, col, kind: 'shock', decay: .03, size: 1 });
+      if (lv === 3) { starsFx(BODY.x, BODY.top + 120); shake(16, 600); }
+    }
+    pop('hdTag' + (up ? '' : ' weak'), THINK_TXT[lv], 30, 296);
+    await sleep(up ? 520 : 360);
+  }
+
   /* ---------- 对外接口 ---------- */
   const api = {
-    artSrc,
+    artSrc, think, aura: setAura,
     init() {
       if (g) return; const cv = $('hdFx'); if (!cv) return; g = cv.getContext('2d');
       for (let k = 0; k < 36; k++) add({ x: Math.random() * 780, y: Math.random() * 1120, vx: (Math.random() - .5) * .3, vy: -.2 - Math.random() * .4, size: 1 + Math.random() * 2.5, col: '#fff7d6', life: 1e9, decay: 0, kind: 'mote', ph: Math.random() * 6 });

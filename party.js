@@ -46,6 +46,17 @@ const PARTY = (() => {
     const i = Math.max(0, Math.min(l.length - 1, (m.verI || 0) + d)); if (d > 0 && e.spend() < e.unlockAt(l[i])) return;
     e.setVer(m.key, i); const r = m.hp / m.hpMax; const n = e.dress(mkMon(m.key, m.lv)); n.hp = Math.max(1, Math.round(n.hpMax * r));
     S.party[sel] = n; if (typeof W !== 'undefined') W.saveParty(); render();
+    if (d > 0 && n.art !== m.art) evolve(m, n);
+  }
+  /* 造型 变了 的 升级：全屏 变身 演出（旧 造型 发白 → 光柱 → 新 造型 落地） */
+  function evolve(a, b) {
+    const ov = document.createElement('div'); ov.className = 'pEvo';
+    ov.innerHTML = `<div class="beam"></div><div class="ring"></div><img class="a" src="${art(a.art).src}"><img class="b" src="${art(b.art).src}">` +
+      `<div class="sp">${'<i></i>'.repeat(18)}</div><div class="t"><small>${a.verName} →</small><b>${b.verName}</b><em>变 身 ！</em></div><div class="tip">点 一下 继续</div>`;
+    ov.querySelectorAll('.sp i').forEach((x, k) => { x.style.left = (8 + Math.random() * 84) + '%'; x.style.animationDelay = (1.1 + Math.random() * .9).toFixed(2) + 's'; });
+    (el.querySelector('.pApp') || el).appendChild(ov);
+    const end = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 300); };
+    setTimeout(() => ov.onclick = end, 1500); setTimeout(end, 4200);
   }
   let done = null;
   function fit() { const a = el && el.querySelector('.pApp'); if (a) a.style.transform = `scale(${Math.min(innerWidth / 390, innerHeight / 844)})`; }

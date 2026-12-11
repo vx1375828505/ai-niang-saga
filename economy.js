@@ -97,10 +97,25 @@ const ECON = (() => {
   const ver = key => { const l = line(key); return l ? l[verIdx(key)] : null; };
   const blend = e => e.i * (1 - OUT_SHARE) + e.o * OUT_SHARE;
   /* 一招：烧多少 token、花多少钱（按出招者当前版本） */
-  function cost(m, sk) {
+  /* 思考强度（对战里切换）：越高 伤害 越大、烧的 token 越多；Max 有 概率 想太久 超时
+     计费 照 真实 API：回答 本身 按 混合价，额外 的「思考 token」按 这个 版本 的 输出价 算（推理 token 各家 都 按 输出 计费）
+     ans = 回答 token 倍数，th = 思考 token 是 回答 的 几倍。所有 AI 娘 同一 规则，越 贵 的 模型 开 高 思考 越 烧钱 */
+  const THINK = [
+    { n: '低', dmg: .75, ans: .5, th: 0 }, { n: '中', dmg: 1, ans: 1, th: 0 }, { n: '高', dmg: 1.3, ans: 1, th: 2 }, { n: 'Max', dmg: 1.7, ans: 1, th: 6, timeout: .12 } ];
+  /* 版本 决定 最高 能开 到 几档：2024-09 以前 没有 推理 模式 → 中；2026 年 以前 → 高；2026 年 起 → Max */
+  const thinkCap = e => !e ? 1 : e.d < '2024-09' ? 1 : e.d < '2026-01' ? 2 : 3;
+  /* 形态（从 傻乎乎 的 Q 版 到 终极）：本体 立绘 + 版本线 里 出现过 的 造型，按 出现 顺序 */
+  function forms(m) { const f = [m.baseArt || m.art]; const l = line(m.key); if (l) l.forEach(e => { if (e.art && !f.includes(e.art)) f.push(e.art); }); return f; }
+  /* 思考 强度 → 这一档 的 造型：低 = 变回 Q 版，中 = 当前 版本，高 = 往上 一档，Max = 最高 形态 */
+  function thinkArt(m, t) {
+    const f = forms(m); let i = f.indexOf(m.art); if (i < 0) i = 0;
+    return t <= 0 ? f[0] : t === 1 ? f[i] : t === 2 ? f[Math.min(i + 1, f.length - 1)] : f[f.length - 1];
+  }
+  function cost(m, sk, t) {
     const e = m && m.verE; if (!e) return { tok: 0, usd: 0 };
-    const tok = (sk.pw ? sk.pw * TOK_PER_PW : 3e6);
-    return { tok, usd: Math.max(.01, Math.round(tok / 1e6 * blend(e) * 100) / 100) };
+    const T = THINK[t == null ? 1 : t], base = (sk.pw ? sk.pw * TOK_PER_PW : 3e6) * T.ans, th = base * T.th;
+    const usd = base / 1e6 * blend(e) + th / 1e6 * e.o;
+    return { tok: base + th, think: th, usd: Math.max(.01, Math.round(usd * 100) / 100) };
   }
   const tokTxt = t => t >= 1e8 ? (t / 1e8).toFixed(1).replace(/\.0$/, '') + ' 亿' : Math.round(t / 1e4) + ' 万';
   const usdTxt = n => '$' + (n >= 1000 ? Math.round(n).toLocaleString('en-US') : n >= 100 ? Math.round(n) : n.toFixed(2).replace(/\.00$/, ''));
@@ -109,12 +124,12 @@ const ECON = (() => {
   function dress(m) {
     const l = line(m.key); if (!l) return m;
     const i = verIdx(m.key), e = l[i]; const k = 1 + .6 * i / Math.max(1, l.length - 1);
-    m.verE = e; m.verI = i; m.verName = e.v; if (e.art) m.art = e.art;
+    m.baseArt = m.art; m.verE = e; m.verI = i; m.verName = e.v; if (e.art) m.art = e.art;
     m.hpMax = Math.round(m.hpMax * k); m.hp = Math.min(m.hpMax, Math.round(m.hp * k)); m.atk = Math.round(m.atk * k); m.df = Math.round(m.df * k);
     m.skills.forEach(s => { s.cost = 0; });
     return m;
   }
   function gate(id) { const w = WORTH[id]; return w ? { who: w.who, usd: w.usd, need: Math.round(w.usd / SCALE) } : null; }
   function setVer(key, i) { FLAGS.ver = FLAGS.ver || {}; FLAGS.ver[key] = i; if (typeof saveFlags === 'function') saveFlags(); }
-  return { L, line, ver, verIdx, setVer, unlockAt, cost, add, spend, dress, gate, WORTH, SCALE, tokTxt, usdTxt, bigTxt, blend, story };
+  return { THINK, thinkCap, thinkArt, forms, L, line, ver, verIdx, setVer, unlockAt, cost, add, spend, dress, gate, WORTH, SCALE, tokTxt, usdTxt, bigTxt, blend, story };
 })();

@@ -148,3 +148,16 @@
 /* 版本名 太长 时 换成 正常 字体、截断，别 压到 HP */
 .plate .sub .ver{font-family:system-ui,"PingFang SC",sans-serif;font-size:10px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:6px;opacity:.85}
 .plate .sub span{white-space:nowrap}
+
+/* 思考强度 气场：高 = 金光，Max = 金光 + 紫电 */
+#hdMe.aura2 img{filter:drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 12px #ffcc33) brightness(1.06)}
+#hdMe.aura3 img{filter:drop-shadow(0 0 5px #fffbe0) drop-shadow(0 0 16px #ffc21a) drop-shadow(0 0 32px #b27bff) brightness(1.14) saturate(1.15);animation:hdBreatheM 1.3s ease-in-out infinite,hdAuraP .5s ease-in-out infinite alternate}
+@keyframes hdAuraP{from{filter:drop-shadow(0 0 5px #fffbe0) drop-shadow(0 0 16px #ffc21a) drop-shadow(0 0 30px #b27bff) brightness(1.1)}to{filter:drop-shadow(0 0 8px #fffbe0) drop-shadow(0 0 24px #ffd84a) drop-shadow(0 0 46px #c08bff) brightness(1.22)}}
+/* 思考强度 切换条 */
+.hdThink{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.hdThink>span{font-size:11px;color:#9fb0e0;letter-spacing:1px;margin-right:2px;white-space:nowrap}
+.hdThink button{flex:1;padding:5px 0;border-radius:9px;border:1px solid #ffffff26;background:#141a30cc;color:#cfd8ff;font:700 12px system-ui,"PingFang SC",sans-serif;cursor:pointer}
+.hdThink button.on{background:linear-gradient(180deg,#ffe27a,#f0a81c);color:#3a2400;border-color:#ffe9a0;box-shadow:0 0 10px #ffc21a99}
+.hdThink button.on.t3{background:linear-gradient(180deg,#ffe27a,#b27bff);box-shadow:0 0 14px #c08bffcc}
+.hdThink button.on.t0{background:linear-gradient(180deg,#bfe4ff,#7fb6ff);color:#10243a;box-shadow:none}
+.hdThink button.lock{opacity:.35}
