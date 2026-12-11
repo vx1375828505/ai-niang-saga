@@ -4,14 +4,21 @@ name: Build Android APK (libGDX)
 #   如果 android/build.gradle 里的版本号（versionName）还没发过，就自动建发行版（Release）并附上安装包。
 #   所以：想发新版 = 改版本号 + 改 docs/release-notes.md，推到 main 即可。
 # 推送 v 开头的标签（如 v0.4.0）：同样会建发行版。
+# PR（目标 main）：也跑一遍打包检查。PR 不是草稿、且来自本仓库时，检查通过就自动合并到 main，
+#   然后自动触发一次 main 的打包（上面的发版规则照常生效）。草稿 PR 只检查不合并。
 on:
   push:
     branches: [ main, master ]
     tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+    types: [ opened, synchronize, reopened, ready_for_review ]
   workflow_dispatch:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
 
 jobs:
   build-apk:
@@ -69,7 +76,7 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.ver.outputs.released == 'no')
+        if: startsWith(github.ref, 'refs/tags/v') || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.ver.outputs.released == 'no')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.ver }}
@@ -77,3 +84,24 @@ jobs:
           name: AI 训练师 v${{ steps.ver.outputs.ver }}（安卓测试版）
           files: dist/*.apk
           body_path: docs/release-notes.md
+
+  # 打包检查通过 → 自动合并 PR。用 GITHUB_TOKEN 合并不会触发 push 事件，
+  # 所以合并后手动触发一次 main 的打包（workflow_dispatch 不受这个限制），由它负责发版。
+  auto-merge:
+    needs: build-apk
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$SHA" --subject "合并 PR ${PR}：${TITLE}"
+
+      - name: Build main after merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android-build.yml --repo "$GITHUB_REPOSITORY" --ref main
