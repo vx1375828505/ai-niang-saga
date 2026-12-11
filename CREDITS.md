@@ -6,6 +6,8 @@
 
 都是 Agnes 用 Google Gemini 生成的，基于 B站 UP 主 ZipZipPipe 的 AI娘设定（二创）。原图在 `art/hd/src/girls/<名字>/gemini_*.jpg`，抠成透明立绘后放 `art/hd/`。Kimi 长袍那张的原件是图包里的 `1796980194212.jpeg`，其余 6 张是从 Gemini 对话长截图里裁出来的（长截图 12-11 已从图包删掉，裁好的原图在 `art/hd/src/girls/`）。
 
+`art/hd_android/` 是安卓版用的缩小版（`tools/make_android_hd.py` 从 `art/hd/` 自动生成：裁边、缩到 420 像素高、256 色），来源和 `art/hd/` 同名文件一样。
+
 | 角色 | 文件 | 造型 | 来源 |
 |---|---|---|---|
 | Kimi | `art/hd/kimi_v3.png` | 银发、白蓝长袍、抱书 | Google Gemini 生成，基于 ZipZipPipe 的 AI娘设定 |
