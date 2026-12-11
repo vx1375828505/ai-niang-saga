@@ -24,6 +24,9 @@ object SaveFile {
 
     data class Member(val id: String, val lv: Int, val hp: Int, val hpMax: Int, val atk: Int, val df: Int)
 
+    /** 剧情进度（v0.5.4 起）：主线第几段、队伍等级、开局搭档、能量饮料。老存档没有这块 → null */
+    data class StoryState(val q: Int, val teamLv: Int, val starter: String, val drinks: Int)
+
     data class Data(
         val playerName: String,
         val playerId: String,
@@ -40,7 +43,8 @@ object SaveFile {
         val party: List<Member>,
         val activeIdx: Int,
         val freeBalls: Int,
-        val maxBalls: Int
+        val maxBalls: Int,
+        val story: StoryState? = null
     )
 
     sealed class Result {
@@ -63,7 +67,7 @@ object SaveFile {
      * partyText 是给人看的队伍概况，比如「豆包 Lv2、千问 Lv3」。
      * 给人看的部分用保存时的游戏语言写；数据块和校验码跟语言无关，哪种语言存的都能读。
      */
-    fun toMarkdown(d: Data, partyText: String): String {
+    fun toMarkdown(d: Data, partyText: String, storyText: String = ""): String {
         val json = toJson(d)
         val show = { s: String -> s.replace("\n", " ") }
         val t = { key: String -> I18n.t(key) }
@@ -77,6 +81,7 @@ object SaveFile {
             append(item("save.md.time", d.savedAt))
             append(item("save.md.version", "v" + d.version))
             append(item("save.md.progress", I18n.t("save.md.progressText", d.episode, d.totalSpend)))
+            if (storyText.isNotBlank()) append(item("save.md.chapter", show(storyText)))
             append(item("save.md.party", show(partyText)))
             append('\n')
             append(t("save.md.howLoad")).append("\n\n")
@@ -128,6 +133,7 @@ object SaveFile {
         val look = root.get("look")
         val pos = root.get("pos")
         val balls = root.get("balls")
+        val story = root.get("story")
         return Result.Ok(
             Data(
                 playerName = root.getString("playerName", ""),
@@ -145,7 +151,10 @@ object SaveFile {
                 party = party,
                 activeIdx = root.getInt("activeIdx", 0),
                 freeBalls = balls?.getInt("free", 7) ?: 7,
-                maxBalls = balls?.getInt("max", 1) ?: 1
+                maxBalls = balls?.getInt("max", 1) ?: 1,
+                story = story?.let {
+                    StoryState(it.getInt("q", 0), it.getInt("teamLv", 6), it.getString("starter", ""), it.getInt("drinks", 3))
+                }
             )
         )
     }
@@ -177,7 +186,14 @@ object SaveFile {
         }
         append("  ],\n")
         append("  \"activeIdx\": ").append(d.activeIdx).append(",\n")
-        append("  \"balls\": { \"free\": ").append(d.freeBalls).append(", \"max\": ").append(d.maxBalls).append(" }\n")
+        append("  \"balls\": { \"free\": ").append(d.freeBalls).append(", \"max\": ").append(d.maxBalls).append(" }")
+        d.story?.let { st ->
+            append(",\n  \"story\": { \"q\": ").append(st.q)
+                .append(", \"teamLv\": ").append(st.teamLv)
+                .append(", \"starter\": ").append(esc(st.starter))
+                .append(", \"drinks\": ").append(st.drinks).append(" }")
+        }
+        append("\n")
         append("}")
     }
 
