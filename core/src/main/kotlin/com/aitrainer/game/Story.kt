@@ -99,9 +99,12 @@ object Story {
     const val START_X = 14
     const val START_Y = 18
 
-    /** 区域（和网页版一样 7 个） */
+    /** 区域（和网页版一样 7 个），每个区域有一张背景图 art/bg/<区域>.jpg（场景卡和战斗背景用） */
+    val REGIONS = listOf("plaza", "jungle", "valley", "exchange", "launch", "hq", "datacenter")
+
     fun regionAt(x: Int, y: Int): String = when {
         y < 8 && x in 8..20 -> "launch"
+        x < 9 && y in 22..30 -> "datacenter"
         x >= 20 && y < 15 -> "hq"
         x < 9 && y in 8..30 -> "jungle"
         x > 20 && y in 15..30 -> "valley"
@@ -128,20 +131,24 @@ object Story {
     data class Quest(val id: String, val atX: Int, val atY: Int, val boss: Boss? = null, val npc: String? = null)
 
     /** foe = 对手（cards.json 的 AI 娘，或下面 PEOPLE 里的真人）；lines = 开场旁白几句（key boss.<id>.<n>） */
-    data class Boss(val id: String, val foe: String, val lv: Int, val lines: Int, val after: String? = null, val refund: Int = 0)
+    data class Boss(val id: String, val foe: String, val lv: Int, val lines: Int, val mech: String,
+                    val after: String? = null, val refund: Int = 0)
+
+    /** 被 Anthropic 点名指控「蒸馏」的三家（2026-02-24）：蒸馏追责 Boss 打他们 ×1.5，还可能封号一回合 */
+    val ACCUSED = setOf("deepseek", "kimi", "minimax")
 
     val QUESTS: List<Quest> by lazy {
         val d = { id: String -> building(id) }
         listOf(
             Quest("join", d("assoc").doorX, d("assoc").doorY),
-            Quest("launch2022", d("launch").doorX, d("launch").doorY, Boss("launch2022", "gpt", 6, 1, after = "gpt")),
+            Quest("launch2022", d("launch").doorX, d("launch").doorY, Boss("launch2022", "gpt", 6, 1, "viral", after = "gpt")),
             Quest("arena2023", 18, 20, npc = "rival"),
-            Quest("board2023", d("hq").doorX, d("hq").doorY, Boss("board2023", "altman", 12, 2)),
+            Quest("board2023", d("hq").doorX, d("hq").doorY, Boss("board2023", "altman", 12, 2, "comeback")),
             Quest("ds2025", 5, 16, npc = "deepseek"),
-            Quest("deepseek2025", d("datacenter").doorX, d("datacenter").doorY, Boss("deepseek2025", "liang", 16, 2, refund = 100)),
-            Quest("distill2026", d("valley").doorX, d("valley").doorY, Boss("distill2026", "claude", 20, 1, after = "claude")),
-            Quest("musk2026", d("hq").doorX, d("hq").doorY, Boss("musk2026", "musk", 22, 1, after = "grok")),
-            Quest("jensen2026", d("exchange").doorX, d("exchange").doorY, Boss("jensen2026", "jensen", 24, 1))
+            Quest("deepseek2025", d("datacenter").doorX, d("datacenter").doorY, Boss("deepseek2025", "liang", 16, 2, "busy", refund = 100)),
+            Quest("distill2026", d("valley").doorX, d("valley").doorY, Boss("distill2026", "claude", 20, 1, "distill", after = "claude")),
+            Quest("musk2026", d("hq").doorX, d("hq").doorY, Boss("musk2026", "musk", 22, 1, "statute", after = "grok")),
+            Quest("jensen2026", d("exchange").doorX, d("exchange").doorY, Boss("jensen2026", "jensen", 24, 1, "comeback"))
         )
     }
 
