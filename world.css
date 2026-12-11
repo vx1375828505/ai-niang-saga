@@ -100,3 +100,23 @@
 #wHint{color:#9aa3c7;text-shadow:none;font-size:11px}
 #wApp.focus #wQuest,#wApp.focus #wParty,#wApp.focus #wSide,#wApp.focus #wPad,#wApp.focus #wHint,#wApp.focus #wSpend{opacity:0;pointer-events:none;transition:opacity .4s}
 #wQuest,#wParty,#wSide,#wPad,#wHint,#wSpend{transition:opacity .4s}
+
+/* 浮动摇杆（替换四个方向键） */
+#wPad{left:24px;bottom:36px;width:150px;height:150px;pointer-events:none;transition:opacity .2s}
+#wPad::before{inset:14px;border-radius:50%;background:radial-gradient(#7b8cff22,#05060c99 70%);box-shadow:inset 0 0 0 2px #c9d3ff55,0 0 18px #7b8cff44}
+#wPad .knob{position:absolute;left:47px;top:47px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#9fb0ff 45%,#4a5adf);box-shadow:0 0 16px #7b8cffaa,0 3px 8px #0008}
+#wPad:not(.on){opacity:.75}
+#wPad.on::before{box-shadow:inset 0 0 0 2px #fff8,0 0 26px #7b8cffaa}
+
+/* 大厦内部（office.js） */
+#office{position:absolute;inset:0;z-index:4;background:#05060c;overflow:hidden}
+#office #oCv{position:absolute;left:0;top:0}
+#office .oStand{position:absolute;transform:translateX(-50%);object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 10px #000a)}
+#office .oStand.px{image-rendering:pixelated}
+#office .oStand.boss{animation:oFloat 3s ease-in-out infinite}
+@keyframes oFloat{0%,100%{translate:0 0}50%{translate:0 -4px}}
+#office .oRoom{position:absolute;left:14px;top:16px;z-index:60;padding:6px 12px 6px 10px;border-radius:8px;background:#05060ccc;box-shadow:inset 0 0 0 1px #c9d3ff44;color:#e8ecff;font:700 13px system-ui,"PingFang SC",sans-serif;letter-spacing:1px}
+#office .oRoom i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5dffc8;box-shadow:0 0 8px #5dffc8;margin-right:7px;vertical-align:1px}
+#office #oFade{position:absolute;inset:0;background:#000;z-index:80;pointer-events:none;transition:opacity .45s}
+#office #oFade.out{opacity:0}
+#wApp.inOffice #wSide,#wApp.inOffice #wHint,#wApp.inOffice #wPad{display:none}

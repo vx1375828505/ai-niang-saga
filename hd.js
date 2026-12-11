@@ -339,7 +339,8 @@ const HD = (() => {
     u.classList.toggle('tall', a.src.indexOf('boss_') >= 0);   /* 真人 Boss 是全身比例，站位框放大 */
   }
   function setBg(region) {
-    const r = BG[region] || 'plaza'; const img = $('hdBg'); if (img && img.dataset.r !== r) { img.src = 'art/bg/' + r + '.jpg'; img.dataset.r = r; }
+    const r = BG[region] || 'plaza'; const img = $('hdBg');
+    if (img && img.dataset.r !== r) { img.src = (typeof SCIFI !== 'undefined') ? SCIFI.bg(r) : 'art/bg/' + r + '.jpg'; img.dataset.r = r; }
     const loc = $('hdLoc'); if (loc) { const era = (typeof eraInfo === 'function') ? eraInfo() : null; loc.innerHTML = (REGION_NAME[region] || '') + '<small>' + (era ? era.y + ' · ' + era.name : '') + '</small>'; }
   }
 
@@ -353,8 +354,9 @@ const HD = (() => {
     },
     fit,
     render(S, region) {
-      api.init(); setBg(region);
+      api.init();
       const a = S.party[S.ai], f = S.foe;
+      setBg(region);
       if (a) { setUnit('me', a); plate('me', a); }
       if (f) { setUnit('foe', f); plate('foe', f); }
       const ch = $('hdSpend'); if (ch) ch.textContent = '$' + (S.total + S.money);

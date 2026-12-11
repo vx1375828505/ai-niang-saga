@@ -242,11 +242,8 @@ canvas.spr{position:relative;z-index:2;image-rendering:pixelated;filter:drop-sha
     <div id="wParty"></div>
     <div id="wSide"><button id="wBtnParty"><i>◈</i>编队</button><button id="wBtnHome"><i>⌂</i>回家</button></div>
     <div id="wToast"></div>
-    <div id="wHint">方向键 / WASD 走路<br>跟着 金色 箭头 去 发光 的 地方</div>
-    <div id="wPad">
-     <button data-dir="up">▲</button><button data-dir="left">◀</button>
-     <button data-dir="right">▶</button><button data-dir="down">▼</button>
-    </div>
+    <div id="wHint">按住 屏幕 任意 位置 拖动 走路（电脑：方向键 / WASD）<br>跟着 金色 箭头 去 发光 的 地方</div>
+    <div id="wPad"><div class="knob"></div></div>
     <div id="wScene"></div>
     <div id="wDlg"></div>
    </div>
@@ -309,10 +306,12 @@ window.onerror=function(m,s,l,c,e){ window.__ERR=m+' @'+(s||'').split('/').pop()
 <script src="boss.js"></script>
 <script src="player.js"></script>
 <script src="world.js"></script>
+<script src="scifi.js"></script>
 <script src="hd.js"></script>
 <script src="g3d.js"></script>
 <script src="home.js"></script>
 <script src="world3d.js"></script>
+<script src="office.js"></script>
 <script src="party.js"></script>
 <script src="scene.js"></script>
 <script src="create.js"></script>

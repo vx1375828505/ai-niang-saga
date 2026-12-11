@@ -144,13 +144,40 @@ const W = (() => {
   const KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
   addEventListener('keydown', e => { const k = KEY[e.key]; if (k && SCENE === 'map') { keys[k] = true; e.preventDefault(); } if ((e.key === ' ' || e.key === 'Enter') && dlgNext) dlgNext(); });
   addEventListener('keyup', e => { const k = KEY[e.key]; if (k) keys[k] = false; });
+  /* 浮动摇杆：平时停在左下角；手指按到屏幕哪里，摇杆就出现在哪里，拖动走路，松手回到左下角 */
+  const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
   function wirePad() {
-    document.querySelectorAll('#wPad button').forEach(b => {
-      const d = b.dataset.dir;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); keys[d] = true; b.classList.add('on'); });
-      const up = () => { keys[d] = false; b.classList.remove('on'); };
-      b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+    const app = $('wApp'), pad = $('wPad'), knob = pad.querySelector('.knob'), R = 56;
+    const toLocal = e => { const r = app.getBoundingClientRect(), k = r.width / 390; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
+    const place = (x, y) => { pad.style.left = (x - 75) + 'px'; pad.style.top = (y - 75) + 'px'; pad.style.bottom = 'auto'; };
+    const home = () => { pad.style.left = ''; pad.style.top = ''; pad.style.bottom = ''; knob.style.transform = ''; pad.classList.remove('on'); };
+    app.addEventListener('pointerdown', e => {
+      if (stick.id !== null || SCENE !== 'map' || busy) return;
+      if (e.target.closest('button, #wDlg, #wSide, #wParty, #wQuest, #wSpend')) return;
+      e.preventDefault(); stick.id = e.pointerId; try { app.setPointerCapture(e.pointerId); } catch (er) {}
+      [stick.x, stick.y] = toLocal(e); stick.dx = stick.dy = 0; place(stick.x, stick.y); pad.classList.add('on');
     });
+    app.addEventListener('pointermove', e => {
+      if (e.pointerId !== stick.id) return;
+      const [x, y] = toLocal(e); let dx = x - stick.x, dy = y - stick.y; const l = Math.hypot(dx, dy);
+      if (l > R) { dx *= R / l; dy *= R / l; }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      const m = Math.min(1, l / R); stick.dx = l > 8 ? dx / R : 0; stick.dy = l > 8 ? dy / R : 0; void m;
+    });
+    const end = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.dx = stick.dy = 0; home(); };
+    app.addEventListener('pointerup', end); app.addEventListener('pointercancel', end);
+  }
+
+  /* 当前 跟在 身边 的 AI 娘（剧本里 写 {搭档}） */
+  function palInfo() { const l = FLAGS.starter && S.party && S.party[0]; return l ? { name: l.name, key: l.key || l.art } : { name: '搭档', key: null }; }
+  /* 剧本：一行 [名字, 立绘key, 台词]；选项 { ask: [名字, key, 台词], opts: ['A', 'B'], then: [[A 之后 的 台词…], [B 之后…]] } */
+  async function runScript(script) {
+    for (const it of script || []) {
+      if (Array.isArray(it)) { await talk([it]); continue; }
+      let [n, k, t] = it.ask; const pl = palInfo(); if (n === '{搭档}') { n = pl.name; k = pl.key; }
+      const i = await choose(n === '我' ? PNAME() : n, k, t.replace(/\{名\}/g, PNAME()).replace(/\{搭档\}/g, pl.name), it.opts.map(o => o.replace(/\{搭档\}/g, pl.name)));
+      if (it.then && it.then[i]) await talk(it.then[i]);
+    }
   }
 
   /* ===== 对话框（视觉小说式：立绘 + 名字 + 打字） ===== */
@@ -158,8 +185,9 @@ const W = (() => {
   function speakerArt(key) { if (!key) return ''; if (key === 'me') return ''; const a = HD.artSrc(key); return `<img class="${a.px ? 'px' : ''}" src="${a.src}">`; }
   async function talk(lines) {
     const box = $('wDlg'); box.classList.add('show');
-    for (const [name, key, text0] of lines) {
-      const text = (typeof applyShipName === 'function' ? applyShipName(text0) : text0).replace(/\{名\}/g, PNAME());
+    for (let [name, key, text0] of lines) {
+      const pl = palInfo(); if (name === '{搭档}') { name = pl.name; key = pl.key; }
+      const text = (typeof applyShipName === 'function' ? applyShipName(text0) : text0).replace(/\{名\}/g, PNAME()).replace(/\{搭档\}/g, pl.name);
       const nm = name === '我' ? PNAME() : name;
       box.innerHTML = `<div class="por ${key === 'me' ? 'me' : ''}">${speakerArt(key)}</div><div class="bx"><div class="nm">${nm}</div><div class="tx"></div><div class="nx">▼</div></div>`;
       const tx = box.querySelector('.tx'); let done = false, i = 0;
@@ -259,7 +287,11 @@ const W = (() => {
     if (q.run) ok = await q.run();
     else if (q.boss) {
       const b = BOSSES.find(x => x.id === q.boss);
+      const T = (typeof OFFICE_TALK !== 'undefined') && OFFICE_TALK[b.id];
+      const inside = T && typeof OFFICE !== 'undefined' && typeof THREE !== 'undefined';
+      if (inside) { await OFFICE.enter(b); await runScript(T.before); }
       ok = await fight(b.key, b.lv, b.region, b.lines[0], b);
+      if (inside) { if (ok && T.win) await runScript(T.win); else if (!ok && T.lose) await runScript(T.lose); await OFFICE.exit(); }
       if (ok && b.win) await talk([['旁白', null, b.win]]);
     }
     if (ok) {
@@ -291,10 +323,11 @@ const W = (() => {
   /* ===== 每帧 ===== */
   function step(dt) {
     if (busy || SCENE !== 'map' || $('wDlg').classList.contains('show')) { P.moving = false; return; }
-    let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0), mag = 1;
+    if (!dx && !dy && (stick.dx || stick.dy)) { dx = stick.dx; dy = stick.dy; mag = Math.max(.45, Math.min(1, Math.hypot(dx, dy) * 1.15)); }
     P.moving = !!(dx || dy); P.dx = dx; P.dy = dy;
     if (P.moving) {
-      const l = Math.hypot(dx, dy); dx /= l; dy /= l; const sp = 170 * dt;
+      const l = Math.hypot(dx, dy); dx /= l; dy /= l; const sp = 170 * dt * mag;
       P.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       if (!blocked(P.x + dx * sp, P.y)) P.x += dx * sp;
       if (!blocked(P.x, P.y + dy * sp)) P.y += dy * sp;
