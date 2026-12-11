@@ -114,8 +114,8 @@ const OFFICE = (() => {
     const key = new THREE.DirectionalLight('#c8d4ff', 1.4); key.position.set(6, 9, 7); key.target.position.set(3, 0, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(key, key.target);
     const bl = new THREE.PointLight(b.glow, 2.2, 5, 1.5); bl.position.set(1.4, 1.6, 2.4); scene.add(bl);
     /* 镜头：斜俯视正交 */
-    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 80); cam.position.set(12.5, 10.5, 12.5); cam.lookAt(2.6, .3, 2.6);
-    const half = 3.9; cam.left = -half; cam.right = half; cam.top = half * VH / VW; cam.bottom = -half * VH / VW; cam.updateProjectionMatrix();
+    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 80); cam.position.set(13.6, 11.2, 13.6); cam.lookAt(3.7, .3, 3.7);
+    const half = 2.75; cam.left = -half; cam.right = half; cam.top = half * VH / VW; cam.bottom = -half * VH / VW; cam.updateProjectionMatrix();
     me = await G3D.character(playerModel(), 1.05); scene.add(me.obj); me.obj.position.set(5.6, 0, 5.6); me.obj.rotation.y = -2.4;
   }
 
@@ -123,7 +123,7 @@ const OFFICE = (() => {
   function stand(key, h, cls) { const a = HD.artSrc(key); const im = document.createElement('img'); im.src = a.src; im.className = 'oStand ' + (cls || '') + (a.px ? ' px' : ''); im.dataset.h = h; el.appendChild(im); return im; }
   const _v = new THREE.Vector3();
   function placeImg(im, x, z, h) { _v.set(x, 0, z).project(cam); const sx = (_v.x + 1) / 2 * VW, sy = (1 - _v.y) / 2 * VH; _v.set(x, h, z).project(cam); const top = (1 - _v.y) / 2 * VH; const hh = sy - top; im.style.height = hh + 'px'; im.style.left = sx + 'px'; im.style.top = top + 'px'; im.style.zIndex = Math.round(z * 10); }
-  const BOSSPOS = [2.3, 2.0], PALPOS = () => { const p = me.obj.position; return [p.x + .55, p.z + .35]; };
+  const BOSSPOS = [2.3, 2.0], PALPOS = () => { const p = me.obj.position; return [p.x + .7, p.z - .55]; };
 
   function loop() {
     raf = requestAnimationFrame(loop); const dt = Math.min(.05, clock.getDelta());
