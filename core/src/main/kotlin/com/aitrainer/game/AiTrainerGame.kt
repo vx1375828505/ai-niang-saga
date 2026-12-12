@@ -236,6 +236,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         hud = Hud(shapes, batch)
         loadSprites()
         loadMusic()
+        loadCues()
 
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
         episode = prefs.getInteger("ep", 1)
@@ -294,6 +295,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                             heldT = 0.28f
                         }
                         b.onClick()
+                        if (b.hold == null) cue("tap",.22f)
                         return true
                     }
                 }
@@ -483,6 +485,22 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         var dw = tex.width * dh / tex.height
         if (dw > maxW) { dw = maxW; dh = tex.height * dw / tex.width }
         batch.draw(tex, cx - dw / 2f, bottom, dw, dh, 0, 0, tex.width, tex.height, flip, false)
+    }
+
+    private val cues = mutableMapOf<String, com.badlogic.gdx.audio.Sound>()
+
+    private fun cue(name: String, volume: Float = .42f, pitch: Float = 1f) {
+        if (musicOn) cues[name]?.play(volume, pitch, 0f)
+    }
+
+    private fun loadCues() {
+        for (name in listOf("block","hit","rise","tap","win")) {
+            try {
+                cues[name] = Gdx.audio.newSound(Gdx.files.internal("art/audio/cue_$name.ogg"))
+            } catch (e: Exception) {
+                platform?.logError("Sound $name", e)
+            }
+        }
     }
 
     private fun loadMusic() {
@@ -1211,6 +1229,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     }
 
     private fun storyWin(target: Mon) {
+        cue("win",.48f)
         // 倒下的队友扶起来 30%（照网页版），接着走剧本
         party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
         val beat = moment
@@ -1468,6 +1487,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         // 右上角：音乐开关
         buttons.add(Btn(Rectangle(234f, 456f, 30f, 20f), if (musicOn) "♪" else "×", 0) {
             musicOn = !musicOn
+            if (!musicOn) cues.values.forEach { it.stop() }
             Gdx.app.getPreferences("ai_trainer_save").putBoolean("music", musicOn).flush()
             updateMusic()
             rebuildButtons()
@@ -1761,7 +1781,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     internal fun renderFrame(dt: Float) {
         animT += dt
         cast?.let {
-            if (it.advance(if (fast && !preview) dt * 2f else dt)) {
+            val pitch = .9f + (it.move.variant and 7) * .035f
+            if (it.time == 0f && it.signature != null) cue("rise",.38f,pitch)
+            val before = it.time
+            val finished = it.advance(if (fast && !preview) dt * 2f else dt)
+            if (before < .62f && it.time >= .62f) {
+                cue(if (it.damage == 0 || it.move.effect == "guard") "block" else "hit",
+                    if (it.signature != null) .6f else .39f,pitch)
+            }
+            if (finished) {
                 cast = null
                 it.finish()
             }
@@ -2448,12 +2476,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             shapes.setColor(1f, 0.82f, 0.25f, 0.35f + 0.45f * pulse)
             val gx = sx(q.atX); val gy = sy(q.atY)
             shapes.ellipse(gx - 2f, gy - 1f, 20f, 7f, 32)
-            val tip = min(top - 6f, gy + 27f + pulse * 2f)
+            val tip = min(top - 37f, gy + 22f + pulse * 2f)
             shapes.setColor(1f, 0.88f, 0.43f, 1f)
-            shapes.triangle(gx + 4f, tip + 5f, gx + 12f, tip + 5f, gx + 8f, tip)
+            if (tip >= gy+9f) shapes.triangle(gx + 4f, tip + 5f, gx + 12f, tip + 5f, gx + 8f, tip)
         }
         shapes.setColor(0.13f, 0.15f, 0.28f, 0.38f)
         shapes.ellipse(sx(px) + 1f, sy(py), 14f, 4f, 24)
+        shapes.setColor(.1f,.27f,.38f,.55f)
+        shapes.ellipse(sx(px)-2f,sy(py)-2f,20f,8f,30)
+        shapes.color = hud.amber
+        shapes.ellipse(sx(px),sy(py),16f,5f,30)
         if (party.isNotEmpty()) for (b in Wild.all) {
             if (b.x !in cx0 until cx0 + cols || b.y !in cy0 until cy0 + rows ||
                 !field.available(b) || (px == b.x && py == b.y)) continue
@@ -2478,7 +2510,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         val spr = if (facingUp) playerBack else playerFront
         val feet = sy(py) + 1f + 1.4f * sin(stepBob / 0.12f * 3.141593f)
-        spr?.draw(batch, sx(px) + 8f, feet, min(22f, top - feet))
+        spr?.draw(batch, sx(px) + 8f, feet, min(27f, top - feet))
         // 楼的招牌
         for (b in Story.BUILDINGS) {
             if (b.y !in cy0 until cy0 + rows) continue
@@ -2547,9 +2579,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun drawQuestBanner(q: Story.Quest?, cx0: Int, cy0: Int, cols: Int, rows: Int, ox: Float, top: Float, pulse: Float) {
         val bh = 30f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.setColor(0.08f, 0.06f, 0.14f, 0.72f)
+        shapes.color = hud.panel
         shapes.rect(SX, SY + SH - bh, SW, bh)
-        if (q != null && (q.atX !in cx0 until cx0 + cols || q.atY !in cy0 until cy0 + rows)) {
+        hud.pill(SX+3f, SY+SH-23f, 34f, 17f, hud.amber)
+        if (q != null && (q.atX !in cx0 until cx0 + cols || q.atY !in cy0 + 2 until cy0 + rows - 3)) {
             val cxs = SX + SW / 2f
             val cys = SY + 46f + (SH - bh - 46f) / 2f
             val tx = ox + (q.atX - cx0) * TILE + TILE / 2f
@@ -2568,12 +2601,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         shapes.end()
         batch.begin()
-        font.color = cGold
-        val lbl = t("q.label")
-        layout.setText(font, lbl)
-        font.draw(batch, lbl, SX + 4f, SY + SH - 3f)
-        font.color = Color.WHITE
-        font.draw(batch, questTitle(), SX + 8f + layout.width, SY + SH - 3f, SW - 12f - layout.width, Align.left, true)
+        hud.label(t("q.label"),SX+5f,SY+SH-14f,30f,hud.deep,9f)
+        hud.paragraph(questTitle(),SX+42f,SY+SH-3f,SW-47f,24f,10f)
         batch.end()
     }
 
@@ -2642,9 +2671,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 shapes.rect(x + 10f - seed, y + 11f, 2f, 1f)
             }
             'o' -> {
-                shapes.setColor(0.88f, 0.84f, 0.76f, 1f); shapes.rect(x, y, TILE, TILE)
-                shapes.setColor(0.78f, 0.73f, 0.64f, 1f)
-                shapes.rect(x, y, TILE, 1f); shapes.rect(x, y, 1f, TILE)
+                shapes.setColor(.47f,.58f,.63f,1f)
+                shapes.rect(x,y,TILE,TILE)
+                val edge = gx == 10 || gy == 18 || gx == 18 || gy == 24
+                shapes.setColor(if (edge) .64f else .80f, if (edge) .72f else .83f, .82f,1f)
+                shapes.rect(x+.5f,y+.5f,15.5f,15.5f)
+                shapes.setColor(.94f,.97f,.92f,.67f)
+                shapes.rect(x+.5f,y+15f,15.5f,1f)
+                shapes.rect(x+.5f,y+.5f,1f,15.5f)
+                if (edge && seed % 2 == 0) {
+                    shapes.color = hud.line
+                    shapes.rect(x+4f,y+7f,8f,2f)
+                    shapes.color = hud.mint
+                    shapes.rect(x+5f,y+7.4f,6f,1.3f)
+                }
             }
             'F' -> {
                 shapes.rect(x,y,TILE,TILE,hud.raised,hud.panel,hud.line,hud.raised)
@@ -2681,8 +2721,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 shapes.setColor(0.48f, 0.76f, 0.61f, 1f); shapes.rect(x, y, TILE, TILE)
             }
             else -> {
-                shapes.setColor(0.48f, 0.76f, 0.61f, 1f); shapes.rect(x, y, TILE, TILE)
-                shapes.setColor(0.33f, 0.65f, 0.53f, 1f)
+                val shade = .04f * sin(gx*.9f + gy*1.3f)
+                shapes.setColor(.41f + shade,.72f + shade,.59f + shade,1f)
+                shapes.rect(x, y, TILE, TILE)
+                if ((gx*3+gy*2)%11 == 0) {
+                    shapes.color = hud.amber
+                    shapes.circle(x+7f,y+6f,1.3f,8)
+                    shapes.color = Color.WHITE
+                    shapes.circle(x+10f,y+9f,1.1f,8)
+                }
+                shapes.setColor(0.29f, 0.59f, 0.47f, 1f)
                 if (seed == 0) { shapes.rect(x + 3f, y + 5f, 1f, 2f); shapes.rect(x + 5f, y + 5f, 1f, 2f) }
                 if (seed == 3) { shapes.rect(x + 10f, y + 10f, 1f, 2f); shapes.rect(x + 12f, y + 10f, 1f, 2f) }
             }
@@ -2925,6 +2973,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         bgs.values.forEach { it.dispose() }
         playerFront?.dispose()
         playerBack?.dispose()
+        cues.values.forEach { it.dispose() }
         bgmMap?.dispose()
         bgmBattle?.dispose()
     }

@@ -19,7 +19,7 @@ object SeasonSmoke {
             setPreferencesConfig(TempFiles.createTempDirectory("ai-saga").toString()+"/", Files.FileType.Absolute)
         }
         Lwjgl3Application(object : ApplicationAdapter() {
-            private val game = AiTrainerGame()
+            private var game = AiTrainerGame()
             override fun create() {
                 val prefs = Gdx.app.getPreferences("ai_trainer_save")
                 prefs.clear()
@@ -60,9 +60,7 @@ object SeasonSmoke {
                 tap(190,61)
                 tap(205,404)
                 capture("06-season")
-                tap(123,355)
-                capture("07-challenge")
-                tap(130,55)
+                check(!Gdx.input.inputProcessor.touchDown(246,250,0,0))
                 tap(120,404)
                 capture("08-wild")
                 tap(130,31)
@@ -87,6 +85,27 @@ object SeasonSmoke {
                 repeat(24) { draw() }
                 tap(50,122)
                 capture("14-moves")
+                game.dispose()
+                // A completed legacy save unlocks all matches with no medals claimed yet.
+                prefs.putInteger("q",9).putInteger("teamLv",24)
+                    .putString("party","doubao:24:790|kimi:24:850|gpt:24:1000").flush()
+                game = AiTrainerGame()
+                game.create()
+                game.resize(540,960)
+                draw()
+                tap(130,85)
+                tap(51,165)
+                capture("15-season")
+                tap(123,355)
+                capture("07-challenge")
+                tap(130,106)
+                tap(60,80)
+                capture("16-switch")
+                tap(197,120)
+                tap(200,78)
+                tap(135,165)
+                repeat(4) { tap(216,29) }
+                capture("17-last-page")
                 Gdx.app.exit()
             }
             override fun dispose() = game.dispose()
