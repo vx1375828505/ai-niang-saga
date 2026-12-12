@@ -298,6 +298,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     // ==================== 载入 ====================
 
+    private val domestic = mutableSetOf<String>()
+    private fun supports() = party.filter { it.hp > 0 && it.def.id in Support.ids }.map { it.def.id }.toSet()
+    private fun rankOf(id: String) = if (id in Support.ids) Support.rank(teamLv) else market.tier(id)
+    private fun battleQuote(id: String, sk: String) =
+        market.quote(id, sk, rankOf(id), optimize = "ollama" in supports())
+
     private fun loadCards() {
         val raw = Gdx.files.internal("content/cards.json").readString("UTF-8")
         val root = JsonReader().parse(raw)
@@ -342,6 +348,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 sk = sk.next
             }
             val id = item.getString("id")
+            if (item.getString("faction", "") in listOf("bigco", "newco") || id in listOf("moss", "ascend")) domestic.add(id)
             skList.add(Skill("signature", "", 92, 0, 1f, null, null, ""))
             cards[id] = CardDef(
                 id = id,
@@ -519,7 +526,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun name(m: Mon) = name(m.def)
     private fun skillName(def: CardDef, sk: Skill): String {
         if (sk.id == "signature") {
-            val rank = if (preview) previewRank else market.tier(def.id)
+            val rank = if (preview) previewRank else rankOf(def.id)
             val profile = market.profiles.getValue(def.id)
             return I18n.opt("signature.${def.id}.$rank") ?: profile.titles[rank]
         }
@@ -866,9 +873,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
 
         val id = me.def.id
-        val q = market.quote(id, sk.id)
+        val q = battleQuote(id, sk.id)
         val moveName = skillName(me.def, sk)
-        market.charge(id, q.fee)
+        if (!q.local) market.charge(id, q.fee)
         fraction += q.fee
         totalSpend += (fraction / Market.USD).toInt()
         fraction %= Market.USD
@@ -884,13 +891,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         // The image move replaces the old zero-power GPT guard.
         val attack = sk.copy(pw = skillPower(id, sk, q.tier))
-        val dmg = (calcDmg(me, target, attack) * q.power * bonus *
+        val image = id == "stability" || id == "comfyui" || (id == "gpt" && sk.id == "guard")
+        val boost = Support.bonus(supports(), turn, image, market.effort, id in domestic)
+        val dmg = (calcDmg(me, target, attack) * q.power * bonus * (1f + boost) *
             (if (focused) 1.3f else 1f) * (if (exposed) 1.2f else 1f)).roundToInt()
         focused = q.move.effect == "focus"
         exposed = q.move.effect == "break"
         guarded = q.move.effect == "guard"
         lastMove = "$id.${sk.id}"
         receipt = quoteLine(q) + if (market.tier(id) > q.tier) "  ↑T" + market.tier(id) else ""
+        if (boost > 0f) receipt += "  +" + (boost * 100).roundToInt() + "%"
         message = q.model + "\n" + moveName + " · " + t("fx." + q.move.effect)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
             target.hp = max(0, target.hp - dmg)
@@ -917,6 +927,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     /** 一回合结束：Boss 机制（越打越强 / 越打越弱） */
     private fun endTurn() {
+        val allies = supports()
+        var healed = 0
+        for (unit in party) {
+            val amount = Support.heal(allies, turn, unit.hp, unit.hpMax)
+            unit.hp += amount
+            healed += amount
+        }
+        if (healed > 0) receipt = "Suno  +" + healed + " HP"
         turn++
         val f = foe ?: return
         if (f.hp <= 0) return
@@ -935,6 +953,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun foeAttack() {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
+        if (Support.silence(supports(), turn)) {
+            guarded = false
+            message += "\n" + t("support.silent")
+            endTurn()
+            return
+        }
         val mech = boss?.mech
         if (mech == "busy" && Random.nextFloat() < 0.3f) {
             message = "$message\n" + t("mech.busy", name(target))
@@ -1335,7 +1359,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                         val sk = sks[i]
                         val def = requireNotNull(me).def
                         val skn = skillName(def, sk)
-                        val q = market.quote(def.id, sk.id)
+                        val q = battleQuote(def.id, sk.id)
                         val lbl = skn + "\n" + if (q.local) t("local") else "$" + Market.money(q.fee)
                         buttons.add(Btn(Rectangle(16f + col * 122f, 108f - row * 43f, 116f, 39f), lbl, if (sk.id == "signature") 2 else 1) {
                             battleMenu = "MAIN"
@@ -1379,6 +1403,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     private fun teamInfo(m: Mon): String {
         val id = m.def.id
+        if (id in Support.ids) return t("local") + " T" + rankOf(id) + "  HP ${m.hp}/${m.hpMax}\n" + t("support.$id")
         val q = market.quote(id, "signature")
         return "${q.model} · T${q.tier}\nHP ${m.hp}/${m.hpMax}   $" + Market.money(market.spent(id))
     }
@@ -1386,7 +1411,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun addTeamButtons() {
         fun cell(i: Int, top: Float) = Rectangle(SX + 6f + (i % 2) * 118f, top - (i / 2) * 28f, 112f, 24f)
         party.forEachIndexed { i, m ->
-            buttons.add(Btn(cell(i, 362f), name(m), if (teamSel == i) 2 else 1) {
+            buttons.add(Btn(cell(i, 362f), if (m.def.id in Support.ids) "+ " + name(m) else name(m), if (teamSel == i) 2 else 1) {
                 if (teamSel == i) {
                     teamSel = -1
                     message = t("team.hint")
@@ -1400,7 +1425,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val pages = max(1, (bench.size + TEAM_PAGE - 1) / TEAM_PAGE)
         teamPage = teamPage.coerceIn(0, pages - 1)
         bench.drop(teamPage * TEAM_PAGE).take(TEAM_PAGE).forEachIndexed { k, m ->
-            buttons.add(Btn(cell(k, 262f), name(m), 0) {
+            buttons.add(Btn(cell(k, 262f), if (m.def.id in Support.ids) "+ " + name(m) else name(m), 0) {
                 val sel = teamSel
                 when {
                     sel in party.indices -> {
@@ -1554,11 +1579,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             drawShadowText(font, t("lab.free"), 0f, 190f, VW, cGold)
         } else if (scene == "BATTLE") {
             val id = party[activeIdx].def.id
-            val rank = market.tier(id)
-            val model = market.quote(id, party[activeIdx].def.skills.first().id).model
+            val rank = rankOf(id)
+            val model = battleQuote(id, party[activeIdx].def.skills.first().id).model
             drawShadowText(font, "$model · T$rank", 0f, 193f, VW, cGold)
             val next = Market.gates.getOrNull(rank + 1)?.let { " / $$it" } ?: " MAX"
-            drawShadowText(font, "$" + Market.money(market.spent(id)) + next, 0f, 176f, VW, Color.WHITE)
+            drawShadowText(font, if (id in Support.ids) t("support.$id") else "$" + Market.money(market.spent(id)) + next, 0f, 176f, VW, Color.WHITE)
             drawShadowText(font, if (battleMenu == "FIGHT" || receipt.isEmpty()) t("spend.label") + " $" + bill() else receipt, 0f, 159f, VW, Color.WHITE)
         } else if (scene == "MAP" || scene == "END") {
             font.color = Color.LIGHT_GRAY
@@ -2056,7 +2081,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         batch.begin()
         hdArt(id)?.let { drawStanding(it, 74f + (cast?.offset(false) ?: 0f), 258f, 116f, 105f) }
         drawShadowText(font, q.model, SX, 405f, SW, cGold)
-        drawShadowText(font, "T$previewRank · $" + Market.gates[previewRank], SX, 389f, SW, Color.WHITE)
+        drawShadowText(font, if (q.local) "T$previewRank · " + t("support.$id") else "T$previewRank · $" + Market.gates[previewRank], SX, 389f, SW, Color.WHITE)
         drawShadowText(font, skillName(def, def.skills[previewSkill]) + " · " + t("fx." + q.move.effect), SX, 246f, SW, Color.WHITE)
         drawShadowText(font, quoteLine(q), SX, 226f, SW, cGold)
         val power = skillPower(id, def.skills[previewSkill], previewRank)

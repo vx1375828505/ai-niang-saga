@@ -43,6 +43,7 @@ class Market(raw: String) {
     fun spent(id: String) = balances[id] ?: 0L
     fun tier(id: String) = gates.indexOfLast { spent(id) >= it * USD }
     fun charge(id: String, amount: Long) {
+        if (id in Support.ids) return
         balances[id] = spent(id) + amount
     }
     fun encode() = balances.entries.joinToString("|") { "${it.key}:${it.value}" }
@@ -51,7 +52,7 @@ class Market(raw: String) {
         for (entry in data.split('|')) {
             val id = entry.substringBefore(':')
             val n = entry.substringAfter(':').toLongOrNull() ?: continue
-            if (id in profiles && n in 0..Long.MAX_VALUE / 2) balances[id] = n
+            if (id in profiles && id !in Support.ids && n in 0..Long.MAX_VALUE / 2) balances[id] = n
         }
     }
 
@@ -78,7 +79,7 @@ class Market(raw: String) {
             if (rank == 11) "finish" else effects[rank % effects.size], seed xor (rank * 937))
     }
 
-    fun quote(id: String, skill: String, rank: Int = tier(id)): Quote {
+    fun quote(id: String, skill: String, rank: Int = tier(id), optimize: Boolean = false): Quote {
         val p = profiles.getValue(id)
         val move = if (skill == "signature") project(id, rank, p) else p.skills.getValue(skill)
         // Shorter product lines reuse a real endpoint between releases; ranks are game levels.
@@ -90,15 +91,37 @@ class Market(raw: String) {
             skill == "signature" && id == "claude" && rank == 11 -> move.output + maxOf(0, effort - 1) * 25_000_000
             else -> move.output * when (effort) { 0 -> 1; 1 -> 2; 2 -> 4; else -> 6 } / 2
         }
-        val fee = if (fixed) 80_000_000L else
-            ((move.input * endpoint.input + output * endpoint.output) / 1_000_000.0 * USD).roundToLong()
+        val local = id in Support.ids
+        val input = if (optimize && !fixed) move.input * 9L / 10L else move.input.toLong()
+        val fee = if (local) 0L else if (fixed) 80_000_000L else
+            ((input * endpoint.input + output * endpoint.output) / 1_000_000.0 * USD).roundToLong()
         val power = (1f + rank * 0.065f) * when (effort) {
             0 -> 0.84f
             1 -> 1f
             2 -> 1.21f
             else -> 1.42f
         }
-        return Quote(endpoint.name, move, if (fixed) 0 else move.input, if (fixed) 0 else output,
-            fee, power, rank, fee == 0L)
+        return Quote(endpoint.name, move, if (fixed || local) 0 else input.toInt(), if (fixed || local) 0 else output,
+            fee, power, rank, local)
     }
+}
+
+/** Only living members of the deployed party provide passive effects. */
+object Support {
+    val ids = setOf("unisound", "rwkv", "comfyui", "ollama", "moss", "suno", "ascend")
+    fun rank(level: Int) = ((level - Story.START_LV).coerceAtLeast(0) * Market.gates.lastIndex /
+        (Story.QUESTS.size * Story.LV_PER_QUEST)).coerceAtMost(Market.gates.lastIndex)
+
+    fun bonus(allies: Set<String>, turn: Int, image: Boolean, effort: Int, domestic: Boolean): Float {
+        var bonus = 0f
+        if ("rwkv" in allies) bonus += minOf(turn, 5) * .04f
+        if ("comfyui" in allies && image) bonus += .25f
+        if ("moss" in allies && effort >= 2) bonus += .12f
+        if ("ascend" in allies && domestic) bonus += .15f
+        return bonus
+    }
+
+    fun silence(allies: Set<String>, turn: Int) = "unisound" in allies && (turn + 1) % 4 == 0
+    fun heal(allies: Set<String>, turn: Int, hp: Int, cap: Int) =
+        if ("suno" in allies && (turn + 1) % 3 == 0 && hp > 0) minOf(cap - hp, maxOf(1, cap / 20)) else 0
 }

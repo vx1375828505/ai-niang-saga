@@ -13,4 +13,4 @@
 - 单位价格与模型来自 [OpenRouter 模型接口](https://openrouter.ai/api/v1/models) 的公开市场快照。models 每行保存名称、每百万输入和输出价格，顺序为游戏解锁顺序。聚合路由价会变动，与厂商直销、地区、缓存、实时折扣可能不同。部分历史型号仅用于游戏。
 - [OpenAI](https://developers.openai.com/api/docs/pricing) 与 [Claude Fable 5.2](https://www.anthropic.com/claude/fable) 的标准价为每百万 $8 / $40。GPT 图像生成用 [GPT-Image-2.5](https://developers.openai.com/api/docs/guides/image-generation) 的文本输入 $5 和图像输出 $30。 [Stable Image Ultra](https://platform.stability.ai/pricing) 按每张 $0.08。
 - [豆包 Seed 2.1 Pro](https://www.volcengine.com/product/doubao) 采用人民币 6 / 30，游戏固定按 7 元兑 1 美元。[Cursor 2](https://cursor.com/en-US/blog/composer-2)、[2.5](https://cursor.com/en-US/composer) 使用标准价。[LongCat 2.0](https://openrouter.ai/models)、[2.5](https://dbggr.dev/models/longcat-2-5/) 使用公开参考价。
-- 云知声、RWKV、ComfyUI、Ollama、MOSS、Suno、昇腾未匹配到可核实的通用文本 token 价格。用无报价模式，不计虚构费用，暂时只能预演更高档。GLM 仅为地图角色，保留型号资料。视频、音乐等招式除专门列出的图像接口外，模拟的是脚本或控制指令文本。
+- 云知声、RWKV、ComfyUI、Ollama、MOSS、Suno、昇腾未匹配到可核实的通用文本 token 价格。自 v0.6.1 起为免费辅助，按队伍等级自动升档。GLM 仅为地图角色，保留型号资料。视频、音乐等招式除专门列出的图像接口外，模拟的是脚本或控制指令文本。
