@@ -62,4 +62,32 @@ class MarketTest {
         }
         assertEquals(93, count)
     }
+
+    @Test fun supportIsFreeAndScalesWithTeam() {
+        assertEquals(0, Support.rank(6))
+        assertEquals(11, Support.rank(24))
+        for (id in Support.ids) {
+            market.charge(id, Market.USD)
+            assertEquals(0L, market.spent(id))
+            for (sk in market.profiles.getValue(id).skills.keys) {
+                val q = market.quote(id, sk, 11)
+                assertTrue(q.local)
+                assertEquals(0L, q.fee)
+                assertEquals(0, q.input + q.output)
+            }
+        }
+        val front = market.quote("gpt", "all", 11, optimize = true)
+        assertEquals(7200, front.input)
+        assertEquals(2000, front.output)
+        assertEquals(137_600_000L, front.fee)
+        assertEquals(80_000_000L, market.quote("stability", "brush", optimize = true).fee)
+        val team = Support.ids
+        assertFalse(Support.silence(team, 2))
+        assertTrue(Support.silence(team, 3))
+        assertEquals(0, Support.heal(team, 2, 0, 100))
+        assertEquals(1, Support.heal(team, 2, 99, 100))
+        assertEquals(5, Support.heal(team, 2, 50, 100))
+        assertEquals(.72f, Support.bonus(team, 10, true, 2, true), .0001f)
+        assertEquals(0f, Support.bonus(emptySet(), 10, true, 2, true), .0001f)
+    }
 }

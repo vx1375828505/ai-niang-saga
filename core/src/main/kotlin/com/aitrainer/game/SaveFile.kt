@@ -37,6 +37,7 @@ object SaveFile {
         val totalSpend: Int,
         val fraction: Long,
         val ledger: String,
+        val field: String,
         val hairStyle: Int,
         val hairColor: Int,
         val clothColor: Int,
@@ -154,6 +155,7 @@ object SaveFile {
                 totalSpend = root.getInt("totalSpend", 0),
                 fraction = root.getLong("fraction", 0L),
                 ledger = root.getString("ledger", ""),
+                field = root.getString("field", ""),
                 hairStyle = look?.getInt("hairStyle", 0) ?: 0,
                 hairColor = look?.getInt("hairColor", 0) ?: 0,
                 clothColor = look?.getInt("clothColor", 1) ?: 1,
@@ -184,6 +186,7 @@ object SaveFile {
         append("  \"totalSpend\": ").append(d.totalSpend).append(",\n")
         append("  \"fraction\": ").append(d.fraction).append(",\n")
         append("  \"ledger\": ").append(esc(d.ledger)).append(",\n")
+        append("  \"field\": ").append(esc(d.field)).append(",\n")
         append("  \"look\": { \"hairStyle\": ").append(d.hairStyle)
             .append(", \"hairColor\": ").append(d.hairColor)
             .append(", \"clothColor\": ").append(d.clothColor).append(" },\n")
