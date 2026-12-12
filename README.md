@@ -14,6 +14,16 @@
 4. 在图鉴的「赛季战绩」里挑战已完成的主线，收集八枚金章。重战正常计费，「回看」只看互动对白，免费。
 5. 第一季通关后仍可探索、招募、重战。后续故事跟进 AI 市场。
 
+## 第一季画面
+
+以下画面由桌面测试程序运行安卓共用的 libGDX 游戏代码截取。
+
+<p>
+  <img src="docs/screenshots/v1-roster.jpg" width="235" alt="伙伴图鉴">
+  <img src="docs/screenshots/v1-project.jpg" width="235" alt="项目报价">
+  <img src="docs/screenshots/v1-live.jpg" width="235" alt="发布会战术互动">
+</p>
+
 ## 网页原型
 
 旧网页版本保留在根目录，使用浏览器打开 index.html。以下截图为网页原型。安卓当前版本请以构建记录中的 game-screens 为准。

@@ -19,7 +19,7 @@ object SeasonSmoke {
             setPreferencesConfig(TempFiles.createTempDirectory("ai-saga").toString()+"/", Files.FileType.Absolute)
         }
         Lwjgl3Application(object : ApplicationAdapter() {
-            private var game = AiTrainerGame()
+            private var game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
             override fun create() {
                 val prefs = Gdx.app.getPreferences("ai_trainer_save")
                 prefs.clear()
@@ -89,7 +89,7 @@ object SeasonSmoke {
                 // A completed legacy save unlocks all matches with no medals claimed yet.
                 prefs.putInteger("q",9).putInteger("teamLv",24)
                     .putString("party","doubao:24:790|kimi:24:850|gpt:24:1000").flush()
-                game = AiTrainerGame()
+                game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
                 game.create()
                 game.resize(540,960)
                 draw()
@@ -106,6 +106,38 @@ object SeasonSmoke {
                 tap(135,165)
                 repeat(4) { tap(216,29) }
                 capture("17-last-page")
+                // Drive a full season by touching actual UI controls. Only the name is pre-filled.
+                game.dispose()
+                prefs.clear()
+                prefs.putString("lang","zh-Hans").putString("name","路测员").putBoolean("music",false)
+                    .putBoolean("speed",true).flush()
+                game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
+                game.create()
+                game.resize(540,960)
+                draw()
+                tap(130,85)
+                var fights = 0
+                var frames = 0
+                val t = { key: String -> I18n.t(key) }
+                while (frames++ < 2600) {
+                    val controls = game.availableControls()
+                    if (controls.isEmpty()) { draw(); continue }
+                    val byTitle = controls.associateBy { it.label }
+                    if (t("guide.SEASON") in byTitle && t("btn.back") in byTitle && prefs.getInteger("q",0) == 9) break
+                    val decision = listOf("btn.next","scene.enter","scene.enterBoss","story.join.opt.doubao",
+                        "side.no","guide.go","btn.fight").firstNotNullOfOrNull { byTitle[t(it)] }
+                        ?: controls.firstOrNull { it.label.contains('\n') && it.rect.width == 238f }
+                        ?: controls.firstOrNull { it.label in listOf(t("effort.1"),t("effort.2")) }
+                        ?: controls.firstOrNull { it.style == 2 && it.label.contains('\n') }
+                        ?: error("No action: ${byTitle.keys} chapter ${prefs.getInteger("q",0)}")
+                    if (decision.rect.width == 238f && decision.label.contains('\n')) fights++
+                    val r = decision.rect
+                    tap((r.x+r.width/2).toInt(),(r.y+r.height/2).toInt())
+                }
+                check(frames < 2600 && prefs.getInteger("q",0) == 9 && fights >= 8)
+                check(prefs.getString("party","").split('|').size == 6)
+                capture("18-complete")
+                println("Completed nine chapters with $fights main duels")
                 Gdx.app.exit()
             }
             override fun dispose() = game.dispose()

@@ -30,7 +30,7 @@ import kotlin.random.Random
  * 画面布局照参考视频：上面金色大标题 + 副标题 + 集数小牌，中间一块像素边框"游戏屏"
  * （屏里下方是青底橙边的对话框），屏下面是"累计消费"大字，最底下一行小字。
  */
-class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAdapter() {
+class AiTrainerGame(private val platform: GamePlatform? = null, private val battleRandom: Random = Random.Default) : ApplicationAdapter() {
     companion object {
         const val VW = 270f
         const val VH = 480f
@@ -212,6 +212,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     private val touchVec = Vector3()
     private val buttons = mutableListOf<Btn>()
+    internal fun availableControls(): List<Btn> =
+        if ((cast != null && !preview) || path.isNotEmpty()) emptyList() else buttons.toList()
     private val stars = List(70) { Triple(Random.nextFloat() * VW, Random.nextFloat() * VH, Random.nextFloat()) }
 
     override fun create() {
@@ -286,7 +288,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 }
                 touchVec.set(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchVec)
-                for (b in buttons.toList()) {
+                for (b in availableControls()) {
                     if (b.rect.contains(touchVec.x, touchVec.y)) {
                         if (b.hold != null) {
                             // 方向键：按下先走一格，按住不放每 0.16 秒再走一格
@@ -925,7 +927,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun calcDmg(src: Mon, tgt: Mon, sk: Skill): Int {
         if (sk.pw <= 0) return 0
         var d = sk.pw * (src.atk.toFloat() / max(10, tgt.df)) * dmgFactor * typeMul(src.def.type, tgt.def.type)
-        d *= 0.9f + Random.nextFloat() * 0.16f
+        d *= 0.9f + battleRandom.nextFloat() * 0.16f
         if (party.any { it === src }) d *= 1.4f
         if (party.any { it === tgt }) d *= 0.65f
         return max(1, d.roundToInt())
@@ -1017,7 +1019,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val choices = (0 until count).filter {
             moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss")
         }
-        intent = choices.randomOrNull() ?: 0
+        intent = choices.randomOrNull(battleRandom) ?: 0
     }
 
     private fun dangerous() = turn % 3 == 2
@@ -1165,7 +1167,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             return
         }
         val mech = boss?.mech
-        if (mech == "busy" && Random.nextFloat() < 0.3f) {
+        if (mech == "busy" && battleRandom.nextFloat() < 0.3f) {
             message = "$message\n" + t("mech.busy", name(target))
             endTurn()
             return
@@ -1193,7 +1195,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun afterCounter(me: Mon, target: Mon, sk: Skill, dmg: Int, accused: Boolean) {
         message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
             else t("battle.counter", name(target), skillName(target.def, sk), dmg)
-        if (accused && me.hp > 0 && me.status == null && Random.nextFloat() < 0.4f) {
+        if (accused && me.hp > 0 && me.status == null && battleRandom.nextFloat() < 0.4f) {
             me.status = "ban"
             message = "$message\n" + t("mech.distill", name(me))
         }
@@ -2317,8 +2319,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         hud.pill(DX+3f,DY+8f,2f,dh-16f,hud.mint)
         shapes.end()
         batch.begin()
-        font.color = Color.WHITE
-        font.draw(batch,text,DX+10f,DY+dh-7f,DW-18f,Align.left,true)
+        if (scene == "CREATE" || (playerName.isNotBlank() && text.contains(playerName))) {
+            font.color = Color.WHITE
+            font.draw(batch,text,DX+10f,DY+dh-7f,DW-18f,Align.left,true)
+        } else hud.paragraph(text,DX+10f,DY+dh-5f,DW-18f,dh-10f,11f)
         batch.end()
     }
 
@@ -2565,12 +2569,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         shapes.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
         batch.begin()
-        font.color = cGold
-        font.draw(batch, t("era.${era()}") + " · " + t("region.$region"), SX + 16f, SY + 140f, SW - 24f, Align.left, false)
-        fontBig.color = Color.WHITE
-        fontBig.draw(batch, b?.let { t("bld.${it.id}") } ?: "", SX + 16f, SY + 124f, SW - 24f, Align.left, false)
-        font.color = Color.WHITE
-        font.draw(batch, b?.let { t("place.${it.id}") } ?: "", SX + 10f, SY + 92f, SW - 20f, Align.left, true)
+        hud.label(t("era.${era()}")+" · "+t("region.$region"), SX+16f,SY+131f,SW-25f,hud.amber,10f,Align.left)
+        hud.label(b?.let { t("bld.${it.id}") }.orEmpty(),SX+13f,SY+106f,SW-25f,Color.WHITE,20f,Align.left)
+        hud.paragraph(b?.let { t("place.${it.id}") }.orEmpty(),SX+14f,SY+87f,SW-26f,30f,10f)
         batch.end()
         drawDialog(t("q.label") + "  " + questTitle())
     }
@@ -2594,10 +2595,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             val hw = SW / 2f - 12f
             val hh = (SH - bh - 46f) / 2f - 8f
             val k = min(if (dx != 0f) hw / kotlin.math.abs(dx) else 9999f, if (dy != 0f) hh / kotlin.math.abs(dy) else 9999f)
-            val ax = cxs + dx * k
+            val ax = if (kotlin.math.abs(dx)<.15f) cxs+50f else cxs+dx*k
             val ay = (cys + dy * k).coerceIn(SY + 52f, SY + SH - bh - 8f)
-            shapes.setColor(1f, 0.82f, 0.25f, 0.6f + 0.4f * pulse)
-            shapes.triangle(ax + dx * 8f, ay + dy * 8f, ax - dx * 4f - dy * 6f, ay - dy * 4f + dx * 6f, ax - dx * 4f + dy * 6f, ay - dy * 4f - dx * 6f)
+            shapes.color = hud.deep
+            shapes.circle(ax,ay,7f+.8f*pulse,24)
+            shapes.color = hud.amber
+            shapes.triangle(ax + dx * 6f, ay + dy * 6f, ax - dx * 3f - dy * 4f, ay - dy * 3f + dx * 4f, ax - dx * 3f + dy * 4f, ay - dy * 3f - dx * 4f)
         }
         shapes.end()
         batch.begin()
