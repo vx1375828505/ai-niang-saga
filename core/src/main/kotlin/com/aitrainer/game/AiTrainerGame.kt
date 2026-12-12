@@ -867,6 +867,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
         val id = me.def.id
         val q = market.quote(id, sk.id)
+        val moveName = skillName(me.def, sk)
         market.charge(id, q.fee)
         fraction += q.fee
         totalSpend += (fraction / Market.USD).toInt()
@@ -889,11 +890,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         exposed = q.move.effect == "break"
         guarded = q.move.effect == "guard"
         lastMove = "$id.${sk.id}"
-        receipt = quoteLine(q)
-        message = q.model + "\n" + skillName(me.def, sk) + " · " + t("fx." + q.move.effect)
+        receipt = quoteLine(q) + if (market.tier(id) > q.tier) "  ↑T" + market.tier(id) else ""
+        message = q.model + "\n" + moveName + " · " + t("fx." + q.move.effect)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
             target.hp = max(0, target.hp - dmg)
-            message = t("battle.used", name(me), skillName(me.def, sk), dmg)
+            message = t("battle.used", name(me), moveName, dmg)
         }, { afterPlayerHit(target) })
     }
 
@@ -1290,6 +1291,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                         buttons.add(Btn(Rectangle(6f, 70f, 46f, 30f), t("btn.load"), 0) { loadFromFile() })
                     }
                     buttons.add(Btn(Rectangle(218f, 70f, 46f, 30f), t("lab"), 0) { openPreview() })
+                    if (party.isNotEmpty()) buttons.add(Btn(Rectangle(218f, 34f, 46f, 30f), t("spar"), 1) {
+                        heldDir = null
+                        val rival = previewIds.filter { it != party[activeIdx].def.id }.random()
+                        runScript(listOf(Step.Fight(rival, teamLv, null, side = true) {
+                            t("side.in", cardName(rival))
+                        }))
+                    })
                     // 右下角：队伍（换人、看候补）
                     if (party.isNotEmpty()) buttons.add(Btn(Rectangle(218f, 106f, 46f, 30f), t("btn.team"), 0) {
                         heldDir = null
@@ -1369,7 +1377,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     private val TEAM_PAGE = 6
 
-    private fun teamInfo(m: Mon) = t("team.info", name(m), m.lv, m.hp, m.hpMax)
+    private fun teamInfo(m: Mon): String {
+        val id = m.def.id
+        val q = market.quote(id, "signature")
+        return "${q.model} · T${q.tier}\nHP ${m.hp}/${m.hpMax}   $" + Market.money(market.spent(id))
+    }
 
     private fun addTeamButtons() {
         fun cell(i: Int, top: Float) = Rectangle(SX + 6f + (i % 2) * 118f, top - (i / 2) * 28f, 112f, 24f)
