@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | **Gemini** | `Gemini 3 Flash` | `Gemini 4 Hydrogen` | `Gemini 4 Neon` | 多模态爆发 + 全家桶连携 |
 | **Claude** | `Claude Haiku 4.5` | `Claude Fable 5.2` | `Claude Mythos 5.2` | 极致代码/长文输出 + 强力封禁对齐 |
-| **GPT** | `GPT-5.2` | `GPT-6.2 Sol` | `GPT-6.2 Astra` | 全能六边形 + 改名/蓄力爆发 |
+| **GPT** | `GPT-5.2` | `GPT-6.2 Sol` | `GPT-6.3 Astra` | 全能六边形 + 改名/蓄力爆发 |
 | **千问（Qwen）** | `Qwen-Lite 开源` | `Qwen4-Plus` | `Qwen4-Max` | 超长上下文 + 开源地板价压制 |
 | **智谱（GLM）** | `GLM-4 免费` | `GLM-5` | `GLM-5.4` | 稳定全能 + 工具调用连击 |
 | **MiniMax** | `MiniMax 基础` | `MiniMax 语音/视频` | `MiniMax M4` | 音视频多模态 + 情绪压制 |

@@ -5,6 +5,7 @@ kotlin {
 }
 
 dependencies {
+    testImplementation "junit:junit:4.13.2"
     api "com.badlogicgames.gdx:gdx:$gdxVersion"
     api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
     api "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"

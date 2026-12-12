@@ -1,0 +1,1957 @@
+{
+  "claude": {
+    "color": "FF905B",
+    "models": [
+      [
+        "anthropic/claude-haiku-4.5",
+        1,
+        5
+      ],
+      [
+        "anthropic/claude-sonnet-4.6",
+        3,
+        15
+      ],
+      [
+        "anthropic/claude-opus-4.6",
+        5,
+        25
+      ],
+      [
+        "anthropic/claude-opus-4.7",
+        5,
+        25
+      ],
+      [
+        "anthropic/claude-sonnet-5",
+        2,
+        10
+      ],
+      [
+        "anthropic/claude-fable-5",
+        10,
+        50
+      ],
+      [
+        "anthropic/claude-fable-5.1",
+        10,
+        50
+      ],
+      [
+        "anthropic/claude-haiku-5.5",
+        0.1,
+        0.5
+      ],
+      [
+        "anthropic/claude-sonnet-5.5",
+        2,
+        10
+      ],
+      [
+        "anthropic/claude-opus-5.5",
+        4,
+        20
+      ],
+      [
+        "anthropic/claude-mythos-5.1",
+        10,
+        50
+      ],
+      [
+        "anthropic/claude-fable-5.2",
+        8,
+        40
+      ]
+    ],
+    "skills": {
+      "think": [
+        16000,
+        6000,
+        "orbit",
+        "focus"
+      ],
+      "write": [
+        64000,
+        3000,
+        "pages",
+        "chain"
+      ],
+      "align": [
+        24000,
+        1800,
+        "node",
+        "break"
+      ],
+      "ban": [
+        12000,
+        900,
+        "seal",
+        "guard"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "文档梳理",
+      "逻辑校验",
+      "依赖分析",
+      "全库审查",
+      "模块迁移",
+      "架构重构",
+      "测试编排",
+      "需求追踪",
+      "跨库调度",
+      "缺陷闭环",
+      "发布统筹",
+      "超长项目管理"
+    ]
+  },
+  "doubao": {
+    "color": "FF81B9",
+    "models": [
+      [
+        "bytedance-seed/seed-2.0-mini",
+        0.1,
+        0.4
+      ],
+      [
+        "bytedance-seed/seed-2.0-lite",
+        0.25,
+        2
+      ],
+      [
+        "bytedance-seed/seed-2-1-turbo",
+        0.5,
+        2.5
+      ],
+      [
+        "Seed 2.1 Pro",
+        6,
+        30
+      ]
+    ],
+    "skills": {
+      "vid": [
+        3000,
+        2300,
+        "frame",
+        "chain"
+      ],
+      "sweet": [
+        800,
+        400,
+        "wave",
+        "guard"
+      ],
+      "push": [
+        1200,
+        650,
+        "node",
+        "chain"
+      ],
+      "free": [
+        2000,
+        800,
+        "star",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "口播脚本",
+      "语音配戏",
+      "动态分镜",
+      "运镜设计",
+      "多轨配音",
+      "视频剪辑",
+      "镜头衔接",
+      "真人口型",
+      "直播导演",
+      "广告成片",
+      "短剧连播",
+      "长片制片"
+    ]
+  },
+  "qianwen": {
+    "color": "BD9AFF",
+    "models": [
+      [
+        "qwen/qwen3.5-9b",
+        0.085,
+        0.125
+      ],
+      [
+        "qwen/qwen3.5-27b",
+        0.26,
+        2.6
+      ],
+      [
+        "qwen/qwen3.6-flash",
+        0.1875,
+        1.125
+      ],
+      [
+        "qwen/qwen3.6-plus",
+        0.325,
+        1.95
+      ],
+      [
+        "qwen/qwen3.7-plus",
+        0.2208,
+        0.8808
+      ],
+      [
+        "qwen/qwen3.8-flash",
+        0.15,
+        0.47
+      ],
+      [
+        "qwen/qwen3.8-27b",
+        0.06,
+        1.96
+      ],
+      [
+        "qwen/qwen3.8-max-0902",
+        2,
+        6
+      ],
+      [
+        "qwen/qwen3.8-max-prime",
+        4,
+        12
+      ],
+      [
+        "qwen/qwen4-35b-a3b",
+        0.024,
+        0.144
+      ],
+      [
+        "qwen/qwen4-max",
+        1.425,
+        4.275
+      ]
+    ],
+    "skills": {
+      "ctx": [
+        28000,
+        2000,
+        "pages",
+        "focus"
+      ],
+      "web": [
+        4800,
+        1400,
+        "orbit",
+        "break"
+      ],
+      "oss": [
+        7200,
+        2500,
+        "node",
+        "chain"
+      ],
+      "price": [
+        3600,
+        1800,
+        "wave",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "双语索引",
+      "跨语检索",
+      "表格填充",
+      "代码翻译",
+      "文档问答",
+      "商品理解",
+      "网页代理",
+      "公文联编",
+      "工具协同",
+      "全文对照",
+      "商务调度",
+      "万卷归档"
+    ]
+  },
+  "gemini": {
+    "color": "62B2FF",
+    "models": [
+      [
+        "google/gemini-3.5-flash-lite",
+        0.3,
+        2.5
+      ],
+      [
+        "google/gemini-3.6-flash",
+        0.75,
+        3.75
+      ],
+      [
+        "google/gemini-3.7-flash",
+        0.75,
+        3.75
+      ],
+      [
+        "google/gemini-3.8-flash",
+        0.825,
+        4.125
+      ],
+      [
+        "google/gemini-4-argon",
+        4,
+        20
+      ],
+      [
+        "google/gemini-4-carbon",
+        4,
+        20
+      ],
+      [
+        "google/gemini-4-hydrogen",
+        1.5,
+        7.5
+      ],
+      [
+        "google/gemini-4-neon",
+        3,
+        15
+      ]
+    ],
+    "skills": {
+      "mm": [
+        10000,
+        2000,
+        "frame",
+        "focus"
+      ],
+      "flatter": [
+        1000,
+        360,
+        "wave",
+        "guard"
+      ],
+      "wsap": [
+        8000,
+        3000,
+        "node",
+        "chain"
+      ],
+      "ban": [
+        2400,
+        580,
+        "seal",
+        "break"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "看图问答",
+      "声画对齐",
+      "长片摘要",
+      "多屏导航",
+      "画面追踪",
+      "实景翻译",
+      "视听检索",
+      "全景推演",
+      "多镜联动",
+      "跨帧回溯",
+      "空间推理",
+      "全模态融合"
+    ]
+  },
+  "deepseek": {
+    "color": "47DCFF",
+    "models": [
+      [
+        "deepseek/deepseek-chat",
+        0.32,
+        0.89
+      ],
+      [
+        "deepseek/deepseek-chat-v3-0324",
+        0.25,
+        1
+      ],
+      [
+        "deepseek/deepseek-r1-0528",
+        0.5,
+        2.15
+      ],
+      [
+        "deepseek/deepseek-chat-v3.1",
+        0.25,
+        0.95
+      ],
+      [
+        "deepseek/deepseek-v3.1-terminus",
+        0.27,
+        1
+      ],
+      [
+        "deepseek/deepseek-v3.2-exp",
+        0.27,
+        0.41
+      ],
+      [
+        "deepseek/deepseek-v4-flash",
+        0.09,
+        0.18
+      ],
+      [
+        "deepseek/deepseek-v4-pro",
+        0.89,
+        1.5069
+      ],
+      [
+        "deepseek/deepseek-v4-pro-0813",
+        0.55,
+        2
+      ],
+      [
+        "deepseek/deepseek-v4.1-flash-1017",
+        0.15,
+        0.6
+      ]
+    ],
+    "skills": {
+      "dist": [
+        12000,
+        4800,
+        "orbit",
+        "focus"
+      ],
+      "gpu": [
+        10000,
+        6800,
+        "burst",
+        "finish"
+      ],
+      "butch": [
+        2600,
+        850,
+        "cut",
+        "break"
+      ],
+      "busy": [
+        500,
+        120,
+        "seal",
+        "guard"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "数列求解",
+      "公式拆分",
+      "反例搜索",
+      "定理归约",
+      "演算回溯",
+      "稀疏路由",
+      "证明校验",
+      "递归推理",
+      "低耗蒸馏",
+      "搜索剪枝",
+      "符号演算",
+      "形式化证明"
+    ]
+  },
+  "kimi": {
+    "color": "91ADFF",
+    "models": [
+      [
+        "moonshotai/kimi-k2.5",
+        0.5,
+        2.5
+      ],
+      [
+        "moonshotai/kimi-k2.6",
+        0.65,
+        3.41
+      ],
+      [
+        "moonshotai/kimi-k2.7-code",
+        0.63,
+        3.5
+      ],
+      [
+        "moonshotai/kimi-k3",
+        1.5,
+        7.5
+      ],
+      [
+        "moonshotai/kimi-k3.1-pro",
+        0.253,
+        8.1
+      ]
+    ],
+    "skills": {
+      "long": [
+        32000,
+        1500,
+        "pages",
+        "focus"
+      ],
+      "cite": [
+        15000,
+        1400,
+        "node",
+        "break"
+      ],
+      "write": [
+        8800,
+        3600,
+        "pages",
+        "chain"
+      ],
+      "hall": [
+        1500,
+        1800,
+        "orbit",
+        "guard"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "章节索引",
+      "引文核验",
+      "摘要串联",
+      "论文对读",
+      "主题聚类",
+      "图表归纳",
+      "证据链",
+      "深度调研",
+      "长文校订",
+      "文献综述",
+      "档案溯源",
+      "百卷精读"
+    ]
+  },
+  "gpt": {
+    "color": "49F5C2",
+    "models": [
+      [
+        "openai/gpt-4o",
+        2.5,
+        10
+      ],
+      [
+        "openai/gpt-4.1",
+        2,
+        8
+      ],
+      [
+        "openai/gpt-5",
+        1.25,
+        10
+      ],
+      [
+        "openai/gpt-5.1",
+        1.25,
+        10
+      ],
+      [
+        "openai/gpt-5.2",
+        1.75,
+        14
+      ],
+      [
+        "openai/gpt-5.4",
+        2.5,
+        15
+      ],
+      [
+        "openai/gpt-5.5",
+        5,
+        30
+      ],
+      [
+        "openai/gpt-5.6-sol",
+        5.5,
+        33
+      ],
+      [
+        "openai/gpt-6-astra",
+        10,
+        50
+      ],
+      [
+        "openai/gpt-6.1-sol",
+        2,
+        10
+      ],
+      [
+        "openai/gpt-6.2-astra",
+        8,
+        40
+      ],
+      [
+        "openai/gpt-6.3-astra",
+        8,
+        40
+      ]
+    ],
+    "skills": {
+      "all": [
+        8000,
+        2000,
+        "frame",
+        "chain"
+      ],
+      "guard": [
+        600,
+        1800,
+        "star",
+        "break"
+      ],
+      "voice": [
+        4000,
+        950,
+        "wave",
+        "guard"
+      ],
+      "hall": [
+        14000,
+        5200,
+        "orbit",
+        "focus"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "插画分镜",
+      "组件工坊",
+      "网页重构",
+      "交互原型",
+      "应用编排",
+      "全栈交付",
+      "视觉工作台",
+      "场景布局",
+      "空间光照",
+      "材质烘焙",
+      "网格拓扑",
+      "3D建模"
+    ]
+  },
+  "grok": {
+    "color": "FF595C",
+    "models": [
+      [
+        "x-ai/grok-4.20",
+        1.25,
+        2.5
+      ],
+      [
+        "x-ai/grok-4.6",
+        2,
+        6
+      ],
+      [
+        "x-ai/grok-4.7",
+        2,
+        6
+      ]
+    ],
+    "skills": {
+      "live": [
+        6400,
+        900,
+        "node",
+        "focus"
+      ],
+      "axe": [
+        1200,
+        450,
+        "cut",
+        "break"
+      ],
+      "slogan": [
+        1600,
+        660,
+        "seal",
+        "guard"
+      ],
+      "burn": [
+        2800,
+        1250,
+        "burst",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "热点定位",
+      "舆情扫描",
+      "话题追踪",
+      "反讽拆解",
+      "现场核实",
+      "时间线",
+      "消息交叉",
+      "信号捕捉",
+      "事件推演",
+      "实时综述",
+      "趋势反转",
+      "全球快讯"
+    ]
+  },
+  "minimax": {
+    "color": "FFAD62",
+    "models": [
+      [
+        "minimax/minimax-m2.7",
+        0.6,
+        1.8
+      ],
+      [
+        "minimax/minimax-m3",
+        0.3,
+        1.2
+      ],
+      [
+        "minimax/minimax-m3.1-flash",
+        0.075,
+        0.3
+      ],
+      [
+        "minimax/minimax-m4",
+        0.8,
+        3.1
+      ]
+    ],
+    "skills": {
+      "voice": [
+        1200,
+        700,
+        "wave",
+        "guard"
+      ],
+      "hailuo": [
+        4400,
+        1800,
+        "orbit",
+        "chain"
+      ],
+      "overseas": [
+        3600,
+        1200,
+        "star",
+        "focus"
+      ],
+      "cut": [
+        6000,
+        2400,
+        "cut",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "音色采样",
+      "情绪配音",
+      "口型校准",
+      "分轨混音",
+      "歌声合成",
+      "视频续写",
+      "多语配乐",
+      "镜头编排",
+      "场景转绘",
+      "长剧配音",
+      "音画联动",
+      "虚拟剧场"
+    ]
+  },
+  "stepfun": {
+    "color": "86CAFF",
+    "models": [
+      [
+        "stepfun/step-3.7-flash",
+        1,
+        2
+      ],
+      [
+        "stepfun/step-5",
+        1,
+        2.7
+      ]
+    ],
+    "skills": {
+      "step": [
+        8000,
+        2400,
+        "node",
+        "focus"
+      ],
+      "voice": [
+        1600,
+        800,
+        "wave",
+        "break"
+      ],
+      "star": [
+        10000,
+        3800,
+        "star",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "单步分解",
+      "多步校验",
+      "工具选择",
+      "语音指令",
+      "动作规划",
+      "浏览器操作",
+      "任务恢复",
+      "连续决策",
+      "视觉推理",
+      "跨屏调度",
+      "自主执行",
+      "全程代理"
+    ]
+  },
+  "ernie": {
+    "color": "FF7055",
+    "models": [
+      [
+        "baidu/ernie-light-dt-1.0-intl",
+        1.13,
+        3.94
+      ],
+      [
+        "baidu/ernie-5.5-flash-preview",
+        0.28,
+        1.13
+      ]
+    ],
+    "skills": {
+      "couplet": [
+        1200,
+        480,
+        "pages",
+        "guard"
+      ],
+      "baidu": [
+        6600,
+        1350,
+        "orbit",
+        "break"
+      ],
+      "launch": [
+        5000,
+        2400,
+        "burst",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "词义辨析",
+      "典故溯源",
+      "文心对仗",
+      "古籍断句",
+      "语义检索",
+      "百科校对",
+      "知识抽取",
+      "图谱扩展",
+      "中文推演",
+      "多文互证",
+      "语料编修",
+      "万典通鉴"
+    ]
+  },
+  "hunyuan": {
+    "color": "61E9BE",
+    "models": [
+      [
+        "tencent/hy4-flash",
+        0.07,
+        0.281
+      ],
+      [
+        "tencent/hy4",
+        0.417,
+        1.2505
+      ]
+    ],
+    "skills": {
+      "abacus": [
+        3200,
+        1350,
+        "seal",
+        "focus"
+      ],
+      "bundle": [
+        6000,
+        2200,
+        "node",
+        "chain"
+      ],
+      "make3d": [
+        8200,
+        3000,
+        "frame",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "轮廓提取",
+      "深度估算",
+      "几何建模",
+      "法线生成",
+      "光照烘焙",
+      "纹理贴图",
+      "骨骼绑定",
+      "表情驱动",
+      "多视角融合",
+      "动作迁移",
+      "场景复原",
+      "数字孪生"
+    ]
+  },
+  "ling": {
+    "color": "F6CF55",
+    "models": [
+      [
+        "inclusionai/ling-3.0-flash",
+        0.021,
+        0.063
+      ],
+      [
+        "inclusionai/ling-3.0-flash-vl",
+        0.06,
+        0.18
+      ],
+      [
+        "inclusionai/ling-3.1-flash",
+        0.3,
+        0.9
+      ],
+      [
+        "inclusionai/ling-3.2-flash",
+        0.3,
+        0.9
+      ],
+      [
+        "inclusionai/ling-3.2-air",
+        0.5,
+        1
+      ]
+    ],
+    "skills": {
+      "pay": [
+        1000,
+        400,
+        "frame",
+        "break"
+      ],
+      "trillion": [
+        11000,
+        3600,
+        "node",
+        "finish"
+      ],
+      "song": [
+        2000,
+        1100,
+        "wave",
+        "guard"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "账单分类",
+      "流水解析",
+      "凭证核对",
+      "风险筛查",
+      "合约追踪",
+      "审计抽样",
+      "知识推演",
+      "异常定位",
+      "实时风控",
+      "多表对账",
+      "交易图谱",
+      "全链审计"
+    ]
+  },
+  "llama": {
+    "color": "D2A1FF",
+    "models": [
+      [
+        "meta-llama/llama-3.1-8b-instruct",
+        0.05,
+        0.08
+      ],
+      [
+        "meta-llama/llama-3.1-70b-instruct",
+        0.72,
+        0.72
+      ],
+      [
+        "meta-llama/llama-3.2-3b-instruct",
+        0.05,
+        0.33
+      ],
+      [
+        "meta-llama/llama-3.3-70b-instruct",
+        0.59,
+        0.79
+      ],
+      [
+        "meta-llama/llama-4-scout",
+        0.1,
+        0.3
+      ],
+      [
+        "meta-llama/llama-4-maverick",
+        0.35,
+        1
+      ]
+    ],
+    "skills": {
+      "weights": [
+        8200,
+        1500,
+        "pages",
+        "chain"
+      ],
+      "spit": [
+        700,
+        360,
+        "burst",
+        "break"
+      ],
+      "tune": [
+        12000,
+        3200,
+        "orbit",
+        "focus"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "权重读取",
+      "指令适配",
+      "样本筛选",
+      "低秩微调",
+      "参数合并",
+      "量化部署",
+      "模型剪枝",
+      "语料对齐",
+      "开源路由",
+      "社区融合",
+      "图文推理",
+      "万端分发"
+    ]
+  },
+  "longcat": {
+    "color": "FFD568",
+    "models": [
+      [
+        "LongCat 2.0",
+        0.3,
+        1.2
+      ],
+      [
+        "LongCat 2.5",
+        0.3,
+        1.2
+      ]
+    ],
+    "skills": {
+      "deliver": [
+        1500,
+        480,
+        "cut",
+        "chain"
+      ],
+      "flash": [
+        6400,
+        1800,
+        "burst",
+        "focus"
+      ],
+      "paw": [
+        850,
+        340,
+        "star",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "路线估算",
+      "订单分拣",
+      "地图检索",
+      "任务拆单",
+      "实时定位",
+      "高峰分流",
+      "跨区协作",
+      "多站规划",
+      "视觉导航",
+      "动态调度",
+      "城市推演",
+      "全域配送"
+    ]
+  },
+  "unisound": {
+    "color": "72FFF0",
+    "models": [
+      [
+        "山海·知音 2.0",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "fork": [
+        900,
+        460,
+        "wave",
+        "focus"
+      ],
+      "hear": [
+        3600,
+        1100,
+        "orbit",
+        "break"
+      ],
+      "bell": [
+        1100,
+        820,
+        "wave",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "唤醒检测",
+      "语音降噪",
+      "方言识别",
+      "声纹匹配",
+      "远场分离",
+      "病历听写",
+      "多人分轨",
+      "语音理解",
+      "跨语口译",
+      "会议归纳",
+      "环境感知",
+      "全景听觉"
+    ]
+  },
+  "cohere": {
+    "color": "99C2FF",
+    "models": [
+      [
+        "cohere/command-r7b-12-2024",
+        0.0375,
+        0.15
+      ],
+      [
+        "cohere/command-r-08-2024",
+        0.15,
+        0.6
+      ],
+      [
+        "cohere/command-r-plus-08-2024",
+        2.5,
+        10
+      ],
+      [
+        "cohere/command-a",
+        2.5,
+        10
+      ],
+      [
+        "cohere/command-a-plus",
+        0.3,
+        1.5
+      ]
+    ],
+    "skills": {
+      "rerank": [
+        9000,
+        640,
+        "pages",
+        "break"
+      ],
+      "rag": [
+        16000,
+        1800,
+        "node",
+        "chain"
+      ],
+      "b2b": [
+        5000,
+        1600,
+        "seal",
+        "guard"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "语义编码",
+      "文档分片",
+      "向量召回",
+      "相关排序",
+      "片段重排",
+      "证据引用",
+      "多语索引",
+      "检索增强",
+      "私域问答",
+      "知识融合",
+      "企业推演",
+      "全库检索"
+    ]
+  },
+  "mistral": {
+    "color": "FF8542",
+    "models": [
+      [
+        "mistralai/mistral-nemo",
+        0.029,
+        0.03
+      ],
+      [
+        "mistralai/mistral-small-24b-instruct-2501",
+        0.05,
+        0.08
+      ],
+      [
+        "mistralai/mistral-small-3.1-24b-instruct",
+        0.351,
+        0.555
+      ],
+      [
+        "mistralai/mistral-small-3.2-24b-instruct",
+        0.075,
+        0.2
+      ],
+      [
+        "mistralai/mistral-small-2603",
+        0.15,
+        0.6
+      ],
+      [
+        "mistralai/mistral-medium-3-5",
+        1.5,
+        7.5
+      ],
+      [
+        "mistralai/mistral-large-4-0",
+        0.7,
+        2.1
+      ]
+    ],
+    "skills": {
+      "wind": [
+        3000,
+        960,
+        "cut",
+        "chain"
+      ],
+      "magnet": [
+        5300,
+        2200,
+        "orbit",
+        "break"
+      ],
+      "moe": [
+        9000,
+        3100,
+        "node",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "文本识别",
+      "版面还原",
+      "文档解析",
+      "低耗推理",
+      "多语转写",
+      "代码补全",
+      "轻量部署",
+      "稀疏专家",
+      "法务对读",
+      "专家路由",
+      "数据织网",
+      "风暴集群"
+    ]
+  },
+  "mimo": {
+    "color": "E2BBFF",
+    "models": [
+      [
+        "xiaomi/mimo-v2.6-flash",
+        0.14,
+        0.28
+      ],
+      [
+        "xiaomi/mimo-v2.6-flash-mopd",
+        0.5,
+        1
+      ],
+      [
+        "xiaomi/mimo-v2.6-pro",
+        0.435,
+        0.87
+      ]
+    ],
+    "skills": {
+      "small": [
+        9600,
+        4000,
+        "orbit",
+        "focus"
+      ],
+      "eco": [
+        6200,
+        1800,
+        "node",
+        "guard"
+      ],
+      "dash": [
+        1700,
+        450,
+        "cut",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "端侧感知",
+      "语音助手",
+      "轻量识图",
+      "智能家居",
+      "行程规划",
+      "连续执行",
+      "环境推理",
+      "工具编组",
+      "跨端协作",
+      "全屋联动",
+      "座舱交互",
+      "人车家协同"
+    ]
+  },
+  "cursor": {
+    "color": "C1DBFF",
+    "models": [
+      [
+        "Composer 2",
+        0.5,
+        2.5
+      ],
+      [
+        "Composer 2.5",
+        0.5,
+        2.5
+      ]
+    ],
+    "skills": {
+      "tab": [
+        3500,
+        420,
+        "cut",
+        "chain"
+      ],
+      "agent": [
+        22000,
+        4200,
+        "node",
+        "focus"
+      ],
+      "diff": [
+        18000,
+        3200,
+        "pages",
+        "break"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "行内补全",
+      "多行续写",
+      "类型修复",
+      "文件导航",
+      "智能差异",
+      "代码搜索",
+      "测试生成",
+      "依赖迁移",
+      "工程索引",
+      "代理修复",
+      "跨库改写",
+      "仓库重构"
+    ]
+  },
+  "nemotron": {
+    "color": "99EF59",
+    "models": [
+      [
+        "nvidia/nemotron-3-nano-30b-a3b",
+        0.06,
+        0.24
+      ],
+      [
+        "nvidia/nemotron-3-super-120b-a12b",
+        0.075,
+        0.4
+      ],
+      [
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        0.3,
+        1.2
+      ],
+      [
+        "nvidia/nemotron-3.5-lightning",
+        0.05,
+        0.16
+      ],
+      [
+        "nvidia/nemotron-3.5-super-vl",
+        0.15,
+        0.47
+      ]
+    ],
+    "skills": {
+      "synth": [
+        14000,
+        3600,
+        "pages",
+        "chain"
+      ],
+      "cuda": [
+        9000,
+        2200,
+        "burst",
+        "finish"
+      ],
+      "reward": [
+        6800,
+        1150,
+        "star",
+        "focus"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "训练采样",
+      "合成数据",
+      "样本去重",
+      "奖励打分",
+      "小模蒸馏",
+      "并行解码",
+      "多卡分配",
+      "算力调优",
+      "数据清洗",
+      "模型评估",
+      "视觉训练",
+      "仿真工厂"
+    ]
+  },
+  "rwkv": {
+    "color": "A7A0F7",
+    "models": [
+      [
+        "RWKV-7",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "rnn": [
+        12500,
+        1600,
+        "orbit",
+        "chain"
+      ],
+      "linear": [
+        9000,
+        1400,
+        "cut",
+        "focus"
+      ],
+      "feather": [
+        4000,
+        1000,
+        "pages",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "状态传递",
+      "时序展开",
+      "线性扫描",
+      "记忆压缩",
+      "序列续写",
+      "稳态更新",
+      "并行训练",
+      "低耗推理",
+      "长程依赖",
+      "状态融合",
+      "序列归纳",
+      "无限递归"
+    ]
+  },
+  "comfyui": {
+    "color": "79E2FF",
+    "models": [
+      [
+        "ComfyUI 0.48.0",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "node": [
+        3900,
+        1150,
+        "node",
+        "chain"
+      ],
+      "wires": [
+        5400,
+        1800,
+        "orbit",
+        "break"
+      ],
+      "render": [
+        7800,
+        3100,
+        "frame",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "节点搭建",
+      "遮罩修补",
+      "潜空间",
+      "编码重绘",
+      "图像控制",
+      "姿态引导",
+      "高清修复",
+      "多层合成",
+      "采样编排",
+      "风格迁移",
+      "帧间一致",
+      "全图工作流"
+    ]
+  },
+  "ollama": {
+    "color": "CCF8FF",
+    "models": [
+      [
+        "Ollama 0.40.22",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "pull": [
+        4100,
+        900,
+        "pages",
+        "focus"
+      ],
+      "local": [
+        3000,
+        1200,
+        "seal",
+        "guard"
+      ],
+      "offline": [
+        2100,
+        850,
+        "burst",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "模型拉取",
+      "本地加载",
+      "显存分层",
+      "量化压缩",
+      "离线问答",
+      "私域索引",
+      "模板配置",
+      "本地编排",
+      "并发调度",
+      "端侧部署",
+      "局域协同",
+      "离线集群"
+    ]
+  },
+  "moss": {
+    "color": "53BEAD",
+    "models": [
+      [
+        "MOSS-Audio",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "paper": [
+        13500,
+        3300,
+        "pages",
+        "focus"
+      ],
+      "crowd": [
+        800,
+        180,
+        "seal",
+        "guard"
+      ],
+      "earth": [
+        8200,
+        2300,
+        "orbit",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "音频分段",
+      "声源定位",
+      "语音理解",
+      "环境识别",
+      "乐理分析",
+      "声纹比对",
+      "语境回溯",
+      "声景重建",
+      "语义推演",
+      "现场转录",
+      "声学研究",
+      "全景声场"
+    ]
+  },
+  "suno": {
+    "color": "F98BD7",
+    "models": [
+      [
+        "Suno v6",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "song": [
+        1200,
+        1800,
+        "wave",
+        "chain"
+      ],
+      "hook": [
+        900,
+        600,
+        "orbit",
+        "focus"
+      ],
+      "chart": [
+        1300,
+        2200,
+        "star",
+        "finish"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "节拍采样",
+      "曲式编排",
+      "主歌续写",
+      "副歌循环",
+      "和弦展开",
+      "和声编织",
+      "鼓点变奏",
+      "人声重唱",
+      "分轨混音",
+      "风格融合",
+      "母带处理",
+      "交响终章"
+    ]
+  },
+  "stability": {
+    "color": "AD90FF",
+    "models": [
+      [
+        "Stable Image Ultra",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "diffuse": [
+        400,
+        1700,
+        "burst",
+        "chain"
+      ],
+      "brush": [
+        620,
+        1800,
+        "cut",
+        "break"
+      ],
+      "fingers": [
+        800,
+        2200,
+        "frame",
+        "guard"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "文生图",
+      "图生图",
+      "局部修复",
+      "轮廓控制",
+      "局部扩图",
+      "背景重构",
+      "高清放大",
+      "光影渲染",
+      "材质细化",
+      "构图重排",
+      "风格统一",
+      "超清成片"
+    ]
+  },
+  "ascend": {
+    "color": "FA7F87",
+    "models": [
+      [
+        "Ascend 960",
+        0,
+        0
+      ]
+    ],
+    "skills": {
+      "chip": [
+        2800,
+        900,
+        "frame",
+        "break"
+      ],
+      "cluster": [
+        12000,
+        2800,
+        "node",
+        "chain"
+      ],
+      "cann": [
+        4800,
+        1500,
+        "seal",
+        "guard"
+      ],
+      "signature": [
+        1000000,
+        250000,
+        "star",
+        "finish"
+      ]
+    },
+    "titles": [
+      "指令编译",
+      "算子调优",
+      "核心并发",
+      "显存复用",
+      "芯片互联",
+      "任务切片",
+      "流水并行",
+      "集群调度",
+      "张量分片",
+      "算力路由",
+      "机房协同",
+      "超节点"
+    ]
+  },
+  "glm": {
+    "color": "93AEFF",
+    "models": [
+      [
+        "z-ai/glm-4.5-air",
+        0.2,
+        1.1
+      ],
+      [
+        "z-ai/glm-4.5",
+        0.6,
+        2.2
+      ],
+      [
+        "z-ai/glm-4.6",
+        0.5,
+        2
+      ],
+      [
+        "z-ai/glm-4.7",
+        0.4,
+        1.75
+      ],
+      [
+        "z-ai/glm-5-turbo",
+        1.2,
+        4
+      ],
+      [
+        "z-ai/glm-5.2",
+        0.007,
+        5.8
+      ],
+      [
+        "z-ai/glm-5.3-flash",
+        0.0697,
+        1.4
+      ],
+      [
+        "z-ai/glm-5.3-prime",
+        1.68,
+        5.28
+      ],
+      [
+        "z-ai/glm-5.4",
+        1.4,
+        4.4
+      ]
+    ],
+    "skills": {}
+  }
+}
