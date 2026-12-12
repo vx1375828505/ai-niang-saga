@@ -23,6 +23,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.cos
 import kotlin.random.Random
 
 /**
@@ -132,7 +133,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var previewIndex = 0
     private var previewSkill = 0
     private var previewRank = 11
-    private var previewWait = 0f
+    private var bookPage = 0
+    private var soft = true
+    private var rig = true
+    private val puppets by lazy { BattleRig(shapes) }
     private var savedEffort = 1
     private var focused = false
     private var guarded = false
@@ -260,6 +264,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         effectsOn = prefs.getBoolean("effects",musicOn)
         musicVolume = prefs.getFloat("musicVolume",.45f).coerceIn(0f,1f)
         effectsVolume = prefs.getFloat("effectsVolume",.7f).coerceIn(0f,1f)
+        soft = prefs.getBoolean("soft",true)
+        rig = prefs.getBoolean("rig",true)
         fast = prefs.getBoolean("speed",false)
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
@@ -519,6 +525,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun loadCues() {
+        for ((id,p) in market.profiles) {
+            if (p.skills.isEmpty()) continue
+            for (stage in listOf("draw","touch","chord","accent")) {
+                val key = "${id}_$stage"
+                val file = Gdx.files.internal("art/audio/battle/$key.wav")
+                try {
+                    if (file.exists()) cues[key] = Gdx.audio.newSound(file)
+                } catch (e: Exception) {
+                    platform?.logError("Sound $key",e)
+                }
+            }
+        }
         for (name in listOf("block","hit","rise","tap","win")) {
             try {
                 cues[name] = Gdx.audio.newSound(Gdx.files.internal("art/audio/cue_$name.ogg"))
@@ -559,6 +577,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun saveMix() {
         Gdx.app.getPreferences("ai_trainer_save")
             .putBoolean("music",musicOn).putBoolean("effects",effectsOn)
+            .putBoolean("soft",soft).putBoolean("rig",rig)
             .putFloat("musicVolume",musicVolume).putFloat("effectsVolume",effectsVolume).flush()
     }
 
@@ -592,7 +611,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             loadFromFile()
         }
         if (!files) notice = t("prefs.map")
-        action(18,32,234,41,t("btn.back"),2) {
+        action(18,68,113,31,t("prefs.soft")+" · "+toggleLabel(soft),if (soft) 1 else 0) {
+            soft = !soft
+            saveMix()
+            rebuildButtons()
+        }
+        action(139,68,113,31,t("prefs.rig")+" · "+toggleLabel(rig),if (rig) 1 else 0) {
+            rig = !rig
+            saveMix()
+            rebuildButtons()
+        }
+        action(18,17,234,40,t("btn.back"),2) {
             settings = false
             saveMix()
             rebuildButtons()
@@ -622,7 +651,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.label((musicVolume*100).roundToInt().toString()+"%",132f,367f,46f,hud.mint,12f)
         hud.label((effectsVolume*100).roundToInt().toString()+"%",132f,276f,46f,hud.amber,12f)
         hud.label(t("prefs.files"),16f,191f,238f,hud.muted,11f)
-        hud.paragraph(notice,22f,128f,226f,44f,10f)
+        hud.paragraph(notice,22f,131f,226f,29f,10f)
         batch.end()
     }
 
@@ -671,7 +700,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     /** 角色名：当前语言有译名就用，没有用 cards.json 里的原名（简体） */
     private fun name(def: CardDef) = I18n.opt("card.${def.id}") ?: def.name
     private fun name(m: Mon) = name(m.def)
+    private fun technique(def: CardDef, learned: Int) =
+        Skill("art.$learned",t("art.${def.id}.$learned"),64 + 5*learned,0,1f,null,null,"")
+
+    private fun selected(def: CardDef, idx: Int): Skill {
+        val tier = idx - def.skills.size
+        return def.skills.getOrNull(idx) ?: technique(def,tier.also { require(it in 0..rankOf(def.id)) })
+    }
+
+    private fun previewMove(def: CardDef) =
+        def.skills.getOrNull(previewSkill) ?: technique(def,previewRank)
+
     private fun skillName(def: CardDef, sk: Skill): String {
+        if (sk.id.startsWith("art.")) return sk.name
         if (sk.id == "signature") {
             val rank = if (preview) previewRank else rankOf(def.id)
             val profile = market.profiles.getValue(def.id)
@@ -1154,7 +1195,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun playerAttack(idx: Int, tactic: MarketMoment.Tactic? = null) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
-        val sk = me.def.skills.getOrNull(idx) ?: return
+        val sk = selected(me.def,idx)
         if (me.status == "ban") {
             me.status = null
             message = t("mech.banned", name(me))
@@ -1180,7 +1221,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         val bonus = when (q.move.effect) {
-            "finish" -> if (target.hp * 2 <= target.hpMax) 1.45f else 1f
+            "open" -> if (turn == 0) 1.4f else 1f
+            "clutch" -> if (me.hp * 2 <= me.hpMax) 1.5f else 1f
+            "press" -> if (target.hp * 2 > target.hpMax) 1.3f else 1f
+            "counter" -> if (dangerous()) 1.35f else 1f
+            "finish","finale" -> if (target.hp * 2 <= target.hpMax) 1.45f else 1f
             "chain" -> if (lastMove.isNotEmpty() && lastMove != "$id.${sk.id}") 1.22f else 1f
             else -> 1f
         }
@@ -1189,26 +1234,27 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val image = id == "stability" || id == "comfyui" || (id == "gpt" && sk.id == "guard")
         val boost = Support.bonus(supports(), turn, image, market.effort, id in domestic)
         val dmg = (calcDmg(me, target, attack) * q.power * bonus * (1f + boost) *
-            (if (shield) .65f else 1f) * (if (batchOrder != null) 1.25f else 1f) * (tactic?.power ?: 1f) *
+            (if (shield && q.move.effect != "pierce") .65f else 1f) * (if (batchOrder != null) 1.25f else 1f) * (tactic?.power ?: 1f) *
             (if (focused) 1.3f else 1f) * (if (exposed) 1.2f else 1f)).roundToInt()
         bestHit = max(bestHit,dmg)
         shield = false
-        focused = q.move.effect == "focus"
-        exposed = q.move.effect == "break"
-        guarded = q.move.effect == "guard"
+        focused = q.move.effect == "focus" || q.move.effect == "brace"
+        exposed = q.move.effect == "break" || q.move.effect == "finale"
+        guarded = q.move.effect == "guard" || q.move.effect == "brace"
         lastMove = "$id.${sk.id}"
         receipt = if (batchOrder != null) t("job.billed",batchOrder.times,Market.money(amount)) else quoteLine(q)
         if (market.tier(id) > q.tier) {
-            val up = t("job.up",cardName(id),market.tier(id),skillName(me.def,me.def.skills.last()))
+            val up = t("job.up",cardName(id),market.tier(id),technique(me.def,market.tier(id)).name)
             receipt = up
             news = up
         }
         if (boost > 0f) receipt += "  +" + (boost * 100).roundToInt() + "%"
         message = q.model + "\n" + moveName + " · " + t("fx." + q.move.effect)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
+            if (q.move.effect == "mend") me.hp = min(me.hpMax, me.hp + max(1,me.hpMax*8/100))
             target.hp = max(0, target.hp - dmg)
             message = t("battle.used", name(me), moveName, dmg)
-        }, { afterPlayerHit(target, tactic) }, if (sk.id == "signature") id else null)
+        }, { afterPlayerHit(target, tactic) }, if (sk.id == "signature") id else null, id)
     }
 
     private fun afterPlayerHit(target: Mon, tactic: MarketMoment.Tactic?) {
@@ -1290,7 +1336,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (sk.eff == "heal") target.hp = min(target.hpMax,target.hp+max(1,target.hpMax/10))
                 else shield = true
             } else me.hp = max(0, me.hp - dmg)
-        }, { afterCounter(me, target, sk, dmg, accused && sk.pw > 0) })
+        }, { afterCounter(me, target, sk, dmg, accused && sk.pw > 0) }, actor = target.def.id)
     }
 
     private fun afterCounter(me: Mon, target: Mon, sk: Skill, dmg: Int, accused: Boolean) {
@@ -1740,27 +1786,47 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     buttons.add(Btn(Rectangle(138f, 62f, 116f, 36f), t("btn.run")) {
                         storyLose(t("battle.giveUp", playerName))
                     })
-                } else if (battleMenu == "FIGHT") {
-                    val me = party.getOrNull(activeIdx)
-                    val sks = me?.def?.skills ?: emptyList()
-                    for (i in sks.indices) {
-                        val col = i % 2
-                        val row = i / 2
-                        val sk = sks[i]
-                        val def = requireNotNull(me).def
-                        val skn = skillName(def, sk)
-                        val q = battleQuote(def.id, sk.id)
+                } else if (battleMenu == "FIGHT" || battleMenu == "ARTS") {
+                    val def = party[activeIdx].def
+                    val rank = rankOf(def.id)
+                    val book = battleMenu == "ARTS"
+                    fun cell(pos: Int, label: String, style: Int, press: () -> Unit) =
+                        action(16+pos%2*122,114-pos/2*35,116,32,label,style,press)
+                    fun option(pos: Int, idx: Int, prefix: String = "") {
+                        val sk = selected(def,idx)
+                        val q = battleQuote(def.id,sk.id)
                         val cost = if (q.local) t("local") else "$" + Market.money(q.fee)
-                        val lbl = skn + "\n" + cost + " · " + t("fx.${q.move.effect}")
-                        buttons.add(Btn(Rectangle(16f + col * 122f, 108f - row * 43f, 116f, 39f), lbl, if (sk.id == "signature") 2 else 1) {
-                            chooseMove(i)
-                        })
+                        val label = prefix + skillName(def,sk) + "\n" + cost + " · " + t("fx.${q.move.effect}")
+                        cell(pos,label,if(sk.id=="signature") 2 else 1) { chooseMove(idx) }
                     }
-                    buttons.add(Btn(Rectangle(138f, 41f, 116f, 20f), t("effort.${market.effort}"), 2) {
-                        market.effort = (market.effort + 1) % 4
+                    if (book) {
+                        for (i in 0..3) {
+                            val learned = rank-bookPage*4-i
+                            if (learned >= 0) option(i,def.skills.size+learned,"T$learned · ")
+                        }
+                        if (rank >= 4) {
+                            val pages = rank/4+1
+                            for (j in 0..1) cell(4+j, (if(j==0) "◀  " else "▶  ")+"${bookPage+1} / $pages",0) {
+                                bookPage = (bookPage + if (j==0) -1 else 1).mod(pages)
+                                rebuildButtons()
+                            }
+                        }
+                    } else {
+                        for (i in def.skills.indices) option(i,i)
+                        cell(5,t("arts")+" ×${rank+1}\n"+technique(def,rank).name,1) {
+                            bookPage = 0
+                            battleMenu = "ARTS"
+                            rebuildButtons()
+                        }
+                    }
+                    action(16,10,116,30,t("effort.${market.effort}"),2) {
+                        market.effort = (market.effort+1)%4
                         rebuildButtons()
-                    })
-                    buttons.add(Btn(Rectangle(138f, 19f, 116f, 20f), t("btn.back")) { battleMenu = "MAIN"; rebuildButtons() })
+                    }
+                    action(138,10,116,30,t("btn.back"),0) {
+                        battleMenu = if (book) "FIGHT" else "MAIN"
+                        rebuildButtons()
+                    }
                 } else if (battleMenu == "BAG") {
                     buttons.add(Btn(Rectangle(16f, 104f, 238f, 36f), t("btn.drink", drinks)) {
                         battleMenu = "MAIN"; drink(); if (scene == "BATTLE") rebuildButtons()
@@ -1902,22 +1968,25 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         cast?.let {
-            val pitch = .9f + (it.move.variant and 7) * .035f
-            if (it.time == 0f && it.signature != null) cue("rise",.38f,pitch)
+            val strong = it.signature != null || it.move.effect == "finale"
+            val packed = if (it.move.fx in listOf("plan","mesh","node","wave","orbit","pages")) 1 else 0
+            val pitch = .91f + (it.move.variant % 5) * .034f + market.effort * .016f
+            fun note(stage: String, fallback: String, level: Float) {
+                val key = "${it.actor}_$stage"
+                cue(if (key in cues) key else fallback,level,pitch)
+            }
             val before = it.time
+            if (before == 0f) note(if (strong || packed==1) "chord" else "draw","rise",if (strong) .43f else .34f)
             val finished = it.advance(if (fast && !preview) dt * 2f else dt)
             if (before < .62f && it.time >= .62f) {
-                cue(if (it.damage == 0 || it.move.effect == "guard") "block" else "hit",
-                    if (it.signature != null) .6f else .39f,pitch)
+                val block = it.damage == 0 || it.move.effect == "guard"
+                note(if (strong || (!block && packed==0)) "accent" else "touch",
+                    if (block) "block" else "hit",if (strong) .53f else .42f)
             }
             if (finished) {
                 cast = null
                 it.finish()
             }
-        }
-        if (preview && cast == null) {
-            previewWait -= dt
-            if (previewWait <= 0f) playPreview()
         }
         if (shakeT > 0f) shakeT = max(0f, shakeT - dt)
         if (stepBob > 0f) stepBob = max(0f, stepBob - dt)
@@ -2344,7 +2413,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             hud.label(t("live.free"), 16f, 165f, 238f, hud.amber, 10f)
         } else {
             val def = party[activeIdx].def
-            val sk = def.skills[pendingSkill]
+            val sk = selected(def,pendingSkill)
             val q = battleQuote(def.id, sk.id)
             val cost = order?.let { t("job.billed",it.times,Market.money(it.fee)) } ?: quoteLine(q)
             hud.label(skillName(def, sk) + "   " + cost, 14f, 171f, 242f, hud.amber, 10f)
@@ -2404,7 +2473,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             hud.label(if (id in Support.ids) t("support.$id") else "$" + Market.money(market.spent(id)) + next,
                 24f,173f,222f,Color.WHITE,10f,Align.left)
             val budget = t("job.left",Market.money(remaining()))
-            hud.label(if (battleMenu == "FIGHT" || receipt.isEmpty()) budget else receipt,
+            hud.label(if (battleMenu == "FIGHT" || battleMenu == "ARTS" || receipt.isEmpty()) budget else receipt,
                 24f,159f,222f,hud.muted,9f,Align.left)
         } else if (scene == "MAP" || scene == "END") {
             if (scene == "MAP" && !storyBusy()) {
@@ -2893,6 +2962,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         def.skills.forEachIndexed { i, sk ->
             button(16f + 122f * (i % 2), 106f - 32f * (i / 2), 116f, skillName(def, sk), i == previewSkill) { previewSkill = i }
         }
+        button(138f,42f,116f,"T$previewRank · "+technique(def,previewRank).name,previewSkill==def.skills.size) {
+            previewSkill = def.skills.size
+        }
         button(16f, 9f, 78f, "T$previewRank ↓") { previewRank = (previewRank - 1).mod(Market.gates.size) }
         button(98f, 9f, 78f, t("effort.${market.effort}")) { market.effort = (market.effort + 1) % 4 }
         button(180f, 9f, 74f, t("btn.back")) { preview = false; market.effort = savedEffort }
@@ -2900,7 +2972,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun previewQuote(): Market.Quote {
         val id = previewIds[previewIndex]
-        return market.quote(id, cards.getValue(id).skills[previewSkill].id, previewRank, optimize = "ollama" in supports())
+        return market.quote(id, previewMove(cards.getValue(id)).id, previewRank, optimize = "ollama" in supports())
     }
 
     private fun skillPower(id: String, sk: Skill, rank: Int): Int = when {
@@ -2912,19 +2984,100 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun playPreview() {
         val id = previewIds[previewIndex]
         val q = previewQuote()
-        val sk = cards.getValue(id).skills[previewSkill]
+        val sk = previewMove(cards.getValue(id))
         val power = skillPower(id, sk, previewRank)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, (power * q.power).roundToInt(), {},
-            { previewWait = .55f }, if (sk.id == "signature") id else null)
+            {}, if (sk.id == "signature") id else null, id)
+    }
+
+    // Render the aura beneath the character. It never washes out a face or a health bar.
+    private fun aura(id: String,y: Float) {
+        val level = market.effort
+        val accent = market.profiles.getValue(id).color
+        val color = if (level == 3) hud.amber else accent
+        val phase = animT * if (soft) 1.85f else 3f
+        val charge = cast?.takeIf { !it.enemy }?.let { sin(it.time*3.14159f) } ?: 0f
+        val strength = (if(soft) .74f else 1f) * (.85f+.14f*charge)
+        fun ink(c: Color,a: Float) = shapes.setColor(c.r,c.g,c.b,a*strength)
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA)
+        for(i in 0..3) {
+            ink(color,.1f+level*.036f)
+            shapes.ellipse(31f+i*4,y-5f+i,86f-i*8,14f-i*2,40)
+        }
+        if (level > 0) {
+            val height = when(level) { 1 -> 43f; 2 -> 91f; else -> 112f }
+            for(side in -1..1 step 2) for(i in 0..6) {
+                val h = height*(1-.073f*i+.043f*sin(phase+i*1.8f+side)) + charge*5
+                val x = 74f+side*(11f+i*5.8f)
+                val tip = x+side*(7f+4*sin(phase+i*1.1f))
+                val base = y+2f+i*1.65f
+                val bend = x+side*(8f+3f*cos(phase+i))
+                ink(color,.17f)
+                shapes.triangle(x-side*10,base,bend,base+h*.38f,tip,y+h)
+                shapes.triangle(x-side*10,base,x+side*3,base,bend,base+h*.38f)
+                ink(if (level==3) accent else color,.28f)
+                shapes.triangle(x-side*7,base,x+side,base,tip,y+h*.78f)
+                if(i%2==0 && level>=2) {
+                    ink(color,.78f)
+                    shapes.rectLine(bend,base+h*.38f,tip,y+h,1.1f)
+                }
+            }
+            for(i in 0 until level*(if(soft) 4 else 7)) {
+                val a = (phase*.28f+i*.38197f)%1f
+                val x = 74f+(if(i%2==0) -1f else 1f)*(35+12*sin(phase+i*4f))
+                val b = y+height*a
+                ink(color,.94f*sin(a*3.14159f))
+                shapes.triangle(x-1.3f,b,x+1.3f,b+1,x+2f,b+6)
+            }
+        }
+        shapes.flush()
+        Gdx.gl.glDisable(GL20.GL_BLEND)
+    }
+
+    private fun performer(id: String,enemy: Boolean) {
+        val fx = cast
+        val x = (if(enemy) 196f else 74f)+(fx?.offset(enemy,soft) ?: 0f)
+        val y = if(enemy) 323f else 258f
+        val h = if(enemy) 79f else 110f
+        if (rig) {
+            shapes.begin(ShapeRenderer.ShapeType.Filled)
+            puppets.draw(id,x,y,h,animT,enemy,fx,soft)
+            shapes.end()
+            return
+        }
+        val pose = when {
+            fx == null -> "idle"
+            enemy != fx.enemy -> if (fx.hit>0f && fx.damage>0) "dizzy" else "idle"
+            fx.time < .24f -> "thinking"
+            fx.time < .62f -> when(fx.move.fx) {
+                "node","plan","mesh","pages" -> "writing"
+                "wave","burst","cut" -> "redhot"
+                else -> "searching"
+            }
+            fx.time < .86f -> if(fx.move.effect=="guard") "puffed" else "proud"
+            else -> "idle"
+        }
+        val asset = if(id=="qianwen") "qwen" else id
+        val path = "art/poses/$asset/$pose.png"
+        val tex = hdTex.getOrPut(path) {
+            val file = Gdx.files.internal(path)
+            if(file.exists()) Texture(file).apply {
+                setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
+            } else hdArt(id)
+        } ?: return
+        batch.begin()
+        drawStanding(tex,x,y+sin(animT*2.6f)*1.3f,h,if(enemy) 87f else 102f,enemy)
+        batch.end()
     }
 
     private fun drawCast() {
         val fx = cast ?: return
-        fx.draw(shapes)
+        fx.draw(shapes,soft,preview)
         if (fx.hit > 0f && fx.damage > 0) {
             batch.begin()
-            drawShadowText(fontBig, "-${fx.damage}", fx.target - 50f,
-                (if (fx.enemy) 334f else 378f) + fx.hit * 22f, 100f, cGold)
+            hud.label("-${fx.damage}",if(fx.enemy) 103f else 139f,
+                (if(fx.enemy) 321f else 366f)+fx.hit*8f,42f,hud.amber,13f)
             batch.end()
         }
     }
@@ -2945,6 +3098,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.plate(18f,207f,234f,45f,hud.line,hud.panel)
         drawPlatform(74f, 263f, 106f, 16f)
         drawPlatform(196f, 327f, 78f, 14f)
+        aura(id,258f)
         for (i in 2 downTo 0) {
             val r = 16f + i*5f + sin(animT*3f + i)
             shapes.color = if (i == 0) accent else hud.line
@@ -2955,14 +3109,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.color = accent
         shapes.circle(196f,358f,4f,20)
         shapes.end()
+        performer(id,false)
         batch.begin()
-        hdArt(id)?.let { drawStanding(it, 74f + (cast?.offset(false) ?: 0f), 258f, 116f, 105f) }
         hud.label(q.model, SX, 401f, SW, hud.amber, 12f)
         hud.label(if (q.local) "T$previewRank · " + t("support.$id") else "T$previewRank · $" + Market.gates[previewRank], SX, 385f, SW, hud.muted)
-        hud.label(skillName(def, def.skills[previewSkill]), 24f, 240f, 105f, accent, 11f, Align.left)
+        hud.label(skillName(def, previewMove(def)), 24f, 240f, 105f, accent, 11f, Align.left)
         hud.label(t("fx." + q.move.effect),131f,240f,115f,Color.WHITE,10f,Align.right)
         hud.label(quoteLine(q),24f,220f,222f,hud.muted,10f)
-        val power = skillPower(id, def.skills[previewSkill], previewRank)
+        val power = skillPower(id, previewMove(def), previewRank)
         hud.label(t("power", (power * q.power).roundToInt()), 136f, 279f, 114f, hud.amber, 12f)
         batch.end()
         drawCast()
@@ -2984,6 +3138,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         drawPlatform(78f, 264f, 120f, 22f)
         shapes.flush()
         Gdx.gl.glDisable(GL20.GL_BLEND)
+        if (!inIntro) aura(me.def.id,258f)
         Wild.byId[target.def.id]?.let {
             Wild.draw(shapes, it, 196f + (cast?.offset(true) ?: 0f), 329f, 31f, animT)
         }
@@ -2997,23 +3152,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         shapes.end()
 
+        val opponent = target.def.id in market.profiles
+        if (opponent) performer(target.def.id,true)
+        if (!inIntro) performer(me.def.id,false)
         batch.begin()
-        val bob = sin(animT * 4f) * 1.5f
-        val foeX = 196f + if (target.def.id in market.profiles) cast?.offset(true) ?: 0f else 0f
-        val allyX = 74f + (cast?.offset(false) ?: 0f)
-        val fHd = hdArt(target.def.id)
-        val fSpr = sprites[target.def.art] ?: sprites[target.def.id]
-        if (fHd != null) drawStanding(fHd, foeX, 320f + bob, SY + SH - 320f - 2f, 96f)
-        else if (fSpr != null) batch.draw(fSpr, 158f, 330f + bob, 76f, 76f)
+        if (!opponent && target.def.id !in Wild.byId) {
+            val tex = hdArt(target.def.id) ?: sprites[target.def.art] ?: sprites[target.def.id]
+            if (tex != null) drawStanding(tex,196f,320f,88f,96f)
+        }
         if (inIntro) {
             // 训练师背影（玩家本人），快结束时往左退场
             val slide = if (introT < 0.4f) (0.4f - introT) / 0.4f * 90f else 0f
             playerBack?.draw(batch, 74f - slide, 258f, 96f)
-        } else {
-            val aHd = hdArt(me.def.id)
-            val aSpr = sprites[me.def.art] ?: sprites[me.def.id]
-            if (aHd != null) drawStanding(aHd, allyX, 254f - bob, 122f, 110f)
-            else if (aSpr != null) batch.draw(aSpr, 30f, 256f - bob, 92f, 92f)
         }
         hud.label(name(target), 28f, 399f, 74f, Color.WHITE, 10f, Align.left)
         hud.label("Lv${target.lv}", 103f, 399f, 27f, hud.coral, 9f, Align.right)
@@ -3092,7 +3242,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.dispose()
         fontGen.dispose()
         rivalAvatar?.dispose()
-        hdTex.values.forEach { it?.dispose() }
+        hdTex.values.filterNotNull().distinct().forEach { it.dispose() }
         sprites.values.forEach { it.dispose() }
         bgs.values.forEach { it.dispose() }
         playerFront?.dispose()

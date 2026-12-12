@@ -18,6 +18,7 @@ dependencies {
     testRuntimeOnly "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop"
 }
 tasks.register('screenCheck', JavaExec) {
+    dependsOn ':scoreBattle'
     dependsOn testClasses
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.aitrainer.game.SeasonSmoke'

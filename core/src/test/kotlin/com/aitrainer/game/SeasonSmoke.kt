@@ -21,7 +21,7 @@ object SeasonSmoke {
         Lwjgl3Application(object : ApplicationAdapter() {
             private var exported = ""
             private val files = object : GamePlatform {
-                override val appVersion = "1.1.0"
+                override val appVersion = "1.2.0"
                 override fun logError(where: String, error: Throwable?, detail: String) {
                     throw IllegalStateException(where + detail, error)
                 }
@@ -60,6 +60,27 @@ object SeasonSmoke {
                 }
                 draw()
                 capture("01-title")
+                tap(125,40)
+                repeat(4) { draw() }
+                capture("20-standard")
+                tap(130,24)
+                repeat(4) { draw() }
+                capture("21-deep")
+                tap(130,24)
+                repeat(5) { draw() }
+                capture("22-max")
+                tap(191,58)
+                repeat(3) { draw() }
+                capture("23-art")
+                tap(130,24)
+                repeat(3) { draw() }
+                capture("24-quick")
+                repeat(28) {
+                    tap(236,152)
+                    repeat(6) { draw() }
+                    check(Gdx.gl.glGetError() == 0)
+                }
+                tap(220,23)
                 tap(130,85)
                 capture("02-map")
                 tap(247,466)
@@ -72,6 +93,12 @@ object SeasonSmoke {
                 check(kotlin.math.abs(prefs.getFloat("musicVolume") - .5f) < .001f)
                 tap(244,240)
                 check(prefs.getFloat("effectsVolume") == 1f)
+                tap(80,83)
+                tap(201,83)
+                check(!prefs.getBoolean("soft") && !prefs.getBoolean("rig"))
+                tap(80,83)
+                tap(201,83)
+                check(prefs.getBoolean("soft") && prefs.getBoolean("rig"))
                 capture("19-settings")
                 tap(70,157)
                 check(SaveFile.parse(exported) is SaveFile.Result.Ok)
@@ -113,6 +140,13 @@ object SeasonSmoke {
                 repeat(24) { draw() }
                 tap(50,122)
                 capture("14-moves")
+                tap(195,58)
+                capture("25-book")
+                val ledger = prefs.getString("ledger")
+                tap(70,128)
+                repeat(3) { draw() }
+                check(ledger != prefs.getString("ledger"))
+                capture("26-throw")
                 game.dispose()
                 // A completed legacy save unlocks all matches with no medals claimed yet.
                 prefs.putInteger("q",9).putInteger("teamLv",24)

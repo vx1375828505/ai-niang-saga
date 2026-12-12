@@ -8,7 +8,8 @@ import kotlin.math.*
 
 /** One cast at a time. Contact precedes recovery, even when the hit ends the battle. */
 class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val damage: Int,
-              val impact: () -> Unit, val finish: () -> Unit, val signature: String? = null) {
+              val impact: () -> Unit, val finish: () -> Unit, val signature: String? = null,
+              val actor: String? = signature) {
     var time = 0f
         private set
     val duration = if (signature == null) .86f else 1.38f
@@ -23,264 +24,215 @@ class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val da
         return time >= 1f
     }
 
-    fun offset(isEnemy: Boolean): Float {
-        if (enemy != isEnemy) return if (damage == 0) 0f else dir * 7f * sin(hit * 6f) * (1f - hit)
-        val reach = when (move.fx) { "cut" -> 24f; "burst", "frame" -> 12f; else -> 6f }
-        return dir * (reach * sin(((time - .22f) / .54f).coerceIn(0f, 1f) * PI.toFloat()) -
-            5f * sin(min(time / .28f, 1f) * PI.toFloat()))
+    fun offset(isEnemy: Boolean,soft: Boolean = true): Float {
+        if (enemy != isEnemy) return if (damage == 0) 0f else dir * (if(soft) 3f else 6f) * sin(hit*3.14159f)
+        val lunge = if (move.fx == "cut") 13f else if (move.fx == "wave") 5f else 8f
+        return dir * (if (soft) .66f else 1f) * (lunge*sin(((time-.2f)/.72f).coerceIn(0f,1f)*3.14159f) -
+            3f*sin(min(time/.22f,1f)*3.14159f))
     }
 
-    fun draw(s: ShapeRenderer) {
+    /** Use the negative space between the two figures. The mark starts at the hand,
+     * travels through one skill-specific path, then dissolves at contact. */
+    fun draw(s: ShapeRenderer, soft: Boolean = true, dummy: Boolean = false) {
         val t = time
-        val flight = ((t - .23f) / .39f).coerceIn(0f, 1f)
-        val u = flight * flight * (3f - 2f * flight)
-        val y0 = if (enemy) 358f else 312f
-        val dx = target - source
-        val dy = dir * 46f
-        val x = source + dx * u
-        val arc = (move.variant % 7 - 3) * 5f
-        val y = y0 + dy * u + arc * sin(u * 3.141593f)
-        val fade = min(1f, t * 9f) * (1f - hit)
-        val r = 6f + 9f * min(1f, t * 4f) + 16f * hit
+        val fly = ((t-.2f)/.42f).coerceIn(0f,1f)
+        val u = fly*fly*(3-2*fly)
+        val start = source+dir*(if(enemy) 23f else 33f)
+        val end = if(dummy) target else target-dir*(if(enemy) 23f else 18f)
+        val y0 = if(enemy) 351f else 306f
+        val y1 = if(dummy) 358f else if(enemy) 302f else 349f
+        val arc = when(move.fx) {
+            "pages" -> 24f
+            "wave" -> -5f
+            "cut" -> -11f
+            "prism","orbit" -> 19f
+            "frame","mesh","plan" -> 10f
+            "seal" -> 30f
+            "node" -> 0f
+            else -> 14f
+        }
+        fun px(v: Float) = start+(end-start)*v
+        fun py(v: Float) = y0+(y1-y0)*v+arc*sin(3.14159f*v)
+        val x = px(u)
+        val y = py(u)+hit*6f
+        val alpha = min(1f,t*6f)*(1-hit*hit)
+        val size = (if (signature!=null) 18f else 13.5f)*(.55f+.45f*min(1f,t*4.8f)+.17f*hit)
         Gdx.gl.glEnable(GL20.GL_BLEND)
-        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA)
         s.begin(ShapeRenderer.ShapeType.Filled)
-        fun ink(a: Float) = s.setColor(tint.r, tint.g, tint.b, a * fade)
-        fun light() = s.setColor(1f, 1f, 1f, fade)
-        fun ring(cx: Float, cy: Float, size: Float, n: Int, rot: Float) {
-            for (i in 0 until n) {
-                val a = rot + 6.283185f * i / n
-                val b = rot + 6.283185f * (i + 1) / n
-                s.rectLine(cx + size*cos(a), cy + size*sin(a), cx + size*cos(b), cy + size*sin(b), 1.15f)
-            }
-        }
-        if (signature != null) {
-            // Build the emblem at the cast point, then split it into two orbiting trails.
-            val a = min(1f, t * 5f) * (1f - hit)
-            val sweep = min(1f, t * 3f)
-            val theta = t * 5.5f
-            ink(.26f)
-            ring(source, y0, 28f*a, 48, 0f)
-            for (i in 0..1) {
-                val sign = if (i == 0) -1f else 1f
-                for (j in 1..18) {
-                    val v = max(0f, u - j*.019f)
-                    val spread = sign * sin(v*3.141593f) * 16f * cos(v*6.283185f + theta)
-                    ink(.7f * (19-j) / 18f)
-                    s.circle(source+dx*v, y0+dy*v+spread, .4f + (18-j)*.09f, 10)
+        fun ink(a: Float) = s.setColor(tint.r,tint.g,tint.b,a*alpha)
+        fun cream(a: Float) = s.setColor(.99f,.94f,.8f,a*alpha)
+        fun dark(a: Float) = s.setColor(.064f,.078f,.17f,a*alpha)
+        // Silks, sonic ripples, ink leaves, and stepped logic paths.
+        val count = if(soft) 10 else 16
+        for(i in 1..count) {
+            val f = i.toFloat()/count
+            val v = max(0f,u-.66f*f)
+            val w = max(0f,u-.66f*(i-1)/count)
+            val a = (1-f)*(1-hit)*if(soft) .57f else .83f
+            if (w==v) break
+            val ax = px(v)
+            val ay = py(v)
+            val bx = px(w)
+            val by = py(w)
+            ink(a)
+            when(move.fx) {
+                "pages" -> if (i%3==0) {
+                    s.rect(ax-4,ay-5,8f,10f)
+                    dark(a)
+                    s.rect(ax-2,ay,4f,1f)
                 }
+                "node","plan" -> {
+                    s.rectLine(ax,ay,bx,ay,1.6f)
+                    s.rectLine(bx,ay,bx,by,1.6f)
+                    if (i%4==0) s.circle(ax,ay,2.3f,10)
+                    if (move.fx=="plan" && i%2==0) s.rect(ax-6,ay-4,12f*f,1.6f)
+                }
+                "cut" -> s.triangle(ax,ay,bx,by+7*(1-f),bx,by-3*(1-f))
+                "prism","mesh" -> for(k in -1..1) {
+                    if(k==1) cream(a*.7f)
+                    s.rectLine(ax,ay+k*6f*f,bx,by+k*6f*(i-1)/count,1.5f)
+                    if (i%3==0 && move.fx=="mesh") s.rectLine(ax,ay,ax,ay+k*6f*f,1f)
+                }
+                "star","burst" -> {
+                    if (i%2==0) cream(a)
+                    val h = sin(i*2.3f)*8
+                    s.circle(ax,ay+h,1.3f+(1-f)*1.7f,10)
+                    if(move.fx=="burst") s.rectLine(ax,ay+h,bx+dir*4,by+h,1.7f)
+                }
+                "wave" -> {
+                    val h = 2f+abs(sin(f*11f-7*t))*8
+                    s.rectLine(ax,ay-h,ax,ay+h,2.5f)
+                }
+                "frame" -> if(i%3==0) {
+                    s.rectLine(ax,ay-6,ax,ay+6,2f)
+                    s.rectLine(ax,ay+6,ax+dir*7,ay+6,2f)
+                }
+                "seal" -> if(i%3==0) s.circle(ax,ay,4f,4)
+                else -> for(k in -1..1 step 2)
+                    s.rectLine(ax,ay+k*8*sin(6f*f),bx,by+k*8*sin(6f*(i-1)/count),1.8f)
             }
-            val size = 24f * sweep * (1f-u)
-            if (size > 1f) emblem(s, signature, source, y0, size, theta)
         }
-        for (i in 1..5) {
-            ink(.095f)
-            s.circle(x, y, r * (.45f + i * .17f), 32)
+        // No white flashes or full-screen rays. A low-contrast halo behind the motif.
+        for(i in 1..3) {
+            ink(if (soft) .052f else .097f)
+            s.circle(x,y,size*(1f+i*.25f),32)
         }
-        ink(.8f)
-        ring(source, y0, 18f + sin(t*7f)*4f, 6, t*4f)
-        // Each spell gets a stable constellation, trajectory and wake.
-        val count = 3 + move.variant % 6
-        for (i in 0 until count) {
-            val angle = i * 6.283185f / count + t * (3 + move.variant % 9)
-            val radius = (1f - min(1f, t / .32f)) * 21f + 7f
-            ink(.85f)
-            s.circle(source + radius*cos(angle), y0 + radius*sin(angle), 1.35f, 10)
-        }
-        if (flight > 0f && hit < 1f) {
-            for (i in 1..12) {
-                val v = max(0f, u - i * .028f)
-                val wave = sin(v * 3.141593f) * arc
-                val spread = sin(i * .63f + 8f*t) * (move.variant % 5 + 2)
-                ink((13-i)/17f)
-                s.circle(source + dx*v, y0 + dy*v + wave + spread, (13-i)*.24f, 10)
+        if (hit>0f) {
+            val n = if (soft) 4 else 7
+            for(i in 0 until n) {
+                val p = i*6.283185f/n+move.variant%4
+                val d = size*(.84f+hit*.87f)
+                cream(.8f*sin(3.14159f*hit))
+                s.circle(x+d*cos(p),y+d*sin(p)*.72f,1.6f,6)
             }
-            ink(.42f)
-            s.rectLine(source, y0, x, y, 3f)
-            light()
-            s.rectLine(source, y0, x, y, .7f)
         }
-        ink(1f)
-        when (move.fx) {
-            "mesh", "prism" -> {
-                // Rotate a wire cage in depth. Draw the far ring before the near edges.
-                val sides = if (move.fx == "mesh") 4 else 3
-                val angle = t * 5f
-                fun vx(i: Int) = x + cos(angle + 6.283185f * i / sides) * r
-                fun vy(i: Int, h: Float) = y + h * r + sin(angle + 6.283185f * i / sides) * r * .36f
-                for (i in 0 until sides) {
-                    if (t * 32f < i) continue
-                    ink(.36f)
-                    s.triangle(vx(i), vy(i,-.7f), vx(i+1), vy(i+1,-.7f), vx(i), vy(i,.7f))
-                    ink(1f)
-                    s.rectLine(vx(i), vy(i,-.7f), vx(i), vy(i,.7f), 1.3f)
-                    for (j in -1..1) {
-                        val h = j*.7f
-                        s.rectLine(vx(i),vy(i,h),vx(i+1),vy(i+1,h), if (j == 0) .65f else 1.4f)
+        // Two passes give a quiet navy keyline, legible against any map.
+        for (pass in 0..1) {
+            if(pass==0) dark(.92f) else ink(1f)
+            val line = if(pass==0) 4.1f else 2f
+            fun bar(ax: Float,ay: Float,bx: Float,by: Float) =
+                s.rectLine(x+ax*size,y+ay*size,x+bx*size,y+by*size,line)
+            fun bead(a: Float,b: Float,r: Float=.13f) =
+                s.circle(x+a*size,y+b*size,r*size+1-pass,14)
+            fun path(vararg p: Float) {
+                for(i in 2 until p.size step 2) bar(p[i-2],p[i-1],p[i],p[i+1])
+            }
+            fun box(a: Float,b: Float,w: Float,h: Float) =
+                path(a,b,a+w,b,a+w,b+h,a,b+h,a,b)
+            fun spark(a: Float,b: Float,r: Float) =
+                path(a,b+r,a+r*.3f,b+r*.2f,a+r*.8f,b,a+r*.24f,b-r*.2f,a,b-r,
+                    a-r*.26f,b-r*.2f,a-r*.8f,b,a-r*.28f,b+r*.2f,a,b+r)
+            val open = min(t*3.1f,1f)
+            when(actor) {
+                "gpt" -> {
+                    val h = .24f+.59f*open
+                    path(-.86f,.35f,0f,.78f,.86f,.35f,0f,-.08f,-.86f,.35f,-.86f,.35f-h,
+                        0f,-.08f-h,.86f,.35f-h,.86f,.35f)
+                    bar(0f,-.08f,0f,-.08f-h)
+                    if(pass==1) cream(.91f)
+                    bar(-.43f,.57f,.43f,.13f)
+                    bar(.43f,.57f,-.43f,.13f)
+                }
+                "claude" -> {
+                    for(i in 0..3) {
+                        val a = -.91f+i*.34f
+                        val b = .62f-i*.4f
+                        bar(a,b,a+.77f*open,b)
+                        bead(a,b,.1f)
+                        if(i<3) bar(a+.34f,b,a+.34f,b-.4f)
                     }
-                    light()
-                    s.circle(vx(i),vy(i,.7f),1.8f,10)
-                    s.circle(vx(i),vy(i,-.7f),1.8f,10)
+                    if(pass==1) cream(.95f)
+                    path(.32f,.04f,.54f,-.17f,1f,.47f)
                 }
-            }
-            "plan" -> {
-                // Critical path fans into parallel tasks and rejoins at delivery.
-                for (i in -2..2) {
-                    val ty = y + i*8f
-                    val ready = t > (i+2)*.065f
-                    ink(if (ready) 1f else .25f)
-                    s.rectLine(x-r*1.5f,y,x-r*.65f,ty,1.2f)
-                    s.rectLine(x+r*.65f,ty,x+r*1.5f,y,1.2f)
-                    s.rect(x-r*.65f,ty-2.6f,r*1.3f,5.2f)
-                    light()
-                    s.rect(x-r*.6f,ty-1f,r*1.2f*((t-.05f*(i+2))*3f).coerceIn(0f,1f),2f)
+                "doubao" -> {
+                    box(-.94f,-.62f,1.88f,1.23f)
+                    for(i in -2..2) {
+                        bead(i*.38f,.48f,.06f)
+                        bead(i*.38f,-.48f,.06f)
+                    }
+                    if(pass==1) cream(1f)
+                    path(-.2f,.29f,.33f,0f,-.2f,-.29f,-.2f,.29f)
                 }
-            }
-            "frame" -> {
-                s.rectLine(x-r, y+r*.5f, x+r, y+r*.5f, 2f)
-                ring(x, y, r*1.35f, 4, .7854f)
-                light()
-                for (i in 0..2) s.rect(x-r*.7f, y+r*.2f-i*4f, r*(1.2f-.25f*i), 1.5f)
-            }
-            "wave" -> for (i in -7..7) {
-                val h = 2f + abs(sin(t*19f + i*.67f)) * (r - abs(i))
-                s.rect(x+i*3f, y-h, 1.7f, 2*h)
-            }
-            "pages" -> for (i in -2..2) {
-                val px = x + i*7f
-                val py = y + sin(i + t*11f)*5f
-                ink(.8f)
-                s.rect(px-5f, py-8f, 10f, 16f)
-                light()
-                for (j in 0..2) s.rect(px-3f, py+j*3f, 6f, .9f)
-            }
-            "cut" -> for (i in -1..1) {
-                s.rectLine(x-r+i*5f, y-r, x+r+i*5f, y+r, if (i==0) 4f else 1.5f)
-            }
-            "seal" -> {
-                ring(x,y,r,8,t*2f)
-                light()
-                ring(x,y,r*.7f,4,-t*4f)
-            }
-            "orbit" -> for (j in 0..2) {
-                ring(x,y,r+j*3f,32,0f)
-                val a = t*10f+j*2.094f
-                s.circle(x+(r+j*3)*cos(a),y+(r+j*3)*sin(a),2.6f,12)
-            }
-            "node" -> {
-                ring(x,y,r,6,t*4f)
-                for (i in 0..5) {
-                    val a = t*4f+i*1.0472f
-                    val nx=x+r*cos(a); val ny=y+r*sin(a)
-                    s.rectLine(x,y,nx,ny,1f)
-                    light()
-                    s.circle(nx,ny,2.4f,12)
+                "deepseek" -> {
+                    path(-1f,.13f,-.5f,.23f,.04f,-.03f,.53f,.04f,.61f,.46f,.98f,.6f,
+                        .91f,.14f,.64f,-.05f,.2f,-.51f,-.44f,-.48f,-.88f,-.2f,-1f,.13f)
+                    bead(-.58f,-.04f,.08f)
+                    bead(-.3f,.43f,.08f)
+                    bead(-.12f,.7f,.1f)
                 }
-            }
-            else -> for (i in 0 until if (move.fx == "star") 5 else 12) {
-                val a = i * 6.283185f / (if (move.fx == "star") 5 else 12) + t*5f
-                s.triangle(x-4*sin(a),y+4*cos(a),x+4*sin(a),y-4*cos(a),x+r*1.5f*cos(a),y+r*1.5f*sin(a))
-            }
-        }
-        light()
-        s.circle(x,y,2.5f,12)
-        if (hit > 0f) {
-            if (signature != null) {
-                val wave = 8f + 30f*sqrt(hit)
-                ink(.44f)
-                ring(x,y,wave,6,t*4f)
-                for (i in 0..7) {
-                    val angle = i*.785398f + hit*.8f
-                    light()
-                    s.rectLine(x+cos(angle)*wave,y+sin(angle)*wave,
-                        x+cos(angle)*(wave+6f),y+sin(angle)*(wave+6f),1f)
+                "gemini" -> { spark(-.31f,.12f,.78f); if(pass==1) cream(.98f); spark(.55f,-.27f,.46f) }
+                "qianwen" -> {
+                    for(i in -3..3) bar(0f,-.78f,sin(i*.41f)*open,cos(i*.41f)-.2f)
+                    bead(0f,-.72f)
                 }
-            }
-            ink(.92f)
-            ring(x,y,5f+hit*34f,32,0f)
-            for (i in 0..13) {
-                val a = i*2.4f
-                val d = (24f+i%4*5f)*sqrt(hit)
-                s.rectLine(x+d*cos(a),y+d*sin(a),x+(d+5)*cos(a),y+(d+5)*sin(a),1.6f)
+                "kimi" -> {
+                    for(k in -1..1 step 2) {
+                        val w=k*.9f*open
+                        path(0f,-.65f,w,-.39f,w,.7f,0f,.47f,0f,-.65f)
+                        bar(.2f*w,.18f,.79f*w,.35f)
+                    }
+                }
+                "grok" -> { path(.22f,.95f,-.69f,-.12f,0f,-.12f,-.27f,-.94f,.73f,.21f,0f,.21f,.22f,.95f) }
+                "minimax","unisound","moss" -> {
+                    for(i in -4..4) {
+                        val h = .14f+abs(sin(t*5+i*.83f))*.56f
+                        bar(i*.22f,-h,i*.22f,h)
+                    }
+                    if(actor=="unisound") path(-1f,.54f,-.6f,.94f,.6f,.94f,1f,.54f)
+                    if(actor=="moss") path(-.6f,-.65f,0f,-.95f,.6f,-.65f)
+                }
+                "longcat" -> { bead(0f,-.35f,.46f); for(i in -1..1) bead(.57f*i,.58f-abs(i)*.25f,.2f) }
+                "suno" -> { path(-.36f,-.44f,-.36f,.53f,.61f,.73f,.61f,-.18f); bead(-.55f,-.44f,.25f); bead(.43f,-.2f,.25f) }
+                "cursor" -> path(-.68f,.88f,.84f,-.08f,.19f,-.15f,.56f,-.72f,.21f,-.92f,-.13f,-.29f,-.59f,.05f,-.68f,.88f)
+                "mistral" -> for(i in -2..2) bar(-.69f-.12f*i,i*.32f,.57f+.23f*i,i*.32f)
+                "ascend","nemotron" -> {
+                    box(-.62f,-.62f,1.24f,1.24f)
+                    for(i in -1..1) for(k in -1..1 step 2) {
+                        bar(k*.62f,i*.37f,k*.9f,i*.37f)
+                        bar(i*.37f,k*.62f,i*.37f,k*.9f)
+                    }
+                    if(actor=="ascend") path(-.38f,-.13f,0f,.26f,.38f,-.13f) else bead(0f,0f,.28f)
+                }
+                "llama","ollama" -> {
+                    path(-.7f,.37f,-.64f,.98f,-.35f,.36f,.35f,.36f,.64f,.98f,.7f,.37f,
+                        .62f,-.44f,0f,-.76f,-.62f,-.44f,-.7f,.37f)
+                    for(i in -1..1 step 2) bead(.28f*i,0f,.08f)
+                    if(actor=="ollama") bar(-.32f,-.36f,.32f,-.36f)
+                }
+                "stability" -> { box(-.9f,-.65f,1.8f,1.3f); path(-.88f,-.42f,-.2f,.29f,.57f,-.61f); bead(.55f,.32f) }
+                "cohere" -> { box(-.7f,-.22f,1f,.97f); bar(.28f,-.2f,.88f,-.78f); bead(-.21f,.25f) }
+                "ling" -> { bead(0f,0f,.78f); if(pass==1) dark(.87f); path(-.34f,.38f,0f,0f,.34f,.38f); bar(0f,0f,0f,-.51f); bar(-.32f,-.17f,.32f,-.17f) }
+                "stepfun" -> path(-1f,-.63f,-.46f,-.63f,-.46f,-.21f,0f,-.21f,0f,.24f,.55f,.24f,.55f,.68f,1f,.68f)
+                "ernie" -> { box(-.74f,-.74f,1.48f,1.48f); bar(-.45f,.31f,.45f,.31f); path(-.46f,-.41f,0f,.29f,.46f,-.41f) }
+                "mimo" -> { path(-1f,.02f,0f,.8f,1f,.02f); box(-.57f,-.69f,1.14f,.93f); bead(0f,-.26f) }
+                "rwkv" -> path(0f,0f,-.5f,.42f,-.94f,0f,-.5f,-.42f,.5f,.42f,.94f,0f,.5f,-.42f,0f,0f)
+                "hunyuan" -> { spark(0f,0f,.92f); bar(-.92f,-.41f,.92f,.41f) }
+                "comfyui" -> for(i in -1..1) { bar(-.74f,0f,.57f,i*.65f); bead(.57f,i*.65f); bead(-.74f,0f) }
+                else -> spark(0f,0f,.78f)
             }
         }
         s.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
-    }
-
-    private fun emblem(s: ShapeRenderer, id: String, x: Float, y: Float, r: Float, phase: Float) {
-        fun line(ax: Float, ay: Float, bx: Float, by: Float) =
-            s.rectLine(x+r*ax,y+r*ay,x+r*bx,y+r*by,1.45f)
-        fun dot(dx: Float, dy: Float, radius: Float = .095f) =
-            s.circle(x+dx*r,y+dy*r,r*radius,16)
-        s.color = tint
-        when (id) {
-            "gpt" -> {
-                // A 3-axis drafting grid surrounds the emerging model.
-                for (i in -3..3) {
-                    val v = i/3f
-                    line((v-1)*.55f,(v+1)*.3f,(v+1)*.55f,(v-1)*.3f)
-                    line((v-1)*.55f,(-v-1)*.3f,(v+1)*.55f,(1-v)*.3f)
-                }
-                line(0f,0f,0f,1.3f)
-                dot(0f,1.3f)
-            }
-            "claude", "cursor", "comfyui" -> {
-                val lanes = if (id == "claude") 5 else 3
-                for (i in 0 until lanes) {
-                    val h = i * 2f/(lanes-1) - 1f
-                    val end = -.65f + 1.6f * ((phase - i*.16f)*.9f).coerceIn(0f,1f)
-                    line(-1f,0f,-.65f,h)
-                    line(-.65f,h,end,h)
-                    dot(end,h)
-                }
-            }
-            "suno", "unisound", "minimax" -> {
-                for (i in -6..6) {
-                    val d = .15f + abs(sin(phase*2f+i*.65f))*.6f
-                    line(i*.19f,-d,i*.19f,d)
-                }
-                if (id == "suno") {
-                    line(-.4f,.8f,.4f,1f)
-                    for (j in listOf(-.4f,.4f)) {
-                        line(j,.9f+j*.25f,j,-.45f)
-                        dot(j-.13f,-.45f,.2f)
-                    }
-                }
-            }
-            "kimi", "ernie", "cohere", "moss" -> {
-                for (side in listOf(-1f,1f)) {
-                    for (i in -2..2) line(0f,i*.31f,side*(1f-.1f*abs(i)),i*.31f+.28f)
-                }
-                line(0f,-.75f,0f,.8f)
-            }
-            "ascend", "nemotron", "ollama", "rwkv" -> {
-                for (i in -2..2) for (side in listOf(-1f,1f)) {
-                    line(side*.65f,i*.26f,side,i*.26f)
-                    line(i*.26f,side*.65f,i*.26f,side)
-                }
-                for (side in listOf(-1f,1f)) {
-                    line(side*.65f,-.65f,side*.65f,.65f)
-                    line(-.65f,side*.65f,.65f,side*.65f)
-                }
-            }
-            "doubao", "stability", "hunyuan", "gemini" -> {
-                for (i in 0..5) {
-                    val angle = phase+i*1.0472f
-                    val end = angle+1.0472f
-                    s.triangle(x+r*cos(angle),y+r*sin(angle),x+r*cos(end),y+r*sin(end),
-                        x+r*.43f*cos(end),y+r*.43f*sin(end))
-                }
-            }
-            else -> {
-                val n = 5 + move.variant % 6
-                for (i in 0 until n) {
-                    val a = phase+i*6.283185f/n
-                    val b = a + 12.56637f/n
-                    line(cos(a),sin(a),cos(b),sin(b))
-                    dot(cos(a),sin(a))
-                }
-            }
-        }
     }
 }
