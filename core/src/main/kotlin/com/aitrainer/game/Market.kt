@@ -42,6 +42,14 @@ class Market(raw: String) {
 
     fun spent(id: String) = balances[id] ?: 0L
     fun tier(id: String) = gates.indexOfLast { spent(id) >= it * USD }
+    /** The live tier uses actual progress. Other previews start at that tier's floor. */
+    fun castsToNext(id: String, q: Quote): Long? {
+        val next = gates.getOrNull(q.tier + 1) ?: return null
+        if (q.fee <= 0L) return null
+        val start = if (tier(id) == q.tier) spent(id) else gates[q.tier] * USD
+        return 1L + (next * USD - start - 1L) / q.fee
+    }
+
     fun charge(id: String, amount: Long) {
         if (id in Support.ids) return
         balances[id] = spent(id) + amount

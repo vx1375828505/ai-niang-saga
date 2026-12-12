@@ -89,17 +89,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     data class Btn(val rect: Rectangle, val label: String, val style: Int = 1, val hold: Pair<Int, Int>? = null, val onClick: () -> Unit)
 
     // ---------- 配色（取自参考视频） ----------
-    private val cBg = Color.valueOf("1e1630")
+    private lateinit var hud: Hud
+    private var lastAlly: Mon? = null
+    private var lastFoe: Mon? = null
+    private var allyTrail = 0f
+    private var foeTrail = 0f
     private val cGold = Color.valueOf("f5c542")
-    private val cGoldShadow = Color.valueOf("7a3a12")
-    private val cBezel = Color.valueOf("3c3a4a")
-    private val cBezelHi = Color.valueOf("6e6c7e")
+    private val cGoldShadow = Color.valueOf("141832")
     private val cOrange = Color.valueOf("e0603a")
     private val cTeal = Color.valueOf("5f9c9c")
     private val cTealHi = Color.valueOf("7fb8b4")
     private val cCream = Color.valueOf("f8f0d8")
     private val cInk = Color.valueOf("3a3448")
-    private val cGrey = Color.valueOf("8a84a0")
+
 
     private lateinit var cam: OrthographicCamera
     private lateinit var viewport: FitViewport
@@ -226,6 +228,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                     Skill("surge", b.id, 55 + b.strength * 8, 0, 1f, null, null, "")))
         }
         loadFonts()
+        hud = Hud(shapes, batch)
         loadSprites()
         loadMusic()
 
@@ -929,7 +932,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
             target.hp = max(0, target.hp - dmg)
             message = t("battle.used", name(me), moveName, dmg)
-        }, { afterPlayerHit(target) })
+        }, { afterPlayerHit(target) }, if (sk.id == "signature") id else null)
     }
 
     private fun afterPlayerHit(target: Mon) {
@@ -1568,6 +1571,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         shapes.projectionMatrix = cam.combined
         batch.projectionMatrix = cam.combined
 
+        if (scene == "BATTLE") {
+            party.getOrNull(activeIdx)?.let {
+                val hp = it.hp.toFloat() / it.hpMax
+                allyTrail = if (lastAlly !== it) hp else max(hp, allyTrail - dt * .78f)
+                lastAlly = it
+            }
+            foe?.let {
+                val hp = it.hp.toFloat() / it.hpMax
+                foeTrail = if (lastFoe !== it) hp else max(hp, foeTrail - dt * .78f)
+                lastFoe = it
+            }
+        }
         drawBackdrop()
         if (preview) renderPreview() else when (scene) {
             "CREATE" -> renderCreate()
@@ -1578,62 +1593,53 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         drawButtons()
     }
 
-    /** 星空底 + 标题 + 像素边框 + 累计消费（每个画面共用） */
     private fun drawBackdrop() {
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        // 上深下浅的紫色底
-        for (i in 0 until 12) {
-            val t = i / 11f
-            shapes.setColor(cBg.r + 0.06f * t, cBg.g + 0.03f * t, cBg.b + 0.08f * t, 1f)
-            shapes.rect(0f, VH - (i + 1) * VH / 12f, VW, VH / 12f + 1f)
+        shapes.rect(0f, 0f, VW, VH, hud.deep, hud.panel, hud.dusk, hud.deep)
+        stars.forEach { (x,y,b) ->
+            val tw = .4f + .24f * sin(animT*1.4f + x)
+            shapes.setColor(tw*.7f, tw*.84f, tw, 1f)
+            shapes.circle(x,y,.18f + b*.43f,8)
         }
-        stars.forEach { (x, y, b) ->
-            val tw = 0.25f + 0.5f * b + 0.2f * sin(animT * 2f + x)
-            shapes.setColor(1f, 1f, 1f, tw.coerceIn(0.1f, 0.9f))
-            shapes.rect(x, y, 1f, 1f)
-        }
-        // 像素边框（深灰外框 + 浅灰内沿）
-        shapes.color = cBezel
-        shapes.rect(SX - 6f, SY - 6f, SW + 12f, SH + 12f)
-        shapes.color = cBezelHi
-        shapes.rect(SX - 2f, SY - 2f, SW + 4f, SH + 4f)
-        shapes.color = Color.BLACK
-        shapes.rect(SX, SY, SW, SH)
-        // 集数小牌
-        if (scene != "CREATE") {
-            shapes.color = cOrange
-            shapes.rect(108f, 420f, 54f, 14f)
-        }
+        hud.plate(SX-4f,SY-4f,SW+8f,SH+8f,hud.line,hud.deep)
+        if (!preview && scene != "CREATE") hud.pill(101f,417f,68f,15f,hud.raised)
+        if (preview || scene == "BATTLE") hud.pill(16f,150f,238f,46f,hud.panel,6f)
         shapes.end()
 
         batch.begin()
         val title = if (preview) t("lab") else if (scene == "CREATE") t("create.title") else t("app.title")
-        drawShadowText(fontBig, title, 0f, 474f, VW, cGold)
+        hud.label(title, 74f, 465f, 121f, Color.WHITE, 17f)
         val sub = if (preview) name(cards.getValue(previewIds[previewIndex])) else if (scene == "CREATE") t("create.sub") else t("era.${era()}")
-        drawShadowText(font, sub, 0f, 446f, VW, Color.WHITE)
-        if (!preview && scene != "CREATE") {
-            font.color = Color.WHITE
-            font.draw(batch, t("ep.badge", episode), 108f, 432f, 54f, Align.center, false)
-        }
+        hud.label(sub, SX, 443f, SW, hud.mint, 11f)
+        if (!preview && scene != "CREATE") hud.label(t("ep.badge", episode),101f,425f,68f,hud.muted,9f)
         if (preview) {
-            drawShadowText(font, t("lab.free"), 0f, 190f, VW, cGold)
+            val id = previewIds[previewIndex]
+            val q = previewQuote()
+            val casts = market.castsToNext(id, q)
+            val estimate = when {
+                q.local -> t("lab.support")
+                casts == null -> t("lab.max")
+                else -> t(if (market.tier(id) == q.tier) "lab.next" else "lab.sim", casts)
+            }
+            hud.label(t("lab.help"), SX, 425f, SW, hud.muted, 9f)
+            hud.label(estimate, 20f, 186f, 230f, hud.amber, 10f)
         } else if (scene == "BATTLE") {
             val id = party[activeIdx].def.id
             val rank = rankOf(id)
             val model = battleQuote(id, party[activeIdx].def.skills.first().id).model
-            drawShadowText(font, "$model · T$rank", 0f, 193f, VW, cGold)
+            hud.label(model, 24f, 187f, 190f, hud.mint, 11f, Align.left)
+            hud.label("T$rank", 216f, 187f, 30f, hud.amber, 11f, Align.right)
             val next = Market.gates.getOrNull(rank + 1)?.let { " / $$it" } ?: " MAX"
-            drawShadowText(font, if (id in Support.ids) t("support.$id") else "$" + Market.money(market.spent(id)) + next, 0f, 176f, VW, Color.WHITE)
-            drawShadowText(font, if (battleMenu == "FIGHT" || receipt.isEmpty()) t("spend.label") + " $" + bill() else receipt, 0f, 159f, VW, Color.WHITE)
+            hud.label(if (id in Support.ids) t("support.$id") else "$" + Market.money(market.spent(id)) + next,
+                24f,173f,222f,Color.WHITE,10f,Align.left)
+            hud.label(if (battleMenu == "FIGHT" || receipt.isEmpty()) t("spend.label") + " $" + bill() else receipt,
+                24f,159f,222f,hud.muted,9f,Align.left)
         } else if (scene == "MAP" || scene == "END") {
-            font.color = Color.LIGHT_GRAY
-            font.draw(batch, t("spend.label"), 0f, 190f, VW, Align.center, false)
-            val over = totalSpend >= budgetCap * 0.75f
-            drawShadowText(fontBig, "$" + bill(), 0f, 176f, VW, if (over) Color.valueOf("ff5a4a") else cGold)
-            font.color = cGrey
-            font.draw(batch, t("disclaimer"), 0f, 16f, VW, Align.center, false)
+            hud.label(t("spend.label"), SX, 187f, SW, hud.muted)
+            val over = totalSpend >= budgetCap * .75f
+            hud.label("$" + bill(), SX, 165f, SW, if (over) hud.coral else hud.amber, 18f)
+            hud.label(t("disclaimer"), SX, 9f, SW, hud.muted, 8f)
         }
-        font.color = Color.WHITE
         batch.end()
     }
 
@@ -1648,28 +1654,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         f.data.setScale(1f)
     }
 
-    /** 视频里的对话框：橙色边、青色底、白字 */
     private fun drawDialog(text: String) {
-        // 字多（Boss 机制多一行）就往上长高，不让字跑出框
-        layout.setText(font, text, Color.WHITE, DW - 16f, Align.left, true)
-        val dh = max(DH, layout.height + 16f)
+        layout.setText(font, text, Color.WHITE, DW - 18f, Align.left, true)
+        val dh = max(DH, layout.height + 14f)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = cOrange
-        shapes.rect(DX, DY, DW, dh)
-        shapes.color = cTeal
-        shapes.rect(DX + 3f, DY + 3f, DW - 6f, dh - 6f)
-        shapes.color = cTealHi
-        shapes.rect(DX + 3f, DY + dh - 5f, DW - 6f, 2f)
+        hud.plate(DX, DY, DW, dh, hud.line, hud.panel)
+        hud.pill(DX+3f,DY+8f,2f,dh-16f,hud.mint)
         shapes.end()
         batch.begin()
-        font.color = Color.valueOf("2a3a3a")
-        font.draw(batch, text, DX + 9f, DY + dh - 7f, DW - 16f, Align.left, true)
         font.color = Color.WHITE
-        font.draw(batch, text, DX + 8f, DY + dh - 6f, DW - 16f, Align.left, true)
+        font.draw(batch,text,DX+10f,DY+dh-7f,DW-18f,Align.left,true)
         batch.end()
     }
 
-    /** 浅蓝色横条纹天空（视频战斗画面的底） */
+    /** 角色创建和缺失区域背景的星空。 */
     private fun drawSky(x: Float, y: Float, w: Float, h: Float) {
         val low = Color.valueOf("806cd3")
         val high = Color.valueOf("191c48")
@@ -2063,27 +2061,27 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             previewIndex = (previewIndex + delta).mod(previewIds.size)
             previewSkill = cards.getValue(previewIds[previewIndex]).skills.lastIndex
         }
-        fun button(x: Float, y: Float, w: Float, label: String, action: () -> Unit) {
-            buttons.add(Btn(Rectangle(x, y, w, 30f), label, 0) {
+        fun button(x: Float, y: Float, w: Float, label: String, selected: Boolean = false, action: () -> Unit) {
+            buttons.add(Btn(Rectangle(x, y, w, 30f), label, if (selected) 2 else 0) {
                 action()
                 if (preview) playPreview() else cast = null
                 rebuildButtons()
             })
         }
-        button(16f, 140f, 42f, "◀") { select(-1) }
-        button(212f, 140f, 42f, "▶") { select(1) }
-        button(62f, 140f, 146f, name(def) + "  T+") { previewRank = (previewRank + 1) % Market.gates.size }
+        button(16f, 138f, 42f, "◀") { select(-1) }
+        button(212f, 138f, 42f, "▶") { select(1) }
+        button(62f, 138f, 146f, name(def) + "  T+") { previewRank = (previewRank + 1) % Market.gates.size }
         def.skills.forEachIndexed { i, sk ->
-            button(16f + 122f * (i % 2), 108f - 32f * (i / 2), 116f, skillName(def, sk)) { previewSkill = i }
+            button(16f + 122f * (i % 2), 106f - 32f * (i / 2), 116f, skillName(def, sk), i == previewSkill) { previewSkill = i }
         }
-        button(16f, 12f, 78f, "T$previewRank ↓") { previewRank = (previewRank - 1).mod(Market.gates.size) }
-        button(98f, 12f, 78f, t("effort.${market.effort}")) { market.effort = (market.effort + 1) % 4 }
-        button(180f, 12f, 74f, t("btn.back")) { preview = false; market.effort = savedEffort }
+        button(16f, 9f, 78f, "T$previewRank ↓") { previewRank = (previewRank - 1).mod(Market.gates.size) }
+        button(98f, 9f, 78f, t("effort.${market.effort}")) { market.effort = (market.effort + 1) % 4 }
+        button(180f, 9f, 74f, t("btn.back")) { preview = false; market.effort = savedEffort }
     }
 
     private fun previewQuote(): Market.Quote {
         val id = previewIds[previewIndex]
-        return market.quote(id, cards.getValue(id).skills[previewSkill].id, previewRank)
+        return market.quote(id, cards.getValue(id).skills[previewSkill].id, previewRank, optimize = "ollama" in supports())
     }
 
     private fun skillPower(id: String, sk: Skill, rank: Int): Int = when {
@@ -2098,7 +2096,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val sk = cards.getValue(id).skills[previewSkill]
         val power = skillPower(id, sk, previewRank)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, (power * q.power).roundToInt(), {},
-            { previewWait = .55f })
+            { previewWait = .55f }, if (sk.id == "signature") id else null)
     }
 
     private fun drawCast() {
@@ -2117,22 +2115,36 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val q = previewQuote()
         val def = cards.getValue(id)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        drawSky(SX, SY, SW, SH)
+        shapes.rect(SX,SY,SW,SH,hud.deep,hud.deep,hud.raised,hud.dusk)
+        val accent = market.profiles.getValue(id).color
+        for (i in 1..8) {
+            val yy = 255f + i*i*1.8f
+            shapes.color = hud.raised
+            shapes.rect(SX,yy,SW,.5f)
+        }
+        for (i in -4..4) shapes.rectLine(135f+i*29f,255f,135f+i*6f,375f,.5f)
+        hud.plate(18f,207f,234f,45f,hud.line,hud.panel)
         drawPlatform(74f, 263f, 106f, 16f)
         drawPlatform(196f, 327f, 78f, 14f)
-        shapes.color = market.profiles.getValue(id).color
-        shapes.circle(196f, 358f, 17f, 36)
-        shapes.color = cInk
-        shapes.circle(196f, 358f, 14f, 36)
+        for (i in 2 downTo 0) {
+            val r = 16f + i*5f + sin(animT*3f + i)
+            shapes.color = if (i == 0) accent else hud.line
+            shapes.circle(196f,358f,r,48)
+            shapes.color = hud.deep
+            shapes.circle(196f,358f,r-1f,48)
+        }
+        shapes.color = accent
+        shapes.circle(196f,358f,4f,20)
         shapes.end()
         batch.begin()
         hdArt(id)?.let { drawStanding(it, 74f + (cast?.offset(false) ?: 0f), 258f, 116f, 105f) }
-        drawShadowText(font, q.model, SX, 405f, SW, cGold)
-        drawShadowText(font, if (q.local) "T$previewRank · " + t("support.$id") else "T$previewRank · $" + Market.gates[previewRank], SX, 389f, SW, Color.WHITE)
-        drawShadowText(font, skillName(def, def.skills[previewSkill]) + " · " + t("fx." + q.move.effect), SX, 246f, SW, Color.WHITE)
-        drawShadowText(font, quoteLine(q), SX, 226f, SW, cGold)
+        hud.label(q.model, SX, 401f, SW, hud.amber, 12f)
+        hud.label(if (q.local) "T$previewRank · " + t("support.$id") else "T$previewRank · $" + Market.gates[previewRank], SX, 385f, SW, hud.muted)
+        hud.label(skillName(def, def.skills[previewSkill]), 24f, 240f, 105f, accent, 11f, Align.left)
+        hud.label(t("fx." + q.move.effect),131f,240f,115f,Color.WHITE,10f,Align.right)
+        hud.label(quoteLine(q),24f,220f,222f,hud.muted,10f)
         val power = skillPower(id, def.skills[previewSkill], previewRank)
-        drawShadowText(font, t("power", (power * q.power).roundToInt()), 136f, 284f, 114f, Color.WHITE)
+        hud.label(t("power", (power * q.power).roundToInt()), 136f, 279f, 114f, hud.amber, 12f)
         batch.end()
         drawCast()
     }
@@ -2157,12 +2169,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             Wild.draw(shapes, it, 196f + (cast?.offset(true) ?: 0f), 329f, 31f, animT)
         }
         // 敌方信息框（左上）
-        infoBox(20f, 378f, 118f, 30f)
-        hpBar(30f, 384f, 98f, target.hp.toFloat() / max(1, target.hpMax))
+        hud.plate(20f, 378f, 118f, 30f, hud.line, hud.panel)
+        hud.bar(28f, 384f, 102f, target.hp.toFloat()/target.hpMax, foeTrail, hud.coral)
         // 我方信息框（右下）
         if (!inIntro) {
-            infoBox(140f, 260f, 112f, 44f)
-            hpBar(148f, 280f, 96f, me.hp.toFloat() / max(1, me.hpMax))
+            hud.plate(140f, 260f, 112f, 44f, hud.line, hud.panel)
+            hud.bar(148f, 280f, 96f, me.hp.toFloat()/me.hpMax, allyTrail, hud.mint)
         }
         shapes.end()
 
@@ -2184,36 +2196,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             if (aHd != null) drawStanding(aHd, allyX, 254f - bob, 122f, 110f)
             else if (aSpr != null) batch.draw(aSpr, 30f, 256f - bob, 92f, 92f)
         }
-        font.color = cInk
-        font.draw(batch, "${name(target)}  Lv${target.lv}", 26f, 404f)
+        hud.label(name(target), 28f, 399f, 74f, Color.WHITE, 10f, Align.left)
+        hud.label("Lv${target.lv}", 103f, 399f, 27f, hud.coral, 9f, Align.right)
         if (!inIntro) {
-            font.draw(batch, "${name(me)}  Lv${me.lv}", 146f, 300f)
-            font.draw(batch, "${me.hp}/${me.hpMax}", 146f, 276f, 100f, Align.right, false)
+            hud.label(name(me), 148f, 294f, 68f, Color.WHITE, 10f, Align.left)
+            hud.label("Lv${me.lv}", 217f, 294f, 27f, hud.mint, 9f, Align.right)
+            hud.label("${me.hp} / ${me.hpMax}", 148f, 270f, 96f, hud.muted, 9f, Align.right)
         }
-        font.color = Color.WHITE
         batch.end()
 
         drawCast()
         drawDialog(message)
-    }
-
-    private fun infoBox(x: Float, y: Float, w: Float, h: Float) {
-        shapes.color = cInk
-        shapes.rect(x, y, w, h)
-        shapes.color = cCream
-        shapes.rect(x + 2f, y + 2f, w - 4f, h - 4f)
-    }
-
-    private fun hpBar(x: Float, y: Float, w: Float, ratio: Float) {
-        val r = ratio.coerceIn(0f, 1f)
-        shapes.color = cInk
-        shapes.rect(x, y, w, 5f)
-        shapes.color = when {
-            r > 0.5f -> Color.valueOf("48c860")
-            r > 0.2f -> Color.valueOf("f0c040")
-            else -> Color.valueOf("e85040")
-        }
-        shapes.rect(x + 1f, y + 1f, (w - 2f) * r, 3f)
     }
 
     private fun renderEnd() {
@@ -2226,39 +2219,37 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     }
 
     private fun drawButtons() {
+        val locked = scene == "BATTLE" && cast != null
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        buttons.forEach { b ->
+        for (b in buttons) {
             val r = b.rect
-            if (scene == "CREATE" && r.y == 154f) return@forEach // 名字框自己画过了
-            if (b.style < 0) return@forEach // 看不见的按钮（对话时点屏幕翻页）
-            when (b.style) {
-                0 -> {
-                    shapes.setColor(0.12f, 0.09f, 0.20f, 1f); shapes.rect(r.x, r.y, r.width, r.height)
-                    shapes.setColor(0.27f, 0.22f, 0.40f, 1f); shapes.rect(r.x + 2f, r.y + 2f, r.width - 4f, r.height - 4f)
-                }
-                2 -> {
-                    shapes.color = cGoldShadow; shapes.rect(r.x, r.y, r.width, r.height)
-                    shapes.color = cOrange; shapes.rect(r.x + 2f, r.y + 2f, r.width - 4f, r.height - 4f)
-                }
-                else -> {
-                    shapes.color = cInk; shapes.rect(r.x, r.y, r.width, r.height)
-                    shapes.color = cCream; shapes.rect(r.x + 2f, r.y + 2f, r.width - 4f, r.height - 4f)
-                }
+            if (b.style < 0 || b.label.isEmpty()) continue
+            val edge = when {
+                locked -> hud.panel
+                b.style == 2 -> hud.amber
+                b.style == 1 -> hud.mint
+                else -> hud.line
             }
+            val fill = when {
+                locked -> hud.deep
+                b.style == 2 -> hud.amber
+                b.style == 1 -> hud.raised
+                else -> hud.panel
+            }
+            hud.plate(r.x,r.y,r.width,r.height,edge,fill)
         }
         shapes.end()
         batch.begin()
-        buttons.forEach { b ->
-            if (b.label.isEmpty() || b.style < 0) return@forEach
+        for (b in buttons) {
+            if (b.label.isEmpty() || b.style < 0) continue
             val r = b.rect
-            font.color = if (b.style == 1) cInk else Color.WHITE
-            layout.setText(font, b.label)
-            val scale = min(1f, (r.width - 5f) / max(1f, layout.width))
-            font.data.setScale(scale)
-            font.draw(batch, b.label, r.x, r.y + (r.height + layout.height * scale) / 2f, r.width, Align.center, false)
-            font.data.setScale(1f)
+            val cy = r.y + r.height / 2f
+            val c = if (locked) hud.muted else if (b.style == 2) hud.deep else Color.WHITE
+            val first = b.label.substringBefore('\n')
+            val second = b.label.substringAfter('\n', "")
+            hud.label(first,r.x+3f,cy + if (second.isEmpty()) 0f else 7f,r.width-6f,c,if (r.height < 25f) 9f else 11f)
+            if (second.isNotEmpty()) hud.label(second,r.x+3f,cy-7f,r.width-6f,if (b.style == 2) hud.deep else hud.mint,9f)
         }
-        font.color = Color.WHITE
         batch.end()
     }
 
@@ -2275,6 +2266,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         shapes.dispose()
         font.dispose()
         fontBig.dispose()
+        hud.dispose()
         fontGen.dispose()
         rivalAvatar?.dispose()
         hdTex.values.forEach { it?.dispose() }

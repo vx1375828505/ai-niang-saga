@@ -8,15 +8,17 @@ import kotlin.math.*
 
 /** One cast at a time. Contact precedes recovery, even when the hit ends the battle. */
 class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val damage: Int,
-              val impact: () -> Unit, val finish: () -> Unit) {
+              val impact: () -> Unit, val finish: () -> Unit, val signature: String? = null) {
     var time = 0f
+        private set
+    val duration = if (signature == null) .86f else 1.38f
     val dir = if (enemy) -1f else 1f
     val source = if (enemy) 196f else 74f
     val target = if (enemy) 74f else 196f
     val hit get() = ((time - .62f) / .38f).coerceIn(0f, 1f)
     fun advance(dt: Float): Boolean {
         val before = time
-        time = min(1f, time + dt / .92f)
+        time = min(1f, time + dt / duration)
         if (before < .62f && time >= .62f) impact()
         return time >= 1f
     }
@@ -51,6 +53,25 @@ class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val da
                 val b = rot + 6.283185f * (i + 1) / n
                 s.rectLine(cx + size*cos(a), cy + size*sin(a), cx + size*cos(b), cy + size*sin(b), 1.15f)
             }
+        }
+        if (signature != null) {
+            // Build the emblem at the cast point, then split it into two orbiting trails.
+            val a = min(1f, t * 5f) * (1f - hit)
+            val sweep = min(1f, t * 3f)
+            val theta = t * 5.5f
+            ink(.26f)
+            ring(source, y0, 28f*a, 48, 0f)
+            for (i in 0..1) {
+                val sign = if (i == 0) -1f else 1f
+                for (j in 1..18) {
+                    val v = max(0f, u - j*.019f)
+                    val spread = sign * sin(v*3.141593f) * 16f * cos(v*6.283185f + theta)
+                    ink(.7f * (19-j) / 18f)
+                    s.circle(source+dx*v, y0+dy*v+spread, .4f + (18-j)*.09f, 10)
+                }
+            }
+            val size = 24f * sweep * (1f-u)
+            if (size > 1f) emblem(s, signature, source, y0, size, theta)
         }
         for (i in 1..5) {
             ink(.095f)
@@ -164,6 +185,17 @@ class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val da
         light()
         s.circle(x,y,2.5f,12)
         if (hit > 0f) {
+            if (signature != null) {
+                val wave = 8f + 30f*sqrt(hit)
+                ink(.44f)
+                ring(x,y,wave,6,t*4f)
+                for (i in 0..7) {
+                    val angle = i*.785398f + hit*.8f
+                    light()
+                    s.rectLine(x+cos(angle)*wave,y+sin(angle)*wave,
+                        x+cos(angle)*(wave+6f),y+sin(angle)*(wave+6f),1f)
+                }
+            }
             ink(.92f)
             ring(x,y,5f+hit*34f,32,0f)
             for (i in 0..13) {
@@ -174,5 +206,81 @@ class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val da
         }
         s.end()
         Gdx.gl.glDisable(GL20.GL_BLEND)
+    }
+
+    private fun emblem(s: ShapeRenderer, id: String, x: Float, y: Float, r: Float, phase: Float) {
+        fun line(ax: Float, ay: Float, bx: Float, by: Float) =
+            s.rectLine(x+r*ax,y+r*ay,x+r*bx,y+r*by,1.45f)
+        fun dot(dx: Float, dy: Float, radius: Float = .095f) =
+            s.circle(x+dx*r,y+dy*r,r*radius,16)
+        s.color = tint
+        when (id) {
+            "gpt" -> {
+                // A 3-axis drafting grid surrounds the emerging model.
+                for (i in -3..3) {
+                    val v = i/3f
+                    line((v-1)*.55f,(v+1)*.3f,(v+1)*.55f,(v-1)*.3f)
+                    line((v-1)*.55f,(-v-1)*.3f,(v+1)*.55f,(1-v)*.3f)
+                }
+                line(0f,0f,0f,1.3f)
+                dot(0f,1.3f)
+            }
+            "claude", "cursor", "comfyui" -> {
+                val lanes = if (id == "claude") 5 else 3
+                for (i in 0 until lanes) {
+                    val h = i * 2f/(lanes-1) - 1f
+                    val end = -.65f + 1.6f * ((phase - i*.16f)*.9f).coerceIn(0f,1f)
+                    line(-1f,0f,-.65f,h)
+                    line(-.65f,h,end,h)
+                    dot(end,h)
+                }
+            }
+            "suno", "unisound", "minimax" -> {
+                for (i in -6..6) {
+                    val d = .15f + abs(sin(phase*2f+i*.65f))*.6f
+                    line(i*.19f,-d,i*.19f,d)
+                }
+                if (id == "suno") {
+                    line(-.4f,.8f,.4f,1f)
+                    for (j in listOf(-.4f,.4f)) {
+                        line(j,.9f+j*.25f,j,-.45f)
+                        dot(j-.13f,-.45f,.2f)
+                    }
+                }
+            }
+            "kimi", "ernie", "cohere", "moss" -> {
+                for (side in listOf(-1f,1f)) {
+                    for (i in -2..2) line(0f,i*.31f,side*(1f-.1f*abs(i)),i*.31f+.28f)
+                }
+                line(0f,-.75f,0f,.8f)
+            }
+            "ascend", "nemotron", "ollama", "rwkv" -> {
+                for (i in -2..2) for (side in listOf(-1f,1f)) {
+                    line(side*.65f,i*.26f,side,i*.26f)
+                    line(i*.26f,side*.65f,i*.26f,side)
+                }
+                for (side in listOf(-1f,1f)) {
+                    line(side*.65f,-.65f,side*.65f,.65f)
+                    line(-.65f,side*.65f,.65f,side*.65f)
+                }
+            }
+            "doubao", "stability", "hunyuan", "gemini" -> {
+                for (i in 0..5) {
+                    val angle = phase+i*1.0472f
+                    val end = angle+1.0472f
+                    s.triangle(x+r*cos(angle),y+r*sin(angle),x+r*cos(end),y+r*sin(end),
+                        x+r*.43f*cos(end),y+r*.43f*sin(end))
+                }
+            }
+            else -> {
+                val n = 5 + move.variant % 6
+                for (i in 0 until n) {
+                    val a = phase+i*6.283185f/n
+                    val b = a + 12.56637f/n
+                    line(cos(a),sin(a),cos(b),sin(b))
+                    dot(cos(a),sin(a))
+                }
+            }
+        }
     }
 }
