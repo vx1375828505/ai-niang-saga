@@ -1,6 +1,7 @@
 {
   "prefs.soft": "輕柔特效",
-  "prefs.rig": "骨骼小人",
+  "prefs.rig": "立體模型",
+  "model.drag": "左右滑動旋轉",
   "arts": "版本技",
   "arts.new": "本檔新招",
   "arts.get": "學會{0}",

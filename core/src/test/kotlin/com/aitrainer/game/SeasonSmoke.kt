@@ -21,7 +21,7 @@ object SeasonSmoke {
         Lwjgl3Application(object : ApplicationAdapter() {
             private var exported = ""
             private val files = object : GamePlatform {
-                override val appVersion = "1.2.0"
+                override val appVersion = "1.3.0"
                 override fun logError(where: String, error: Throwable?, detail: String) {
                     throw IllegalStateException(where + detail, error)
                 }
@@ -59,6 +59,7 @@ object SeasonSmoke {
                     println("Rendered $name")
                 }
                 draw()
+                check(game.hasDepth) { "3D shader or depth buffer unavailable" }
                 capture("01-title")
                 tap(125,40)
                 repeat(4) { draw() }
@@ -108,6 +109,11 @@ object SeasonSmoke {
                 capture("03-roster")
                 tap(52,330)
                 capture("04-profile")
+                check(pointer.touchDown(140,260,0,0))
+                check(pointer.touchDragged(310,260,0))
+                pointer.touchUp(310,260,0,0)
+                draw()
+                capture("27-rotate")
                 tap(60,59)
                 repeat(4) { draw() }
                 capture("05-demo")

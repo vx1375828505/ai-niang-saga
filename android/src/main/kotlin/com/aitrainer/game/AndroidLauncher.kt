@@ -14,6 +14,7 @@ class AndroidLauncher : AndroidApplication() {
             useAccelerometer = false
             useCompass = false
             useImmersiveMode = true
+            depth = 16
         }
         // 存档文件（保存到「下载/AI训练师」、用选文件窗口读取）
         val platform = AndroidPlatform(this, errorLog)

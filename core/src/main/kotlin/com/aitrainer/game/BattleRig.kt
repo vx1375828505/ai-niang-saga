@@ -7,8 +7,8 @@ import kotlin.math.*
  * The hips lead the shoulders, head and hair. Both boots stay planted during recoil.
  */
 class BattleRig(private val s: ShapeRenderer) {
-    private data class Look(val hair: Int, val dress: Int, val trim: Int, val ornament: String, val style: Int)
-    private val looks = mapOf(
+    internal data class Look(val hair: Int, val dress: Int, val trim: Int, val ornament: String, val style: Int)
+    internal companion object { val looks = mapOf(
         "gpt" to Look(0xE6DBFF,0xFFF6FF,0xB28DDF,"horn",1),
         "claude" to Look(0xEB7445,0xFFF2D8,0x8B4134,"flower",1),
         "doubao" to Look(0x9082ED,0xEEE8FF,0x4285D7,"phones",2),
@@ -37,7 +37,7 @@ class BattleRig(private val s: ShapeRenderer) {
         "suno" to Look(0xDE4153,0xC5314E,0xFFD361,"phones",2),
         "stability" to Look(0x57385D,0x472843,0xE88FBE,"witch",1),
         "ascend" to Look(0xD2CFDE,0x36354B,0xE2444D,"visor",1)
-    )
+    ) + ("glm" to Look(0x383143,0x25263D,0xFFF4EA,"cat",0)) }
     private val ink = 0x241E3B
     private val skin = 0xFFE0CC
     private val white = 0xFFFAEF

@@ -136,6 +136,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var bookPage = 0
     private var soft = true
     private var rig = true
+    private lateinit var stage: Stage
+    private var orbitPointer = -1
+    private var orbitX = 0f
+    private var orbitAngle = 0f
+    private lateinit var trainer: BattleRig.Look
+    private val rivalLook = BattleRig.Look(0xF3B055,0xD0413A,0xFFCF82,"cap",0)
+    internal val hasDepth get() = stage.ready
     private val puppets by lazy { BattleRig(shapes) }
     private var savedEffort = 1
     private var focused = false
@@ -224,6 +231,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         viewport = FitViewport(VW, VH, cam)
         batch = SpriteBatch()
         shapes = ShapeRenderer()
+        stage = Stage(cam)
 
         market = Market(Gdx.files.internal("content/market.json").readString("UTF-8"))
         loadCards()
@@ -296,6 +304,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 }
                 touchVec.set(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchVec)
+                if (!settings && !preview && rig && stage.ready && inspectId!=null &&
+                    touchVec.y in 280f..443f && orbitPointer<0) {
+                    orbitX=touchVec.x
+                    orbitPointer=pointer
+                    return true
+                }
                 if (settings && touchVec.x in 18f..252f &&
                     (touchVec.y in 310f..350f || touchVec.y in 219f..259f)) {
                     dragPointer = pointer
@@ -320,6 +334,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
 
             override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
+                if(pointer==orbitPointer) {
+                    touchVec.set(screenX.toFloat(),screenY.toFloat(),0f)
+                    viewport.unproject(touchVec)
+                    orbitAngle=(orbitAngle+(touchVec.x-orbitX)*1.5f)%360f
+                    orbitX=touchVec.x
+                    return true
+                }
                 if (!settings || dragPointer != pointer) return false
                 touchVec.set(screenX.toFloat(),screenY.toFloat(),0f)
                 viewport.unproject(touchVec)
@@ -328,6 +349,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
 
             override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+                if (pointer == orbitPointer) { orbitPointer=-1; return true }
                 if (pointer == dragPointer) {
                     dragPointer = -1
                     saveMix()
@@ -503,7 +525,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val file = if (Story.PEOPLE.any { it.id == id }) "boss_$id"
         else LOOKS[id]?.let { it[min(stage, it.size - 1)] } ?: return null
         return hdTex.getOrPut(file) {
-            val path = "art/hd_android/$file.png"
+            val path = if(file.startsWith("boss_")) "art/hd/$file.png" else "art/hd_android/$file.png"
             if (Gdx.files.internal(path).exists()) Texture(Gdx.files.internal(path)).also {
                 it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
             } else null
@@ -511,6 +533,23 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** 站在 (cx, bottom) 上的立绘，最高 h、最宽 maxW，按比例缩 */
+    private fun display(id: String?,x: Float,y: Float,h: Float,w: Float,yaw: Float=-12f) {
+        val key=if(id=="qwen") "qianwen" else id
+        if (rig && stage.ready && (key in BattleRig.looks || key=="rival")) {
+            batch.end()
+            stage.draw(requireNotNull(key),x,y,h,animT,yaw,custom=if(key=="rival") rivalLook else null)
+            batch.begin()
+        } else hdArt(key)?.let { drawStanding(it,x,y,h,w) }
+    }
+
+    private fun avatar(x: Float,y: Float,h: Float,back: Boolean,walk: Float=0f) {
+        if(rig && stage.ready) {
+            batch.end()
+            stage.draw("trainer",x,y,h,animT,if(back)165f else 12f,custom=trainer,stride=walk)
+            batch.begin()
+        } else (if(back) playerBack else playerFront)?.draw(batch,x,y,h)
+    }
+
     private fun drawStanding(tex: Texture, cx: Float, bottom: Float, h: Float, maxW: Float, flip: Boolean = false) {
         var dh = h
         var dw = tex.width * dh / tex.height
@@ -656,6 +695,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun rebuildPlayerLook() {
+        trainer = BattleRig.Look(PlayerLook.HAIR_COLORS[hairColor].second.toInt(16),
+            PlayerLook.CLOTH_COLORS[clothColor].second.toInt(16),0xFFE1A0,"cap",hairStyle)
         playerFront?.dispose()
         playerBack?.dispose()
         playerFront = PlayerLook.build(hairStyle, hairColor, clothColor, back = false)
@@ -1129,7 +1170,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         studioLights()
         batch.begin()
         drawBg(battleRegion,0f,305f,VW,139f)
-        hdArt(def.id)?.let { drawStanding(it,134f,289f,153f,165f) }
+        display(def.id,134f,308f,135f,165f)
         batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.plate(14f,152f,242f,161f,accent,hud.panel)
@@ -2154,7 +2195,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         when (tab) {
             Guide.CARDS -> {
                 roster.drop(sheet*6).take(6).forEachIndexed { i, card ->
-                    action(15+i%2*123, 282-i/2*108,117,101,"",-1) { inspectId = card; rebuildButtons() }
+                    action(15+i%2*123, 282-i/2*108,117,101,"",-1) { orbitAngle=0f; inspectId = card; rebuildButtons() }
                 }
                 for (delta in listOf(-1,1)) action(if (delta < 0) 15 else 183,17,72,34,if (delta<0) "◀" else "▶",0) {
                     sheet = (sheet + delta).mod(pages)
@@ -2201,7 +2242,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 hud.pill(x+83f,y+76f,30f,19f,if (own) accent else hud.line)
                 shapes.end()
                 batch.begin()
-                hdArt(id)?.let { drawStanding(it,x+50f,y+28f,68f,70f) }
+                display(id,x+50f,y+28f,68f,70f)
                 hud.label(if (own) "T${rankOf(id)}" else "?",x+83f,y+86f,30f,if(own) hud.deep else Color.WHITE,10f)
                 hud.label(cardName(id),x+3f,y+19f,111f,Color.WHITE,11f)
                 hud.label(cardHint(id),x+3f,y+7.5f,111f,if(own) hud.mint else hud.muted,8.5f)
@@ -2212,8 +2253,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 val open = field.available(b) && party.isNotEmpty()
                 shapes.begin(ShapeRenderer.ShapeType.Filled)
                 hud.plate(15f,y,240f,40f,if(open) b.color else hud.line,hud.panel)
-                Wild.draw(shapes,b,37f,y+5f,11f,animT)
+                if(!rig || !stage.ready) Wild.draw(shapes,b,37f,y+5f,11f,animT)
                 shapes.end()
+                if(rig) stage.draw(b.id,37f,y+4f,31f,animT,12f)
                 batch.begin()
                 hud.label(cardName(b.id)+"   Lv"+b.level(teamLv),60f,y+27f,114f,Color.WHITE,11f,Align.left)
                 hud.label(t("region.${Story.regionAt(b.x,b.y)}"),60f,y+12f,115f,hud.muted,9f,Align.left)
@@ -2256,7 +2298,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.label(cardName(id),44f,466f,150f,p.color,15f)
         val place = Story.NPCS.firstOrNull { it.id == id }
         drawBg(place?.let { Story.regionAt(it.x,it.y) } ?: "premiere",0f,260f,VW,182f)
-        hdArt(id)?.let { drawStanding(it,135f,245f,195f,195f) }
+        display(id,135f,279f,164f,195f,orbitAngle-10f)
         batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.plate(14f,143f,242f,134f,p.color,hud.panel)
@@ -2265,6 +2307,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.pill(25f,182f,220f*progress.coerceIn(0f,1f),5f,p.color)
         shapes.end()
         batch.begin()
+        if(rig && stage.ready) hud.label(t("model.drag"),152f,276f,104f,hud.mint,9.5f)
         hud.label(cardHint(id),25f,276f,127f,hud.deep,10f)
         hud.label("T$rank   "+q.model,25f,246f,220f,Color.WHITE,13f)
         hud.label(skillName(cards.getValue(id),cards.getValue(id).skills.last()),24f,224f,222f,p.color,12f)
@@ -2284,7 +2327,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch.begin()
         hud.label(t("guide.rematch"),44f,466f,150f,hud.amber,13f)
         drawBg(Story.regionAt(q.atX,q.atY),0f,263f,VW,178f)
-        hdArt(b.foe)?.let { drawStanding(it,135f,251f,183f,174f) }
+        display(b.foe,135f,274f,168f,174f)
         batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.plate(14f,145f,242f,129f,hud.amber,hud.panel)
@@ -2388,7 +2431,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         studioLights()
         batch.begin()
         drawBg(Story.regionAt(quest.atX, quest.atY), 0f, 243f, VW, 168f)
-        hdArt(beat.speaker)?.let { drawStanding(it, 173f, 226f, 182f, 174f) }
+        display(beat.speaker,173f,267f,143f,174f)
         batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.pill(13f, 382f, 83f, 21f, hud.deep)
@@ -2563,8 +2606,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.end()
 
         batch.begin()
-        playerFront?.draw(batch, 102f, 283f + sin(animT * 2f), 120f)
-        playerBack?.draw(batch, 206f, 290f, 61f)
+        avatar(102f,283f,120f,false)
+        avatar(206f,290f,61f,true)
         font.color = Color.WHITE
         font.draw(batch, t("create.back"), 184f, 368f, 44f, Align.center, false)
 
@@ -2801,7 +2844,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun drawTalk(who: String, art: String?, text: String) {
         batch.begin()
         drawBg(Story.regionAt(px, py), SX, SY, SW, SH)
-        hdArt(art)?.let { drawStanding(it, 182f, 275f, 133f, 134f) }
+        display(art,182f,293f,115f,134f)
         batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.plate(DX, DY, DW, 86f, hud.line, hud.panel)
@@ -3041,6 +3084,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val y = if(enemy) 323f else 258f
         val h = if(enemy) 79f else 110f
         if (rig) {
+            if(stage.draw(id,x,y,h,animT,if(enemy)-24f else 24f,fx,enemy,soft,
+                    effort=if(enemy) 0 else market.effort)) return
             shapes.begin(ShapeRenderer.ShapeType.Filled)
             puppets.draw(id,x,y,h,animT,enemy,fx,soft)
             shapes.end()
@@ -3140,7 +3185,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         Gdx.gl.glDisable(GL20.GL_BLEND)
         if (!inIntro) aura(me.def.id,258f)
         Wild.byId[target.def.id]?.let {
-            Wild.draw(shapes, it, 196f + (cast?.offset(true) ?: 0f), 329f, 31f, animT)
+            if(!rig || !stage.ready) Wild.draw(shapes,it,196f+(cast?.offset(true) ?: 0f),329f,31f,animT)
         }
         // 敌方信息框（左上）
         hud.plate(20f, 378f, 118f, 30f, hud.line, hud.panel)
@@ -3152,6 +3197,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         shapes.end()
 
+        if(rig && target.def.id in Wild.byId) stage.draw(target.def.id,196f+(cast?.offset(true) ?: 0f),
+            324f,76f,animT,-24f,cast,true,soft)
         val opponent = target.def.id in market.profiles
         if (opponent) performer(target.def.id,true)
         if (!inIntro) performer(me.def.id,false)
@@ -3163,7 +3210,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (inIntro) {
             // 训练师背影（玩家本人），快结束时往左退场
             val slide = if (introT < 0.4f) (0.4f - introT) / 0.4f * 90f else 0f
-            playerBack?.draw(batch, 74f - slide, 258f, 96f)
+            avatar(74f-slide,258f,96f,true)
         }
         hud.label(name(target), 28f, 399f, 74f, Color.WHITE, 10f, Align.left)
         hud.label("Lv${target.lv}", 103f, 399f, 27f, hud.coral, 9f, Align.right)
@@ -3235,6 +3282,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     override fun dispose() {
+        stage.dispose()
         batch.dispose()
         shapes.dispose()
         font.dispose()
