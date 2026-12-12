@@ -1,4 +1,7 @@
 {
+  "nav.cards": "圖鑑",
+  "nav.hunt": "追蹤",
+  "nav.walk": "點地面移動，點夥伴對話，點建築前往門口",
   "prefs.soft": "輕柔特效",
   "prefs.rig": "立體模型",
   "model.drag": "左右滑動旋轉",

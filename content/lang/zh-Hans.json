@@ -1,4 +1,7 @@
 {
+  "nav.cards": "图鉴",
+  "nav.hunt": "追踪",
+  "nav.walk": "点地面移动，点伙伴对话，点建筑前往门口",
   "prefs.soft": "轻柔特效",
   "prefs.rig": "立体模型",
   "model.drag": "左右滑动旋转",

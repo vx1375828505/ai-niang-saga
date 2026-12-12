@@ -25,7 +25,7 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
     private val layout = GlyphLayout()
     private val generator = FreeTypeFontGenerator(Gdx.files.internal("art/fonts/Hud.otf"))
     private val face = generator.generateFont(FreeTypeFontGenerator.FreeTypeFontParameter().apply {
-        size = 32
+        size = 52
         incremental = true
         kerning = false
         minFilter = Texture.TextureFilter.Linear
@@ -34,7 +34,7 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
 
     fun label(text: String, x: Float, cy: Float, width: Float, color: Color = Color.WHITE,
               size: Float = 10f, align: Int = Align.center) {
-        face.data.setScale(size / 32f)
+        face.data.setScale(size / 52f)
         layout.setText(face, text)
         if (layout.width > width) {
             face.data.setScale(face.data.scaleX * width / layout.width)
@@ -47,7 +47,7 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
     fun paragraph(text: String, x: Float, top: Float, width: Float, height: Float, size: Float) {
         var px = size
         do {
-            face.data.setScale(px / 32f)
+            face.data.setScale(px / 52f)
             layout.setText(face, text, Color.WHITE, width, Align.left, true)
             px -= .5f
         } while (layout.height > height && px >= 6f)
@@ -70,6 +70,20 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
         pill(x,y-1.5f,w,h,deep,6f)
         pill(x,y,w,h,edge,6f)
         pill(x+.8f,y+.8f,w-1.6f,h-1.6f,fill,5.2f)
+    }
+
+    private val buttonLight=Color()
+    fun button(x: Float,y: Float,w: Float,h: Float,edge: Color,fill: Color) {
+        val r=min(h*.32f,10f)
+        pill(x,y-1.5f,w,h,deep,r)
+        pill(x,y,w,h,if(fill==amber) amber else line,r)
+        val base=buttonLight.set(fill).lerp(if(fill==amber) coral else deep,.17f)
+        pill(x+.65f,y+.7f,w-1.3f,h-1.4f,base,r-.5f)
+        pill(x+1f,y+2.3f,w-2f,h-3.2f,fill,r-.8f)
+        if (edge!=panel && h>=28f) {
+            val stroke=buttonLight.set(fill).lerp(if(fill==amber) Color.WHITE else edge,.62f)
+            pill(x+r,y+h-1.5f,w-2*r,.8f,stroke,.4f)
+        }
     }
 
     fun bar(x: Float, y: Float, w: Float, hp: Float, trail: Float, accent: Color) {

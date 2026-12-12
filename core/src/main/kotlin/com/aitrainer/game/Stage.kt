@@ -80,15 +80,15 @@ internal class Stage(private val camera: OrthographicCamera): Disposable {
         return true
     }
 
-    fun scenery(mesh: Mesh,view: Matrix4) {
+    fun scenery(mesh: Mesh,view: Matrix4,clear: Boolean) {
         pose[0].set(view)
-        render(mesh,0,0f,0f,0)
+        render(mesh,0,0f,0f,0,clear)
     }
 
-    private fun render(mesh: Mesh,color: Int,blink: Float,cast: Float,level: Int) {
+    private fun render(mesh: Mesh,color: Int,blink: Float,cast: Float,level: Int,clear: Boolean=true) {
         val gl=Gdx.gl
         gl.glDepthMask(true)
-        gl.glClear(GL20.GL_DEPTH_BUFFER_BIT)
+        if(clear) gl.glClear(GL20.GL_DEPTH_BUFFER_BIT)
         gl.glEnable(GL20.GL_DEPTH_TEST)
         gl.glDepthFunc(GL20.GL_LEQUAL)
         gl.glDisable(GL20.GL_BLEND)

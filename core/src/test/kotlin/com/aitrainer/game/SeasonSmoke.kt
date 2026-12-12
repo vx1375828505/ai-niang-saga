@@ -7,6 +7,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.PixmapIO
+import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.utils.ScreenUtils
 import java.nio.file.Files as TempFiles
 
@@ -15,6 +16,7 @@ object SeasonSmoke {
     @JvmStatic fun main(args: Array<String>) {
         val config = Lwjgl3ApplicationConfiguration().apply {
             setWindowedMode(540,960)
+            setBackBufferConfig(8,8,8,8,24,0,4)
             disableAudio(true)
             setPreferencesConfig(TempFiles.createTempDirectory("ai-saga").toString()+"/", Files.FileType.Absolute)
         }
@@ -48,15 +50,25 @@ object SeasonSmoke {
                     input.touchUp(x*2,960-y*2,0,0)
                     draw()
                 }
-                fun capture(name: String) {
+                fun capture(name: String,height: Int=960) {
                     check(Gdx.gl.glGetError() == 0) { "Graphics failure in $name" }
-                    val pixels = ScreenUtils.getFrameBufferPixels(0,0,540,960,true)
-                    val frame = Pixmap(540,960,Pixmap.Format.RGBA8888)
+                    val pixels = ScreenUtils.getFrameBufferPixels(0,0,540,height,true)
+                    val frame = Pixmap(540,height,Pixmap.Format.RGBA8888)
                     frame.pixels.put(pixels)
                     frame.pixels.position(0)
                     PixmapIO.writePNG(Gdx.files.local("core/build/screens/$name.png"),frame)
                     frame.dispose()
                     println("Rendered $name")
+                }
+                fun tall(name: String) {
+                    val fb=FrameBuffer(Pixmap.Format.RGBA8888,540,1200,true)
+                    fb.begin()
+                    game.resize(540,1200)
+                    game.renderFrame(0f)
+                    capture(name,1200)
+                    fb.end()
+                    fb.dispose()
+                    game.resize(540,960)
                 }
                 draw()
                 check(game.hasDepth) { "3D shader or depth buffer unavailable" }
@@ -84,6 +96,14 @@ object SeasonSmoke {
                 tap(220,23)
                 tap(130,85)
                 capture("02-map")
+                tall("29-long-map")
+                tap(111,244)
+                draw()
+                tap(159,254)
+                draw()
+                tap(134,29)
+                capture("28-team")
+                tap(135,85)
                 tap(247,466)
                 tap(219,277)
                 check(prefs.getBoolean("effects") && !prefs.getBoolean("music"))
@@ -105,7 +125,7 @@ object SeasonSmoke {
                 check(SaveFile.parse(exported) is SaveFile.Result.Ok)
                 tap(200,157)
                 check(prefs.getInteger("q") == 1)
-                tap(135,165)
+                tap(29,32)
                 capture("03-roster")
                 tap(52,330)
                 capture("04-profile")
@@ -125,7 +145,7 @@ object SeasonSmoke {
                 tap(120,404)
                 capture("08-wild")
                 tap(130,31)
-                tap(51,165)
+                tap(213,417)
                 repeat(70) { draw() }
                 capture("09-venue")
                 tap(110,123)
@@ -146,6 +166,7 @@ object SeasonSmoke {
                 repeat(24) { draw() }
                 tap(50,122)
                 capture("14-moves")
+                tall("30-long-duel")
                 tap(195,58)
                 capture("25-book")
                 val ledger = prefs.getString("ledger")
@@ -162,7 +183,7 @@ object SeasonSmoke {
                 game.resize(540,960)
                 draw()
                 tap(130,85)
-                tap(51,165)
+                tap(213,417)
                 capture("15-season")
                 tap(123,355)
                 capture("07-challenge")
@@ -171,7 +192,7 @@ object SeasonSmoke {
                 capture("16-switch")
                 tap(197,120)
                 tap(200,78)
-                tap(135,165)
+                tap(29,32)
                 repeat(4) { tap(216,29) }
                 capture("17-last-page")
                 // Drive a full season by touching actual UI controls. Only the name is pre-filled.

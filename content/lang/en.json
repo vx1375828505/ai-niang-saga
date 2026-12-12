@@ -1,4 +1,7 @@
 {
+  "nav.cards": "Roster",
+  "nav.hunt": "Hunt",
+  "nav.walk": "Tap a street to walk or a partner to talk",
   "prefs.soft": "Soft FX",
   "prefs.rig": "3D",
   "model.drag": "Drag to rotate",
