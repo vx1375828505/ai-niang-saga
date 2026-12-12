@@ -105,9 +105,27 @@ class Market(raw: String) {
             if (rank == 11) "finish" else effects[rank % effects.size], seed xor (rank * 937))
     }
 
+    // Each gate permanently opens one technique. Repeat casts use today's endpoint,
+    // but retain the original technique's workload, effect and motion.
+    private val techniques = listOf("focus","break","guard","chain","mend","pierce",
+        "open","brace","clutch","press","counter","finale")
+    private fun technique(id: String, unlocked: Int, learned: Int, p: Profile): Move {
+        require(learned in 0..unlocked)
+        val base = project(id, learned, p)
+        val work = base.input + base.output
+        val output = work / (20 + (learned % 3) * 5)
+        return Move(work / 5 - output, output,
+            patterns[(patterns.indexOf(base.fx) + 5) % patterns.size],
+            techniques[learned], base.variant xor 0x37A9)
+    }
+
     fun quote(id: String, skill: String, rank: Int = tier(id), optimize: Boolean = false): Quote {
         val p = profiles.getValue(id)
-        val move = if (skill == "signature") project(id, rank, p) else p.skills.getValue(skill)
+        val move = when {
+            skill == "signature" -> project(id, rank, p)
+            skill.startsWith("art.") -> technique(id, rank, skill.substringAfter('.').toInt(), p)
+            else -> p.skills.getValue(skill)
+        }
         // Shorter product lines reuse a real endpoint between releases; ranks are game levels.
         val model = p.models[rank * p.models.lastIndex / gates.lastIndex]
         val image = id == "gpt" && skill == "guard"
