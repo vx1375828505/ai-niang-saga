@@ -13,8 +13,8 @@ android {
         applicationId 'com.aitrainer.game'
         minSdk 24
         targetSdk 35
-        versionCode 16
-        versionName '1.0.0'
+        versionCode 17
+        versionName '1.1.0'
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -77,7 +77,7 @@ tasks.register('syncGameAssets', Copy) {
     }
     from(rootProject.file('art')) {
         into 'art'
-        include 'sprites/*.png', 'poses/**/*.png', 'anim/**/*', 'audio/*.ogg',
+        include 'sprites/*.png', 'poses/**/*.png', 'anim/**/*', 'audio/cue_*.ogg', 'audio/theme.mp3',
                 // 7 个区域的背景图（场景卡、战斗背景）
                 'bg/premiere.jpg', 'bg/plaza.jpg', 'bg/jungle.jpg', 'bg/valley.jpg', 'bg/exchange.jpg',
                 'bg/launch.jpg', 'bg/hq.jpg', 'bg/datacenter.jpg',
@@ -94,3 +94,29 @@ tasks.matching { it.name == 'preBuild' || (it.name.contains('Assets') && it.name
 
 // Check the bundled rates, progression gates and skill catalog before making an APK.
 tasks.named('preBuild').configure { dependsOn ':core:test' }
+
+// Reassemble the portrait player's landscape source before Android resource merging.
+def introResources = layout.buildDirectory.dir('generated/openingRes')
+android.sourceSets.main.res.srcDir(introResources)
+def openingParts = rootProject.fileTree('art/opening') { include 'part*' }
+def assembleOpening = tasks.register('assembleOpening') {
+    inputs.files(openingParts)
+    outputs.dir(introResources)
+    doLast {
+        def video = new File(introResources.get().asFile, 'raw/opening.mp4')
+        video.parentFile.mkdirs()
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        video.withOutputStream { stream ->
+            openingParts.files.sort { it.name }.each { part ->
+                def bytes = part.bytes
+                digest.update(bytes)
+                stream.write(bytes)
+            }
+        }
+        if (digest.digest().encodeHex().toString() != 'cd9d90567452babfa084bcff0c474014389e05d9b94e8d4202a2366d01d88ba9') {
+            video.delete()
+            throw new GradleException('Opening movie is incomplete')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn assembleOpening }

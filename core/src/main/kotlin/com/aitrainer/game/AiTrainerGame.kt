@@ -206,8 +206,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var animT = 0f
 
     // ---------- 背景音乐（自己合成的电子风，无版权问题） ----------
-    private var bgmMap: Music? = null
-    private var bgmBattle: Music? = null
+    private var theme: Music? = null
     private var musicOn = true
 
     private val touchVec = Vector3()
@@ -258,6 +257,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hairColor = prefs.getInteger("hairColor", 0)
         clothColor = prefs.getInteger("clothColor", 1)
         musicOn = prefs.getBoolean("music", true)
+        effectsOn = prefs.getBoolean("effects",musicOn)
+        musicVolume = prefs.getFloat("musicVolume",.45f).coerceIn(0f,1f)
+        effectsVolume = prefs.getFloat("effectsVolume",.7f).coerceIn(0f,1f)
         fast = prefs.getBoolean("speed",false)
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
@@ -288,6 +290,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 }
                 touchVec.set(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchVec)
+                if (settings && touchVec.x in 18f..252f &&
+                    (touchVec.y in 310f..350f || touchVec.y in 219f..259f)) {
+                    dragPointer = pointer
+                    dragMusic = touchVec.y > 300f
+                    slide(touchVec.x)
+                    return true
+                }
                 for (b in availableControls()) {
                     if (b.rect.contains(touchVec.x, touchVec.y)) {
                         if (b.hold != null) {
@@ -304,13 +313,27 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 return false
             }
 
+            override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
+                if (!settings || dragPointer != pointer) return false
+                touchVec.set(screenX.toFloat(),screenY.toFloat(),0f)
+                viewport.unproject(touchVec)
+                slide(touchVec.x)
+                return true
+            }
+
             override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+                if (pointer == dragPointer) {
+                    dragPointer = -1
+                    saveMix()
+                    if (!dragMusic) cue("tap")
+                    return true
+                }
                 if (pointer == heldPointer) { heldDir = null; heldPointer = -1 }
                 return false
             }
 
             override fun keyDown(keycode: Int): Boolean {
-                if (premiere || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
+                if (settings || premiere || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
                 path.clear()
                 if (talk != null && (keycode == Input.Keys.SPACE || keycode == Input.Keys.ENTER)) { nextStep(); return true }
                 when (keycode) {
@@ -492,7 +515,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private val cues = mutableMapOf<String, com.badlogic.gdx.audio.Sound>()
 
     private fun cue(name: String, volume: Float = .42f, pitch: Float = 1f) {
-        if (musicOn) cues[name]?.play(volume, pitch, 0f)
+        if (effectsOn) cues[name]?.play(volume * effectsVolume, pitch, 0f)
     }
 
     private fun loadCues() {
@@ -515,14 +538,92 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             platform?.logError("载入音乐 $path", e)
             null
         }
-        bgmMap = load("art/audio/bgm_map.ogg")
-        bgmBattle = load("art/audio/bgm_battle.ogg")
+        theme = load("art/audio/theme.mp3")
     }
 
     private fun updateMusic() {
-        val want = if (!musicOn) null else if (scene == "BATTLE") bgmBattle else if (scene == "END") null else bgmMap
-        listOfNotNull(bgmMap, bgmBattle).forEach { if (it != want && it.isPlaying) it.stop() }
-        if (want != null && !want.isPlaying) want.play()
+        val track = theme ?: return
+        track.volume = musicVolume
+        if (musicOn && !track.isPlaying) track.play()
+        if (!musicOn && track.isPlaying) track.pause()
+    }
+
+    private var settings = false
+    private var notice = ""
+    private var musicVolume = .45f
+    private var effectsVolume = .7f
+    private var effectsOn = true
+    private var dragPointer = -1
+    private var dragMusic = false
+
+    private fun saveMix() {
+        Gdx.app.getPreferences("ai_trainer_save")
+            .putBoolean("music",musicOn).putBoolean("effects",effectsOn)
+            .putFloat("musicVolume",musicVolume).putFloat("effectsVolume",effectsVolume).flush()
+    }
+
+    private fun slide(x: Float) {
+        val value = ((x - 32f) / 206f).coerceIn(0f,1f)
+        if (dragMusic) {
+            musicVolume = value
+            theme?.volume = value
+        } else effectsVolume = value
+    }
+
+    private fun settingsButtons() {
+        fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        action(187,352,57,30,toggleLabel(musicOn),if(musicOn) 1 else 0) {
+            musicOn = !musicOn
+            updateMusic()
+            saveMix()
+            rebuildButtons()
+        }
+        action(187,261,57,30,toggleLabel(effectsOn),if(effectsOn) 1 else 0) {
+            effectsOn = !effectsOn
+            if (!effectsOn) cues.values.forEach { it.stop() }
+            saveMix()
+            rebuildButtons()
+        }
+        val files = platform != null && !storyBusy() && !preview && guide == null &&
+            archive.isEmpty() && scene != "BATTLE"
+        if (files && scene == "MAP") action(18,138,113,37,t("prefs.save")) { saveToFile() }
+        if (files) action(if (scene=="MAP") 139 else 18,138,if(scene=="MAP") 113 else 234,37,t("prefs.load")) {
+            notice = ""
+            loadFromFile()
+        }
+        if (!files) notice = t("prefs.map")
+        action(18,32,234,41,t("btn.back"),2) {
+            settings = false
+            saveMix()
+            rebuildButtons()
+        }
+    }
+
+    private fun drawSettings() {
+        studioLights()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        fun track(y: Float, value: Float, enabled: Boolean, color: Color) {
+            val accent = if (enabled) color else hud.muted
+            hud.plate(16f,y-28f,238f,83f,hud.line,hud.panel)
+            hud.pill(32f,y-3f,206f,6f,hud.line)
+            hud.pill(32f,y-3f,value*206f,6f,accent)
+            shapes.color = accent
+            shapes.circle(32f+value*206f,y,8f,24)
+            shapes.color = hud.deep
+            shapes.circle(32f+value*206f,y,3f,20)
+        }
+        track(331f,musicVolume,musicOn,hud.mint)
+        track(240f,effectsVolume,effectsOn,hud.amber)
+        shapes.end()
+        batch.begin()
+        hud.label(t("prefs.title"),16f,427f,238f,Color.WHITE,19f)
+        hud.label(t("prefs.music"),28f,367f,102f,Color.WHITE,13f,Align.left)
+        hud.label(t("prefs.effects"),28f,276f,102f,Color.WHITE,13f,Align.left)
+        hud.label((musicVolume*100).roundToInt().toString()+"%",132f,367f,46f,hud.mint,12f)
+        hud.label((effectsVolume*100).roundToInt().toString()+"%",132f,276f,46f,hud.amber,12f)
+        hud.label(t("prefs.files"),16f,191f,238f,hud.muted,11f)
+        hud.paragraph(notice,22f,128f,226f,44f,10f)
+        batch.end()
     }
 
     private fun rebuildPlayerLook() {
@@ -1388,7 +1489,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val storyText = t("era.${era()}") + " · " + questTitle()
         pf.writeSave(SaveFile.fileName(d), SaveFile.toMarkdown(d, partyText, storyText)) { ok, msg ->
             val where = if (msg.startsWith("Android/")) t("save.whereOther") else t("save.whereDownloads")
-            message = if (ok) t("save.ok", d.saveCode, where) else t("save.fail", msg)
+            val result = if (ok) t("save.ok", d.saveCode, where) else t("save.fail", msg)
+            if (settings) notice = result else message = result
         }
     }
 
@@ -1409,6 +1511,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 }
                 err != null -> message = t("load.fail", err)
             }
+            if (settings && (text != null || err != null)) notice = message
         }
     }
 
@@ -1431,6 +1534,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             message = t("load.fail", t("load.emptyParty"))
             return
         }
+        settings = false
+        premiere = false
+        sceneCard = null
+        heldDir = null
         playerName = d.playerName.trim().take(NAME_MAX).ifBlank { t("player.default") }
         playerId = d.playerId.ifBlank { playerId.ifBlank { SaveFile.newPlayerId() } }
         episode = max(1, d.episode)
@@ -1486,14 +1593,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun rebuildButtons() {
         buttons.clear()
-        // 右上角：音乐开关
-        buttons.add(Btn(Rectangle(234f, 456f, 30f, 20f), if (musicOn) "♪" else "×", 0) {
-            musicOn = !musicOn
-            if (!musicOn) cues.values.forEach { it.stop() }
-            Gdx.app.getPreferences("ai_trainer_save").putBoolean("music", musicOn).flush()
-            updateMusic()
+        if (settings) {
+            settingsButtons()
+            return
+        }
+        action(233,454,33,24,t("prefs.short"),0) {
+            heldDir = null
+            settings = true
+            notice = ""
             rebuildButtons()
-        })
+        }
         // 音乐左边：语言（简 → 繁 → EN 轮流切换，记住选择）
         buttons.add(Btn(Rectangle(198f, 456f, 32f, 20f), I18n.lang.short, 0) { switchLang() })
         // 左上角：导出报错日志（存到手机「下载/AI训练师」并打开分享）
@@ -1782,6 +1891,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     internal fun renderFrame(dt: Float) {
         animT += dt
+        if (settings) {
+            Gdx.gl.glClearColor(0f,0f,0f,1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+            viewport.apply()
+            shapes.projectionMatrix = cam.combined
+            batch.projectionMatrix = cam.combined
+            drawSettings()
+            drawButtons()
+            return
+        }
         cast?.let {
             val pitch = .9f + (it.move.variant and 7) * .035f
             if (it.time == 0f && it.signature != null) cue("rise",.38f,pitch)
@@ -2956,6 +3075,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     override fun pause() {
         heldDir = null
         path.clear()
+        if (settings) saveMix()
+        dragPointer = -1
         if (scene != "CREATE") saveProgress()
     }
 
@@ -2977,7 +3098,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         playerFront?.dispose()
         playerBack?.dispose()
         cues.values.forEach { it.dispose() }
-        bgmMap?.dispose()
-        bgmBattle?.dispose()
+        theme?.dispose()
     }
 }
