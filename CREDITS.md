@@ -92,3 +92,7 @@ CC0 = 作者放弃全部权利，个人/商业都能用，不需要署名（这�
 ### 安卓界面字体（v0.6.2）
 
 `art/fonts/Hud.otf` 是 [Noto Sans CJK SC Bold](https://github.com/notofonts/noto-cjk) 的游戏文字子集。采用 SIL Open Font License 1.1，版权及全文随 APK 放在 `art/fonts/Hud-LICENSE.txt`。重新生成可运行 `python tools/ui_font.py /path/to/NotoSansCJK-Bold.ttc`。
+
+## 战斗音效（2026-12-13）
+
+`art/audio/cue_*.ogg` 为本作合成的电子音，包含点击、蓄力、命中、防御、胜利。生成脚本为 `tools/make_cues.py`，使用 Python 标准库生成波形，由 ffmpeg 转码。没有使用第三方采样。

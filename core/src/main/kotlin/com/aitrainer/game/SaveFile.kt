@@ -49,7 +49,8 @@ object SaveFile {
         val maxBalls: Int,
         val story: StoryState? = null,
         /** 候补伙伴（v0.5.7 起）：队伍满 6 个后加入的；老存档没有 → 空 */
-        val bench: List<Member> = emptyList()
+        val bench: List<Member> = emptyList(),
+        val season: String = ""
     )
 
     sealed class Result {
@@ -168,7 +169,8 @@ object SaveFile {
                 story = story?.let {
                     StoryState(it.getInt("q", 0), it.getInt("teamLv", 6), it.getString("starter", ""), it.getInt("drinks", 3))
                 },
-                bench = bench
+                bench = bench,
+                season = root.getString("season", "")
             )
         )
     }
@@ -186,6 +188,7 @@ object SaveFile {
         append("  \"totalSpend\": ").append(d.totalSpend).append(",\n")
         append("  \"fraction\": ").append(d.fraction).append(",\n")
         append("  \"ledger\": ").append(esc(d.ledger)).append(",\n")
+        append("  \"season\": ").append(esc(d.season)).append(",\n")
         append("  \"field\": ").append(esc(d.field)).append(",\n")
         append("  \"look\": { \"hairStyle\": ").append(d.hairStyle)
             .append(", \"hairColor\": ").append(d.hairColor)

@@ -14,3 +14,9 @@
 - [OpenAI](https://developers.openai.com/api/docs/pricing) 与 [Claude Fable 5.2](https://www.anthropic.com/claude/fable) 的标准价为每百万 $8 / $40。GPT 图像生成用 [GPT-Image-2.5](https://developers.openai.com/api/docs/guides/image-generation) 的文本输入 $5 和图像输出 $30。 [Stable Image Ultra](https://platform.stability.ai/pricing) 按每张 $0.08。
 - [豆包 Seed 2.1 Pro](https://www.volcengine.com/product/doubao) 采用人民币 6 / 30，游戏固定按 7 元兑 1 美元。[Cursor 2](https://cursor.com/en-US/blog/composer-2)、[2.5](https://cursor.com/en-US/composer) 使用标准价。[LongCat 2.0](https://openrouter.ai/models)、[2.5](https://dbggr.dev/models/longcat-2-5/) 使用公开参考价。
 - 云知声、RWKV、ComfyUI、Ollama、MOSS、Suno、昇腾未匹配到可核实的通用文本 token 价格。自 v0.6.1 起为免费辅助，按队伍等级自动升档。GLM 仅为地图角色，保留型号资料。视频、音乐等招式除专门列出的图像接口外，模拟的是脚本或控制指令文本。
+
+## 1.0 单人大型项目
+
+每场可选一次。用同一位出战者当前档位、思考程度和辅助状态下的专属技报价计算。小、中、大分别取当前档与下一档门槛差的 1%、10%、25% 作为目标金额，再除以单次费用向上取整。所需次数最多到刚好跨档的那次，合计严格等于单次费用乘次数。最后一轮沿用原档计费，下次才用新档。按图计价的招式只显示张数。
+
+多个阶段在同一回合完成，战斗只命中一次，伤害额外加成 25%。例如初始 GPT 标准专属技单次 8 美元，中型项目执行 125 次，合计 1,000 美元。项目触及本集额度上限时无法确认。普通技能、饮料和营地依然有爆卡风险。项目是单用户模拟工作量，没有后台请求或现实付款。

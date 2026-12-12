@@ -50,6 +50,24 @@ class Market(raw: String) {
         return 1L + (next * USD - start - 1L) / q.fee
     }
 
+    /** Repeat one player's signature workload. Every unit is priced at the same pre-cast tier.
+     * A batch stops at the first threshold, including the unit which crosses it. */
+    data class Project(val unit: Quote, val times: Long) {
+        val fee = unit.fee * times
+        val input = unit.input * times
+        val output = unit.output * times
+        fun fits(remaining: Long) = fee < remaining
+    }
+
+    fun project(id: String, optimize: Boolean, size: Int): Project? {
+        val q = quote(id, "signature", optimize = optimize)
+        val untilNext = castsToNext(id, q) ?: return null
+        val interval = (gates[q.tier+1] - gates[q.tier]) * USD
+        val limit = interval / listOf(100L, 10L, 4L)[size]
+        val count = minOf(untilNext, 1L + (limit - 1L) / q.fee)
+        return Project(q, count)
+    }
+
     fun charge(id: String, amount: Long) {
         if (id in Support.ids) return
         balances[id] = spent(id) + amount
