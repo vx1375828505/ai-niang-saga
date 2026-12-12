@@ -123,6 +123,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private var fraction = 0L
     private lateinit var market: Market
     private var cast: SkillFx? = null
+    private var premiere = true
+    private var moment: MarketMoment? = null
+    private var pendingSkill = 0
+    private var archive: List<MarketMoment> = emptyList()
+    private var page = 0
     private var preview = false
     private var previewIndex = 0
     private var previewSkill = 0
@@ -182,7 +187,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private sealed class Step {
         class Talk(val who: () -> String, val art: String?, val text: () -> String) : Step()
         class Choose(val who: () -> String, val art: String?, val text: () -> String, val options: List<() -> String>, val pick: (Int) -> Unit) : Step()
-        class Fight(val foe: String, val lv: Int, val boss: Story.Boss? = null, val side: Boolean = false, val intro: () -> String) : Step()
+        class Fight(val foe: String, val lv: Int, val boss: Story.Boss? = null, val side: Boolean = false, val event: String? = null, val intro: () -> String) : Step()
         class Do(val fn: () -> Unit) : Step()
     }
     private val script = ArrayDeque<Step>()
@@ -292,7 +297,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             }
 
             override fun keyDown(keycode: Int): Boolean {
-                if (preview || scene != "MAP") return false
+                if (premiere || archive.isNotEmpty() || preview || scene != "MAP") return false
                 if (talk != null && (keycode == Input.Keys.SPACE || keycode == Input.Keys.ENTER)) { nextStep(); return true }
                 when (keycode) {
                     Input.Keys.UP, Input.Keys.W -> movePlayer(0, -1)
@@ -413,7 +418,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 sprites[k] = tex
             }
         }
-        Story.REGIONS.forEach { r ->
+        (Story.REGIONS + "premiere").forEach { r ->
             val path = "art/bg/$r.jpg"
             if (Gdx.files.internal(path).exists()) {
                 val tex = Texture(Gdx.files.internal(path))
@@ -771,14 +776,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 val foeId = if (starter == "doubao") "qianwen" else "doubao"
                 steps += say({ t("npc.rival") }, null, "story.arena.1")
                 steps += aiSays(foeId, "story.arena.2")
-                steps += Step.Fight(foeId, 8, null) { t("story.arena.in", cardName(foeId)) }
+                steps += Step.Fight(foeId, 8, null, event = q.id) { t("story.arena.in", cardName(foeId)) }
                 steps += aiSays(foeId, "story.arena.win")
                 steps += Step.Do { addPartner(foeId) }
             }
             "ds2025" -> {
                 steps += aiSays("deepseek", "story.ds.1")
                 steps += aiSays("deepseek", "story.ds.2")
-                steps += Step.Fight("deepseek", 14, null) { t("story.ds.in") }
+                steps += Step.Fight("deepseek", 14, null, event = q.id) { t("story.ds.in") }
                 steps += aiSays("deepseek", "story.ds.win1")
                 steps += aiSays("deepseek", "story.ds.win2")
                 steps += Step.Do { addPartner("deepseek") }
@@ -788,7 +793,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 steps += Step.Talk(::narrator, null) { "【" + t("boss.${b.id}.title") + "】" }
                 for (n in 1..b.lines) steps += say(::narrator, null, "boss.${b.id}.$n")
                 if (I18n.opt("boss.${b.id}.mech") != null) steps += say(::narrator, null, "boss.${b.id}.mech")
-                steps += Step.Fight(b.foe, b.lv, b) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
+                steps += Step.Fight(b.foe, b.lv, b, event = q.id) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
                 if (b.refund > 0) steps += Step.Do {
                     if (totalSpend < b.refund) fraction = 0L
                     totalSpend = max(0, totalSpend - b.refund)
@@ -846,6 +851,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         foe = mkUnit(s.foe, s.lv)
         boss = s.boss
         sideFight = s.side
+        moment = MarketMoment.forQuest(s.event, starter)
         focused = false
         guarded = false
         exposed = false
@@ -888,7 +894,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         return max(1, d.roundToInt())
     }
 
-    private fun playerAttack(idx: Int) {
+    private fun playerAttack(idx: Int, tactic: MarketMoment.Tactic? = null) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
         val sk = me.def.skills.getOrNull(idx) ?: return
@@ -920,7 +926,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val attack = sk.copy(pw = skillPower(id, sk, q.tier))
         val image = id == "stability" || id == "comfyui" || (id == "gpt" && sk.id == "guard")
         val boost = Support.bonus(supports(), turn, image, market.effort, id in domestic)
-        val dmg = (calcDmg(me, target, attack) * q.power * bonus * (1f + boost) *
+        val dmg = (calcDmg(me, target, attack) * q.power * bonus * (1f + boost) * (tactic?.power ?: 1f) *
             (if (focused) 1.3f else 1f) * (if (exposed) 1.2f else 1f)).roundToInt()
         focused = q.move.effect == "focus"
         exposed = q.move.effect == "break"
@@ -932,10 +938,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
             target.hp = max(0, target.hp - dmg)
             message = t("battle.used", name(me), moveName, dmg)
-        }, { afterPlayerHit(target) }, if (sk.id == "signature") id else null)
+        }, { afterPlayerHit(target, tactic) }, if (sk.id == "signature") id else null)
     }
 
-    private fun afterPlayerHit(target: Mon) {
+    private fun afterPlayerHit(target: Mon, tactic: MarketMoment.Tactic?) {
         if (target.hp <= 0) {
             val b = boss
             if (b != null && b.mech == "comeback" && !bossBack) {
@@ -949,7 +955,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             storyWin(target)
             return
         }
-        foeAttack()
+        if (tactic == MarketMoment.Tactic.PAUSE) {
+            guarded = false
+            message += "\n" + t("live.paused")
+            endTurn()
+        } else foeAttack(tactic?.counter ?: 1f)
     }
 
     /** 一回合结束：Boss 机制（越打越强 / 越打越弱） */
@@ -977,7 +987,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
     }
 
-    private fun foeAttack() {
+    private fun foeAttack(counter: Float = 1f) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
         if (Support.silence(supports(), turn)) {
@@ -995,7 +1005,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val enemyMoves = target.def.skills
         val count = if (enemyMoves.last().id == "signature") enemyMoves.size - 1 else enemyMoves.size
         val sk = enemyMoves[Random.nextInt(count)]
-        var dmg = calcDmg(target, me, sk)
+        var dmg = (calcDmg(target, me, sk) * counter).roundToInt()
         val accused = mech == "distill" && me.def.id in Story.ACCUSED
         if (accused) dmg = (dmg * 1.5f).roundToInt()
         if (guarded) dmg = (dmg * .55f).roundToInt()
@@ -1048,6 +1058,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun storyWin(target: Mon) {
         // 倒下的队友扶起来 30%（照网页版），接着走剧本
         party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
+        val beat = moment
         leaveBattle()
         val beast = Wild.byId[target.def.id]
         if (beast != null) {
@@ -1060,7 +1071,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             nextStep()
             return
         }
-        pushFront(listOf(Step.Talk(::narrator, target.def.art) { t("battle.won", name(target)) }))
+        val result = if (beat?.selected != null) aiSays(beat.speaker, "live.${beat.id}.end${beat.selected}")
+            else Step.Talk(::narrator, target.def.art) { t("battle.won", name(target)) }
+        pushFront(listOf(result))
         nextStep()
     }
 
@@ -1079,6 +1092,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     }
 
     private fun leaveBattle() {
+        moment = null
         scene = "MAP"
         foe = null
         boss = null
@@ -1090,6 +1104,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     }
 
     private fun triggerEnd(msg: String) {
+        moment = null
         script.clear()
         talk = null
         choice = null
@@ -1299,6 +1314,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             previewButtons()
             return
         }
+        if (archive.isNotEmpty()) {
+            momentButtons(archive[page], true)
+            return
+        }
+        if (premiere) {
+            buttons.add(Btn(Rectangle(20f, 65f, 230f, 38f), t(if (scene == "CREATE") "live.start" else "live.resume"), 2) {
+                premiere = false
+                rebuildButtons()
+            })
+            val unlocked = questIdx > 1
+            buttons.add(Btn(Rectangle(20f, 25f, if (unlocked) 110f else 230f, 29f), t("lab")) { openPreview() })
+            if (unlocked) buttons.add(Btn(Rectangle(140f, 25f, 110f, 29f), t("live.archive")) { openArchive() })
+            return
+        }
         when (scene) {
             "CREATE" -> {
                 buttons.add(Btn(Rectangle(199f, 8f, 63f, 32f), t("lab"), 0) { openPreview() })
@@ -1352,6 +1381,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                     buttons.add(Btn(Rectangle(57f, 70f, 48f, 34f), "◀", 0, -1 to 0) { movePlayer(-1, 0) })
                     buttons.add(Btn(Rectangle(165f, 70f, 48f, 34f), "▶", 0, 1 to 0) { movePlayer(1, 0) })
                     buttons.add(Btn(Rectangle(111f, 34f, 48f, 34f), "▼", 0, 0 to 1) { movePlayer(0, 1) })
+                    if (questIdx > 1) buttons.add(Btn(Rectangle(6f, 34f, 46f, 30f), t("live.archive"), 0) { openArchive() })
                     // 左下角：保存 / 读取 存档文件
                     if (platform != null) {
                         buttons.add(Btn(Rectangle(6f, 106f, 46f, 30f), t("btn.save"), 0) { saveToFile() })
@@ -1377,7 +1407,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 }
             }
             "BATTLE" -> {
-                if (battleMenu == "MAIN") {
+                if (battleMenu == "LIVE") {
+                    momentButtons(requireNotNull(moment), false)
+                } else if (battleMenu == "MAIN") {
                     buttons.add(Btn(Rectangle(16f, 104f, 116f, 36f), t("btn.fight")) { endIntro(); battleMenu = "FIGHT"; rebuildButtons() })
                     buttons.add(Btn(Rectangle(138f, 104f, 116f, 36f), t("btn.bag")) { endIntro(); battleMenu = "BAG"; rebuildButtons() })
                     buttons.add(Btn(Rectangle(16f, 62f, 116f, 36f), t("btn.switch")) {
@@ -1405,8 +1437,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                         val q = battleQuote(def.id, sk.id)
                         val lbl = skn + "\n" + if (q.local) t("local") else "$" + Market.money(q.fee)
                         buttons.add(Btn(Rectangle(16f + col * 122f, 108f - row * 43f, 116f, 39f), lbl, if (sk.id == "signature") 2 else 1) {
-                            battleMenu = "MAIN"
-                            playerAttack(i)
+                            if (moment?.let { it.selected == null } == true && me.status != "ban") {
+                                pendingSkill = i
+                                battleMenu = "LIVE"
+                            } else {
+                                battleMenu = "MAIN"
+                                playerAttack(i)
+                            }
                             if (scene == "BATTLE") rebuildButtons()
                         })
                     }
@@ -1583,14 +1620,145 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 lastFoe = it
             }
         }
-        drawBackdrop()
-        if (preview) renderPreview() else when (scene) {
-            "CREATE" -> renderCreate()
-            "MAP" -> renderMap()
-            "BATTLE" -> renderBattle()
-            else -> renderEnd()
+        when {
+            archive.isNotEmpty() -> drawMoment(archive[page], true)
+            premiere && !preview -> drawPremiere()
+            scene == "BATTLE" && battleMenu == "LIVE" -> drawMoment(requireNotNull(moment), false)
+            else -> {
+                drawBackdrop()
+                if (preview) renderPreview() else when (scene) {
+                    "CREATE" -> renderCreate()
+                    "MAP" -> renderMap()
+                    "BATTLE" -> renderBattle()
+                    else -> renderEnd()
+                }
+            }
         }
         drawButtons()
+    }
+
+    private var archivePick: Int? = null
+
+    private fun openArchive() {
+        heldDir = null
+        archive = MarketMoment.unlocked(questIdx, starter)
+        page = archive.lastIndex
+        archivePick = null
+        rebuildButtons()
+    }
+
+    private fun momentButtons(beat: MarketMoment, replay: Boolean) {
+        val key = "live.${beat.id}"
+        beat.options.forEachIndexed { i, tactic ->
+            val caption = t("$key.pick$i") + "\n" + t("live.${tactic.name}")
+            buttons.add(Btn(Rectangle(16f, 105f - i * 46f, 238f, 40f), caption,
+                if (replay && archivePick == i) 2 else 1) {
+                if (replay) archivePick = i
+                else beat.choose(i)?.let {
+                    battleMenu = "MAIN"
+                    playerAttack(pendingSkill, it)
+                }
+                rebuildButtons()
+            })
+        }
+        if (replay && archive.size > 1) {
+            for (delta in listOf(-1, 1)) {
+                buttons.add(Btn(Rectangle(if (delta < 0) 16f else 184f, 18f, 70f, 30f),
+                    if (delta < 0) "◀" else "▶", 0) {
+                    page = (page + delta).mod(archive.size)
+                    archivePick = null
+                    rebuildButtons()
+                })
+            }
+        }
+        buttons.add(Btn(Rectangle(95f, 18f, 80f, 30f), t("btn.back"), 0) {
+            if (replay) archive = emptyList() else battleMenu = "FIGHT"
+            rebuildButtons()
+        })
+    }
+
+    private fun studioLights() {
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        shapes.rect(0f, 0f, VW, VH, hud.deep, hud.panel, hud.dusk, hud.deep)
+        stars.forEach { (x, y, b) ->
+            val glow = .55f + .3f * sin(animT * 1.8f + x)
+            shapes.setColor(.45f * glow, .85f * glow, glow, 1f)
+            shapes.circle(x, (y + animT * (1f + 3f * b)) % VH, .2f + b * .46f, 8)
+        }
+        shapes.end()
+    }
+
+    private fun drawPremiere() {
+        studioLights()
+        batch.begin()
+        drawBg("premiere", 0f, 210f, VW, 155f)
+        batch.end()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        shapes.color = hud.mint
+        shapes.rect(0f, 365f, VW, 1f)
+        shapes.rect(0f, 209f, VW, 1f)
+        hud.pill(19f, 191f, 87f, 22f, hud.mint)
+        // Five lights mark the years on the season timeline.
+        for (i in 0..4) {
+            val x = 27f + i * 54f
+            if (i < 4) {
+                shapes.color = hud.line
+                shapes.rect(x, 129f, 54f, 1f)
+            }
+            shapes.color = if (i == (animT * 1.3f).toInt() % 5) hud.amber else hud.mint
+            shapes.circle(x, 129.5f, 2.3f, 16)
+        }
+        shapes.end()
+        batch.begin()
+        hud.label("S 0 1     /     2 0 2 2  -  2 0 2 6", 44f, 466f, 150f, hud.mint, 9f)
+        hud.label(t("app.title"), 12f, 421f, 246f, hud.deep, 33f)
+        hud.label(t("app.title"), 12f, 423f, 246f, Color.WHITE, 33f)
+        hud.label(t("live.tag"), 12f, 386f, 246f, hud.amber, 12f)
+        hud.label(t("q.label"), 20f, 202f, 85f, hud.deep, 10f)
+        hud.paragraph(curQuest()?.let { t("q.${it.id}") } ?: t("q.done"), 20f, 182f, 230f, 42f, 13f)
+        for (i in 0..4) hud.label((2022 + i).toString(), 7f + i * 54f, 116f, 40f, hud.muted, 8f)
+        hud.label(t("disclaimer"), 12f, 11f, 246f, hud.muted, 8f)
+        batch.end()
+    }
+
+    private fun drawMoment(beat: MarketMoment, replay: Boolean) {
+        val key = "live.${beat.id}"
+        val quest = Story.QUESTS.first { it.id == beat.id }
+        val pick = if (replay) archivePick else null
+        studioLights()
+        batch.begin()
+        drawBg(Story.regionAt(quest.atX, quest.atY), 0f, 243f, VW, 168f)
+        hdArt(beat.speaker)?.let { drawStanding(it, 173f, 226f, 182f, 174f) }
+        batch.end()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.pill(13f, 382f, 83f, 21f, hud.deep)
+        shapes.color = if (replay) hud.mint else hud.coral
+        shapes.circle(24f, 392.5f, 2.9f + .7f * sin(animT * 5f), 18)
+        hud.plate(12f, 185f, 246f, 83f, hud.mint, hud.panel)
+        hud.pill(20f, 257f, 100f, 21f, hud.mint)
+        shapes.color = hud.line
+        for (i in 0..11) {
+            val h = 5f + 4f * sin(i * 2.8f + animT * 4f)
+            shapes.rect(208f + i * 3.4f, 252f - h / 2f, 1.8f, h)
+        }
+        shapes.end()
+        batch.begin()
+        hud.label(if (replay) t("live.archive") + "  ${page + 1}/${archive.size}" else t("live.label"),
+            44f, 466f, 150f, hud.mint, 11f)
+        hud.label(t("$key.title"), 12f, 435f, 246f, Color.WHITE, 17f)
+        hud.label(if (replay) "REPLAY" else "LIVE", 31f, 393f, 58f, Color.WHITE, 10f)
+        hud.label(cardName(beat.speaker), 24f, 267f, 92f, hud.deep, 11f)
+        hud.paragraph(t(if (pick == null) "$key.ask" else "$key.end$pick"), 23f, 247f, 224f, 55f, 12f)
+        if (replay) {
+            hud.label(t("live.free"), 16f, 165f, 238f, hud.amber, 10f)
+        } else {
+            val def = party[activeIdx].def
+            val sk = def.skills[pendingSkill]
+            val q = battleQuote(def.id, sk.id)
+            hud.label(skillName(def, sk) + "   " + quoteLine(q), 14f, 171f, 242f, hud.amber, 10f)
+            hud.label(t("live.confirm"), 14f, 156f, 242f, hud.muted, 9f)
+        }
+        batch.end()
     }
 
     private fun drawBackdrop() {
@@ -1764,23 +1932,47 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             val y0 = max(b.y, cy0); val y1 = min(b.y + b.h, cy0 + rows)
             if (x0 >= x1 || y0 >= y1) continue
             val left = sx(x0); val right = sx(x1); val bottom = sy(y1 - 1); val upper = sy(y0) + TILE
-            shapes.color = Color.valueOf(b.wall)
-            shapes.rect(left, bottom, right - left, upper - bottom)
-            // 窗户
-            shapes.setColor(0.66f, 0.85f, 0.86f, 1f)
+            val wall = Color.valueOf(b.wall)
+            val trim = Color.valueOf(b.trim)
+            val roof = Color.valueOf(b.roof)
+            shapes.rect(left, bottom, right-left, upper-bottom, trim, roof, wall, wall)
             for (yy in y0 until y1) for (xx in x0 until x1) {
-                if (yy == b.y || yy == b.y + b.h - 1) continue
-                shapes.rect(sx(xx) + 4f, sy(yy) + 5f, 8f, 6f)
-            }
-            // 屋顶（第一行）
-            if (y0 == b.y) {
-                shapes.color = Color.valueOf(b.roof)
-                shapes.rect(left, sy(b.y) + 2f, right - left, TILE - 2f)
-            }
-            // 大门
-            if (y1 == b.y + b.h && b.doorX in x0 until x1) {
-                shapes.color = Color.valueOf(b.trim)
-                shapes.rect(sx(b.doorX) + 3f, sy(b.y + b.h - 1), 10f, 12f)
+                val x = sx(xx)
+                val y = sy(yy)
+                if (yy == b.y) {
+                    shapes.rect(x,y,TILE,TILE,hud.deep,hud.deep,roof,roof)
+                    shapes.color = hud.mint
+                    shapes.rect(x,y+1f,TILE,1f)
+                } else if (xx == b.doorX && yy == b.y+b.h-1) {
+                    shapes.color = hud.deep
+                    shapes.rect(x+1f,y,14f,15f)
+                    for (i in 0..1) shapes.rect(x+2.5f+i*6f,y+1f,5f,11f,hud.raised,hud.panel,trim,wall)
+                    shapes.color = hud.amber
+                    shapes.rect(x,y+13f,TILE,2f)
+                } else {
+                    shapes.rect(x+1f,y+2f,14f,13f,hud.raised,hud.deep,roof,hud.panel)
+                    if (b.id == "datacenter") {
+                        for (i in 0..2) {
+                            shapes.color = hud.deep
+                            shapes.rect(x+2f,y+3f+i*4f,12f,3f)
+                            shapes.color = if ((animT*2f+xx+i).toInt()%3 == 0) hud.amber else hud.mint
+                            shapes.rect(x+3f,y+4f+i*4f,2f,1f)
+                        }
+                    } else if (b.id == "exchange") {
+                        for (i in 0..3) {
+                            val h = 7f + 4f * sin(animT*2f+xx+1.3f*i)
+                            shapes.color = if (i%2 == 0) hud.coral else hud.mint
+                            shapes.rect(x+2.5f+i*3f,y+3f,2f,h)
+                        }
+                    } else {
+                        val light = if ((xx*7+yy)%5 == 0) hud.amber else hud.mint
+                        shapes.color = light
+                        shapes.rect(x+2f,y+12f,12f,1f)
+                        shapes.rect(x+2f,y+3f,1f,8f)
+                        shapes.color = hud.deep
+                        shapes.rect(x+7.5f,y+2f,1f,12f)
+                    }
+                }
             }
         }
         // 主线目标发光
@@ -1823,15 +2015,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         for (b in Story.BUILDINGS) {
             if (b.y !in cy0 until cy0 + rows) continue
             if (b.x + b.w <= cx0 || b.x >= cx0 + cols) continue
-            val label = t("bld.${b.id}")
-            layout.setText(font, label)
-            val cx = ((sx(b.x) + sx(b.x + b.w)) / 2f).coerceIn(SX + 4f + layout.width / 2f, SX + SW - 4f - layout.width / 2f)
-            font.color = Color.WHITE
-            font.draw(batch, label, cx - layout.width / 2f, sy(b.y) + TILE - 2f)
+            val w = min(86f, b.w * TILE - 4f)
+            val cx = ((sx(b.x) + sx(b.x + b.w)) / 2f).coerceIn(SX + w / 2f, SX + SW - w / 2f)
+            hud.label(t("bld.${b.id}"), cx-w/2f, sy(b.y)+8.8f, w, Color.WHITE, 10f)
         }
         batch.end()
 
-        if (sceneCard == null) drawQuestBanner(q, cx0, cy0, cols, rows, ox, top, pulse)
+        if (sceneCard == null && talk == null && choice == null) drawQuestBanner(q, cx0, cy0, cols, rows, ox, top, pulse)
         Gdx.gl.glDisable(GL20.GL_BLEND)
 
         val tk = talk
@@ -1919,48 +2109,27 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         batch.end()
     }
 
-    /** 剧情对话框：名字牌（带小头像）+ 大一点的青色框，能放五行字 */
+    /** Fixed dialogue uses the HUD font. Keep the full font for custom trainer names. */
     private fun drawTalk(who: String, art: String?, text: String) {
-        val bx = SX + 4f
-        val by = SY + 4f
-        val bw = SW - 8f
-        val bh = 74f
-        val portrait = art?.let { sprites[it] }
-        // 说话的人的高清立绘站在对话框右上（视觉小说那样）
-        hdArt(art)?.let { tex ->
-            batch.begin()
-            drawStanding(tex, bx + bw - 46f, by + 70f, 112f, 90f)
-            batch.end()
-        }
-        layout.setText(font, who)
-        val tagW = layout.width + 14f + if (portrait != null) 22f else 0f
+        batch.begin()
+        drawBg(Story.regionAt(px, py), SX, SY, SW, SH)
+        hdArt(art)?.let { drawStanding(it, 182f, 275f, 133f, 134f) }
+        batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.color = cOrange
-        shapes.rect(bx, by + bh - 1f, tagW, 20f)
-        shapes.color = cInk
-        shapes.rect(bx + 2f, by + bh + 1f, tagW - 4f, 16f)
-        shapes.color = cOrange
-        shapes.rect(bx, by, bw, bh)
-        shapes.color = cTeal
-        shapes.rect(bx + 3f, by + 3f, bw - 6f, bh - 6f)
-        shapes.color = cTealHi
-        shapes.rect(bx + 3f, by + bh - 5f, bw - 6f, 2f)
+        hud.plate(DX, DY, DW, 86f, hud.line, hud.panel)
+        hud.pill(24f, 282f, 98f, 21f, hud.mint)
+        if (talk != null) {
+            val tip = 211f + 1.3f * sin(animT*5f)
+            shapes.color = hud.amber
+            shapes.triangle(238f, tip+4f, 245f, tip+4f, 241.5f, tip)
+        }
         shapes.end()
         batch.begin()
-        var nx = bx + 7f
-        if (portrait != null) {
-            val h = 18f
-            val w = portrait.width * h / portrait.height
-            batch.draw(portrait, bx + 4f, by + bh, w, h)
-            nx += 22f
-        }
-        font.color = cGold
-        font.draw(batch, who, nx, by + bh + 14f)
-        font.color = Color.valueOf("2a3a3a")
-        font.draw(batch, text, bx + 9f, by + bh - 7f, bw - 16f, Align.left, true)
-        font.color = Color.WHITE
-        font.draw(batch, text, bx + 8f, by + bh - 6f, bw - 16f, Align.left, true)
-        if (talk != null && (animT * 2f).toInt() % 2 == 0) font.draw(batch, "▼", bx + bw - 16f, by + 14f)
+        hud.label(who, 28f, 292f, 90f, hud.deep, 11f)
+        if (playerName.isNotBlank() && text.contains(playerName)) {
+            font.color = Color.WHITE
+            font.draw(batch, text, DX+9f, 277f, DW-18f, Align.left, true)
+        } else hud.paragraph(text, DX+9f, 277f, DW-18f, 61f, 11.5f)
         batch.end()
     }
 
@@ -2010,10 +2179,22 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 shapes.rect(x, y, TILE, 1f); shapes.rect(x, y, 1f, TILE)
             }
             'F' -> {
-                shapes.setColor(0.88f, 0.84f, 0.76f, 1f); shapes.rect(x, y, TILE, TILE)
-                shapes.setColor(0.62f, 0.66f, 0.72f, 1f); shapes.rect(x + 1f, y + 1f, 14f, 14f)
-                shapes.setColor(0.36f, 0.70f, 0.92f, 1f); shapes.rect(x + 3f, y + 3f, 10f, 10f)
-                if (((animT * 3f).toInt() + gx + gy) % 2 == 0) { shapes.setColor(0.85f, 0.95f, 1f, 1f); shapes.rect(x + 7f, y + 7f, 2f, 4f) }
+                shapes.rect(x,y,TILE,TILE,hud.raised,hud.panel,hud.line,hud.raised)
+                shapes.setColor(.23f,.67f,.83f,1f)
+                shapes.rect(x+.5f,y+.5f,15f,15f)
+                for (i in 0..2) {
+                    val phase = (animT*1.25f + i*.33f + seed*.1f) % 1f
+                    val h = 4f*phase*(1f-phase)
+                    shapes.color = if (i == 1) Color.WHITE else hud.mint
+                    shapes.circle(x+2f+12f*phase, y+3f+h*10f, 1.1f, 10)
+                }
+                if (gx == 14 && gy == 21) {
+                    shapes.color = hud.deep
+                    shapes.ellipse(x+1f, y+1f,14f,6f,20)
+                    shapes.color = hud.amber
+                    shapes.rect(x+5f, y+4f, 6f, 8f)
+                    shapes.ellipse(x+1f,y+10f,14f,5f,20)
+                }
             }
             'W' -> {
                 shapes.setColor(0.60f, 0.55f, 0.52f, 1f); shapes.rect(x, y, TILE, TILE)
@@ -2271,6 +2452,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         rivalAvatar?.dispose()
         hdTex.values.forEach { it?.dispose() }
         sprites.values.forEach { it.dispose() }
+        bgs.values.forEach { it.dispose() }
         playerFront?.dispose()
         playerBack?.dispose()
         bgmMap?.dispose()
