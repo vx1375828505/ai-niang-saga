@@ -44,6 +44,16 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
         face.draw(batch, text, x, cy + layout.height * .5f, width, align, false)
     }
 
+    fun paragraph(text: String, x: Float, top: Float, width: Float, height: Float, size: Float) {
+        var px = size
+        do {
+            face.data.setScale(px / 32f)
+            layout.setText(face, text, Color.WHITE, width, Align.left, true)
+            px -= .5f
+        } while (layout.height > height && px >= 6f)
+        face.draw(batch, layout, x, top - (height - layout.height) * .5f)
+    }
+
     fun pill(x: Float, y: Float, w: Float, h: Float, color: Color, radius: Float = 5f) {
         if (w <= 0f || h <= 0f) return
         val r = min(radius, min(w,h) * .5f)
