@@ -255,6 +255,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         hairColor = prefs.getInteger("hairColor", 0)
         clothColor = prefs.getInteger("clothColor", 1)
         musicOn = prefs.getBoolean("music", true)
+        fast = prefs.getBoolean("speed",false)
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
         rivalAvatar = PlayerLook.build(0, 2, 1, back = false)
@@ -264,6 +265,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (playerName.isBlank()) {
             scene = "CREATE"
             message = t("msg.welcomeNew")
+        } else if (totalSpend >= budgetCap) {
+            scene = "END"
+            message = t("end.cardDeclined", playerName, bill())
         } else {
             scene = "MAP"
             message = t("msg.mapHint", playerName)
@@ -274,6 +278,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 if (cast != null && !preview) return true
+                if (path.isNotEmpty()) {
+                    path.clear()
+                    message = t("guide.stop")
+                    return true
+                }
                 touchVec.set(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchVec)
                 for (b in buttons.toList()) {
@@ -297,7 +306,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             }
 
             override fun keyDown(keycode: Int): Boolean {
-                if (premiere || archive.isNotEmpty() || preview || scene != "MAP") return false
+                if (premiere || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
+                path.clear()
                 if (talk != null && (keycode == Input.Keys.SPACE || keycode == Input.Keys.ENTER)) { nextStep(); return true }
                 when (keycode) {
                     Input.Keys.UP, Input.Keys.W -> movePlayer(0, -1)
@@ -602,12 +612,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun recruited(id: String) = party.any { it.def.id == id } || bench.any { it.def.id == id }
 
     /** 这个路人现在在不在地图上：主线人物只在轮到他的那段出现；已经入队的 AI 娘不再站在路边 */
-    private fun npcVisible(n: Story.Npc): Boolean {
-        val q = curQuest()
-        if (Story.QUESTS.any { it.npc == n.id }) return q?.npc == n.id
-        if (n.recruit) return questIdx >= n.fromQ && !recruited(n.id)
-        return n.art == null || !recruited(n.art)
-    }
+    private fun npcVisible(n: Story.Npc) = Campaign.visible(n,questIdx,::recruited)
 
     private fun npcAt(x: Int, y: Int) = Story.NPCS.firstOrNull { it.x == x && it.y == y && npcVisible(it) }
 
@@ -700,7 +705,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun startSide(id: String) {
         val lv = max(1, teamLv - 1)
         runScript(listOf(
-            aiSays(id, "side.$id.hi"),
+            aiSays(id, if (id in listOf("kimi","gemini","minimax")) "npc.$id.${era()/2}" else "side.$id.hi"),
             Step.Choose({ cardName(id) }, id, { t("side.ask", cardName(id)) }, listOf({ t("side.yes") }, { t("side.no") })) { i ->
                 if (i == 0) pushFront(listOf(
                     Step.Fight(id, lv, null, side = true) { t("side.in", cardName(id)) },
@@ -758,7 +763,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             "join" -> {
                 steps += say(::chief, null, "story.join.1")
                 steps += Step.Talk(::chief, null) { t("story.join.2", playerName) }
-                val picks = listOf("kimi", "qianwen", "doubao")
+                val picks = Campaign.starters
                 steps += Step.Choose(::chief, null, { t("story.join.pick") }, picks.map { id -> { t("story.join.opt.$id") } }) { i ->
                     val id = picks[i]
                     starter = id
@@ -773,7 +778,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 }
             }
             "arena2023" -> {
-                val foeId = if (starter == "doubao") "qianwen" else "doubao"
+                val foeId = Campaign.rival(starter)
                 steps += say({ t("npc.rival") }, null, "story.arena.1")
                 steps += aiSays(foeId, "story.arena.2")
                 steps += Step.Fight(foeId, 8, null, event = q.id) { t("story.arena.in", cardName(foeId)) }
@@ -827,6 +832,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             (if (next != null) t("story.newQuest", t("q.${next.id}")) else t("q.done"))
         // 进入新年代：旁白交代一句（照网页版 ERAS.intro）
         val e = era()
+        if (next == null) {
+            pushFront(listOf(Step.Talk(::narrator,null) {
+                t("guide.finale",party.size+bench.size,roster.size,field.wins)
+            }, Step.Do { openGuide(Guide.SEASON) }))
+        }
         if (next != null && e != oldEra) pushFront(listOf(Step.Talk(::narrator, null) { "【" + t("era.$e") + "】\n" + t("era.$e.intro") }))
     }
 
@@ -859,7 +869,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         receipt = ""
         bossBack = false
         turn = 0
-        battleRegion = Story.regionAt(px, py)
+        projectUsed = false
+        order = null
+        spentInFight = 0L
+        bestHit = 0
+        news = null
+        recovery = false
+        shield = false
+        planReply()
+        val venue = Story.QUESTS.firstOrNull { it.id == s.event }
+        battleRegion = venue?.let { Story.regionAt(it.atX,it.atY) } ?: Story.regionAt(px, py)
         party.forEach { it.status = null; it.statusTurn = 0 }
         if ((party.getOrNull(activeIdx)?.hp ?: 0) <= 0) {
             val alive = party.indexOfFirst { it.hp > 0 }
@@ -894,6 +913,123 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         return max(1, d.roundToInt())
     }
 
+    private var projectSize = 1
+    private var projectUsed = false
+    private var order: Market.Project? = null
+    private var spentInFight = 0L
+    private var bestHit = 0
+    private var fast = false
+    private var intent = 0
+    private var shield = false
+    private var recovery = false
+    private var news: String? = null
+
+    private fun remaining() = (budgetCap-totalSpend)*Market.USD - fraction
+    private fun project() = market.project(party[activeIdx].def.id, "ollama" in supports(), projectSize)
+
+    private fun chooseMove(i: Int, plan: Market.Project? = null) {
+        val me = party[activeIdx]
+        if (plan != null && (projectUsed || me.status == "ban" || !plan.fits(remaining()))) return
+        order = plan
+        if (moment?.let { it.selected == null } == true && me.status != "ban") {
+            pendingSkill = i
+            battleMenu = "LIVE"
+        } else {
+            battleMenu = "MAIN"
+            playerAttack(i)
+        }
+        if (scene == "BATTLE") rebuildButtons()
+    }
+
+    private fun projectButtons() {
+        val p = project() ?: return
+        for (i in 0..2) action(16+i*81,109,76,32,t("job.$i"),if (i == projectSize) 2 else 0) {
+            projectSize = i
+            rebuildButtons()
+        }
+        if (p.fits(remaining())) action(16,62,238,37,t("job.run", Market.money(p.fee)),1) {
+            chooseMove(party[activeIdx].def.skills.lastIndex,p)
+        }
+        action(16,17,116,34,t("effort.${market.effort}"),0) {
+            market.effort = (market.effort+1)%4
+            rebuildButtons()
+        }
+        action(138,17,116,34,t("btn.back"),0) { battleMenu = "MAIN"; rebuildButtons() }
+    }
+
+    private fun drawProject() {
+        val p = requireNotNull(project())
+        val q = p.unit
+        val def = party[activeIdx].def
+        val after = market.spent(def.id) + p.fee
+        val gate = Market.gates[q.tier+1]
+        val accent = market.profiles.getValue(def.id).color
+        studioLights()
+        batch.begin()
+        drawBg(battleRegion,0f,305f,VW,139f)
+        hdArt(def.id)?.let { drawStanding(it,134f,289f,153f,165f) }
+        batch.end()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.plate(14f,152f,242f,161f,accent,hud.panel)
+        hud.pill(19f,300f,146f,22f,accent)
+        val start = Market.gates[q.tier]*Market.USD
+        val range = (gate*Market.USD-start).toFloat()
+        hud.pill(25f,192f,220f,6f,hud.deep)
+        hud.pill(25f,192f,220f*((after-start)/range).coerceIn(0f,1f),6f,hud.amber)
+        hud.pill(25f,192f,220f*((after-p.fee-start)/range).coerceIn(0f,1f),6f,accent)
+        shapes.end()
+        batch.begin()
+        hud.label(t("job.title"),45f,466f,147f,hud.amber,13f)
+        hud.label(skillName(def,def.skills.last()),24f,311f,136f,hud.deep,11f)
+        hud.label(q.model+"   T${q.tier}",24f,285f,222f,Color.WHITE,12f)
+        hud.label(t("job.work",Market.money(q.fee),p.times,Market.money(p.fee)),24f,265f,222f,hud.amber,12f)
+        val units = if (def.id == "stability") t("job.images",p.times) else t("job.tokens",p.input,p.output)
+        hud.label(units,24f,246f,222f,hud.muted,10f)
+        hud.label(t("job.result",Market.money(after),gate),24f,228f,222f,Color.WHITE,10f)
+        hud.label(t("job.left",Market.money(remaining())),24f,211f,222f,hud.muted,10f)
+        hud.label(t("job.rule"),22f,172f,226f,hud.mint,10f)
+        if (!p.fits(remaining())) hud.label(t("job.over"),14f,81f,242f,hud.coral,11f)
+        batch.end()
+    }
+
+    private fun planReply() {
+        val enemy = foe ?: return
+        val moves = enemy.def.skills
+        val count = moves.size - if (moves.last().id == "signature") 1 else 0
+        val choices = (0 until count).filter {
+            moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss")
+        }
+        intent = choices.randomOrNull() ?: 0
+    }
+
+    private fun dangerous() = turn % 3 == 2
+    private fun incoming(sk: Skill) = when {
+        Support.silence(supports(),turn) -> t("combat.silence")
+        sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
+        sk.pw == 0 -> t("combat.guard")
+        dangerous() -> t("combat.heavy")
+        else -> t("combat.normal")
+    }
+
+    private fun switchButtons() {
+        val target = foe ?: return
+        party.forEachIndexed { i, unit ->
+            val mul = typeMul(unit.def.type,target.def.type)
+            val state = if (unit.hp <= 0) t("combat.down") else "HP ${unit.hp}    ×$mul"
+            action(16+122*(i%2),110-36*(i/2),116,32,name(unit)+"\n"+state,
+                if (unit.hp <= 0) 0 else if(i == activeIdx) 2 else 1) {
+                if (unit.hp > 0) {
+                    val old = party[activeIdx]
+                    activeIdx = i
+                    if (unit !== old) message = t("switch.ok",playerName,name(old),name(unit))
+                    battleMenu = "MAIN"
+                    rebuildButtons()
+                }
+            }
+        }
+        action(16,7,238,26,t("btn.back"),0) { battleMenu = "MAIN"; rebuildButtons() }
+    }
+
     private fun playerAttack(idx: Int, tactic: MarketMoment.Tactic? = null) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
@@ -906,10 +1042,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
 
         val id = me.def.id
-        val q = battleQuote(id, sk.id)
+        val batchOrder = order
+        order = null
+        val q = batchOrder?.unit ?: battleQuote(id, sk.id)
+        if (batchOrder != null) projectUsed = true
+        val amount = batchOrder?.fee ?: q.fee
         val moveName = skillName(me.def, sk)
-        if (!q.local) market.charge(id, q.fee)
-        fraction += q.fee
+        if (!q.local) market.charge(id, amount)
+        spentInFight += amount
+        fraction += amount
         totalSpend += (fraction / Market.USD).toInt()
         fraction %= Market.USD
         saveProgress()
@@ -926,13 +1067,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val attack = sk.copy(pw = skillPower(id, sk, q.tier))
         val image = id == "stability" || id == "comfyui" || (id == "gpt" && sk.id == "guard")
         val boost = Support.bonus(supports(), turn, image, market.effort, id in domestic)
-        val dmg = (calcDmg(me, target, attack) * q.power * bonus * (1f + boost) * (tactic?.power ?: 1f) *
+        val dmg = (calcDmg(me, target, attack) * q.power * bonus * (1f + boost) *
+            (if (shield) .65f else 1f) * (if (batchOrder != null) 1.25f else 1f) * (tactic?.power ?: 1f) *
             (if (focused) 1.3f else 1f) * (if (exposed) 1.2f else 1f)).roundToInt()
+        bestHit = max(bestHit,dmg)
+        shield = false
         focused = q.move.effect == "focus"
         exposed = q.move.effect == "break"
         guarded = q.move.effect == "guard"
         lastMove = "$id.${sk.id}"
-        receipt = quoteLine(q) + if (market.tier(id) > q.tier) "  ↑T" + market.tier(id) else ""
+        receipt = if (batchOrder != null) t("job.billed",batchOrder.times,Market.money(amount)) else quoteLine(q)
+        if (market.tier(id) > q.tier) {
+            val up = t("job.up",cardName(id),market.tier(id),skillName(me.def,me.def.skills.last()))
+            receipt = up
+            news = up
+        }
         if (boost > 0f) receipt += "  +" + (boost * 100).roundToInt() + "%"
         message = q.model + "\n" + moveName + " · " + t("fx." + q.move.effect)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
@@ -973,6 +1122,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         if (healed > 0) receipt = "Suno  +" + healed + " HP"
         turn++
+        planReply()
         val f = foe ?: return
         if (f.hp <= 0) return
         when (boss?.mech) {
@@ -1002,10 +1152,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             endTurn()
             return
         }
-        val enemyMoves = target.def.skills
-        val count = if (enemyMoves.last().id == "signature") enemyMoves.size - 1 else enemyMoves.size
-        val sk = enemyMoves[Random.nextInt(count)]
-        var dmg = (calcDmg(target, me, sk) * counter).roundToInt()
+        val sk = target.def.skills[intent]
+        recovery = sk.pw == 0
+        val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && boss != null) 1.25f else 1f)
+        var dmg = (calcDmg(target, me, sk) * counter * power).roundToInt()
         val accused = mech == "distill" && me.def.id in Story.ACCUSED
         if (accused) dmg = (dmg * 1.5f).roundToInt()
         if (guarded) dmg = (dmg * .55f).roundToInt()
@@ -1015,12 +1165,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0,
             if (beast != null && sk.id == "pulse") beast.fx else "seal", "", target.lv)
         cast = SkillFx(move, profile?.color ?: beast?.color ?: cGold, true, dmg, {
-            me.hp = max(0, me.hp - dmg)
-        }, { afterCounter(me, target, sk, dmg, accused) })
+            if (sk.pw == 0) {
+                if (sk.eff == "heal") target.hp = min(target.hpMax,target.hp+max(1,target.hpMax/10))
+                else shield = true
+            } else me.hp = max(0, me.hp - dmg)
+        }, { afterCounter(me, target, sk, dmg, accused && sk.pw > 0) })
     }
 
     private fun afterCounter(me: Mon, target: Mon, sk: Skill, dmg: Int, accused: Boolean) {
-        message = "$message\n" + t("battle.counter", name(target), skillName(target.def, sk), dmg)
+        message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
+            else t("battle.counter", name(target), skillName(target.def, sk), dmg)
         if (accused && me.hp > 0 && me.status == null && Random.nextFloat() < 0.4f) {
             me.status = "ban"
             message = "$message\n" + t("mech.distill", name(me))
@@ -1044,6 +1198,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (drinks <= 0) { message = t("drink.out"); return }
         drinks--
         totalSpend += 5
+        spentInFight += 5 * Market.USD
         val heal = min(me.hpMax - me.hp, (me.hpMax * 0.4f).roundToInt())
         me.hp += heal
         message = t("drink.ok", name(me), heal)
@@ -1059,6 +1214,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         // 倒下的队友扶起来 30%（照网页版），接着走剧本
         party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
         val beat = moment
+        val medal = if (sideFight) beat?.id else null
+        val report = t("combat.report", turn+1, bestHit, Market.money(spentInFight))
+        record.win(medal)
+        saveProgress()
         leaveBattle()
         val beast = Wild.byId[target.def.id]
         if (beast != null) {
@@ -1067,13 +1226,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             drinks += loot
             val rank = rankOf("suno")
             message = t("wild.win", name(target), loot, field.wins, rank)
+            news?.let { message += "\n"+it }
             saveProgress()
             nextStep()
             return
         }
         val result = if (beat?.selected != null) aiSays(beat.speaker, "live.${beat.id}.end${beat.selected}")
             else Step.Talk(::narrator, target.def.art) { t("battle.won", name(target)) }
-        pushFront(listOf(result))
+        val note = news
+        val summary = Step.Talk(::narrator,party[activeIdx].def.id) {
+            listOfNotNull(report,note,medal?.let { t("guide.won", record.medals.size) }).joinToString("\n")
+        }
+        pushFront(listOf(summary,result))
         nextStep()
     }
 
@@ -1125,6 +1289,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         prefs.putLong("fraction", fraction)
         prefs.putString("ledger", market.encode())
         prefs.putString("field", field.encode())
+        prefs.putString("season", record.encode())
         prefs.putInteger("q", questIdx)
         prefs.putInteger("teamLv", teamLv)
         prefs.putString("starter", starter)
@@ -1140,6 +1305,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private fun loadProgress() {
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
         questIdx = prefs.getInteger("q", 0).coerceIn(0, Story.QUESTS.size)
+        record.restore(prefs.getString("season", ""), questIdx)
         teamLv = prefs.getInteger("teamLv", Story.START_LV).coerceIn(1, 999)
         starter = prefs.getString("starter", "")
         drinks = prefs.getInteger("drinks", Story.DRINKS).coerceIn(0, 99)
@@ -1183,6 +1349,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             fraction = fraction,
             ledger = market.encode(),
             field = field.encode(),
+            season = record.encode(),
             hairStyle = hairStyle,
             hairColor = hairColor,
             clothColor = clothColor,
@@ -1260,6 +1427,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         teamView = false
         activeIdx = d.activeIdx.coerceIn(0, max(0, party.size - 1))
         questIdx = q
+        record.restore(d.season, q)
         teamLv = st?.teamLv?.coerceIn(1, 999) ?: Story.START_LV
         starter = st?.starter ?: ""
         drinks = st?.drinks?.coerceIn(0, 99) ?: Story.DRINKS
@@ -1287,8 +1455,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         prefs.flush()
         saveProgress()
 
-        scene = "MAP"
-        message = t("load.ok", playerName, episode, d.saveCode) + (if (st == null) "\n" + t("load.oldSave") else "")
+        scene = if (totalSpend >= budgetCap) "END" else "MAP"
+        message = if (scene == "END") t("end.cardDeclined", playerName, bill()) else t("load.ok", playerName, episode, d.saveCode) + (if (st == null) "\n" + t("load.oldSave") else "")
         rebuildButtons()
         updateMusic()
     }
@@ -1314,6 +1482,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             previewButtons()
             return
         }
+        guide?.let {
+            guideButtons(it)
+            return
+        }
         if (archive.isNotEmpty()) {
             momentButtons(archive[page], true)
             return
@@ -1323,7 +1495,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 premiere = false
                 rebuildButtons()
             })
-            val unlocked = questIdx > 1
+            val unlocked = questIdx > 1 && scene == "MAP"
             buttons.add(Btn(Rectangle(20f, 25f, if (unlocked) 110f else 230f, 29f), t("lab")) { openPreview() })
             if (unlocked) buttons.add(Btn(Rectangle(140f, 25f, 110f, 29f), t("live.archive")) { openArchive() })
             return
@@ -1377,6 +1549,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                         })
                     }
                 } else {
+                    action(15,149,78,29,t(if (curQuest() == null) "guide.SEASON" else "guide.go"),2) { followQuest() }
+                    action(97,149,76,29,t("guide.CARDS")) { openGuide(Guide.CARDS) }
+                    action(177,149,78,29,t("guide.HUNT")) { openGuide(Guide.HUNT) }
+                    action(101,417,68,15,"",-1) { openGuide(Guide.SEASON) }
                     buttons.add(Btn(Rectangle(111f, 106f, 48f, 34f), "▲", 0, 0 to -1) { movePlayer(0, -1) })
                     buttons.add(Btn(Rectangle(57f, 70f, 48f, 34f), "◀", 0, -1 to 0) { movePlayer(-1, 0) })
                     buttons.add(Btn(Rectangle(165f, 70f, 48f, 34f), "▶", 0, 1 to 0) { movePlayer(1, 0) })
@@ -1407,21 +1583,29 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 }
             }
             "BATTLE" -> {
-                if (battleMenu == "LIVE") {
+                if (battleMenu == "JOB") {
+                    projectButtons()
+                } else if (battleMenu == "SWAP") {
+                    switchButtons()
+                } else if (battleMenu == "LIVE") {
                     momentButtons(requireNotNull(moment), false)
                 } else if (battleMenu == "MAIN") {
                     buttons.add(Btn(Rectangle(16f, 104f, 116f, 36f), t("btn.fight")) { endIntro(); battleMenu = "FIGHT"; rebuildButtons() })
                     buttons.add(Btn(Rectangle(138f, 104f, 116f, 36f), t("btn.bag")) { endIntro(); battleMenu = "BAG"; rebuildButtons() })
-                    buttons.add(Btn(Rectangle(16f, 62f, 116f, 36f), t("btn.switch")) {
-                        endIntro()
-                        val old = party[activeIdx]
-                        for (k in 1 until party.size) {
-                            val nxt = (activeIdx + k) % party.size
-                            if (party[nxt].hp > 0) { activeIdx = nxt; break }
+                    action(16,62,116,36,t("btn.switch")) { endIntro(); battleMenu = "SWAP"; rebuildButtons() }
+                    if (!projectUsed && party[activeIdx].status != "ban" && project() != null) {
+                        action(16,20,116,36,t("job.title"),2) {
+                            endIntro()
+                            projectSize = 1
+                            battleMenu = "JOB"
+                            rebuildButtons()
                         }
-                        message = if (party[activeIdx] === old) t("switch.none")
-                        else t("switch.ok", playerName, name(old), name(party[activeIdx]))
-                    })
+                    }
+                    action(138,20,116,36,t("combat.speed",if (fast) 2 else 1),0) {
+                        fast = !fast
+                        Gdx.app.getPreferences("ai_trainer_save").putBoolean("speed", fast).flush()
+                        rebuildButtons()
+                    }
                     buttons.add(Btn(Rectangle(138f, 62f, 116f, 36f), t("btn.run")) {
                         storyLose(t("battle.giveUp", playerName))
                     })
@@ -1435,16 +1619,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                         val def = requireNotNull(me).def
                         val skn = skillName(def, sk)
                         val q = battleQuote(def.id, sk.id)
-                        val lbl = skn + "\n" + if (q.local) t("local") else "$" + Market.money(q.fee)
+                        val cost = if (q.local) t("local") else "$" + Market.money(q.fee)
+                        val lbl = skn + "\n" + cost + " · " + t("fx.${q.move.effect}")
                         buttons.add(Btn(Rectangle(16f + col * 122f, 108f - row * 43f, 116f, 39f), lbl, if (sk.id == "signature") 2 else 1) {
-                            if (moment?.let { it.selected == null } == true && me.status != "ban") {
-                                pendingSkill = i
-                                battleMenu = "LIVE"
-                            } else {
-                                battleMenu = "MAIN"
-                                playerAttack(i)
-                            }
-                            if (scene == "BATTLE") rebuildButtons()
+                            chooseMove(i)
                         })
                     }
                     buttons.add(Btn(Rectangle(138f, 41f, 116f, 20f), t("effort.${market.effort}"), 2) {
@@ -1578,11 +1756,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     // ==================== 画面 ====================
 
-    override fun render() {
-        val dt = min(Gdx.graphics.deltaTime, 0.1f)
+    override fun render() = renderFrame(min(Gdx.graphics.deltaTime, 0.1f))
+
+    internal fun renderFrame(dt: Float) {
         animT += dt
         cast?.let {
-            if (it.advance(dt)) {
+            if (it.advance(if (fast && !preview) dt * 2f else dt)) {
                 cast = null
                 it.finish()
             }
@@ -1593,6 +1772,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         if (shakeT > 0f) shakeT = max(0f, shakeT - dt)
         if (stepBob > 0f) stepBob = max(0f, stepBob - dt)
+        tickWalk(dt)
         heldDir?.let { (hx, hy) ->
             heldT -= dt
             if (heldT <= 0f) { heldT = 0.16f; movePlayer(hx, hy) }
@@ -1621,8 +1801,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             }
         }
         when {
+            guide != null && !preview -> drawGuide(requireNotNull(guide))
             archive.isNotEmpty() -> drawMoment(archive[page], true)
             premiere && !preview -> drawPremiere()
+            scene == "BATTLE" && battleMenu == "JOB" -> drawProject()
             scene == "BATTLE" && battleMenu == "LIVE" -> drawMoment(requireNotNull(moment), false)
             else -> {
                 drawBackdrop()
@@ -1638,6 +1820,263 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     }
 
     private var archivePick: Int? = null
+
+    private enum class Guide { CARDS, HUNT, SEASON }
+    private var guide: Guide? = null
+    private var sheet = 0
+    private var inspectId: String? = null
+    private var challenge: Story.Quest? = null
+    private val record = SeasonRecord()
+    private val path = ArrayDeque<Campaign.Cell>()
+    private var walkTime = 0f
+    private val roster by lazy {
+        (Campaign.starters + listOf("gpt", "deepseek", "claude", "grok", "gemini", "minimax") +
+            previewIds.sortedBy { it in Support.ids }).distinct()
+    }
+
+    private fun action(x: Int, y: Int, w: Int, h: Int, label: String, style: Int = 1, click: () -> Unit) {
+        buttons.add(Btn(Rectangle(x.toFloat(), y.toFloat(), w.toFloat(), h.toFloat()), label, style, onClick = click))
+    }
+
+    private fun openGuide(tab: Guide?) {
+        heldDir = null
+        guide = tab
+        sheet = 0
+        inspectId = null
+        challenge = null
+        rebuildButtons()
+    }
+
+    private fun follow(x: Int, y: Int) {
+        openGuide(null)
+        path.clear()
+        path.addAll(Campaign.route(Campaign.Cell(px, py), Campaign.Cell(x, y), questIdx, ::recruited))
+        walkTime = 0f
+        message = t(if (path.isEmpty()) "guide.blocked" else "guide.walk")
+    }
+
+    private fun followQuest() {
+        val q = curQuest()
+        if (q == null) openGuide(Guide.SEASON) else follow(q.atX, q.atY)
+    }
+
+    private fun tickWalk(dt: Float) {
+        if (path.isEmpty()) return
+        if (scene != "MAP" || storyBusy() || preview || guide != null || archive.isNotEmpty()) {
+            path.clear()
+            return
+        }
+        walkTime -= dt
+        if (walkTime > 0f) return
+        walkTime = .135f
+        val next = path.removeFirst()
+        val dx = next.x - px
+        val dy = next.y - py
+        if (kotlin.math.abs(dx) + kotlin.math.abs(dy) != 1) {
+            path.clear()
+            return
+        }
+        movePlayer(dx, dy)
+        if (storyBusy() || next.x != px || next.y != py) path.clear()
+    }
+
+    private fun source(id: String) = Story.NPCS.firstOrNull { it.recruit && it.id == id && npcVisible(it) }
+    private fun cardHint(id: String): String {
+        val npc = source(id)
+        val chapter = Story.QUESTS.indexOfFirst { Campaign.reward(it, starter) == id }
+        return when {
+            party.any { it.def.id == id } -> t("guide.deployed")
+            recruited(id) -> t("guide.reserve")
+            npc != null -> t("region.${Story.regionAt(npc.x,npc.y)}")
+            chapter >= 0 -> t("guide.story", chapter+1)
+            else -> t("guide.later", Story.NPCS.first { it.id == id }.fromQ)
+        }
+    }
+
+    private fun guideButtons(tab: Guide) {
+        val id = inspectId
+        val q = challenge
+        if (id != null) {
+            val npc = source(id)
+            if (npc != null) action(16,94,238,38,t("guide.find",cardName(id)),2) { follow(npc.x,npc.y) }
+            else if (!recruited(id) && curQuest() != null) action(16,94,238,38,t("guide.go"),2) { followQuest() }
+            else if (recruited(id)) action(16,94,238,38,t("btn.team"),2) {
+                guide = null
+                inspectId = null
+                teamView = true
+                teamPage = maxOf(0, bench.indexOfFirst { it.def.id == id }) / TEAM_PAGE
+                teamSel = party.indexOfFirst { it.def.id == id }
+                message = party.getOrNull(teamSel)?.let { teamInfo(it) } ?: t("team.hint")
+                rebuildButtons()
+            }
+            action(16,44,116,38,t("guide.demo")) {
+                previewIndex = previewIds.indexOf(id)
+                previewRank = rankOf(id)
+                openPreview()
+            }
+            action(138,44,116,38,t("btn.back"),0) { inspectId = null; rebuildButtons() }
+            return
+        }
+        if (q != null) {
+            action(16,90,238,40,t("guide.accept"),2) {
+                val rival = Campaign.replayBoss(q, starter, teamLv)
+                guide = null
+                challenge = null
+                runScript(listOf(Step.Fight(rival.foe, rival.lv, rival, true, q.id) {
+                    t("side.in",cardName(rival.foe))
+                }))
+            }
+            action(16,40,238,36,t("btn.back"),0) { challenge = null; rebuildButtons() }
+            return
+        }
+        Guide.entries.forEachIndexed { i, mode ->
+            action(15+i*81,392,78,28,t("guide.${mode.name}"),if (tab == mode) 2 else 0) { openGuide(mode) }
+        }
+        val pages = (roster.size + 5) / 6
+        when (tab) {
+            Guide.CARDS -> {
+                roster.drop(sheet*6).take(6).forEachIndexed { i, card ->
+                    action(15+i%2*123, 282-i/2*108,117,101,"",-1) { inspectId = card; rebuildButtons() }
+                }
+                for (delta in listOf(-1,1)) action(if (delta < 0) 15 else 183,17,72,34,if (delta<0) "◀" else "▶",0) {
+                    sheet = (sheet + delta).mod(pages)
+                    rebuildButtons()
+                }
+            }
+            Guide.HUNT -> if (party.isNotEmpty()) Wild.all.forEachIndexed { i, b ->
+                if (field.available(b)) action(15,338-i*44,240,40,"",-1) { follow(b.x,b.y) }
+            }
+            Guide.SEASON -> Story.QUESTS.drop(1).forEachIndexed { i, quest ->
+                if (questIdx > i+1) action(15,344-i*38,240,34,"",-1) { challenge = quest; rebuildButtons() }
+            }
+        }
+        action(94,17,82,34,t("btn.back"),1) { openGuide(null) }
+    }
+
+    private fun drawGuide(tab: Guide) {
+        studioLights()
+        inspectId?.let { drawProfile(it); return }
+        challenge?.let { drawChallenge(it); return }
+        val count = party.size + bench.size
+        batch.begin()
+        hud.label(t("guide.title"),44f,466f,150f,Color.WHITE,14f)
+        val stats = when (tab) {
+            Guide.CARDS -> t("guide.count",count,roster.size,sheet+1,(roster.size+5)/6)
+            Guide.HUNT -> if (party.isEmpty()) t("guide.need") else t("guide.wild",field.wins,rankOf("suno"))
+            Guide.SEASON -> t("guide.stats",questIdx,Story.QUESTS.size,record.medals.size,record.victories)
+        }
+        hud.label(stats,15f,437f,240f,hud.mint,11f)
+        batch.end()
+        when (tab) {
+            Guide.CARDS -> roster.drop(sheet*6).take(6).forEachIndexed { i, id ->
+                val x = 15f + i%2 * 123f
+                val y = 282f - i/2 * 108f
+                val own = recruited(id)
+                val accent = market.profiles.getValue(id).color
+                shapes.begin(ShapeRenderer.ShapeType.Filled)
+                hud.plate(x,y,117f,101f,if(own) accent else hud.line,hud.panel)
+                shapes.rect(x+3f,y+28f,111f,69f,hud.deep,hud.raised,hud.dusk,hud.deep)
+                shapes.color = if (own) accent else hud.line
+                shapes.circle(x+53f,y+60f,30f,48)
+                shapes.color = hud.panel
+                shapes.circle(x+53f,y+60f,28.5f,48)
+                hud.pill(x+83f,y+76f,30f,19f,if (own) accent else hud.line)
+                shapes.end()
+                batch.begin()
+                hdArt(id)?.let { drawStanding(it,x+50f,y+28f,68f,70f) }
+                hud.label(if (own) "T${rankOf(id)}" else "?",x+83f,y+86f,30f,if(own) hud.deep else Color.WHITE,10f)
+                hud.label(cardName(id),x+3f,y+19f,111f,Color.WHITE,11f)
+                hud.label(cardHint(id),x+3f,y+7.5f,111f,if(own) hud.mint else hud.muted,8.5f)
+                batch.end()
+            }
+            Guide.HUNT -> Wild.all.forEachIndexed { i,b ->
+                val y = 338f-i*44f
+                val open = field.available(b) && party.isNotEmpty()
+                shapes.begin(ShapeRenderer.ShapeType.Filled)
+                hud.plate(15f,y,240f,40f,if(open) b.color else hud.line,hud.panel)
+                Wild.draw(shapes,b,37f,y+5f,11f,animT)
+                shapes.end()
+                batch.begin()
+                hud.label(cardName(b.id)+"   Lv"+b.level(teamLv),60f,y+27f,114f,Color.WHITE,11f,Align.left)
+                hud.label(t("region.${Story.regionAt(b.x,b.y)}"),60f,y+12f,115f,hud.muted,9f,Align.left)
+                hud.label(if (open) t("guide.track") else if (party.isEmpty()) "—" else t("guide.wait",field.remaining(b)),
+                    176f,y+20f,71f,if (open) hud.mint else hud.muted,10f)
+                batch.end()
+            }
+            Guide.SEASON -> {
+                Story.QUESTS.drop(1).forEachIndexed { i,q ->
+                    val y = 344f - i*38f
+                    val open = questIdx > i+1
+                    val won = q.id in record.medals
+                    val color = if (won) hud.amber else if(open) hud.mint else hud.line
+                    shapes.begin(ShapeRenderer.ShapeType.Filled)
+                    hud.plate(15f,y,240f,34f,color,hud.panel)
+                    hud.pill(20f,y+6f,24f,22f,color)
+                    shapes.end()
+                    batch.begin()
+                    hud.label((i+1).toString(),20f,y+17f,24f,if(open) hud.deep else Color.WHITE,11f)
+                    hud.label(if (open) t("live.${q.id}.title") else "???",50f,y+17f,143f,Color.WHITE,10f,Align.left)
+                    hud.label(t(if(won) "guide.gold" else if(open) "guide.rematch" else "guide.locked"),195f,y+17f,55f,if(open) color else hud.muted,9f)
+                    batch.end()
+                }
+                batch.begin()
+                hud.label(t("guide.seasonHint"),12f,65f,246f,hud.muted,9f)
+                batch.end()
+            }
+        }
+    }
+
+    private fun drawProfile(id: String) {
+        val rank = rankOf(id)
+        val p = market.profiles.getValue(id)
+        val q = battleQuote(id,"signature")
+        val next = Market.gates.getOrNull(rank+1)
+        val start = Market.gates[rank] * Market.USD
+        val progress = if (q.local) rank / 11f else if (next == null) 1f else
+            (market.spent(id)-start).toFloat() / (next*Market.USD-start)
+        batch.begin()
+        hud.label(cardName(id),44f,466f,150f,p.color,15f)
+        val place = Story.NPCS.firstOrNull { it.id == id }
+        drawBg(place?.let { Story.regionAt(it.x,it.y) } ?: "premiere",0f,260f,VW,182f)
+        hdArt(id)?.let { drawStanding(it,135f,245f,195f,195f) }
+        batch.end()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.plate(14f,143f,242f,134f,p.color,hud.panel)
+        hud.pill(21f,264f,135f,24f,p.color)
+        hud.pill(25f,182f,220f,5f,hud.deep)
+        hud.pill(25f,182f,220f*progress.coerceIn(0f,1f),5f,p.color)
+        shapes.end()
+        batch.begin()
+        hud.label(cardHint(id),25f,276f,127f,hud.deep,10f)
+        hud.label("T$rank   "+q.model,25f,246f,220f,Color.WHITE,13f)
+        hud.label(skillName(cards.getValue(id),cards.getValue(id).skills.last()),24f,224f,222f,p.color,12f)
+        hud.label(if (q.local) t("support.$id") else "$"+Market.money(market.spent(id))+
+            (next?.let { "  /  $$it" } ?: "  MAX"),24f,202f,222f,hud.amber,10f)
+        val hint = when {
+            next == null -> t("lab.max")
+            q.local -> t("lab.support")
+            else -> t("guide.next",I18n.opt("signature.$id.${rank+1}") ?: p.titles[rank+1])
+        }
+        hud.label(hint,23f,162f,224f,hud.muted,10f)
+        batch.end()
+    }
+
+    private fun drawChallenge(q: Story.Quest) {
+        val b = Campaign.replayBoss(q,starter,teamLv)
+        batch.begin()
+        hud.label(t("guide.rematch"),44f,466f,150f,hud.amber,13f)
+        drawBg(Story.regionAt(q.atX,q.atY),0f,263f,VW,178f)
+        hdArt(b.foe)?.let { drawStanding(it,135f,251f,183f,174f) }
+        batch.end()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.plate(14f,145f,242f,129f,hud.amber,hud.panel)
+        shapes.end()
+        batch.begin()
+        hud.label(t("live.${q.id}.title"),23f,250f,224f,Color.WHITE,13f)
+        hud.label(cardName(b.foe)+"    Lv${b.lv}",23f,222f,224f,hud.coral,12f)
+        hud.paragraph(t("guide.rules"),25f,204f,220f,51f,11f)
+        batch.end()
+    }
 
     private fun openArchive() {
         heldDir = null
@@ -1672,7 +2111,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             }
         }
         buttons.add(Btn(Rectangle(95f, 18f, 80f, 30f), t("btn.back"), 0) {
-            if (replay) archive = emptyList() else battleMenu = "FIGHT"
+            if (replay) archive = emptyList() else {
+                battleMenu = if (order == null) "FIGHT" else "JOB"
+                order = null
+            }
             rebuildButtons()
         })
     }
@@ -1755,8 +2197,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             val def = party[activeIdx].def
             val sk = def.skills[pendingSkill]
             val q = battleQuote(def.id, sk.id)
-            hud.label(skillName(def, sk) + "   " + quoteLine(q), 14f, 171f, 242f, hud.amber, 10f)
-            hud.label(t("live.confirm"), 14f, 156f, 242f, hud.muted, 9f)
+            val cost = order?.let { t("job.billed",it.times,Market.money(it.fee)) } ?: quoteLine(q)
+            hud.label(skillName(def, sk) + "   " + cost, 14f, 171f, 242f, hud.amber, 10f)
+            hud.label(t(if (order == null) "live.confirm" else "job.confirm"), 14f, 156f, 242f, hud.muted, 9f)
         }
         batch.end()
     }
@@ -1770,7 +2213,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             shapes.circle(x,y,.18f + b*.43f,8)
         }
         hud.plate(SX-4f,SY-4f,SW+8f,SH+8f,hud.line,hud.deep)
-        if (!preview && scene != "CREATE") hud.pill(101f,417f,68f,15f,hud.raised)
+        if (!preview && scene != "CREATE") hud.pill(if (scene == "BATTLE") 16f else 101f,417f,
+            if (scene == "BATTLE") 238f else 68f,15f,hud.raised)
         if (preview || scene == "BATTLE") hud.pill(16f,150f,238f,46f,hud.panel,6f)
         shapes.end()
 
@@ -1779,7 +2223,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         hud.label(title, 74f, 465f, 121f, Color.WHITE, 17f)
         val sub = if (preview) name(cards.getValue(previewIds[previewIndex])) else if (scene == "CREATE") t("create.sub") else t("era.${era()}")
         hud.label(sub, SX, 443f, SW, hud.mint, 11f)
-        if (!preview && scene != "CREATE") hud.label(t("ep.badge", episode),101f,425f,68f,hud.muted,9f)
+        if (!preview && scene == "BATTLE") {
+            val target = requireNotNull(foe)
+            val sk = target.def.skills[intent]
+            val risk = when {
+                party[activeIdx].status == "ban" -> t("combat.ban")
+                shield -> t("combat.guard")
+                else -> incoming(sk)
+            }
+            hud.label(t("combat.intent",turn+1,skillName(target.def,sk),risk),19f,425f,232f,
+                if (dangerous() || shield) hud.amber else hud.mint,10f)
+        } else if (!preview && scene != "CREATE") hud.label(t("ep.badge", episode),101f,425f,68f,hud.muted,9f)
         if (preview) {
             val id = previewIds[previewIndex]
             val q = previewQuote()
@@ -1800,12 +2254,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             val next = Market.gates.getOrNull(rank + 1)?.let { " / $$it" } ?: " MAX"
             hud.label(if (id in Support.ids) t("support.$id") else "$" + Market.money(market.spent(id)) + next,
                 24f,173f,222f,Color.WHITE,10f,Align.left)
-            hud.label(if (battleMenu == "FIGHT" || receipt.isEmpty()) t("spend.label") + " $" + bill() else receipt,
+            val budget = t("job.left",Market.money(remaining()))
+            hud.label(if (battleMenu == "FIGHT" || receipt.isEmpty()) budget else receipt,
                 24f,159f,222f,hud.muted,9f,Align.left)
         } else if (scene == "MAP" || scene == "END") {
-            hud.label(t("spend.label"), SX, 187f, SW, hud.muted)
-            val over = totalSpend >= budgetCap * .75f
-            hud.label("$" + bill(), SX, 165f, SW, if (over) hud.coral else hud.amber, 18f)
+            if (scene == "MAP" && !storyBusy()) {
+                hud.label(t("spend.label")+"  $"+bill()+"  /  $"+budgetCap,SX,189f,SW,hud.amber,10f)
+            } else {
+                hud.label(t("spend.label"), SX, 187f, SW, hud.muted)
+                val over = totalSpend >= budgetCap * .75f
+                hud.label("$" + bill(), SX, 165f, SW, if (over) hud.coral else hud.amber, 18f)
+            }
             hud.label(t("disclaimer"), SX, 9f, SW, hud.muted, 8f)
         }
         batch.end()
@@ -1975,6 +2434,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
                 }
             }
         }
+        for ((i, cell) in path.withIndex()) {
+            if (cell.x !in cx0 until cx0+cols || cell.y !in cy0 until cy0+rows) continue
+            val x = sx(cell.x)+8f
+            val y = sy(cell.y)+8f
+            shapes.color = hud.deep
+            shapes.circle(x,y,2.6f,10)
+            shapes.color = if (i == 0) hud.amber else hud.mint
+            shapes.circle(x,y,1.8f,10)
+        }
         // 主线目标发光
         if (q != null && q.atX in cx0 until cx0 + cols && q.atY in cy0 until cy0 + rows) {
             shapes.setColor(1f, 0.82f, 0.25f, 0.35f + 0.45f * pulse)
@@ -2031,7 +2499,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             card != null -> drawSceneCard(card)
             tk != null -> drawTalk(tk.who(), tk.art, tk.text())
             ch != null -> drawTalk(ch.who(), ch.art, ch.text())
-            else -> drawDialog(message)
+            else -> drawDialog(if (path.isEmpty()) message else t("guide.walk"))
         }
     }
 
@@ -2435,6 +2903,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     }
 
     override fun pause() {
+        heldDir = null
+        path.clear()
         if (scene != "CREATE") saveProgress()
     }
 

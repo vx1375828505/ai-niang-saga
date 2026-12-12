@@ -28,6 +28,7 @@ object Wild {
             private set
         fun step() { for (i in wait.indices) if (wait[i] > 0) wait[i]-- }
         fun available(b: Beast) = wait[all.indexOf(b)] == 0
+        fun remaining(b: Beast) = wait[all.indexOf(b)]
         fun defeat(b: Beast) {
             if (!available(b)) return
             wait[all.indexOf(b)] = 24

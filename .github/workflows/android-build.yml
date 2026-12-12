@@ -53,6 +53,20 @@ jobs:
       - name: Build Debug APK (arm64-v8a)
         run: gradle :android:assembleDebug --no-daemon --stacktrace
 
+      - name: Check the rendered game and input flow
+        run: xvfb-run -a gradle :core:screenCheck --no-daemon --stacktrace
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+
+      - name: Save game screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-screens
+          path: core/build/screens/*.png
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Rename APK
         id: ver
         run: |

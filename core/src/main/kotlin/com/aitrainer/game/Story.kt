@@ -128,12 +128,13 @@ object Story {
     val NPCS = listOf(
         Npc("rival", null, 18, 20),
         Npc("deepseek", "deepseek", 5, 16, hideAfterQ = 4),
-        Npc("kimi", "kimi", 11, 26, lines = 3),
-        Npc("gemini", "gemini", 25, 18, lines = 3),
+        Npc("kimi", "kimi", 11, 26, lines = 3, recruit = true, fromQ = Q2023),
+        Npc("gemini", "gemini", 25, 18, lines = 3, recruit = true, fromQ = Q2023),
         Npc("glm", "glm", 6, 12, lines = 3),
-        Npc("minimax", "minimax", 20, 38, lines = 3),
+        Npc("minimax", "minimax", 20, 38, lines = 3, recruit = true, fromQ = Q2023),
         // ---- 第二批：路边切磋、赢了加入（站在路边一格，不挡路） ----
         // 开源丛林：开源模型和工具
+        side("doubao", 16, 25, 3), side("qianwen", 19, 16, 3),
         side("llama", 7, 13, Q2023), side("mistral", 4, 14, Q2023), side("moss", 8, 16, Q2023),
         side("rwkv", 5, 19, Q2023), side("comfyui", 7, 19, Q2023), side("ollama", 4, 20, Q2023),
         // 算力中心：芯片和显卡家的
