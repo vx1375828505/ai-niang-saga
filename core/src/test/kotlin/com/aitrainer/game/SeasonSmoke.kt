@@ -19,7 +19,20 @@ object SeasonSmoke {
             setPreferencesConfig(TempFiles.createTempDirectory("ai-saga").toString()+"/", Files.FileType.Absolute)
         }
         Lwjgl3Application(object : ApplicationAdapter() {
-            private var game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
+            private var exported = ""
+            private val files = object : GamePlatform {
+                override val appVersion = "1.1.0"
+                override fun logError(where: String, error: Throwable?, detail: String) {
+                    throw IllegalStateException(where + detail, error)
+                }
+                override fun exportLog() {}
+                override fun writeSave(fileName: String, text: String, onDone: (Boolean,String)->Unit) {
+                    exported = text
+                    onDone(true,fileName)
+                }
+                override fun pickSave(onPicked: (String?, String?)->Unit) = onPicked(exported,null)
+            }
+            private var game = AiTrainerGame(files, kotlin.random.Random(20261213))
             override fun create() {
                 val prefs = Gdx.app.getPreferences("ai_trainer_save")
                 prefs.clear()
@@ -49,6 +62,21 @@ object SeasonSmoke {
                 capture("01-title")
                 tap(130,85)
                 capture("02-map")
+                tap(247,466)
+                tap(219,277)
+                check(prefs.getBoolean("effects") && !prefs.getBoolean("music"))
+                val pointer = Gdx.input.inputProcessor
+                check(pointer.touchDown(64,298,0,0))
+                check(pointer.touchDragged(270,298,0))
+                pointer.touchUp(270,298,0,0)
+                check(kotlin.math.abs(prefs.getFloat("musicVolume") - .5f) < .001f)
+                tap(244,240)
+                check(prefs.getFloat("effectsVolume") == 1f)
+                capture("19-settings")
+                tap(70,157)
+                check(SaveFile.parse(exported) is SaveFile.Result.Ok)
+                tap(200,157)
+                check(prefs.getInteger("q") == 1)
                 tap(135,165)
                 capture("03-roster")
                 tap(52,330)
