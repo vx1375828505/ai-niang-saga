@@ -219,6 +219,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             platform?.logError(where, e)
         }
         addPeopleCards()
+        for (b in Wild.all) {
+            cards[b.id] = CardDef(b.id, b.id, b.type, b.id, 240 + b.strength * 100,
+                60 + b.strength * 15, 55 + b.strength * 10, 50,
+                listOf(Skill("pulse", b.id, 36 + b.strength * 6, 0, 1f, null, null, ""),
+                    Skill("surge", b.id, 55 + b.strength * 8, 0, 1f, null, null, "")))
+        }
         loadFonts()
         loadSprites()
         loadMusic()
@@ -228,6 +234,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         totalSpend = prefs.getInteger("total", 0)
         fraction = prefs.getLong("fraction", 0L)
         market.restore(prefs.getString("ledger", ""))
+        field.restore(prefs.getString("field", ""))
         playerName = prefs.getString("name", "")
         playerId = prefs.getString("playerId", "")
         if (playerName.isNotBlank() && playerId.isBlank()) {
@@ -298,9 +305,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     // ==================== 载入 ====================
 
+    private val field = Wild.Field()
     private val domestic = mutableSetOf<String>()
     private fun supports() = party.filter { it.hp > 0 && it.def.id in Support.ids }.map { it.def.id }.toSet()
-    private fun rankOf(id: String) = if (id in Support.ids) Support.rank(teamLv) else market.tier(id)
+    private fun rankOf(id: String) = if (id in Support.ids) min(11, Support.rank(teamLv) + field.wins / 3) else market.tier(id)
     private fun battleQuote(id: String, sk: String) =
         market.quote(id, sk, rankOf(id), optimize = "ollama" in supports())
 
@@ -613,6 +621,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         px = nx
         py = ny
+        field.step()
         stepBob = 0.12f
         if (++stepsSinceSave >= 12) saveProgress()
 
@@ -627,6 +636,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             sceneCard = q
             rebuildButtons()
             return
+        }
+        if (party.isNotEmpty()) {
+            val beast = Wild.all.firstOrNull { it.x == px && it.y == py && field.available(it) }
+            if (beast != null) {
+                heldDir = null
+                val lv = beast.level(teamLv)
+                runScript(listOf(Step.Choose({ cardName(beast.id) }, null,
+                    { t("wild.ask", cardName(beast.id), lv) },
+                    listOf({ t("btn.fight") }, { t("side.no") })) { pick ->
+                    if (pick == 0) pushFront(listOf(Step.Fight(beast.id, lv, null, side = true) {
+                        t("side.in", cardName(beast.id))
+                    }))
+                }))
+                return
+            }
         }
         if (ch == 'D') {
             val b = Story.BUILDINGS.firstOrNull { it.doorX == px && it.doorY == py }
@@ -974,8 +998,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (guarded) dmg = (dmg * .55f).roundToInt()
         guarded = false
         val profile = market.profiles[target.def.id]
-        val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0, "seal", "")
-        cast = SkillFx(move, profile?.color ?: cGold, true, dmg, {
+        val beast = Wild.byId[target.def.id]
+        val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0,
+            if (beast != null && sk.id == "pulse") beast.fx else "seal", "", target.lv)
+        cast = SkillFx(move, profile?.color ?: beast?.color ?: cGold, true, dmg, {
             me.hp = max(0, me.hp - dmg)
         }, { afterCounter(me, target, sk, dmg, accused) })
     }
@@ -1020,6 +1046,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         // 倒下的队友扶起来 30%（照网页版），接着走剧本
         party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
         leaveBattle()
+        val beast = Wild.byId[target.def.id]
+        if (beast != null) {
+            field.defeat(beast)
+            val loot = min(99 - drinks, if (beast.strength == 3) 2 else 1)
+            drinks += loot
+            val rank = rankOf("suno")
+            message = t("wild.win", name(target), loot, field.wins, rank)
+            saveProgress()
+            nextStep()
+            return
+        }
         pushFront(listOf(Step.Talk(::narrator, target.def.art) { t("battle.won", name(target)) }))
         nextStep()
     }
@@ -1069,6 +1106,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         prefs.putInteger("total", totalSpend)
         prefs.putLong("fraction", fraction)
         prefs.putString("ledger", market.encode())
+        prefs.putString("field", field.encode())
         prefs.putInteger("q", questIdx)
         prefs.putInteger("teamLv", teamLv)
         prefs.putString("starter", starter)
@@ -1126,6 +1164,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             totalSpend = totalSpend,
             fraction = fraction,
             ledger = market.encode(),
+            field = field.encode(),
             hairStyle = hairStyle,
             hairColor = hairColor,
             clothColor = clothColor,
@@ -1192,6 +1231,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         totalSpend = max(0, d.totalSpend)
         fraction = d.fraction.coerceIn(0L, Market.USD - 1)
         market.restore(d.ledger)
+        field.restore(d.field)
         hairStyle = d.hairStyle.mod(PlayerLook.HAIR_STYLES.size)
         hairColor = d.hairColor.mod(PlayerLook.HAIR_COLORS.size)
         clothColor = d.clothColor.mod(PlayerLook.CLOTH_COLORS.size)
@@ -1756,6 +1796,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         }
         shapes.setColor(0.13f, 0.15f, 0.28f, 0.38f)
         shapes.ellipse(sx(px) + 1f, sy(py), 14f, 4f, 24)
+        if (party.isNotEmpty()) for (b in Wild.all) {
+            if (b.x !in cx0 until cx0 + cols || b.y !in cy0 until cy0 + rows ||
+                !field.available(b) || (px == b.x && py == b.y)) continue
+            shapes.setColor(.09f, .08f, .22f, .38f)
+            shapes.ellipse(sx(b.x)+1f, sy(b.y), 14f, 4f, 18)
+            Wild.draw(shapes, b, sx(b.x)+8f, sy(b.y)+1f, 6f, animT)
+        }
         // 路人的影子
         shapes.setColor(0f, 0f, 0f, 0.3f)
         for (n in Story.NPCS) if (npcVisible(n) && n.x in cx0 until cx0 + cols && n.y in cy0 until cy0 + rows) {
@@ -2106,6 +2153,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         drawPlatform(78f, 264f, 120f, 22f)
         shapes.flush()
         Gdx.gl.glDisable(GL20.GL_BLEND)
+        Wild.byId[target.def.id]?.let {
+            Wild.draw(shapes, it, 196f + (cast?.offset(true) ?: 0f), 329f, 31f, animT)
+        }
         // 敌方信息框（左上）
         infoBox(20f, 378f, 118f, 30f)
         hpBar(30f, 384f, 98f, target.hp.toFloat() / max(1, target.hpMax))
