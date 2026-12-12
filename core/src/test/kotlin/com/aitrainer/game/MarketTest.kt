@@ -90,4 +90,28 @@ class MarketTest {
         assertEquals(.72f, Support.bonus(team, 10, true, 2, true), .0001f)
         assertEquals(0f, Support.bonus(emptySet(), 10, true, 2, true), .0001f)
     }
+
+    @Test fun forecastsUseTheSelectedMoveAndRemainingBalance() {
+        val gpt = market.quote("gpt","signature")
+        assertEquals(1250L, market.castsToNext("gpt",gpt)!!)
+        market.charge("gpt", 9999 * Market.USD)
+        assertEquals(1L, market.castsToNext("gpt",gpt)!!)
+        assertEquals(278L, market.castsToNext("claude",market.quote("claude","signature"))!!)
+        assertNull(market.castsToNext("gpt",market.quote("gpt","all",11)))
+        assertNull(market.castsToNext("suno",market.quote("suno","song")))
+    }
+
+    @Test fun impactOccursOnceBeforeRecovery() {
+        for (signature in listOf(null, "gpt", "claude")) {
+            var hits = 0
+            val q = market.quote("gpt", "signature")
+            val fx = SkillFx(q.move, market.profiles.getValue("gpt").color, false, 10, { hits++ }, {}, signature)
+            assertFalse(fx.advance(fx.duration * .6f))
+            assertEquals(0, hits)
+            assertFalse(fx.advance(.08f))
+            assertEquals(1, hits)
+            assertTrue(fx.advance(1f))
+            assertEquals(1, hits)
+        }
+    }
 }

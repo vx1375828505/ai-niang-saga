@@ -1,4 +1,9 @@
 {
+  "lab.next": "Next tier in {0} casts",
+  "lab.sim": "{0} casts from tier start",
+  "lab.max": "Top tier preview",
+  "lab.help": "Free preview · Tap name for next tier",
+  "lab.support": "Grows with team level and wild wins",
   "wild.ask": "Wild {0} Lv{1}! Win drinks and a support tier every 3 wins.",
   "wild.win": "Beat {0}! Drinks +{1}\nWins {2} · Support T{3}",
   "card.spam": "PopPuff",
@@ -79,7 +84,7 @@
   "_note": "Android English text (requirement #19). {0} {1} are placeholders. card.* = character names, skill.<card>.<skill> = skill names. Keep keys the same in all three files.",
   "lang.short": "EN",
   "lang.switched": "Language: English",
-  "app.title": "AI Trainer",
+  "app.title": "AI Niang Saga",
   "create.title": "New Player",
   "create.sub": "— You are the trainer —",
   "map.sub": "— Trainer {0} —",
