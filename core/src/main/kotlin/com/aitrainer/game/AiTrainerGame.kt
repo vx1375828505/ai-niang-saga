@@ -129,8 +129,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
     private var hairStyle = 0
     private var hairColor = 0
     private var clothColor = 1
-    private var playerFront: Texture? = null
-    private var playerBack: Texture? = null
+    private var rivalAvatar: PlayerLook.Avatar? = null
+    private var playerFront: PlayerLook.Avatar? = null
+    private var playerBack: PlayerLook.Avatar? = null
     private var facingUp = false
     private var stepBob = 0f
 
@@ -222,6 +223,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         musicOn = prefs.getBoolean("music", true)
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
+        rivalAvatar = PlayerLook.build(0, 2, 1, back = false)
         rebuildPlayerLook()
 
         loadProgress()
@@ -1482,29 +1484,36 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
 
     /** 浅蓝色横条纹天空（视频战斗画面的底） */
     private fun drawSky(x: Float, y: Float, w: Float, h: Float) {
-        val bands = 10
-        for (i in 0 until bands) {
-            val t = i / (bands - 1f)
-            shapes.setColor(0.70f + 0.24f * t, 0.86f + 0.10f * t, 0.96f + 0.03f * t, 1f)
-            shapes.rect(x, y + h - (i + 1) * h / bands, w, h / bands + 1f)
+        val low = Color.valueOf("806cd3")
+        val high = Color.valueOf("191c48")
+        shapes.rect(x, y, w, h, low, low, high, high)
+        for (i in 0 until 38) {
+            val r = 0.45f + 0.32f * sin(animT * 2f + i)
+            shapes.setColor(0.83f, 0.93f, 1f, 1f)
+            shapes.circle(x + 4f + (i * 83) % 233, y + 4f + (i * 47) % 198, r, 8)
         }
-        shapes.setColor(1f, 1f, 1f, 0.35f)
-        var yy = y + 6f
-        while (yy < y + h) { shapes.rect(x, yy, w, 1f); yy += 9f }
     }
 
     private fun drawPlatform(cx: Float, cy: Float, w: Float, h: Float) {
-        shapes.setColor(0.55f, 0.75f, 0.88f, 1f)
-        shapes.ellipse(cx - w / 2f, cy - h / 2f - 2f, w, h)
-        shapes.setColor(0.84f, 0.93f, 0.98f, 1f)
-        shapes.ellipse(cx - w / 2f + 4f, cy - h / 2f + 1f, w - 8f, h - 4f)
+        // Concentric tinted glass rings, with a breathing rim.
+        fun disc(scale: Float) {
+            shapes.ellipse(cx - w * scale / 2, cy - h * scale / 2, w * scale, h * scale, 64)
+        }
+        shapes.setColor(0.09f, 0.08f, 0.27f, 0.6f)
+        disc(1f)
+        shapes.setColor(0.41f, 1f, 0.92f, 0.72f + 0.23f * sin(animT * 3f))
+        disc(0.96f)
+        shapes.setColor(0.18f, 0.18f, 0.42f, 0.95f)
+        disc(0.89f)
+        shapes.setColor(0.55f, 0.71f, 1f, 0.36f)
+        disc(0.72f)
     }
 
     private fun renderCreate() {
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         drawSky(SX, SY, SW, SH)
-        drawPlatform(110f, 290f, 120f, 22f)
-        drawPlatform(206f, 300f, 64f, 14f)
+        drawPlatform(102f, 286f, 120f, 22f)
+        drawPlatform(206f, 292f, 64f, 14f)
         // 名字框 + 三行选择的底
         shapes.color = cOrange
         shapes.rect(16f, 154f, 238f, 32f)
@@ -1522,10 +1531,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         shapes.end()
 
         batch.begin()
-        val bob = if ((animT * 2f).toInt() % 2 == 0) 0f else 1f
-        playerFront?.let { batch.draw(it, 110f - it.width * 3f, 284f + bob * 2f, it.width * 6f, it.height * 6f) }
-        playerBack?.let { batch.draw(it, 206f - it.width * 1.5f, 296f, it.width * 3f, it.height * 3f) }
-        font.color = Color.valueOf("3a4a6a")
+        playerFront?.draw(batch, 102f, 283f + sin(animT * 2f), 120f)
+        playerBack?.draw(batch, 206f, 290f, 61f)
+        font.color = Color.WHITE
         font.draw(batch, t("create.back"), 184f, 368f, 44f, Align.center, false)
 
         font.color = Color.WHITE
@@ -1594,40 +1602,31 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (q != null && q.atX in cx0 until cx0 + cols && q.atY in cy0 until cy0 + rows) {
             shapes.setColor(1f, 0.82f, 0.25f, 0.35f + 0.45f * pulse)
             val gx = sx(q.atX); val gy = sy(q.atY)
-            shapes.rect(gx - 2f, gy - 2f, TILE + 4f, 3f); shapes.rect(gx - 2f, gy + TILE - 1f, TILE + 4f, 3f)
-            shapes.rect(gx - 2f, gy, 3f, TILE); shapes.rect(gx + TILE - 1f, gy, 3f, TILE)
+            shapes.ellipse(gx - 2f, gy - 1f, 20f, 7f, 32)
+            val tip = min(top - 6f, gy + 27f + pulse * 2f)
+            shapes.setColor(1f, 0.88f, 0.43f, 1f)
+            shapes.triangle(gx + 4f, tip + 5f, gx + 12f, tip + 5f, gx + 8f, tip)
         }
+        shapes.setColor(0.13f, 0.15f, 0.28f, 0.38f)
+        shapes.ellipse(sx(px) + 1f, sy(py), 14f, 4f, 24)
         // 路人的影子
         shapes.setColor(0f, 0f, 0f, 0.3f)
         for (n in Story.NPCS) if (npcVisible(n) && n.x in cx0 until cx0 + cols && n.y in cy0 until cy0 + rows) {
             shapes.ellipse(sx(n.x) + 2f, sy(n.y), 12f, 4f)
-            if (sprites[n.art ?: ""] == null && hdArt(n.art) == null) {
-                // 没有像素图的（擂台主、MiniMax）先画个小人
-                shapes.color = if (n.id == "rival") Color.valueOf("e76f51") else Color.valueOf("9b5de5")
-                shapes.rect(sx(n.x) + 4f, sy(n.y) + 2f, 8f, 8f)
-                shapes.color = Color.valueOf("ffdcc2")
-                shapes.circle(sx(n.x) + 8f, sy(n.y) + 13f, 4f)
-                shapes.setColor(0f, 0f, 0f, 0.3f)
-            }
         }
         shapes.end()
 
         batch.begin()
         for (n in Story.NPCS) if (npcVisible(n) && n.x in cx0 until cx0 + cols && n.y in cy0 until cy0 + rows) {
             val lift = if (q?.npc == n.id) pulse * 2f else 0f
-            val spr = sprites[n.art ?: ""]
-            if (spr == null) {
-                // 没有像素图的（MiniMax）用高清立绘缩小
-                hdArt(n.art)?.let { drawStanding(it, sx(n.x) + 8f, sy(n.y) + 1f + lift, 24f, 16f) }
-                continue
-            }
-            val h = 22f
-            val w = spr.width * h / spr.height
-            batch.draw(spr, sx(n.x) + 8f - w / 2f, sy(n.y) + 1f + if (q?.npc == n.id) pulse * 2f else 0f, w, h)
+            val feet = sy(n.y) + 1f + lift
+            val sprite = hdArt(n.art) ?: sprites[n.art ?: ""]
+            if (sprite != null) drawStanding(sprite, sx(n.x) + 8f, feet, min(24f, top - feet), 16f)
+            else rivalAvatar?.draw(batch, sx(n.x) + 8f, feet, min(21f, top - feet))
         }
         val spr = if (facingUp) playerBack else playerFront
-        val bob = if (stepBob > 0f) 1f else 0f
-        if (spr != null) batch.draw(spr, sx(px) + 1f, sy(py) + 1f + bob, spr.width.toFloat(), spr.height.toFloat())
+        val feet = sy(py) + 1f + 1.4f * sin(stepBob / 0.12f * 3.141593f)
+        spr?.draw(batch, sx(px) + 8f, feet, min(22f, top - feet))
         // 楼的招牌
         for (b in Story.BUILDINGS) {
             if (b.y !in cy0 until cy0 + rows) continue
@@ -1778,17 +1777,29 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         val seed = (gx * 7 + gy * 13) % 5
         when (ch) {
             'T' -> {
-                shapes.setColor(0.55f, 0.78f, 0.35f, 1f); shapes.rect(x, y, TILE, TILE)
-                shapes.setColor(0.14f, 0.36f, 0.18f, 1f); shapes.circle(x + 8f, y + 9f, 7f)
-                shapes.setColor(0.24f, 0.52f, 0.24f, 1f); shapes.circle(x + 6f, y + 11f, 4f)
-                shapes.setColor(0.40f, 0.26f, 0.16f, 1f); shapes.rect(x + 7f, y, 2f, 3f)
+                shapes.setColor(0.48f, 0.76f, 0.61f, 1f); shapes.rect(x, y, TILE, TILE)
+                shapes.setColor(0.24f, 0.52f, 0.46f, 1f)
+                shapes.ellipse(x + 1f, y, 14f, 5f, 18)
+                shapes.setColor(0.32f, 0.23f, 0.27f, 1f)
+                shapes.rect(x + 7f, y + 1f, 2f, 5f)
+                shapes.setColor(0.10f, 0.32f, 0.35f, 1f)
+                shapes.circle(x + 8f, y + 9f, 6.9f, 20)
+                shapes.setColor(0.14f, 0.52f + seed * 0.02f, 0.44f, 1f)
+                shapes.circle(x + 7f, y + 10f, 5.8f, 20)
+                shapes.setColor(0.49f, 0.81f, 0.52f, 1f)
+                shapes.ellipse(x + 3f, y + 10f, 6f, 5f, 16)
+                if (seed == 2) {
+                    shapes.color = cGold
+                    shapes.circle(x + 10f, y + 8f, 1.2f, 10)
+                }
             }
             '~' -> {
-                shapes.setColor(0.29f, 0.62f, 0.88f, 1f); shapes.rect(x, y, TILE, TILE)
-                val w = ((animT * 4f).toInt() + gx) % 3
-                shapes.setColor(0.62f, 0.85f, 0.97f, 1f)
-                shapes.rect(x + 2f + w * 2f, y + 10f, 6f, 1f)
-                shapes.rect(x + 8f - w * 2f, y + 4f, 5f, 1f)
+                shapes.setColor(0.19f, 0.57f, 0.73f, 1f)
+                shapes.rect(x, y, TILE, TILE)
+                val wave = sin(animT * 1.8f + gx + gy * 3f)
+                shapes.setColor(0.55f, 0.90f, 0.91f, 1f)
+                shapes.ellipse(x + 3f + wave * 2f, y + 10f, 7f, 1f, 12)
+                shapes.ellipse(x + 7f - wave * 2f, y + 4f, 5f, 0.8f, 12)
             }
             '=', 'D' -> {
                 shapes.setColor(0.55f, 0.60f, 0.68f, 1f); shapes.rect(x, y, TILE, TILE)
@@ -1820,17 +1831,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
             }
             'H' -> {
                 // 营地小帐篷
-                shapes.setColor(0.55f, 0.78f, 0.35f, 1f); shapes.rect(x, y, TILE, TILE)
+                shapes.setColor(0.48f, 0.76f, 0.61f, 1f); shapes.rect(x, y, TILE, TILE)
                 shapes.setColor(0.82f, 0.25f, 0.22f, 1f)
                 for (k in 0 until 6) shapes.rect(x + 2f + k, y + 2f + k * 2f, 12f - k * 2f, 2f)
                 shapes.setColor(0.98f, 0.92f, 0.80f, 1f); shapes.rect(x + 7f, y + 2f, 2f, 5f)
             }
             'B' -> {
-                shapes.setColor(0.55f, 0.78f, 0.35f, 1f); shapes.rect(x, y, TILE, TILE)
+                shapes.setColor(0.48f, 0.76f, 0.61f, 1f); shapes.rect(x, y, TILE, TILE)
             }
             else -> {
-                shapes.setColor(0.55f, 0.78f, 0.35f, 1f); shapes.rect(x, y, TILE, TILE)
-                shapes.setColor(0.47f, 0.70f, 0.29f, 1f)
+                shapes.setColor(0.48f, 0.76f, 0.61f, 1f); shapes.rect(x, y, TILE, TILE)
+                shapes.setColor(0.33f, 0.65f, 0.53f, 1f)
                 if (seed == 0) { shapes.rect(x + 3f, y + 5f, 1f, 2f); shapes.rect(x + 5f, y + 5f, 1f, 2f) }
                 if (seed == 3) { shapes.rect(x + 10f, y + 10f, 1f, 2f); shapes.rect(x + 12f, y + 10f, 1f, 2f) }
             }
@@ -1847,8 +1858,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         if (!hasBg) drawSky(SX, SY, SW, SH)
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         drawPlatform(196f, 334f, 100f, 20f)
         drawPlatform(78f, 264f, 120f, 22f)
+        shapes.flush()
+        Gdx.gl.glDisable(GL20.GL_BLEND)
         // 敌方信息框（左上）
         infoBox(20f, 378f, 118f, 30f)
         hpBar(30f, 384f, 98f, target.hp.toFloat() / max(1, target.hpMax))
@@ -1868,7 +1883,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         if (inIntro) {
             // 训练师背影（玩家本人），快结束时往左退场
             val slide = if (introT < 0.4f) (0.4f - introT) / 0.4f * 90f else 0f
-            playerBack?.let { batch.draw(it, 50f - slide, 254f, it.width * 4f, it.height * 4f) }
+            playerBack?.draw(batch, 74f - slide, 258f, 96f)
         } else {
             val aHd = hdArt(me.def.id)
             val aSpr = sprites[me.def.art] ?: sprites[me.def.id]
@@ -1963,6 +1978,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null) : ApplicationAda
         font.dispose()
         fontBig.dispose()
         fontGen.dispose()
+        rivalAvatar?.dispose()
+        hdTex.values.forEach { it?.dispose() }
         sprites.values.forEach { it.dispose() }
         playerFront?.dispose()
         playerBack?.dispose()

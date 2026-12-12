@@ -13,8 +13,8 @@ android {
         applicationId 'com.aitrainer.game'
         minSdk 24
         targetSdk 35
-        versionCode 10
-        versionName '0.5.8'
+        versionCode 11
+        versionName '0.5.9'
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -82,7 +82,7 @@ tasks.register('syncGameAssets', Copy) {
                 'bg/plaza.jpg', 'bg/jungle.jpg', 'bg/valley.jpg', 'bg/exchange.jpg',
                 'bg/launch.jpg', 'bg/hq.jpg', 'bg/datacenter.jpg',
                 // 高清立绘（tools/make_android_hd.py 从 art/hd 缩出来的）
-                'hd_android/*.png'
+                'hd_android/*.png', 'trainer/*.png'
     }
     from(rootProject.file('fusion-pixel.ttf'))
 }
