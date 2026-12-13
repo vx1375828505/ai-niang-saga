@@ -220,6 +220,47 @@ class MoveKitTest {
             assertTrue(boss.after.bossBack)
             assertEquals(1, boss.after.turn)
             assertTrue(boss.r.has("comeback"))
+            // 演出按这两个字段分流：倒在反击里时先播回击段，再判胜负 / Boss 复活
+            assertEquals(a.r.casts[1].castId, a.r.downCastId)
+            assertTrue(a.r.downOnCounter)
+            assertEquals(boss.r.counters.single().castId, boss.r.downCastId)
+            assertTrue(boss.r.downOnCounter)
+            assertEquals(boss.r.counters.single().castId, boss.r.log.single { it.key == "comeback" }.castId)
+        }
+    }
+
+    /** 我方主动招打倒对手时不算反击；没打倒时两个字段都为空。 */
+    @Test fun downOnPlayerCast() {
+        val kit = MoveKit(parry = Parry(80))
+        for (seed in 1..30) {
+            val ko = run(sheet(kit, effect = "guard", power = 60), seed, rival(hp = 5))
+            assertEquals(Outcome.FOE_DOWN, ko.r.outcome)
+            assertEquals(ko.r.playerCast!!.castId, ko.r.downCastId)
+            assertFalse(ko.r.downOnCounter)
+            val combo = run(sheet(MoveKit(combo = 3, comboScale = .4f)), seed, rival(hp = 30))
+            if (combo.r.outcome == Outcome.FOE_DOWN) assertEquals(combo.r.playerCast!!.castId, combo.r.downCastId)
+            val alive = run(sheet(kit, effect = "guard"), seed)
+            assertEquals(Outcome.CONTINUE, alive.r.outcome)
+            assertNull(alive.r.downCastId)
+            assertFalse(alive.r.downOnCounter)
+        }
+    }
+
+    /** Boss 被我方主动招打到复活时没有回击，格挡反击留到下一回合：游戏要在 battleState()/adopt() 里带上它。 */
+    @Test fun parryCarriesOverComeback() {
+        val kit = MoveKit(parry = Parry(40))
+        for (seed in 1..20) {
+            val first = run(sheet(kit, effect = "guard", power = 60), seed, rival(hp = 5), mech = "comeback")
+            assertEquals(Outcome.BOSS_COMEBACK, first.r.outcome)
+            assertFalse(first.r.downOnCounter)
+            assertTrue(first.after.guarded)
+            val ready = requireNotNull(first.after.parry)
+            val (r, after) = BattleEngine(rules, Random(seed)).settleReply(first.after)
+            check(r)
+            assertEquals(1, r.counters.size)
+            assertEquals(ready.skillId, r.counters.single().skillId)
+            assertNull(after.parry)
+            assertFalse(after.guarded)
         }
     }
 

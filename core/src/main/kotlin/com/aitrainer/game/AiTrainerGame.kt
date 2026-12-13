@@ -34,6 +34,7 @@ import com.aitrainer.game.battle.Beat
 import com.aitrainer.game.battle.BeatKind
 import com.aitrainer.game.battle.Fighter
 import com.aitrainer.game.battle.Outcome
+import com.aitrainer.game.battle.ParryReady
 import com.aitrainer.game.battle.Phase
 import com.aitrainer.game.battle.Side
 import com.aitrainer.game.battle.SkillSheet
@@ -180,6 +181,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var savedEffort = 1
     private var focused = false
     private var guarded = false
+    private var parry: ParryReady? = null // 架好的格挡反击，跨回合带进引擎（Boss 复活、对手忙碌时没被用掉）
     private var exposed = false
     private var lastMove = ""
     private var receipt = ""
@@ -1053,6 +1055,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         moment = MarketMoment.forQuest(s.event, starter)
         focused = false
         guarded = false
+        parry = null
         exposed = false
         lastMove = ""
         receipt = ""
@@ -1208,7 +1211,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED), battleRandom)
     private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
     private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id, boss?.mech,
-        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove)
+        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove, parry)
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
@@ -1223,6 +1226,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         intent = s.intent
         focused = s.focused
         guarded = s.guarded
+        parry = s.parry
         exposed = s.exposed
         shield = s.shield
         recovery = s.recovery
@@ -1296,13 +1300,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun afterPlayerCast(r: BattleResult, after: BattleState, target: Mon) {
-        showBeats(r, requireNotNull(r.playerCast).castId, Phase.AFTER)
+        val mine = requireNotNull(r.playerCast).castId
+        showBeats(r, mine, Phase.AFTER)
         when {
+            // 对手倒在格挡反击里：先播回击段，胜负和 Boss 复活在 closeTurn 里判
+            r.downOnCounter -> playReply(r, after)
             r.outcome == Outcome.FOE_DOWN -> {
                 adopt(after)
                 storyWin(target)
             }
-            r.has("comeback") -> {
+            r.log.any { it.key == "comeback" && it.castId == mine } -> {
                 // 罢免 / 辞任了……过几天又回来，满血（照网页版）
                 val b = requireNotNull(boss)
                 message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
@@ -1359,6 +1366,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 回合末：辅助回血、收下结算状态、Boss 机制提示；down 不为空时检查出战的是否倒下。 */
     private fun closeTurn(r: BattleResult, after: BattleState, down: Mon?) {
+        if (r.downOnCounter) {
+            r.counters.forEach { showBeats(r, it.castId, Phase.AFTER) }
+            val target = foe
+            if (r.outcome == Outcome.FOE_DOWN && target != null) {
+                adopt(after)
+                storyWin(target)
+                return
+            }
+            boss?.let { b -> message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back") }
+        }
         showBeats(r, -1, Phase.TURN_END)
         r.log.firstOrNull { it.key == "suno" }?.let { receipt = "Suno  +" + it.amount + " HP" }
         adopt(after)

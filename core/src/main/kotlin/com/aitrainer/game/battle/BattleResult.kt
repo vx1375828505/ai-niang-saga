@@ -29,6 +29,15 @@ data class BattleResult(
     val counters get() = casts.filter { it.counterOf != null }
     /** 演出应按这个顺序逐个播放 casts，不要只播 playerCast / foeCast。 */
     fun beatsOf(cast: Cast) = beats.filter { it.castId == cast.castId }
+    /**
+     * 对手在哪个 Cast 里被打到 0 血（FOE_DOWN，或 Boss 复活前那一下）；没倒下为 null。
+     * 可能是我方主动出的那一招，也可能是回击段里的格挡反击。
+     */
+    val downCastId: Int? get() =
+        if (outcome != Outcome.FOE_DOWN && outcome != Outcome.BOSS_COMEBACK) null
+        else beats.firstOrNull { it.kind == BeatKind.DAMAGE && it.targetSide == Side.FOE && it.hpAfter <= 0 }?.castId
+    /** 对手倒在格挡反击里：演出要先播完回击段（对手起手 → 反击 → 被打断），再判胜负或 Boss 复活。 */
+    val downOnCounter: Boolean get() = downCastId.let { id -> id != null && counters.any { it.castId == id } }
 }
 
 enum class Side { PLAYER, FOE }
