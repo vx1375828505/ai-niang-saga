@@ -2,6 +2,14 @@
 
 > 接手的人先读这份。顶部三节是"现在的样子"，下面按日期**新的在上**记每次改动和原因。每次提交都要更新本文件。
 
+## 2026-12-13 · 战斗引擎加连击、格挡反击、分段受击（分支 ai/system-combo，未改版本号，默认全关）
+
+- 新增 battle/MoveKit.kt：按招配置，写在 content/market.json 招式数组第 5 项（可省略），读进 Market.Move.kit 和 SkillSheet.kit。现有招式一个都没打开，数值、随机顺序和存档格式不变。
+- 连击 combo / comboScale：一次出招打几下，每下各掷一次骰，一笔扣费；对手倒下后余下几下不播。Cast.hits 记打中几下，Beat.hit 记第几下。
+- 分段受击 segments：一下伤害拆成几拍播放，总扣血与不拆时完全相同，不多用随机数。Beat.seg / segs 记拍号。
+- 格挡反击 parry：只对 guard / brace 招生效。对手下一次攻击打来时，先出一个不收费的反击 Cast（effect = parry，counterOf 指向对手那一招，排在它前面），再吃减伤伤害；反击打倒对手时对手这一招被打断。架好的反击记在 BattleState.parry。
+- 新增 MoveKitTest（11 项）：样例招式逐拍核对血量首尾相接、只扣一次费、不重复扣血、随机数用量固定。BattleEngineTest 原样通过。演出层（AiTrainerGame）未改，打开效果前需 gpt 接上多拍和反击 Cast 的播放。
+
 ## 2026-12-13 · 战斗改成先结算、后演出（分支 ai/system-battle，未改版本号）
 
 - 新增 core/.../battle/：BattleEngine 在选招那一刻算完整回合（我方出招、敌方回击、辅助沉默与回血、Boss 机制、预算用尽），返回只读的 BattleResult（casts / beats / outcome / log）。演出只按 beat 把血量设成 hpAfter，重复播放不会多扣血或多扣费。

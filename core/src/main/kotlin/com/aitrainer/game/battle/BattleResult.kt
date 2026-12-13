@@ -29,6 +29,9 @@ enum class Side { PLAYER, FOE }
  * effort：出招时的思考档 0–3。effect：招式效果（focus / guard / pierce / mend ……；敌方为 hit / guard / heal / miss）。
  * damage：这一招打出的伤害（无伤招为 0）。boost：辅助被动加成（0.25 = +25%），只用于账单旁的提示。
  * banned：被「蒸馏指控」禁招，这一招没有出手、不收费、不播动画。
+ * hits：连击实际打中的下数（默认 1）。damage 是这几下之和。
+ * counterOf：格挡反击。这个 Cast 是我方对 castId = counterOf 那一招的反击：effect = "parry"，charge 为 null，
+ *   在 casts 里排在被反击的那一招之前（先格挡反击，再吃减伤伤害）；演出可先播被反击那一招的 START 再播它。
  */
 data class Cast(
     val castId: Int,
@@ -42,7 +45,9 @@ data class Cast(
     val charge: Charge?,
     val damage: Int = 0,
     val boost: Float = 0f,
-    val banned: Boolean = false
+    val banned: Boolean = false,
+    val hits: Int = 1,
+    val counterOf: Int? = null
 )
 
 /**
@@ -65,7 +70,10 @@ enum class BeatKind { DAMAGE, HEAL, SHIELD_UP, SHIELD_BREAK, BUFF, DEBUFF, MISS,
 /**
  * 一拍演出。actor == target 且 kind = SHIELD_UP 表示给自己上护盾。
  * targetSide 区分同名角色（例如我方和敌方都是 gpt）。
- * tags 说明来源：effect 名、"pierce"、"suno"、"viral"、"statute"、"ban"、"ban.clear"、"comeback" 等。
+ * tags 说明来源：effect 名、"pierce"、"suno"、"viral"、"statute"、"ban"、"ban.clear"、"comeback" 等；
+ * 连击带 "combo"，分段带 "seg"，格挡反击带 "parry"（反击伤害另带 "counter"，被反击打断的对手招带 "parried"）。
+ * hit：连击第几下（从 0 起）。seg / segs：这一下拆成 segs 拍，这是第 seg 拍（从 0 起）。普通招 0 / 0 / 1。
+ * 同一目标的 DAMAGE beat 首尾相接：后一拍的 hpBefore = 前一拍的 hpAfter。
  */
 data class Beat(
     val index: Int,
@@ -78,7 +86,10 @@ data class Beat(
     val amount: Int,
     val hpBefore: Int,
     val hpAfter: Int,
-    val tags: Set<String> = emptySet()
+    val tags: Set<String> = emptySet(),
+    val hit: Int = 0,
+    val seg: Int = 0,
+    val segs: Int = 1
 )
 
 enum class Outcome { CONTINUE, FOE_DOWN, BOSS_COMEBACK, PARTY_WIPE, BUDGET_END }

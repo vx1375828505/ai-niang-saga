@@ -63,6 +63,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
         var shield = start.shield
         var recovery = start.recovery
         var lastMove = start.lastMove
+        var parry = start.parry
 
         val casts = mutableListOf<Cast>()
         val beats = mutableListOf<Beat>()
@@ -74,9 +75,43 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
         fun dangerous() = turn % 3 == 2
 
         fun beat(castId: Int, phase: Phase, actor: String, targetSide: Side, kind: BeatKind,
-                 amount: Int, before: Int, after: Int, vararg tags: String) {
+                 amount: Int, before: Int, after: Int, vararg tags: String, hit: Int = 0, seg: Int = 0, segs: Int = 1) {
             val target = if (targetSide == Side.FOE) foe.id else me.id
-            beats += Beat(beats.size, castId, phase, actor, target, targetSide, kind, amount, before, after, tags.toSet())
+            beats += Beat(beats.size, castId, phase, actor, target, targetSide, kind, amount, before, after, tags.toSet(),
+                hit, seg, segs)
+        }
+
+        /** 一下伤害拆成 n 拍：前 d % n 拍各多 1 点，总和不变。伤害不足 n 点时少拆几拍。 */
+        fun split(d: Int, n: Int): List<Int> {
+            val k = if (n <= 1) 1 else min(n, max(1, d))
+            return List(k) { d / k + if (it < d % k) 1 else 0 }
+        }
+
+        /** 连击里真正播得出的几下：对手血量打到 0 后余下的不播。 */
+        fun landed(hits: List<Int>, hp: Int): List<Int> {
+            var left = hp
+            val out = mutableListOf<Int>()
+            for (h in hits) {
+                if (left <= 0) break
+                out += h
+                left -= h
+            }
+            return out
+        }
+
+        /** 我方一招打在对手身上：按连击和分段逐拍扣血，每拍首尾相接。 */
+        fun strikeFoe(castId: Int, phase: Phase, actor: String, hits: List<Int>, segments: Int, vararg tags: String) {
+            val extra = (if (hits.size > 1) arrayOf("combo") else emptyArray()) + (if (segments > 1) arrayOf("seg") else emptyArray())
+            for ((i, h) in hits.withIndex()) {
+                val parts = split(h, segments)
+                for ((j, part) in parts.withIndex()) {
+                    val left = max(0, foe.hp - part)
+                    beat(castId, phase, actor, Side.FOE, BeatKind.DAMAGE, part, foe.hp, left, *tags, *extra,
+                        hit = i, seg = j, segs = parts.size)
+                    foe = foe.copy(hp = left)
+                    if (left <= 0) return
+                }
+            }
         }
 
         fun setMe(f: Fighter) { party[active] = f }
@@ -125,11 +160,19 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             }
             val boost = Support.bonus(supports(), turn, sheet.image, sheet.effort, id in rules.domestic)
             val shielded = shield && effect != "pierce"
-            val dmg = (calcDmg(sheet.power, me, foe, true) * sheet.scale * bonus * (1f + boost) *
+            fun hitDamage(pw: Int) = (calcDmg(pw, me, foe, true) * sheet.scale * bonus * (1f + boost) *
                 (if (shielded) .65f else 1f) * (if (move.batchFee != null) 1.25f else 1f) * (move.tactic?.power ?: 1f) *
                 (if (focused) 1.3f else 1f) * (if (exposed) 1.2f else 1f)).roundToInt()
+            val kit = sheet.kit
+            // 连击每下各掷一次骰，先全部掷完，随机数用量固定为 combo 次。普通招只有一下，和旧版一样。
+            val rolled = if (kit.combo > 1) {
+                val pw = if (sheet.power <= 0) 0 else max(1, (sheet.power * kit.comboScale).roundToInt())
+                List(kit.combo) { hitDamage(pw) }
+            } else listOf(hitDamage(sheet.power))
+            val hits = if (rolled.size > 1) landed(rolled, foe.hp) else rolled
+            val dmg = hits.sum()
             casts += Cast(castId, Side.PLAYER, id, sheet.skillId, sheet.tier, sheet.techniqueTier,
-                sheet.effort, effect, charge, dmg, boost)
+                sheet.effort, effect, charge, dmg, boost, hits = hits.size)
 
             if (shield) beat(castId, Phase.START, id, Side.FOE, BeatKind.SHIELD_BREAK, 0, foe.hp, foe.hp,
                 *(if (shielded) arrayOf(effect) else arrayOf(effect, "pierce")))
@@ -137,6 +180,9 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             focused = effect == "focus" || effect == "brace"
             exposed = effect == "break" || effect == "finale"
             guarded = effect == "guard" || effect == "brace"
+            parry = if (guarded) kit.parry?.let {
+                ParryReady(id, sheet.skillId, sheet.tier, sheet.techniqueTier, sheet.effort, it.power, sheet.scale, it.block)
+            } else null
             lastMove = "$id.${sheet.skillId}"
 
             if (effect == "mend") {
@@ -144,9 +190,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
                 beat(castId, Phase.IMPACT, id, Side.PLAYER, BeatKind.HEAL, healed - me.hp, me.hp, healed, effect)
                 setMe(me.copy(hp = healed))
             }
-            val left = max(0, foe.hp - dmg)
-            beat(castId, Phase.IMPACT, id, Side.FOE, BeatKind.DAMAGE, dmg, foe.hp, left, effect)
-            foe = foe.copy(hp = left)
+            strikeFoe(castId, Phase.IMPACT, id, hits, kit.segments, effect)
             if (focused) beat(castId, Phase.IMPACT, id, Side.PLAYER, BeatKind.BUFF, 0, me.hp, me.hp, effect, "focus")
             if (guarded) beat(castId, Phase.IMPACT, id, Side.PLAYER, BeatKind.SHIELD_UP, 0, me.hp, me.hp, effect, "guard")
             if (exposed) beat(castId, Phase.IMPACT, id, Side.FOE, BeatKind.DEBUFF, 0, foe.hp, foe.hp, effect, "exposed")
@@ -166,6 +210,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             }
             if (move.tactic == MarketMoment.Tactic.PAUSE) {
                 guarded = false
+                parry = null
                 log += LogLine(castId, "paused")
                 endTurn()
                 return done()
@@ -178,6 +223,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
         fun reply(counter: Float) {
             if (Support.silence(supports(), turn)) {
                 guarded = false
+                parry = null
                 log += LogLine(-1, "silenced", "unisound")
                 beat(-1, Phase.TURN_END, "unisound", Side.FOE, BeatKind.SILENCE, 0, foe.hp, foe.hp, "unisound")
                 endTurn()
@@ -189,7 +235,6 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
                 endTurn()
                 return
             }
-            val castId = casts.size
             val sk = foe.skills[intent]
             recovery = sk.pw == 0
             val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && bossId != null) 1.25f else 1f)
@@ -197,13 +242,17 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             val accused = mech == "distill" && me.id in rules.accused
             if (accused) dmg = (dmg * 1.5f).roundToInt()
             val blocked = guarded
-            if (guarded) dmg = (dmg * .55f).roundToInt()
+            val ready = parry?.takeIf { blocked && sk.pw > 0 && it.actorId == me.id }
+            if (guarded) dmg = (dmg * (ready?.block ?: Parry.BLOCK)).roundToInt()
             guarded = false
+            parry = null
             val effect = when {
                 sk.pw == 0 && sk.eff == "heal" -> "heal"
                 sk.pw == 0 -> "guard"
                 else -> "hit"
             }
+            if (ready != null && parried(ready, sk.id)) return
+            val castId = casts.size
             casts += Cast(castId, Side.FOE, foe.id, sk.id, 0, null, 0, effect, null, dmg)
             if (sk.pw == 0) {
                 if (sk.eff == "heal") {
@@ -215,7 +264,8 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
                     beat(castId, Phase.IMPACT, foe.id, Side.FOE, BeatKind.SHIELD_UP, 0, foe.hp, foe.hp, "guard")
                 }
             } else {
-                if (blocked) beat(castId, Phase.IMPACT, foe.id, Side.PLAYER, BeatKind.SHIELD_BREAK, 0, me.hp, me.hp, "guard")
+                if (blocked) beat(castId, Phase.IMPACT, foe.id, Side.PLAYER, BeatKind.SHIELD_BREAK, 0, me.hp, me.hp,
+                    *(if (ready != null) arrayOf("guard", "parry") else arrayOf("guard")))
                 val left = max(0, me.hp - dmg)
                 beat(castId, Phase.IMPACT, foe.id, Side.PLAYER, BeatKind.DAMAGE, dmg, me.hp, left,
                     *(if (accused) arrayOf("hit", "distill") else arrayOf("hit")))
@@ -227,6 +277,34 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
                 log += LogLine(castId, "distill", me.id)
             }
             endTurn()
+        }
+
+        /**
+         * 格挡反击：对手这一招（伤害已按格挡算好）打来前，我方先上盾、反击。反击不收费，多用一次随机数（在对手那一掷之后）。
+         * 反击 Cast 排在对手 Cast 前面，counterOf 指向对手那一招。打倒对手时对手这一招被打断（伤害 0），返回 true。
+         */
+        fun parried(ready: ParryReady, foeSkill: String): Boolean {
+            val counterId = casts.size
+            val foeId = counterId + 1
+            val cdmg = (calcDmg(ready.power, me, foe, true) * ready.scale * (if (shield) .65f else 1f)).roundToInt()
+            casts += Cast(counterId, Side.PLAYER, me.id, ready.skillId, ready.modelTier, ready.techniqueTier, ready.effort,
+                "parry", null, cdmg, counterOf = foeId)
+            beat(counterId, Phase.START, me.id, Side.PLAYER, BeatKind.SHIELD_UP, 0, me.hp, me.hp, "parry")
+            strikeFoe(counterId, Phase.IMPACT, me.id, listOf(cdmg), 1, "parry", "counter")
+            if (foe.hp > 0) return false
+            casts += Cast(foeId, Side.FOE, foe.id, foeSkill, 0, null, 0, "hit", null, 0)
+            beat(foeId, Phase.IMPACT, foe.id, Side.PLAYER, BeatKind.MISS, 0, me.hp, me.hp, "parried")
+            if (mech == "comeback" && !bossBack) {
+                bossBack = true
+                beat(counterId, Phase.AFTER, foe.id, Side.FOE, BeatKind.REVIVE, foe.hpMax, 0, foe.hpMax, "comeback")
+                foe = foe.copy(hp = foe.hpMax)
+                log += LogLine(counterId, "comeback", bossId)
+                outcome = Outcome.BOSS_COMEBACK
+                endTurn()
+            } else {
+                outcome = Outcome.FOE_DOWN
+            }
+            return true
         }
 
         /** 回合末：辅助回血、回合数 +1、敌方定下一招、Boss 越打越强 / 越打越弱。 */
@@ -270,7 +348,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
 
         fun done(): Settlement {
             val after = BattleState(party.toList(), active, foe, bossId, mech, bossBack, sideFight, turn, intent,
-                focused, guarded, exposed, shield, recovery, lastMove)
+                focused, guarded, exposed, shield, recovery, lastMove, parry)
             return Settlement(BattleResult(turnAtStart, casts.toList(), beats.toList(), outcome, log.toList()), after)
         }
     }

@@ -1,5 +1,6 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.battle.MoveKit
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.utils.JsonReader
 import java.math.BigDecimal
@@ -15,7 +16,9 @@ class Market(raw: String) {
     }
 
     data class Model(val name: String, val input: Double, val output: Double)
-    data class Move(val input: Int, val output: Int, val fx: String, val effect: String, val variant: Int = 0)
+    /** kit：连击 / 分段受击 / 格挡反击等附加效果，招式数组第 5 项，默认全关。 */
+    data class Move(val input: Int, val output: Int, val fx: String, val effect: String, val variant: Int = 0,
+                    val kit: MoveKit = MoveKit.NONE)
     data class Profile(val color: Color, val titles: List<String>, val models: List<Model>, val skills: Map<String, Move>)
     data class Quote(val model: String, val move: Move, val input: Int, val output: Int,
                      val fee: Long, val power: Float, val tier: Int, val local: Boolean)
@@ -34,7 +37,8 @@ class Market(raw: String) {
                 Model(name, m.getDouble(1) / rate, m.getDouble(2) / rate)
             }
             val moves = row.get("skills").associate { m ->
-                m.name to Move(m.getInt(0), m.getInt(1), m.getString(2), m.getString(3), (row.name + "." + m.name).hashCode().ushr(1))
+                m.name to Move(m.getInt(0), m.getInt(1), m.getString(2), m.getString(3), (row.name + "." + m.name).hashCode().ushr(1),
+                    MoveKit.parse(m.get(4)))
             }
             profiles[row.name] = Profile(Color.valueOf(row.getString("color")), row.get("titles")?.asStringArray()?.toList() ?: emptyList(), models, moves)
         }

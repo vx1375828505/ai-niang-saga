@@ -19,6 +19,7 @@ data class Fighter(
  * 结算前后的战斗状态。引擎只读入一份、返回一份新的，不碰游戏里的对象。
  * shield：敌方护盾（敌方上一招是防御）。guarded：我方防御，敌方下一击 ×0.55。
  * recovery：敌方上一招是无伤招，下回合不再连续选无伤招。
+ * parry：我方架好的格挡反击（[MoveKit.parry] 的招打出后才有），随 guarded 一起在对手回击后清掉。
  */
 data class BattleState(
     val party: List<Fighter>,
@@ -35,7 +36,8 @@ data class BattleState(
     val exposed: Boolean = false,
     val shield: Boolean = false,
     val recovery: Boolean = false,
-    val lastMove: String = ""
+    val lastMove: String = "",
+    val parry: ParryReady? = null
 )
 
 /** 不随回合变化的规则数据：属性克制表、全局伤害系数、国产标记、被指控蒸馏的角色。 */
