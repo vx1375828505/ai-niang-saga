@@ -13,7 +13,7 @@ import kotlin.math.*
 /** Portrait battle compositor. All positions belong to the same 270-unit camera as the actors. */
 internal class SpellStage(private val batch: SpriteBatch) : Disposable {
     private fun asset(name: String) = Gdx.files.internal("art/vfx/$name")
-    private val score = SpellScore(asset("sheets.txt").readString(), asset("score.txt").readString())
+    val score = SpellScore(asset("sheets.txt").readString(), asset("score.txt").readString())
     private val images = mutableMapOf<String, TextureRegion>()
     private val textures = score.pages.mapIndexed { page, names ->
         val tex = Texture(asset("sheet$page.png"))

@@ -351,7 +351,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                             heldT = 0.28f
                         }
                         b.onClick()
-                        if (b.hold == null) cue("tap",.22f)
+                        if (b.hold == null && cast == null) cue("tap",.16f)
                         return true
                     }
                 }
@@ -387,7 +387,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (pointer == dragPointer) {
                     dragPointer = -1
                     saveMix()
-                    if (!dragMusic) cue("tap")
+                    if (!dragMusic && effectsOn) battleAudio.audition(effectsVolume)
                     return true
                 }
                 if (pointer == heldPointer) { heldDir = null; heldPointer = -1 }
@@ -531,6 +531,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         (if(back) playerBack else playerFront)?.draw(batch,x,y,h)
     }
 
+    private lateinit var battleAudio: BattleAudio
     private val cues = mutableMapOf<String, com.badlogic.gdx.audio.Sound>()
 
     private fun cue(name: String, volume: Float = .42f, pitch: Float = 1f) {
@@ -538,19 +539,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun loadCues() {
-        for ((id,p) in market.profiles) {
-            if (p.skills.isEmpty()) continue
-            for (stage in listOf("draw","touch","chord","accent")) {
-                val key = "${id}_$stage"
-                val file = Gdx.files.internal("art/audio/battle/$key.wav")
-                try {
-                    if (file.exists()) cues[key] = Gdx.audio.newSound(file)
-                } catch (e: Exception) {
-                    platform?.logError("Sound $key",e)
-                }
-            }
-        }
-        for (name in listOf("block","hit","rise","tap","win")) {
+        battleAudio = BattleAudio(spells.score,platform)
+        for (name in listOf("tap","win")) {
             try {
                 cues[name] = Gdx.audio.newSound(Gdx.files.internal("art/audio/cue_$name.ogg"))
             } catch (e: Exception) {
@@ -612,7 +602,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         action(187,261,57,30,toggleLabel(effectsOn),if(effectsOn) 1 else 0) {
             effectsOn = !effectsOn
-            if (!effectsOn) cues.values.forEach { it.stop() }
+            if (!effectsOn) {
+                battleAudio.stop()
+                cues.values.forEach { it.stop() }
+            }
             saveMix()
             rebuildButtons()
         }
@@ -1400,7 +1393,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun storyWin(target: Mon) {
-        cue("win",.48f)
+        cue("win",.21f)
         // 倒下的队友扶起来 30%（照网页版），接着走剧本
         party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
         val beat = moment
@@ -1680,6 +1673,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val inset=if(mapOpen || premiere && !preview || scene=="BATTLE" && battleMenu !in listOf("JOB","LIVE")) topPad else 0f
         action(231,451+inset.toInt(),34,26,t("prefs.short"),0) {
             heldDir = null
+            battleAudio.stop()
             settings = true
             notice = ""
             rebuildButtons()
@@ -2005,21 +1999,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         cast?.let {
-            val strong = it.signature != null || it.move.effect == "finale"
-            val packed = if (it.move.fx in listOf("plan","mesh","node","wave","orbit","pages")) 1 else 0
-            val pitch = .91f + (it.move.variant % 5) * .034f + market.effort * .016f
-            fun note(stage: String, fallback: String, level: Float) {
-                val key = "${it.actor}_$stage"
-                cue(if (key in cues) key else fallback,level,pitch)
-            }
             val before = it.time
-            if (before == 0f) note(if (strong || packed==1) "chord" else "draw","rise",if (strong) .43f else .34f)
-            val finished = it.advance(if (fast && !preview) dt * 2f else dt)
-            if (before < .62f && it.time >= .62f) {
-                val block = it.damage == 0 || it.move.effect == "guard"
-                note(if (strong || (!block && packed==0)) "accent" else "touch",
-                    if (block) "block" else "hit",if (strong) .53f else .42f)
-            }
+            val accelerated = fast && !preview
+            val finished = it.advance(if (accelerated) dt * 2f else dt)
+            if (effectsOn) battleAudio.frame(it,before,accelerated,effectsVolume)
             if (finished) {
                 cast = null
                 it.finish()
@@ -2838,7 +2821,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         fun button(x: Float, y: Float, w: Float, label: String, selected: Boolean = false, action: () -> Unit) {
             buttons.add(Btn(Rectangle(x, y, w, 30f), label, if (selected) 2 else 0) {
                 action()
-                if (preview) playPreview() else cast = null
+                if (preview) playPreview() else {
+                    battleAudio.stop()
+                    cast = null
+                }
                 rebuildButtons()
             })
         }
@@ -3166,6 +3152,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     override fun pause() {
+        battleAudio.stop()
         heldDir = null
         path.clear()
         if (settings) saveMix()
@@ -3197,6 +3184,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         bgs.values.forEach { it.dispose() }
         playerFront?.dispose()
         playerBack?.dispose()
+        battleAudio.dispose()
         cues.values.forEach { it.dispose() }
         theme?.dispose()
     }

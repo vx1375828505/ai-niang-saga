@@ -24,3 +24,10 @@ tasks.register('screenCheck', JavaExec) {
     mainClass = 'com.aitrainer.game.SeasonSmoke'
     workingDir rootProject.projectDir
 }
+
+// Audio coverage tests inspect the exact waves bundled by the Android build.
+tasks.named('test') {
+    dependsOn ':scoreBattle'
+    inputs.dir(rootProject.file('art/audio/battle'))
+    inputs.dir(rootProject.file('art/vfx')).withPropertyName('battleVfx')
+}
