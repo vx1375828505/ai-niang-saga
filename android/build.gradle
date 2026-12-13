@@ -13,8 +13,8 @@ android {
         applicationId 'com.aitrainer.game'
         minSdk 24
         targetSdk 35
-        versionCode 18
-        versionName '1.2.0'
+        versionCode 19
+        versionName '1.3.0'
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -84,6 +84,7 @@ tasks.register('syncGameAssets', Copy) {
                 'bg/launch.jpg', 'bg/hq.jpg', 'bg/datacenter.jpg',
                 // 高清立绘（tools/make_android_hd.py 从 art/hd 缩出来的）
                 'hd_android/*.png', 'trainer/*.png', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt'
+        include 'hd/boss_altman.png', 'hd/boss_musk.png', 'hd/boss_liang.png', 'hd/boss_jensen.png'
     }
     from(rootProject.file('fusion-pixel.ttf'))
 }

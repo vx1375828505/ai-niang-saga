@@ -39,8 +39,8 @@ class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val da
         val u = fly*fly*(3-2*fly)
         val start = source+dir*(if(enemy) 23f else 33f)
         val end = if(dummy) target else target-dir*(if(enemy) 23f else 18f)
-        val y0 = if(enemy) 351f else 306f
-        val y1 = if(dummy) 358f else if(enemy) 302f else 349f
+        val y0 = if(dummy) 306f else if(enemy) 339f else 278f
+        val y1 = if(dummy) 358f else if(enemy) 280f else 336f
         val arc = when(move.fx) {
             "pages" -> 24f
             "wave" -> -5f

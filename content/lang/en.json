@@ -1,6 +1,10 @@
 {
+  "nav.cards": "Roster",
+  "nav.hunt": "Hunt",
+  "nav.walk": "Tap a street to walk or a partner to talk",
   "prefs.soft": "Soft FX",
-  "prefs.rig": "Puppets",
+  "prefs.rig": "3D",
+  "model.drag": "Drag to rotate",
   "arts": "Techniques",
   "arts.new": "New at this tier",
   "arts.get": "Learned {0}",
