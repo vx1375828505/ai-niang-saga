@@ -138,6 +138,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var soft = true
     private var motion = true
     private lateinit var book: ArtBook
+    private lateinit var spells: SpellStage
     private val city=City()
     private var pad=0f
     private var fromX=0
@@ -154,7 +155,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var moved = false
     internal var galleryPose = 0
         private set
-    internal val readyArt get() = book.ready
+    internal val readyArt get() = book.ready && spells.ready
     internal val activeBossPose:String? get() {
         val id=foe?.def?.id ?: return null
         val fx=cast ?: return null
@@ -253,6 +254,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch = SpriteBatch()
         shapes = ShapeRenderer()
         book = ArtBook(batch)
+        spells = SpellStage(batch)
 
         market = Market(Gdx.files.internal("content/market.json").readString("UTF-8"))
         loadCards()
@@ -1268,7 +1270,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             if (q.move.effect == "mend") me.hp = min(me.hpMax, me.hp + max(1,me.hpMax*8/100))
             target.hp = max(0, target.hp - dmg)
             message = t("battle.used", name(me), moveName, dmg)
-        }, { afterPlayerHit(target, tactic) }, if (sk.id == "signature") id else null, id)
+        }, { afterPlayerHit(target, tactic) }, if (sk.id == "signature") id else null, id, sk.id, q.tier)
     }
 
     private fun afterPlayerHit(target: Mon, tactic: MarketMoment.Tactic?) {
@@ -1356,7 +1358,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (sk.eff == "heal") target.hp = min(target.hpMax,target.hp+max(1,target.hpMax/10))
                 else shield = true
             } else me.hp = max(0, me.hp - dmg)
-        }, { afterCounter(me, target, sk, dmg, accused && sk.pw > 0) }, actor = target.def.id)
+        }, { afterCounter(me, target, sk, dmg, accused && sk.pw > 0) }, actor = target.def.id, skill = sk.id)
     }
 
     private fun afterCounter(me: Mon, target: Mon, sk: Skill, dmg: Int, accused: Boolean) {
@@ -2871,7 +2873,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val sk = previewMove(cards.getValue(id))
         val power = skillPower(id, sk, previewRank)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, (power * q.power).roundToInt(), {},
-            {}, if (sk.id == "signature") id else null, id)
+            {}, if (sk.id == "signature") id else null, id, sk.id, q.tier)
     }
 
     // Render the aura beneath the character. It never washes out a face or a health bar.
@@ -2953,7 +2955,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun drawCast() {
         val fx = cast ?: return
-        fx.draw(shapes,soft,preview)
+        spells.draw(fx,soft,preview)
         if (fx.hit > 0f && fx.damage > 0) {
             batch.begin()
             hud.label("-${fx.damage}",if(fx.enemy) 103f else 139f,
@@ -3182,6 +3184,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     override fun dispose() {
         city.dispose()
         book.dispose()
+        spells.dispose()
         batch.dispose()
         shapes.dispose()
         font.dispose()

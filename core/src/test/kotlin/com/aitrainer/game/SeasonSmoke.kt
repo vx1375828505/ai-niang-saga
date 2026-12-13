@@ -23,7 +23,7 @@ object SeasonSmoke {
         Lwjgl3Application(object : ApplicationAdapter() {
             private var exported = ""
             private val files = object : GamePlatform {
-                override val appVersion = "1.3.0"
+                override val appVersion = "1.5.0"
                 override fun logError(where: String, error: Throwable?, detail: String) {
                     throw IllegalStateException(where + detail, error)
                 }
@@ -66,7 +66,7 @@ object SeasonSmoke {
                     for(i in 0 until frames) {
                         before(i)
                         game.renderFrame(1f/24)
-                        if(review) capture("clip-$name-"+i.toString().padStart(3,'0'))
+                        if(review && name.startsWith("spell-")) capture("clip-$name-"+i.toString().padStart(3,'0'))
                     }
                 }
                 fun tall(name: String) {
@@ -101,11 +101,20 @@ object SeasonSmoke {
                 tap(191,58)
                 repeat(3) { draw() }
                 capture("23-art")
-                repeat(28) {
+                val roster = Market(Gdx.files.internal("content/market.json").readString())
+                    .profiles.filterValues { it.skills.isNotEmpty() }.keys.sortedBy { if (it=="gpt") "" else it }
+                check(roster.size == 28)
+                val featured = setOf("gpt","doubao","qianwen","deepseek","kimi","claude","gemini","suno","grok")
+                for (i in 1..roster.size) {
                     tap(236,152)
-                    repeat(6) { draw() }
+                    val actor = roster[i % roster.size]
+                    if (actor in featured) sequence("spell-$actor",32) else repeat(6) { draw() }
                     check(Gdx.gl.glGetError() == 0)
                 }
+                tap(52,120)
+                sequence("spell-front",20)
+                tap(178,120)
+                sequence("spell-paint",20)
                 tap(220,23)
                 tap(130,85)
                 capture("02-map")

@@ -13,8 +13,8 @@ android {
         applicationId 'com.aitrainer.game'
         minSdk 24
         targetSdk 35
-        versionCode 20
-        versionName '1.4.0'
+        versionCode 21
+        versionName '1.5.0'
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -78,8 +78,8 @@ tasks.register('syncGameAssets', Copy) {
     }
     from(rootProject.file('art')) {
         into 'art'
-        // Only the packed atlases and the actors' exact original paintings ship.
-        include 'edition/packed/*', 'trainer/*.png', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt',
+        // Ship battle VFX alongside the packed actors and original portraits.
+        include 'vfx/*.png', 'vfx/*.txt', 'edition/packed/*', 'trainer/*.png', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt',
                 'audio/cue_*.ogg', 'audio/theme.mp3', 'audio/battle/*.wav'
         def edition = new groovy.json.JsonSlurper().parse(rootProject.file('art/edition/packed/index.json'))
         edition.actors.values().each { actor -> include "hd/${actor.image}.png" }

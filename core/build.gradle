@@ -19,7 +19,7 @@ dependencies {
 }
 tasks.register('screenCheck', JavaExec) {
     dependsOn ':scoreBattle'
-    dependsOn testClasses
+    dependsOn 'test'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.aitrainer.game.SeasonSmoke'
     workingDir rootProject.projectDir
