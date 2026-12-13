@@ -17,8 +17,18 @@ data class BattleResult(
 ) {
     fun beatsOf(castId: Int, phase: Phase) = beats.filter { it.castId == castId && it.phase == phase }
     fun has(key: String) = log.any { it.key == key }
-    val playerCast get() = casts.firstOrNull { it.side == Side.PLAYER }
+    /** 我方主动出的那一招（有反击时也不是反击）。 */
+    val playerCast get() = casts.firstOrNull { it.side == Side.PLAYER && it.counterOf == null }
+    /** 敌方回击的那一招。 */
     val foeCast get() = casts.firstOrNull { it.side == Side.FOE }
+    /** 所有我方 Cast，按播放顺序（含格挡反击）。 */
+    val playerCasts get() = casts.filter { it.side == Side.PLAYER }
+    /** 所有敌方 Cast，按播放顺序。 */
+    val foeCasts get() = casts.filter { it.side == Side.FOE }
+    /** 格挡反击 Cast（counterOf 不为空），按播放顺序。 */
+    val counters get() = casts.filter { it.counterOf != null }
+    /** 演出应按这个顺序逐个播放 casts，不要只播 playerCast / foeCast。 */
+    fun beatsOf(cast: Cast) = beats.filter { it.castId == cast.castId }
 }
 
 enum class Side { PLAYER, FOE }

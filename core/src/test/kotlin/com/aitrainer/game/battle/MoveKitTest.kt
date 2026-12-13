@@ -170,6 +170,13 @@ class MoveKitTest {
             assertEquals(foeCast.castId, counter.counterOf)
             assertEquals(Side.FOE, foeCast.side); assertNull(foeCast.charge)
             assertEquals(1, a.r.casts.count { it.charge != null })
+            assertSame(me, a.r.playerCast)
+            assertSame(foeCast, a.r.foeCast)
+            assertEquals(listOf(me, counter), a.r.playerCasts)
+            assertEquals(listOf(foeCast), a.r.foeCasts)
+            assertEquals(listOf(counter), a.r.counters)
+            // 每拍都带自己的 amount / hpBefore / hpAfter / targetSide，按 index 播。
+            assertEquals(a.r.beats.filter { it.castId == counter.castId }, a.r.beatsOf(counter))
 
             val up = a.r.beatsOf(counter.castId, Phase.START).single()
             assertEquals(BeatKind.SHIELD_UP, up.kind); assertEquals(Side.PLAYER, up.targetSide); assertTrue("parry" in up.tags)

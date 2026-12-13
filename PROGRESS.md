@@ -7,7 +7,7 @@
 - 新增 battle/MoveKit.kt：按招配置，写在 content/market.json 招式数组第 5 项（可省略），读进 Market.Move.kit 和 SkillSheet.kit。现有招式一个都没打开，数值、随机顺序和存档格式不变。
 - 连击 combo / comboScale：一次出招打几下，每下各掷一次骰，一笔扣费；对手倒下后余下几下不播。Cast.hits 记打中几下，Beat.hit 记第几下。
 - 分段受击 segments：一下伤害拆成几拍播放，总扣血与不拆时完全相同，不多用随机数。Beat.seg / segs 记拍号。
-- 格挡反击 parry：只对 guard / brace 招生效。对手下一次攻击打来时，先出一个不收费的反击 Cast（effect = parry，counterOf 指向对手那一招，排在它前面），再吃减伤伤害；反击打倒对手时对手这一招被打断。架好的反击记在 BattleState.parry。
+- 格挡反击 parry：只对 guard / brace 招生效。对手下一次攻击打来时，先出一个不收费的反击 Cast（effect = parry，counterOf 指向对手那一招，排在它前面），再吃减伤伤害；反击打倒对手时对手这一招被打断。架好的反击记在 BattleState.parry。BattleResult 加 playerCasts / foeCasts / counters / beatsOf(cast)，演出按 casts 顺序逐个播放，每拍自带 amount、hpBefore、hpAfter、targetSide。
 - 新增 MoveKitTest（11 项）：样例招式逐拍核对血量首尾相接、只扣一次费、不重复扣血、随机数用量固定。BattleEngineTest 原样通过。演出层（AiTrainerGame）未改，打开效果前需 gpt 接上多拍和反击 Cast 的播放。
 
 ## 2026-12-13 · 战斗改成先结算、后演出（分支 ai/system-battle，未改版本号）
