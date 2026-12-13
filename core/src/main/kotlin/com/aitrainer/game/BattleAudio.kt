@@ -25,6 +25,25 @@ internal object BattleMix {
         }
     }
 
+    fun forCast(s: Spell, fx: SkillFx, fast: Boolean): List<SoundLayer> {
+        val original = layers(s,fx.signature != null,fast,fx.enemy)
+        val direction = if (fx.selfDirected) -1f else 1f
+        return buildList {
+            addAll(original.filter { it.at < SkillFx.CONTACT })
+            val hit = original.first { it.at == SkillFx.CONTACT }
+            for (i in 0 until fx.contacts) {
+                val gain = if (fx.contacts==1) 1f else if (i==fx.contacts-1) .91f else .61f
+                add(hit.copy(at=fx.contactAt(i),gain=hit.gain*gain,pan=hit.pan*direction,
+                    pitch=hit.pitch*(1f+.04f*(i%3))))
+            }
+            val last = fx.contactAt(fx.contacts-1)
+            for (tail in original.filter { it.at > SkillFx.CONTACT }) {
+                val fraction = (tail.at-SkillFx.CONTACT)/(1f-SkillFx.CONTACT)
+                add(tail.copy(at=last+(1f-last)*fraction,pan=tail.pan*direction))
+            }
+        }
+    }
+
     // Crossing a phase fires it once, including at 2x or after a delayed frame.
     fun due(layer: SoundLayer, before: Float, now: Float): Boolean =
         now > before && (layer.at == 0f && before == 0f || before < layer.at && now >= layer.at)
@@ -57,9 +76,17 @@ internal class BattleAudio(private val score: SpellScore, platform: GamePlatform
         if (before == 0f) {
             stop()
             val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
-            layers = BattleMix.layers(spell,fx.signature != null,fast,fx.enemy)
+            layers = BattleMix.forCast(spell,fx,fast)
         }
-        for (layer in layers) if (BattleMix.due(layer,before,fx.time)) play(layer,level)
+        // If the renderer skipped several contacts, do not stack them at full gain.
+        var contact: SoundLayer? = null
+        for (layer in layers) {
+            if (!BattleMix.due(layer,before,fx.time)) continue
+            if (layer.at < SkillFx.CONTACT) play(layer,level)
+            else if (layer.at <= fx.contactAt(fx.contacts-1)) contact = layer
+            else play(layer,level)
+        }
+        contact?.let { play(it,level) }
     }
 
     // Let the effects slider audition a real contact at combat gain.

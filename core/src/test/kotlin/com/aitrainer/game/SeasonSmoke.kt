@@ -204,7 +204,10 @@ object SeasonSmoke {
                 sequence("cast",10)
                 capture("13-cast")
                 check(prefs.getString("ledger","").startsWith("doubao:"))
-                sequence("hit",56)
+                sequence("hit",56) { i ->
+                    if (i == 11) capture("31-contact")
+                    if (i == 37) capture("32-reply")
+                }
                 tap(50,122)
                 capture("14-moves")
                 tall("30-long-duel")

@@ -1,0 +1,91 @@
+package com.aitrainer.game.battle
+
+/**
+ * 一回合的结算结果。选招那一刻由 [BattleEngine] 一次算完，之后只读不改。
+ * 演出层（动画、血条、飘字、音效）只按这里的顺序播放，不再自己算伤害、扣血或扣费。
+ *
+ * 播放顺序：按 casts 顺序逐个出招；每个出招依次播放 phase = START → IMPACT → AFTER 的 beats；
+ * 全部出招播完后播放 castId = -1、phase = TURN_END 的 beats（回合末辅助回血、Boss 机制）。
+ * 每个 beat 都带 hpBefore / hpAfter：显示时直接把血量设成 hpAfter，重复播放也不会多扣。
+ */
+data class BattleResult(
+    val turn: Int,
+    val casts: List<Cast>,
+    val beats: List<Beat>,
+    val outcome: Outcome,
+    val log: List<LogLine>
+) {
+    fun beatsOf(castId: Int, phase: Phase) = beats.filter { it.castId == castId && it.phase == phase }
+    fun has(key: String) = log.any { it.key == key }
+    val playerCast get() = casts.firstOrNull { it.side == Side.PLAYER }
+    val foeCast get() = casts.firstOrNull { it.side == Side.FOE }
+}
+
+enum class Side { PLAYER, FOE }
+
+/**
+ * 一次出招。敌方回击也是一个 Cast，charge 为 null。
+ * modelTier：出招前的模型档位（报价用这一档）。techniqueTier：历代招式 art.N 学会时的档位，其他招式为 null。
+ * effort：出招时的思考档 0–3。effect：招式效果（focus / guard / pierce / mend ……；敌方为 hit / guard / heal / miss）。
+ * damage：这一招打出的伤害（无伤招为 0）。boost：辅助被动加成（0.25 = +25%），只用于账单旁的提示。
+ * banned：被「蒸馏指控」禁招，这一招没有出手、不收费、不播动画。
+ */
+data class Cast(
+    val castId: Int,
+    val side: Side,
+    val actorId: String,
+    val skillId: String,
+    val modelTier: Int,
+    val techniqueTier: Int?,
+    val effort: Int,
+    val effect: String,
+    val charge: Charge?,
+    val damage: Int = 0,
+    val boost: Float = 0f,
+    val banned: Boolean = false
+)
+
+/**
+ * 一次真实扣费。每次玩家真实出招最多一条；批量专属技（job.run）也只有一条，batchTimes = 次数。
+ * amountNanoUsd 与 Market.USD = 1_000_000_000 同单位。local = 本地 / 辅助模型：不记个人账本，
+ * 但金额（目前恒为 0）照常计入累计消费。
+ */
+data class Charge(
+    val unitId: String,
+    val skillId: String,
+    val amountNanoUsd: Long,
+    val local: Boolean,
+    val batchTimes: Long = 1L
+)
+
+enum class Phase { START, IMPACT, AFTER, TURN_END }
+
+enum class BeatKind { DAMAGE, HEAL, SHIELD_UP, SHIELD_BREAK, BUFF, DEBUFF, MISS, SILENCE, REVIVE, STATUS }
+
+/**
+ * 一拍演出。actor == target 且 kind = SHIELD_UP 表示给自己上护盾。
+ * targetSide 区分同名角色（例如我方和敌方都是 gpt）。
+ * tags 说明来源：effect 名、"pierce"、"suno"、"viral"、"statute"、"ban"、"ban.clear"、"comeback" 等。
+ */
+data class Beat(
+    val index: Int,
+    val castId: Int,
+    val phase: Phase,
+    val actorId: String,
+    val targetId: String,
+    val targetSide: Side,
+    val kind: BeatKind,
+    val amount: Int,
+    val hpBefore: Int,
+    val hpAfter: Int,
+    val tags: Set<String> = emptySet()
+)
+
+enum class Outcome { CONTINUE, FOE_DOWN, BOSS_COMEBACK, PARTY_WIPE, BUDGET_END }
+
+/**
+ * 战报事件，按发生顺序。key 是事件名，不是界面文案；unitId / amount 是原始数据，由显示层翻译。
+ * castId = -1 表示回合末。
+ * key：banned / comeback / paused / silenced / busy / distill / suno / viral / statute
+ */
+data class LogLine(val castId: Int, val key: String, val unitId: String? = null, val amount: Int = 0)

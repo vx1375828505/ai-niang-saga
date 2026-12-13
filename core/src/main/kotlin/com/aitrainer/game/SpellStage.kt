@@ -92,18 +92,7 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable {
             if (flip) -direction else direction,1f,turn*direction)
     }
 
-    fun draw(fx: SkillFx, soft: Boolean, preview: Boolean) {
-        val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
-        direction = fx.dir
-        origin = if (fx.enemy) 168f else 101f
-        start = if (preview) 304f else if (fx.enemy) 335f else 289f
-        reach = if (preview) 95f else 77f
-        lift = if (preview) 47f else if (fx.enemy) -46f else 46f
-        // Self-directed buffs end at the caster rather than hitting the other actor.
-        if (fx.enemy && fx.damage == 0) {
-            reach = 14f
-            lift = -6f
-        }
+    fun draw(fx: SkillFx?, soft: Boolean, preview: Boolean, readings: List<BattleFeedback.Reading>) {
         intensity = if (soft) .85f else 1f
         val previous = batch.shader
         val src = batch.blendSrcFunc
@@ -117,7 +106,33 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable {
         } else batch.setBlendFunction(GL20.GL_SRC_ALPHA,GL20.GL_ONE)
         batch.begin()
         if (ready) light.setUniformf("u_preview",if (preview) 1f else 0f)
-        animate(spell,fx.time,fx.signature != null,soft)
+        if (fx != null) {
+            val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
+            direction = fx.dir
+            origin = if (fx.enemy) 168f else 101f
+            start = if (preview) 304f else if (fx.enemy) 335f else 289f
+            reach = if (preview) 95f else 77f
+            lift = if (preview) 47f else if (fx.enemy) -46f else 46f
+            if (fx.selfDirected) {
+                // Centre a heal or barrier on the caster. A miss still travels out.
+                origin = if (fx.enemy) 196f else 74f
+                reach = 0f
+                lift = 0f
+            }
+            animate(spell,fx.time,fx.signature != null,soft)
+        }
+        // Recovery effects also run between casts and during the turn-end pause.
+        for (r in readings) {
+            val mark = r.mark ?: continue
+            val t = r.progress
+            direction = if (r.foe) -1f else 1f
+            origin = if (r.foe) 196f else 74f
+            start = (if (r.foe) 328f else 291f) + 12f*t
+            reach = 0f
+            lift = 0f
+            val size = if (mark=="shield") 90f else if (mark=="spark") 43f else 58f
+            show(mark,0f,0f,size*(.68f+.42f*ease(t*4f)),r.opacity*.76f)
+        }
         batch.end()
         batch.packedColor = color
         batch.shader = previous
