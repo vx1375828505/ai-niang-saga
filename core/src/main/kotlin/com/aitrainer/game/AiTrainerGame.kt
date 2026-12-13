@@ -26,6 +26,17 @@ import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.random.Random
+import com.aitrainer.game.battle.BattleEngine
+import com.aitrainer.game.battle.BattleResult
+import com.aitrainer.game.battle.BattleRules
+import com.aitrainer.game.battle.BattleState
+import com.aitrainer.game.battle.Beat
+import com.aitrainer.game.battle.BeatKind
+import com.aitrainer.game.battle.Fighter
+import com.aitrainer.game.battle.Outcome
+import com.aitrainer.game.battle.Phase
+import com.aitrainer.game.battle.Side
+import com.aitrainer.game.battle.SkillSheet
 
 /**
  * 安卓版主程序。
@@ -1081,16 +1092,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         return chart[a]?.get(b) ?: 1f
     }
 
-    /** 照网页版剧情公式：训练师指挥加成（我方打出 ×1.4，挨打 ×0.65），带一点随机 */
-    private fun calcDmg(src: Mon, tgt: Mon, sk: Skill): Int {
-        if (sk.pw <= 0) return 0
-        var d = sk.pw * (src.atk.toFloat() / max(10, tgt.df)) * dmgFactor * typeMul(src.def.type, tgt.def.type)
-        d *= 0.9f + battleRandom.nextFloat() * 0.16f
-        if (party.any { it === src }) d *= 1.4f
-        if (party.any { it === tgt }) d *= 0.65f
-        return max(1, d.roundToInt())
-    }
-
     private var projectSize = 1
     private var projectUsed = false
     private var order: Market.Project? = null
@@ -1172,12 +1173,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun planReply() {
         val enemy = foe ?: return
-        val moves = enemy.def.skills
-        val count = moves.size - if (moves.last().id == "signature") 1 else 0
-        val choices = (0 until count).filter {
-            moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss")
-        }
-        intent = choices.randomOrNull(battleRandom) ?: 0
+        intent = engine().planReply(fighter(enemy), recovery, turn)
     }
 
     private fun dangerous() = turn % 3 == 2
@@ -1208,141 +1204,134 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         action(16,7,238,26,t("btn.back"),0) { battleMenu = "MAIN"; rebuildButtons() }
     }
 
+    // ---------- 战斗：先结算，后演出。规则在 battle/BattleEngine.kt，这里只负责扣费、存档和按结果播放 ----------
+    private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED), battleRandom)
+    private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
+    private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id, boss?.mech,
+        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove)
+
+    /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
+    private fun adopt(s: BattleState) {
+        party.forEachIndexed { i, m ->
+            s.party.getOrNull(i)?.takeIf { it.id == m.def.id }?.let {
+                m.hp = it.hp; m.atk = it.atk; m.df = it.df; m.status = it.status; m.statusTurn = it.statusTurn
+            }
+        }
+        foe?.let { f -> f.hp = s.foe.hp; f.atk = s.foe.atk; f.df = s.foe.df; f.status = s.foe.status; f.statusTurn = s.foe.statusTurn }
+        bossBack = s.bossBack
+        turn = s.turn
+        intent = s.intent
+        focused = s.focused
+        guarded = s.guarded
+        exposed = s.exposed
+        shield = s.shield
+        recovery = s.recovery
+        lastMove = s.lastMove
+    }
+
+    /** 显示一拍：血量直接设成 hpAfter（幂等），护盾和禁招状态跟着变。 */
+    private fun show(b: Beat) {
+        val unit = if (b.targetSide == Side.FOE) foe
+            else party.getOrNull(activeIdx)?.takeIf { it.def.id == b.targetId } ?: party.firstOrNull { it.def.id == b.targetId }
+        when (b.kind) {
+            BeatKind.DAMAGE, BeatKind.HEAL, BeatKind.REVIVE -> unit?.hp = b.hpAfter
+            BeatKind.SHIELD_UP -> if (b.targetSide == Side.FOE) shield = true
+            BeatKind.SHIELD_BREAK -> if (b.targetSide == Side.FOE) shield = false
+            BeatKind.STATUS -> unit?.status = if ("ban" in b.tags) "ban" else null
+            else -> {}
+        }
+    }
+    private fun showBeats(r: BattleResult, castId: Int, phase: Phase) = r.beatsOf(castId, phase).forEach(::show)
+
     private fun playerAttack(idx: Int, tactic: MarketMoment.Tactic? = null) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
         val sk = selected(me.def,idx)
+        val id = me.def.id
         if (me.status == "ban") {
-            me.status = null
+            val sheet = SkillSheet.from(id, sk, battleQuote(id, sk.id), market.effort)
+            val (r, after) = engine().settleMove(battleState(), BattleEngine.PlayerMove(sheet), remaining())
+            showBeats(r, 0, Phase.START)
             message = t("mech.banned", name(me))
-            foeAttack()
+            playReply(r, after)
             return
         }
 
-        val id = me.def.id
         val batchOrder = order
         order = null
         val q = batchOrder?.unit ?: battleQuote(id, sk.id)
         if (batchOrder != null) projectUsed = true
-        val amount = batchOrder?.fee ?: q.fee
+        val sheet = SkillSheet.from(id, sk, q, market.effort)
+        val (r, after) = engine().settleMove(battleState(),
+            BattleEngine.PlayerMove(sheet, batchOrder?.times, batchOrder?.fee, tactic), remaining())
+        val c = requireNotNull(r.playerCast)
+        val charge = requireNotNull(c.charge)
+        val amount = charge.amountNanoUsd
         val moveName = skillName(me.def, sk)
-        if (!q.local) market.charge(id, amount)
+        if (!charge.local) market.charge(id, amount)
         spentInFight += amount
         fraction += amount
         totalSpend += (fraction / Market.USD).toInt()
         fraction %= Market.USD
         saveProgress()
-        if (totalSpend >= budgetCap) {
+        if (r.outcome == Outcome.BUDGET_END || totalSpend >= budgetCap) {
             triggerEnd(t("end.cardDeclined", playerName, bill()))
             return
         }
-        val bonus = when (q.move.effect) {
-            "open" -> if (turn == 0) 1.4f else 1f
-            "clutch" -> if (me.hp * 2 <= me.hpMax) 1.5f else 1f
-            "press" -> if (target.hp * 2 > target.hpMax) 1.3f else 1f
-            "counter" -> if (dangerous()) 1.35f else 1f
-            "finish","finale" -> if (target.hp * 2 <= target.hpMax) 1.45f else 1f
-            "chain" -> if (lastMove.isNotEmpty() && lastMove != "$id.${sk.id}") 1.22f else 1f
-            else -> 1f
-        }
-        // The image move replaces the old zero-power GPT guard.
-        val attack = sk.copy(pw = skillPower(id, sk, q.tier))
-        val image = id == "stability" || id == "comfyui" || (id == "gpt" && sk.id == "guard")
-        val boost = Support.bonus(supports(), turn, image, market.effort, id in domestic)
-        val dmg = (calcDmg(me, target, attack) * q.power * bonus * (1f + boost) *
-            (if (shield && q.move.effect != "pierce") .65f else 1f) * (if (batchOrder != null) 1.25f else 1f) * (tactic?.power ?: 1f) *
-            (if (focused) 1.3f else 1f) * (if (exposed) 1.2f else 1f)).roundToInt()
+        val dmg = c.damage
         bestHit = max(bestHit,dmg)
-        shield = false
-        focused = q.move.effect == "focus" || q.move.effect == "brace"
-        exposed = q.move.effect == "break" || q.move.effect == "finale"
-        guarded = q.move.effect == "guard" || q.move.effect == "brace"
-        lastMove = "$id.${sk.id}"
         receipt = if (batchOrder != null) t("job.billed",batchOrder.times,Market.money(amount)) else quoteLine(q)
         if (market.tier(id) > q.tier) {
             val up = t("job.up",cardName(id),market.tier(id),technique(me.def,market.tier(id)).name)
             receipt = up
             news = up
         }
-        if (boost > 0f) receipt += "  +" + (boost * 100).roundToInt() + "%"
+        if (c.boost > 0f) receipt += "  +" + (c.boost * 100).roundToInt() + "%"
         message = q.model + "\n" + moveName + " · " + t("fx." + q.move.effect)
+        showBeats(r, c.castId, Phase.START)
         cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
-            if (q.move.effect == "mend") me.hp = min(me.hpMax, me.hp + max(1,me.hpMax*8/100))
-            target.hp = max(0, target.hp - dmg)
+            showBeats(r, c.castId, Phase.IMPACT)
             message = t("battle.used", name(me), moveName, dmg)
-        }, { afterPlayerHit(target, tactic) }, if (sk.id == "signature") id else null, id, sk.id, q.tier)
+        }, { afterPlayerCast(r, after, target) }, if (sk.id == "signature") id else null, id, sk.id, q.tier)
     }
 
-    private fun afterPlayerHit(target: Mon, tactic: MarketMoment.Tactic?) {
-        if (target.hp <= 0) {
-            val b = boss
-            if (b != null && b.mech == "comeback" && !bossBack) {
+    private fun afterPlayerCast(r: BattleResult, after: BattleState, target: Mon) {
+        showBeats(r, requireNotNull(r.playerCast).castId, Phase.AFTER)
+        when {
+            r.outcome == Outcome.FOE_DOWN -> {
+                adopt(after)
+                storyWin(target)
+            }
+            r.has("comeback") -> {
                 // 罢免 / 辞任了……过几天又回来，满血（照网页版）
-                bossBack = true
-                target.hp = target.hpMax
+                val b = requireNotNull(boss)
                 message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
-                endTurn()
-                return
+                closeTurn(r, after, null)
             }
-            storyWin(target)
-            return
-        }
-        if (tactic == MarketMoment.Tactic.PAUSE) {
-            guarded = false
-            message += "\n" + t("live.paused")
-            endTurn()
-        } else foeAttack(tactic?.counter ?: 1f)
-    }
-
-    /** 一回合结束：Boss 机制（越打越强 / 越打越弱） */
-    private fun endTurn() {
-        val allies = supports()
-        var healed = 0
-        for (unit in party) {
-            val amount = Support.heal(allies, turn, unit.hp, unit.hpMax)
-            unit.hp += amount
-            healed += amount
-        }
-        if (healed > 0) receipt = "Suno  +" + healed + " HP"
-        turn++
-        planReply()
-        val f = foe ?: return
-        if (f.hp <= 0) return
-        when (boss?.mech) {
-            "viral" -> {
-                f.atk = (f.atk * 1.04f).roundToInt()
-                if (turn % 2 == 0) message = "$message\n" + t("mech.viral", name(f))
+            r.has("paused") -> {
+                message += "\n" + t("live.paused")
+                closeTurn(r, after, null)
             }
-            "statute" -> {
-                f.atk = max(20, (f.atk * 0.9f).roundToInt())
-                if (turn % 2 == 0) message = "$message\n" + t("mech.statute", name(f))
-            }
+            else -> playReply(r, after)
         }
     }
 
-    private fun foeAttack(counter: Float = 1f) {
+    /** 敌方回击这一段：被沉默 / Boss 忙碌时直接回合末，否则播敌方出招。 */
+    private fun playReply(r: BattleResult, after: BattleState) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
-        if (Support.silence(supports(), turn)) {
-            guarded = false
+        if (r.has("silenced")) {
             message += "\n" + t("support.silent")
-            endTurn()
+            closeTurn(r, after, null)
             return
         }
-        val mech = boss?.mech
-        if (mech == "busy" && battleRandom.nextFloat() < 0.3f) {
+        if (r.has("busy")) {
             message = "$message\n" + t("mech.busy", name(target))
-            endTurn()
+            closeTurn(r, after, null)
             return
         }
+        val c = r.foeCast ?: return closeTurn(r, after, null)
         val sk = target.def.skills[intent]
-        recovery = sk.pw == 0
-        val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && boss != null) 1.25f else 1f)
-        var dmg = (calcDmg(target, me, sk) * counter * power).roundToInt()
-        val accused = mech == "distill" && me.def.id in Story.ACCUSED
-        if (accused) dmg = (dmg * 1.5f).roundToInt()
-        if (guarded) dmg = (dmg * .55f).roundToInt()
-        guarded = false
         val profile = market.profiles[target.def.id]
         val beast = Wild.byId[target.def.id]
         val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0,
@@ -1353,23 +1342,32 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 "butch","rocket" -> "cut"
                 else -> "seal"
             }, "", sk.id.hashCode().ushr(1))
-        cast = SkillFx(move, profile?.color ?: beast?.color ?: cGold, true, dmg, {
-            if (sk.pw == 0) {
-                if (sk.eff == "heal") target.hp = min(target.hpMax,target.hp+max(1,target.hpMax/10))
-                else shield = true
-            } else me.hp = max(0, me.hp - dmg)
-        }, { afterCounter(me, target, sk, dmg, accused && sk.pw > 0) }, actor = target.def.id, skill = sk.id)
+        cast = SkillFx(move, profile?.color ?: beast?.color ?: cGold, true, c.damage, {
+            showBeats(r, c.castId, Phase.IMPACT)
+        }, { afterCounter(r, after, me, target, sk) }, actor = target.def.id, skill = sk.id)
     }
 
-    private fun afterCounter(me: Mon, target: Mon, sk: Skill, dmg: Int, accused: Boolean) {
+    private fun afterCounter(r: BattleResult, after: BattleState, me: Mon, target: Mon, sk: Skill) {
+        val c = requireNotNull(r.foeCast)
         message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
-            else t("battle.counter", name(target), skillName(target.def, sk), dmg)
-        if (accused && me.hp > 0 && me.status == null && battleRandom.nextFloat() < 0.4f) {
-            me.status = "ban"
-            message = "$message\n" + t("mech.distill", name(me))
-        }
-        endTurn()
+            else t("battle.counter", name(target), skillName(target.def, sk), c.damage)
+        showBeats(r, c.castId, Phase.AFTER)
+        if (r.has("distill")) message = "$message\n" + t("mech.distill", name(me))
+        closeTurn(r, after, me)
+    }
 
+    /** 回合末：辅助回血、收下结算状态、Boss 机制提示；down 不为空时检查出战的是否倒下。 */
+    private fun closeTurn(r: BattleResult, after: BattleState, down: Mon?) {
+        showBeats(r, -1, Phase.TURN_END)
+        r.log.firstOrNull { it.key == "suno" }?.let { receipt = "Suno  +" + it.amount + " HP" }
+        adopt(after)
+        foe?.let { f ->
+            for (line in r.log) when (line.key) {
+                "viral" -> message = "$message\n" + t("mech.viral", name(f))
+                "statute" -> message = "$message\n" + t("mech.statute", name(f))
+            }
+        }
+        val me = down ?: return
         if (me.hp <= 0) {
             val nextAlive = party.indexOfFirst { it.hp > 0 }
             if (nextAlive >= 0) {
@@ -1396,7 +1394,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             triggerEnd(t("end.cardDeclined", playerName, totalSpend))
             return
         }
-        foeAttack()
+        val (r, after) = engine().settleReply(battleState())
+        playReply(r, after)
     }
 
     private fun storyWin(target: Mon) {
@@ -2861,18 +2860,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         return market.quote(id, previewMove(cards.getValue(id)).id, previewRank, optimize = "ollama" in supports())
     }
 
-    private fun skillPower(id: String, sk: Skill, rank: Int): Int = when {
-        sk.id == "signature" -> 92 + rank * 6
-        id == "gpt" && sk.id == "guard" -> 68
-        else -> sk.pw
-    }
-
     private fun playPreview() {
         val id = previewIds[previewIndex]
         val q = previewQuote()
         val sk = previewMove(cards.getValue(id))
-        val power = skillPower(id, sk, previewRank)
-        cast = SkillFx(q.move, market.profiles.getValue(id).color, false, (power * q.power).roundToInt(), {},
+        val sheet = SkillSheet.from(id, sk, q, market.effort)
+        cast = SkillFx(q.move, market.profiles.getValue(id).color, false, sheet.shownDamage, {},
             {}, if (sk.id == "signature") id else null, id, sk.id, q.tier)
     }
 
@@ -2993,8 +2986,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.label(skillName(def, previewMove(def)), 24f, 240f, 105f, accent, 11f, Align.left)
         hud.label(t("fx." + q.move.effect),131f,240f,115f,Color.WHITE,10f,Align.right)
         hud.label(quoteLine(q),24f,220f,222f,hud.muted,10f)
-        val power = skillPower(id, previewMove(def), previewRank)
-        hud.label(t("power", (power * q.power).roundToInt()), 136f, 279f, 114f, hud.amber, 12f)
+        hud.label(t("power", SkillSheet.from(id, previewMove(def), q, market.effort).shownDamage), 136f, 279f, 114f, hud.amber, 12f)
         batch.end()
         drawCast()
     }

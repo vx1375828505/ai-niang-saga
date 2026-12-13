@@ -2,6 +2,13 @@
 
 > 接手的人先读这份。顶部三节是"现在的样子"，下面按日期**新的在上**记每次改动和原因。每次提交都要更新本文件。
 
+## 2026-12-13 · 战斗改成先结算、后演出（分支 ai/system-battle，未改版本号）
+
+- 新增 core/.../battle/：BattleEngine 在选招那一刻算完整回合（我方出招、敌方回击、辅助沉默与回血、Boss 机制、预算用尽），返回只读的 BattleResult（casts / beats / outcome / log）。演出只按 beat 把血量设成 hpAfter，重复播放不会多扣血或多扣费。
+- SkillSheet 供试招和实战共用，给出档位、单价、Token、威力和伤害范围，不扣费，不消耗战斗随机数。
+- AiTrainerGame 的 playerAttack、foeAttack、endTurn、planReply、calcDmg 改为调用引擎。扣费后立即存档，数值、随机顺序、文案时机、存档格式和音效入口保持原样。
+- BattleEngineTest 逐行照搬旧代码作对照，300 组随机对局逐回合比对血量、费用、回合、意图和剩余随机序列，包括豆包普攻、GPT 生图、黄仁勋皮衣护盾和只结算回击。本地 core:test 与 screenCheck 第一季通关检查通过。
+
 ## 2026-12-13 · v1.5.0 技能演出
 
 - 删去旧的图标弹道渲染。实战与试招共用 SpellStage。按出招前的版本读专属技，旧招按学习时的版本读动作。伤害判定、费用、存档和背景音乐沿用原规则。
