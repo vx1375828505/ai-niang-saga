@@ -64,10 +64,20 @@ class MoveKitTest {
     private fun foeDamage(r: BattleResult, castId: Int) =
         r.beats.filter { it.castId == castId && it.kind == BeatKind.DAMAGE && it.targetSide == Side.FOE }
 
+    /** 只有下面这几招打开了效果（数值见 BalanceSimTest 的报告）；其余真实招式、专属技、历代招式都关闭。 */
+    private val live = mapOf(
+        "doubao.push" to MoveKit(combo = 3, comboScale = .34f),
+        "kimi.cite" to MoveKit(combo = 3, comboScale = .34f),
+        "gpt.all" to MoveKit(segments = 3),
+        "deepseek.gpu" to MoveKit(segments = 4),
+        "doubao.sweet" to MoveKit(parry = Parry(20, .7f)),
+        "claude.ban" to MoveKit(parry = Parry(20, .7f))
+    )
+
     @Test fun realMovesAreOff() {
         val market = Market(File("../content/market.json").readText())
         for ((id, p) in market.profiles) {
-            for ((skill, move) in p.skills) assertEquals("$id.$skill", MoveKit.NONE, move.kit)
+            for ((skill, move) in p.skills) assertEquals("$id.$skill", live["$id.$skill"] ?: MoveKit.NONE, move.kit)
             // 专属技和历代招式由程序生成，也必须是关闭的（没有专属技的角色跳过）。
             for (skill in listOf("signature", "art.2")) runCatching { market.quote(id, skill, 3) }.getOrNull()?.let {
                 assertEquals("$id.$skill", MoveKit.NONE, it.move.kit)

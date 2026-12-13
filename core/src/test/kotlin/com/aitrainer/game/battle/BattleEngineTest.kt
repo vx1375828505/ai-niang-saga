@@ -23,7 +23,10 @@ import org.junit.Test
  */
 class BattleEngineTest {
     private fun content(name: String) = File("../content/$name.json").readText()
-    private val market = Market(content("market"))
+    // 对照的是旧代码：旧代码没有连击 / 分段 / 格挡反击，这里把 market.json 里打开的 kit 全部关掉，逐位锁住旧数值。
+    private val market = Market(content("market")).apply {
+        for ((id, p) in profiles.toList()) profiles[id] = p.copy(skills = p.skills.mapValues { it.value.copy(kit = MoveKit.NONE) })
+    }
     private val cards = mutableMapOf<String, CardDef>()
     private val chart = mutableMapOf<String, Map<String, Float>>()
     private val domestic = mutableSetOf<String>()
