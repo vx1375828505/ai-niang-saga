@@ -70,7 +70,11 @@ class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val da
         }
         while (nextContact < contacts && time >= contactAt(nextContact)) {
             val index = nextContact++
-            for (beat in groups[index]) onBeat(beat,index+1)
+            for (beat in groups[index]) {
+                // 拆拍仍逐拍触发受击与声音，飘字只计真实命中。
+                val strike = if ("seg" in beat.tags || "combo" in beat.tags) beat.hit + 1 else index + 1
+                onBeat(beat, strike)
+            }
             if (nextContact == contacts) impact()
         }
         return elapsed>=duration
@@ -82,4 +86,40 @@ class SkillFx(val move: Market.Move, val tint: Color, val enemy: Boolean, val da
         return dir * (if (soft) .66f else 1f) * (lunge*sin(((time-.2f)/.72f).coerceIn(0f,1f)*3.14159f) -
             3f*sin(min(time/.22f,1f)*3.14159f))
     }
+}
+
+// #33 的 Beat 尚无 hit，且不产生 seg / combo。与 #35 一起编译时优先使用引擎成员。
+// 等 main 含有 #35 即可删除这个兼容扩展。
+@Suppress("EXTENSION_SHADOWED_BY_MEMBER")
+private val Beat.hit: Int get() = 0
+
+/** 按结算顺序播放剩余 Cast。反击与主动招可同名，只有 castId 能区分它们。 */
+internal fun BattleResult.playFollowUps(
+    phase: (Int, Phase) -> Unit,
+    animate: (Cast, done: () -> Unit) -> Unit,
+    complete: () -> Unit
+) {
+    val played = playerCast?.castId
+    val remaining = casts.filter { it.castId != played }.iterator()
+    fun next() {
+        while (remaining.hasNext()) {
+            val c = remaining.next()
+            val id = c.castId
+            phase(id, Phase.START)
+            val interrupted = beatsOf(id, Phase.IMPACT).any { it.kind == BeatKind.MISS && "parried" in it.tags }
+            if (interrupted || c.banned) {
+                // 被打断的一招只有 MISS 提示，不创建动作与出招音效。
+                if (interrupted) phase(id, Phase.IMPACT)
+                phase(id, Phase.AFTER)
+                continue
+            }
+            animate(c) {
+                phase(id, Phase.AFTER)
+                next()
+            }
+            return
+        }
+        complete()
+    }
+    next()
 }

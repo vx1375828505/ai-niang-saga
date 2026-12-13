@@ -86,4 +86,102 @@ class BattlePlaybackTest {
         hud.tick(.64f)
         assertTrue(hud.readings.isEmpty())
     }
+
+    @Test fun counterPlaysOnceBeforeReplyAndAnInterruptedAttackStaysSilent() {
+        val initial = settle(state)
+        val active = requireNotNull(initial.playerCast)
+        val counter = active.copy(castId=7, effect="parry", charge=null, damage=50)
+        val reply = requireNotNull(initial.foeCast).copy(castId=9, effect="hit", damage=15)
+        val hit = Beat(2,7,Phase.IMPACT,me.id,boss.id,Side.FOE,BeatKind.DAMAGE,50,650,600,setOf("parry","counter"))
+        val start = hit.copy(index=1,phase=Phase.START,kind=BeatKind.SHIELD_UP,targetSide=Side.PLAYER,targetId=me.id)
+        val back = Beat(3,9,Phase.IMPACT,boss.id,me.id,Side.PLAYER,BeatKind.DAMAGE,15,400,385)
+        val miss = back.copy(kind=BeatKind.MISS,amount=0,hpAfter=400,tags=setOf("parried"))
+        for (stop in listOf(false,true)) for (dt in listOf(1f/60,2f/60,2f)) {
+            val r = initial.copy(casts=listOf(active,counter,reply),
+                beats=listOf(start,hit,hit,if(stop) miss else back),
+                outcome=if(stop) Outcome.FOE_DOWN else Outcome.CONTINUE)
+            val animated = mutableListOf<Int>()
+            val seen = mutableListOf<Int>()
+            var end = 0
+            var current: SkillFx? = null
+            fun show(b: Beat) { seen += b.index }
+            r.playFollowUps(
+                phase = { id,p -> r.beatsOf(id,p).forEach(::show) },
+                animate = { c,done ->
+                    animated += c.castId
+                    current = SkillFx.fromCast(c,r,sheet.move,Color.WHITE,{ b,_ -> show(b) },{},done)
+                },
+                complete = { end++ })
+            assertEquals(listOf(1),seen)
+            assertEquals(0,end)
+            while (current != null) {
+                val fx = requireNotNull(current)
+                repeat(100) { fx.advance(dt) }
+                assertEquals(1f,fx.time,0f)
+                current = null
+                fx.finish()
+            }
+            assertEquals(if(stop) listOf(7) else listOf(7,9),animated)
+            assertEquals(listOf(1,2,3),seen)
+            assertEquals(1,end)
+            assertEquals(1,r.casts.count { it.charge != null })
+        }
+    }
+
+    @Test fun replyOnlyAndNoReplyCloseOnce() {
+        val initial = settle(state)
+        val reply = requireNotNull(initial.foeCast)
+        for (casts in listOf(listOf(reply),emptyList())) {
+            val played = mutableListOf<Int>()
+            var end = 0
+            initial.copy(casts=casts).playFollowUps({ _,_ -> },{ c,done -> played += c.castId; done() },{ end++ })
+            assertEquals(casts.map { it.castId },played)
+            assertEquals(1,end)
+        }
+    }
+
+    @Test fun segmentedHitsAndFreeCounterFromComboEngine() {
+        // #33 独立构建没有 MoveKit。只在引擎提供新协议时运行这组真实结算。
+        org.junit.Assume.assumeTrue(Beat::class.java.declaredFields.any { it.name == "hit" })
+        val fixture = Market("""{"gpt":{"color":"ffffffff","models":[["test/m",1,1]],
+            "skills":{"voice":[1000,500,"wave","guard",{"combo":2,"comboScale":0.6,
+            "segments":3,"parry":{"power":80}}]}}}""")
+        val move = SkillSheet.of(fixture,"gpt",skill.copy(id="voice",pw=60),0,false)
+        val foe = boss.copy(id=me.id,skills=listOf(skill.copy(pw=40)))
+        val s = state.copy(foe=foe)
+        val (r,after) = engine.settleMove(s,BattleEngine.PlayerMove(move),Long.MAX_VALUE)
+        assertEquals(listOf("guard","parry","hit"),r.casts.map { it.effect })
+        assertEquals(listOf(move.unitFee),r.casts.mapNotNull { it.charge?.amountNanoUsd })
+        for (dt in listOf(1f/60,2f/60,2f)) {
+            val hp = mutableMapOf(Side.PLAYER to me.hp,Side.FOE to foe.hp)
+            val hits = mutableListOf<Int>()
+            val seen = mutableListOf<Int>()
+            fun show(b: Beat, strike: Int) {
+                seen += b.index
+                if (b.kind != BeatKind.DAMAGE) return
+                assertEquals(hp[b.targetSide],b.hpBefore)
+                hp[b.targetSide] = b.hpAfter
+                hits += strike
+            }
+            fun phase(id: Int,p: Phase) = r.beatsOf(id,p).forEach { show(it,1) }
+            fun play(c: Cast, done: () -> Unit) {
+                val fx = requireNotNull(SkillFx.fromCast(c,r,move.move,Color.WHITE,::show,{},done))
+                val mix = BattleMix.forCast(score.resolve(c.actorId,c.skillId,c.modelTier),fx,dt>.02f)
+                assertEquals(1,mix.count { it.at==0f })
+                repeat(160) { fx.advance(dt) }
+                assertEquals(1f,fx.time,0f)
+                fx.finish()
+            }
+            val primary = requireNotNull(r.playerCast)
+            phase(primary.castId,Phase.START)
+            play(primary) { phase(primary.castId,Phase.AFTER) }
+            var ends = 0
+            r.playFollowUps(::phase,::play) { phase(-1,Phase.TURN_END); ends++ }
+            assertEquals(1,ends)
+            assertEquals(r.beats.map { it.index },seen)
+            assertEquals(listOf(1,1,1,2,2,2,1,1),hits)
+            assertEquals(after.foe.hp,hp[Side.FOE])
+            assertEquals(after.party[0].hp,hp[Side.PLAYER])
+        }
+    }
 }

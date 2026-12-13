@@ -1240,11 +1240,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             else -> {}
         }
     }
-    private fun showBeats(r: BattleResult, castId: Int, phase: Phase) = r.beatsOf(castId, phase).sortedBy { it.index }.forEach { show(it) }
+    private fun showBeats(r: BattleResult, castId: Int, phase: Phase) =
+        r.beatsOf(castId, phase).sortedBy { it.index }.distinctBy { it.index }.forEach { show(it) }
 
     private fun playerAttack(idx: Int, tactic: MarketMoment.Tactic? = null) {
         val me = party.getOrNull(activeIdx) ?: return
-        val target = foe ?: return
+        if (foe == null) return
         val sk = selected(me.def,idx)
         val id = me.def.id
         if (me.status == "ban") {
@@ -1290,47 +1291,55 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         showBeats(r, c.castId, Phase.START)
         cast = SkillFx.fromCast(c,r,q.move,market.profiles.getValue(id).color,::show,
             impact = { message = t("battle.used", name(me), moveName, dmg) },
-            finish = { afterPlayerCast(r, after, target) })
+            finish = {
+                showBeats(r, c.castId, Phase.AFTER)
+                playReply(r, after)
+            })
     }
 
-    private fun afterPlayerCast(r: BattleResult, after: BattleState, target: Mon) {
-        showBeats(r, requireNotNull(r.playerCast).castId, Phase.AFTER)
-        when {
-            r.outcome == Outcome.FOE_DOWN -> {
-                adopt(after)
-                storyWin(target)
-            }
-            r.has("comeback") -> {
-                // 罢免 / 辞任了……过几天又回来，满血（照网页版）
-                val b = requireNotNull(boss)
-                message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
-                closeTurn(r, after, null)
-            }
-            r.has("paused") -> {
-                message += "\n" + t("live.paused")
-                closeTurn(r, after, null)
-            }
-            else -> playReply(r, after)
-        }
-    }
-
-    /** 敌方回击这一段：被沉默 / Boss 忙碌时直接回合末，否则播敌方出招。 */
+    /** 主动招（含禁招）已播完。喝饮料时也从这里进入，反击与敌方动作共用同一队列。 */
     private fun playReply(r: BattleResult, after: BattleState) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
-        if (r.has("silenced")) {
-            message += "\n" + t("support.silent")
-            closeTurn(r, after, null)
-            return
-        }
-        if (r.has("busy")) {
-            message = "$message\n" + t("mech.busy", name(target))
-            closeTurn(r, after, null)
-            return
-        }
-        val c = r.foeCast ?: return closeTurn(r, after, null)
-        showBeats(r, c.castId, Phase.START)
-        val sk = target.def.skills[intent]
+        r.playFollowUps(
+            phase = { id, phase -> showBeats(r, id, phase) },
+            animate = { c, done ->
+                if (c.side == Side.PLAYER) {
+                    val profile = market.profiles.getValue(c.actorId)
+                    val move = profile.skills[c.skillId] ?: Market.Move(0, 0, "seal", c.effect)
+                    val skill = me.def.skills.firstOrNull { it.id == c.skillId }
+                    val title = skill?.let { skillName(me.def, it) }
+                        ?: technique(me.def, c.techniqueTier ?: c.modelTier).name
+                    cast = SkillFx.fromCast(c, r, move, profile.color, ::show,
+                        impact = { message = t("battle.counter", name(me), title, c.damage) },
+                        finish = done)
+                } else {
+                    playEnemyCast(c, r, target, done)
+                }
+            },
+            complete = {
+                // 结算结果可能来自反击。等它的伤害、复活和打断提示都播完再离场。
+                if (r.outcome == Outcome.FOE_DOWN) {
+                    adopt(after)
+                    storyWin(target)
+                } else {
+                    when {
+                        r.has("comeback") -> {
+                            val b = requireNotNull(boss)
+                            message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
+                        }
+                        r.has("paused") -> message += "\n" + t("live.paused")
+                        r.has("silenced") -> message += "\n" + t("support.silent")
+                        r.has("busy") -> message += "\n" + t("mech.busy", name(target))
+                        r.has("distill") -> message += "\n" + t("mech.distill", name(me))
+                    }
+                    closeTurn(r, after, if (r.foeCast != null) me else null)
+                }
+            })
+    }
+
+    private fun playEnemyCast(c: Cast, r: BattleResult, target: Mon, done: () -> Unit) {
+        val sk = target.def.skills.firstOrNull { it.id == c.skillId } ?: target.def.skills[intent]
         val profile = market.profiles[target.def.id]
         val beast = Wild.byId[target.def.id]
         val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0,
@@ -1346,13 +1355,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
                     else t("battle.counter", name(target), skillName(target.def, sk), c.damage)
             },
-            finish = { afterCounter(r, after, me, c) })
-    }
-
-    private fun afterCounter(r: BattleResult, after: BattleState, me: Mon, c: Cast) {
-        showBeats(r, c.castId, Phase.AFTER)
-        if (r.has("distill")) message = "$message\n" + t("mech.distill", name(me))
-        closeTurn(r, after, me)
+            finish = done)
     }
 
     /** 回合末：辅助回血、收下结算状态、Boss 机制提示；down 不为空时检查出战的是否倒下。 */
