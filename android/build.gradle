@@ -13,8 +13,8 @@ android {
         applicationId 'com.aitrainer.game'
         minSdk 24
         targetSdk 35
-        versionCode 19
-        versionName '1.3.0'
+        versionCode 20
+        versionName '1.4.0'
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -78,12 +78,11 @@ tasks.register('syncGameAssets', Copy) {
     }
     from(rootProject.file('art')) {
         into 'art'
-        include 'sprites/*.png', 'poses/**/*.png', 'anim/**/*', 'audio/cue_*.ogg', 'audio/theme.mp3', 'audio/battle/*.wav',
-                // 7 个区域的背景图（场景卡、战斗背景）
-                'bg/premiere.jpg', 'bg/plaza.jpg', 'bg/jungle.jpg', 'bg/valley.jpg', 'bg/exchange.jpg',
-                'bg/launch.jpg', 'bg/hq.jpg', 'bg/datacenter.jpg',
-                // 高清立绘（tools/make_android_hd.py 从 art/hd 缩出来的）
-                'hd_android/*.png', 'trainer/*.png', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt'
+        // Only the packed atlases and the actors' exact original paintings ship.
+        include 'edition/packed/*', 'trainer/*.png', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt',
+                'audio/cue_*.ogg', 'audio/theme.mp3', 'audio/battle/*.wav'
+        def edition = new groovy.json.JsonSlurper().parse(rootProject.file('art/edition/packed/index.json'))
+        edition.actors.values().each { actor -> include "hd/${actor.image}.png" }
         include 'hd/boss_altman.png', 'hd/boss_musk.png', 'hd/boss_liang.png', 'hd/boss_jensen.png'
     }
     from(rootProject.file('fusion-pixel.ttf'))
