@@ -32,6 +32,7 @@ import com.aitrainer.game.battle.BattleRules
 import com.aitrainer.game.battle.BattleState
 import com.aitrainer.game.battle.Beat
 import com.aitrainer.game.battle.BeatKind
+import com.aitrainer.game.battle.Cast
 import com.aitrainer.game.battle.Fighter
 import com.aitrainer.game.battle.Outcome
 import com.aitrainer.game.battle.Phase
@@ -1341,13 +1342,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 else -> "seal"
             }, "", sk.id.hashCode().ushr(1))
         cast = SkillFx.fromCast(c,r,move,profile?.color ?: beast?.color ?: cGold,::show,
-            impact = {}, finish = { afterCounter(r, after, me, target, sk) })
+            impact = {
+                message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
+                    else t("battle.counter", name(target), skillName(target.def, sk), c.damage)
+            },
+            finish = { afterCounter(r, after, me, c) })
     }
 
-    private fun afterCounter(r: BattleResult, after: BattleState, me: Mon, target: Mon, sk: Skill) {
-        val c = requireNotNull(r.foeCast)
-        message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
-            else t("battle.counter", name(target), skillName(target.def, sk), c.damage)
+    private fun afterCounter(r: BattleResult, after: BattleState, me: Mon, c: Cast) {
         showBeats(r, c.castId, Phase.AFTER)
         if (r.has("distill")) message = "$message\n" + t("mech.distill", name(me))
         closeTurn(r, after, me)
