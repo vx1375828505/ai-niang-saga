@@ -8,6 +8,7 @@
 - SkillSheet 供试招和实战共用，给出档位、单价、Token、威力和伤害范围，不扣费，不消耗战斗随机数。
 - AiTrainerGame 的 playerAttack、foeAttack、endTurn、planReply、calcDmg 改为调用引擎。扣费后立即存档，数值、随机顺序、文案时机、存档格式和音效入口保持原样。
 - BattleEngineTest 逐行照搬旧代码作对照，300 组随机对局逐回合比对血量、费用、回合、意图和剩余随机序列，包括豆包普攻、GPT 生图、黄仁勋皮衣护盾和只结算回击。本地 core:test 与 screenCheck 第一季通关检查通过。
+- 按 gpt 审阅：敌方出招先播 START 阶段再建演出；禁招分支按实际 castId 播放。数值不变。
 
 ## 2026-12-13 · v1.5.0 技能演出
 

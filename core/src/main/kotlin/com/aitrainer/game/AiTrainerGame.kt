@@ -1251,7 +1251,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (me.status == "ban") {
             val sheet = SkillSheet.from(id, sk, battleQuote(id, sk.id), market.effort)
             val (r, after) = engine().settleMove(battleState(), BattleEngine.PlayerMove(sheet), remaining())
-            showBeats(r, 0, Phase.START)
+            showBeats(r, requireNotNull(r.playerCast).castId, Phase.START)
             message = t("mech.banned", name(me))
             playReply(r, after)
             return
@@ -1331,6 +1331,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         val c = r.foeCast ?: return closeTurn(r, after, null)
+        showBeats(r, c.castId, Phase.START)
         val sk = target.def.skills[intent]
         val profile = market.profiles[target.def.id]
         val beast = Wild.byId[target.def.id]
