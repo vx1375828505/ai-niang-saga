@@ -1,0 +1,135 @@
+# @actor crest. Each entry: motion/subject[/impact]. Ranks in ascending order.
+@gpt sketch
+all=forge/cards/pixel guard=bloom/paint/butterfly voice=surge/voice/echo hall=fuse/web/prism
+signature roll/paint step/cards split/pixel scan/cursor link/gear rise/grid orbit/prism forge/cube beam/rays stamp/brush spiral/sketch model/dragon/glass
+art rush/quill prism/paint veil/prism swarm/cards seal/lens clone/film fall/paint pull/pixel warp/eye rake/cube tether/chain bloom/rays/nova
+@claude gear
+think=link/web/gear write=rise/grid/scroll align=scan/file/scale ban=seal/bug/heal
+signature roll/page cross/scale tether/chain orbit/file warp/cards forge/grid step/gear scan/radar swarm/web seal/infinity rise/crown project/grid/sunburst
+art split/scroll prism/eye rush/speed fuse/gear pull/clock link/chain clone/page veil/shield spiral/gear arc/file dance/clock stamp/seal/nova
+@doubao film
+vid=roll/reel/lens sweet=surge/voice/bloom push=prism/news/flare free=spiral/infinity/coin
+signature step/mic twin/voice split/film orbit/lens swarm/mic rake/film link/reel scan/voice rise/stage stamp/lens dance/film cinema/reel/bloom
+art rush/mic rain/news beam/lens pull/reel seal/stage fuse/voice warp/film veil/smoke tether/lens fall/crown arc/film burst/coin/nova
+@qianwen fan
+ctx=roll/bamboo/lotus web=scan/radar/world oss=bloom/chain/crane price=stamp/coin/ink
+signature twin/page link/radar forge/grid rush/code orbit/book scan/box step/cursor swarm/bamboo fuse/gear split/scroll rise/coin script/ink/lotus
+art arc/drop clone/book veil/bamboo forge/seal surge/quill tether/leaf prism/page pull/scroll twin/crane warp/eye dance/lotus bloom/fan/plume
+@gemini twins
+mm=fuse/prism/galaxy flatter=clone/mirror/twins wsap=orbit/cards/nova ban=seal/lock/rift
+signature scan/eye twin/note roll/film step/cards tether/lens warp/world link/echo orbit/earth prism/mirror pull/reel forge/prism celestial/galaxy/twins
+art cross/twins split/prism veil/stars swarm/page surge/voice beam/radar rise/galaxy clone/cards dance/lens stamp/cube spiral/mirror fuse/twins/nova
+@deepseek whale
+dist=pull/drop/ice gpu=rise/chip/flame butch=slice/coin/claw busy=seal/clock/smoke
+signature step/drop split/ice scan/eye forge/gear pull/echo prism/web stamp/seal spiral/infinity fuse/drop rake/leaf link/code flood/tide/whale
+art cross/scale rush/quill veil/web swarm/drop surge/tide split/cube twin/ice seal/ring warp/whale beam/matrix orbit/stars fall/ice/plume
+@kimi book
+long=swarm/page/moon cite=tether/quill/stars write=roll/scroll/bloom hall=clone/ghost/mirror
+signature step/book stamp/quill link/page twin/book orbit/stars forge/cards tether/chain scan/eye slice/quill spiral/scroll pull/clock library/page/moon
+art rush/leaf cross/seal veil/book swarm/scroll bloom/quill arc/page beam/glint roll/file warp/book rake/page fuse/quill rise/moon/glass
+@grok bolt
+live=swarm/news/world axe=cross/claw/sunburst slogan=seal/eye/bolt burn=beam/flame/smoke
+signature stamp/radar scan/world tether/news split/bolt arc/eye roll/clock cross/news link/radar spiral/clock orbit/news pull/claw broadcast/world/bolt
+art rush/radar fall/mic veil/shield step/news surge/voice seal/clock burst/news warp/radar rise/bolt prism/world dance/eye stamp/meteor/nova
+@minimax shell
+voice=dance/voice/note hailuo=spiral/shell/tide overseas=arc/coin/world cut=rake/film/flare
+signature scan/mic surge/voice seal/note split/crowd rise/note roll/film prism/piano step/lens warp/paint swarm/voice fuse/reel opera/stage/bloom
+art rush/mic twin/voice veil/shell link/note pull/echo slice/record clone/mic orbit/shell burst/note tether/lens split/voice stamp/stage/nova
+@stepfun stairs
+step=step/stars/gate voice=surge/voice/echo star=warp/galaxy/nova
+signature split/stairs stamp/gear orbit/key beam/echo rise/stairs rush/cursor pull/clock link/lantern scan/eye prism/cards forge/web bloom/gate/stars
+art arc/lantern twin/stairs veil/gate step/cards seal/clock slice/speed clone/cursor spiral/cube tether/gear rake/bug roll/reel burst/lantern/nova
+@ernie crane
+couplet=twin/scroll/seal baidu=scan/paw/lens launch=rise/stage/lantern
+signature split/quill pull/bamboo cross/scroll slice/book link/leaf stamp/page spiral/bamboo bloom/web orbit/lotus fuse/book roll/quill library/scroll/crane
+art rake/ink twin/quill veil/scroll step/seal surge/note beam/eye swarm/page stamp/seal arc/book split/leaf tether/clock bloom/crane/lotus
+@hunyuan abacus
+abacus=roll/coin/gear bundle=swarm/cards/web make3d=forge/sketch/cube
+signature scan/sketch step/stairs rise/cube prism/glass beam/rays seal/paint link/chain orbit/mirror fuse/eye dance/cube warp/grid model/sketch/prism
+art scan/cube rake/web stamp/circuit tether/web bloom/heal slice/mirror swarm/dust forge/cube clone/grid split/eye rush/rays twin/dragon/glass
+@ling coin
+pay=scan/coin/flare trillion=rise/matrix/coin song=bloom/note/crane
+signature split/file roll/coin stamp/seal scan/eye tether/scroll orbit/scale forge/book warp/radar veil/shield twin/cards link/web project/scale/nova
+art rush/file beam/radar seal/lock step/chain pull/coin slice/scale rain/coin clone/seal spiral/clock rush/coin cross/file burst/crown/coin
+@llama wool
+weights=burst/cube/leaf spit=arc/drop/plume tune=orbit/gear/wool
+signature scan/file tether/key split/leaf spiral/wool fuse/cube stamp/chip rake/web twin/page link/chain bloom/leaf forge/eye prism/wool/stars
+art rush/wool slice/leaf veil/box step/cube pull/heal seal/cube swarm/wool warp/shield beam/speed surge/drop clone/cards rise/world/nova
+@longcat paw
+deliver=rush/box/speed flash=beam/bolt/flare paw=rake/paw/claw
+signature scan/radar split/box step/world cross/file tether/paw prism/speed twin/car link/box orbit/eye spiral/clock forge/grid broadcast/box/coin
+art arc/radar slice/paw veil/box swarm/file pull/coin warp/speed dance/box seal/storm rush/car fall/box rise/key rain/coin/paw
+@unisound fork
+fork=twin/fork/echo hear=scan/echo/radar bell=stamp/bell/coin
+signature pulse/bell rake/smoke orbit/voice seal/echo split/fork roll/quill swarm/mic link/note surge/voice forge/page spiral/radar concert/echo/bell
+art rush/echo slice/voice veil/fork arc/note pull/echo beam/fork prism/voice cross/echo tether/mic split/note warp/echo bloom/bell/ring
+@cohere file
+rerank=step/cards/gear rag=tether/file/quill b2b=rise/grid/lock
+signature beam/code rake/page pull/file orbit/scale roll/cards link/chain scan/scroll surge/book veil/lock fuse/page forge/grid library/file/stars
+art rush/code twin/file seal/book step/chain bloom/quill slice/dust dance/cards veil/smoke spiral/book swarm/page split/file stamp/web/nova
+@mistral wind
+wind=surge/wind/gale magnet=pull/chain/bolt moe=fuse/storm/rift
+signature scan/quill roll/page split/book spiral/gear arc/quill rush/code fall/leaf clone/wind twin/scale link/gear forge/web flood/storm/gale
+art rush/leaf slice/wind veil/wind step/storm pull/leaf beam/gale swarm/wind seal/cloud stamp/wind rise/storm dance/leaf burst/storm/shock
+@mimo rabbit
+small=stamp/rabbit/bolt eco=orbit/car/web dash=rush/rabbit/speed
+signature scan/chip surge/voice arc/lens seal/lock roll/radar rush/car spiral/web step/gear twin/cursor fuse/sun link/car broadcast/earth/rabbit
+art pulse/radar split/key veil/lock step/car bloom/heal beam/speed swarm/key orbit/shield cross/car tether/cable forge/grid rise/sun/nova
+@cursor cursor
+tab=rush/code/speed agent=clone/cursor/chip diff=rake/split/crack
+signature slice/quill roll/code seal/bug step/file split/code scan/lens swarm/bug twin/cable link/file stamp/heal warp/file project/code/matrix
+art arc/cursor cross/bug veil/lock rush/cursor pull/clock clone/split fall/code bloom/shield warp/cursor scan/eye spiral/heal fuse/file/bolt
+@nemotron chip
+synth=swarm/matrix/web cuda=beam/sun/circuit reward=stamp/crown/coin
+signature scan/eye clone/cube pull/matrix step/crown spiral/drop twin/code link/chip orbit/gear rake/dust stamp/scale prism/lens project/chip/sun
+art pulse/chip twin/scale veil/shield split/chip pull/gear scan/radar rain/matrix forge/grid bloom/crown rush/code seal/drop burst/sun/nova
+@rwkv feather
+rnn=spiral/snake/infinity linear=beam/feather/speed feather=fall/feather/smoke
+signature tether/chain roll/clock scan/feather pull/book rush/quill pulse/gear twin/snake dance/leaf link/chain fuse/snake step/scroll orbit/infinity/rift
+art rise/moon pull/clock seal/gate step/feather bloom/book slice/feather swarm/page veil/shield prism/eye spiral/quill warp/moon flood/feather/galaxy
+@comfyui cable
+node=link/web/circuit wires=spiral/cable/bolt render=bloom/paint/butterfly
+signature forge/web seal/heal orbit/galaxy twin/brush tether/chain dance/quill scan/lens fuse/cards swarm/cube arc/paint roll/film model/butterfly/prism
+art pulse/cursor cross/cable veil/mirror split/web pull/clock slice/quill rain/paint seal/dust step/scale rise/prism stamp/heal cinema/film/bloom
+@ollama lock
+pull=pull/box/cloud local=seal/chip/lock offline=veil/cloud/bolt
+signature spiral/box stamp/cube step/chip fuse/pixel rise/voice scan/file roll/gear link/box twin/clock rush/chip orbit/web forge/chip/lock
+art scan/radar split/box veil/shield clone/mirror tether/chain rake/dust prism/box seal/lock swarm/chip arc/leaf pull/clock broadcast/web/sun
+@moss earth
+paper=roll/page/quill crowd=burst/crowd/crack earth=arc/earth/meteor
+signature slice/voice scan/radar orbit/voice pulse/echo step/note twin/voice pull/clock rise/stage link/echo rush/quill forge/voice concert/earth/echo
+art pulse/mic scan/split veil/mic swarm/crowd bloom/note beam/voice spiral/echo seal/echo prism/mic tether/voice warp/stage opera/crowd/nova
+@suno record
+song=roll/piano/note hook=orbit/record/echo chart=step/note/crown
+signature pulse/record step/piano arc/quill spiral/note prism/piano twin/voice fall/record clone/mic link/voice fuse/note forge/record concert/piano/stars
+art rise/record rake/note veil/piano swarm/mic bloom/heal slice/record stamp/record seal/note twin/piano rush/note warp/record opera/note/bloom
+@stability brush
+diffuse=spiral/dust/butterfly brush=slice/brush/paint fingers=rake/paint/crack
+signature rush/quill clone/paint stamp/heal scan/sketch bloom/cards forge/grid rise/lens prism/rays step/brush roll/cards fuse/paint cinema/butterfly/bloom
+art arc/quill split/dust veil/paint dance/paint link/brush slice/sketch swarm/paint seal/mirror tether/paint warp/lens twin/brush burst/paint/prism
+@ascend circuit
+chip=rise/chip/phoenix cluster=swarm/chip/web cann=link/code/bolt
+signature roll/code scan/gear twin/chip pull/box link/circuit slice/cube rush/speed step/chip split/cube tether/cable fuse/grid model/phoenix/sunburst
+art pulse/sun scan/radar veil/chip arc/bolt spiral/box stamp/pixel prism/chip orbit/scale beam/chain forge/chip warp/gear burst/phoenix/flame
+@altman crown
+launch=rise/cube/rays raise=rain/coin/sunburst vision=bloom/cloud/butterfly letter=swarm/page/seal
+@jensen core
+coat=veil/shield/bolt price=step/chip/coin keynote=opera/mic/rays crush=stamp/chip/crack
+@musk meteor
+tweet=broadcast/news/bolt sue=seal/file/scale grok=rise/bolt/nova rocket=arc/meteor/flame
+@liang ice
+oss=split/cube/whale butch=cross/coin/ice quiet=bloom/drop/heal busy=warp/clock/smoke
+@spam news
+pulse=rain/news/pixel surge=clone/cards/crack
+@bug bug
+pulse=rake/split/circuit surge=spiral/bug/bolt
+@ghost ghost
+pulse=clone/ghost/smoke surge=warp/page/eye
+@miner cube
+pulse=stamp/prism/glass surge=pull/chip/core
+@flash lens
+pulse=scan/lens/eye surge=prism/rays/bloom
+@leak drop
+pulse=surge/matrix/drop surge=pull/web/rift
+@heat flame
+pulse=surge/flame/smoke surge=burst/core/flame
