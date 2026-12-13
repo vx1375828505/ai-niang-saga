@@ -11,6 +11,13 @@ class BattleAudioTest {
     private val assets = File("../art")
     private val score = SpellScore(assets.resolve("vfx/sheets.txt").readText(),assets.resolve("vfx/score.txt").readText())
 
+    @Test fun musicTaperKeepsMuteAndFullScale() {
+        assertEquals(0f, AudioLevels.musicGain(0f), 0f)
+        assertEquals(1f, AudioLevels.musicGain(1f), 0f)
+        assertTrue(AudioLevels.musicGain(AudioLevels.MUSIC_DEFAULT) in .20f.. .22f)
+        assertTrue((0 until 100).all { AudioLevels.musicGain(it/100f) < AudioLevels.musicGain((it+1)/100f) })
+    }
+
     @Test fun allLayersAreShortBoundedMonoPcm() {
         val bank = BattleMix.bank(score)
         assertEquals(155,bank.distinct().size)

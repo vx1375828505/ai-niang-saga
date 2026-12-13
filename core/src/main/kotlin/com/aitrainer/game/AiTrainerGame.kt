@@ -293,8 +293,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         clothColor = prefs.getInteger("clothColor", 1)
         musicOn = prefs.getBoolean("music", true)
         effectsOn = prefs.getBoolean("effects",musicOn)
-        musicVolume = prefs.getFloat("musicVolume",.45f).coerceIn(0f,1f)
-        effectsVolume = prefs.getFloat("effectsVolume",.7f).coerceIn(0f,1f)
+        musicVolume = prefs.getFloat("musicVolume",AudioLevels.MUSIC_DEFAULT).coerceIn(0f,1f)
+        effectsVolume = prefs.getFloat("effectsVolume",AudioLevels.EFFECTS_DEFAULT).coerceIn(0f,1f)
         soft = prefs.getBoolean("soft",true)
         motion = prefs.getBoolean("motion",true)
         fast = prefs.getBoolean("speed",false)
@@ -553,7 +553,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         fun load(path: String): Music? = try {
             if (Gdx.files.internal(path).exists()) Gdx.audio.newMusic(Gdx.files.internal(path)).apply {
                 isLooping = true
-                volume = 0.45f
+                volume = AudioLevels.musicGain(musicVolume)
             } else null
         } catch (e: Exception) {
             platform?.logError("载入音乐 $path", e)
@@ -564,15 +564,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun updateMusic() {
         val track = theme ?: return
-        track.volume = musicVolume
+        track.volume = AudioLevels.musicGain(musicVolume)
         if (musicOn && !track.isPlaying) track.play()
         if (!musicOn && track.isPlaying) track.pause()
     }
 
     private var settings = false
     private var notice = ""
-    private var musicVolume = .45f
-    private var effectsVolume = .7f
+    private var musicVolume = AudioLevels.MUSIC_DEFAULT
+    private var effectsVolume = AudioLevels.EFFECTS_DEFAULT
     private var effectsOn = true
     private var dragPointer = -1
     private var dragMusic = false
@@ -588,7 +588,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val value = ((x - 32f) / 206f).coerceIn(0f,1f)
         if (dragMusic) {
             musicVolume = value
-            theme?.volume = value
+            theme?.volume = AudioLevels.musicGain(value)
         } else effectsVolume = value
     }
 
