@@ -62,7 +62,8 @@ class OpeningActivity : Activity() {
         })
         setContentView(root)
         movie.setOnPreparedListener { player ->
-            val gain = if (prefs.getBoolean("music",true)) prefs.getFloat("musicVolume",.45f) else 0f
+            val positionOnSlider = prefs.getFloat("musicVolume", AudioLevels.MUSIC_DEFAULT)
+            val gain = if (prefs.getBoolean("music",true)) AudioLevels.musicGain(positionOnSlider) else 0f
             player.setVolume(gain,gain)
             if (position > 0) movie.seekTo(position)
             if (foreground && !finished) movie.start()

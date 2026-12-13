@@ -129,6 +129,12 @@ object SeasonSmoke {
                 tap(247,466)
                 tap(219,277)
                 check(prefs.getBoolean("effects") && !prefs.getBoolean("music"))
+                // No slider was moved before this first settings save.
+                check(prefs.getFloat("musicVolume") == .5f && prefs.getFloat("effectsVolume") == 1f)
+                tap(84,331)
+                tap(135,240)
+                check(kotlin.math.abs(prefs.getFloat("musicVolume") - 52f/206f) < .001f)
+                check(prefs.getFloat("effectsVolume") == .5f)
                 val pointer = Gdx.input.inputProcessor
                 check(pointer.touchDown(64,298,0,0))
                 check(pointer.touchDragged(270,298,0))
@@ -198,7 +204,10 @@ object SeasonSmoke {
                 sequence("cast",10)
                 capture("13-cast")
                 check(prefs.getString("ledger","").startsWith("doubao:"))
-                sequence("hit",56)
+                sequence("hit",56) { i ->
+                    if (i == 11) capture("31-contact")
+                    if (i == 37) capture("32-reply")
+                }
                 tap(50,122)
                 capture("14-moves")
                 tall("30-long-duel")

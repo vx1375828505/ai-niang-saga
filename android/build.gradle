@@ -80,7 +80,7 @@ tasks.register('syncGameAssets', Copy) {
         into 'art'
         // Ship battle VFX alongside the packed actors and original portraits.
         include 'vfx/*.png', 'vfx/*.txt', 'edition/packed/*', 'trainer/*.png', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt',
-                'audio/cue_*.ogg', 'audio/theme.mp3', 'audio/battle/*.wav'
+                'audio/cue_*.ogg', 'audio/theme.mp3', 'audio/battle/body_*.wav', 'audio/battle/move_*.wav'
         def edition = new groovy.json.JsonSlurper().parse(rootProject.file('art/edition/packed/index.json'))
         edition.actors.values().each { actor -> include "hd/${actor.image}.png" }
         include 'hd/boss_altman.png', 'hd/boss_musk.png', 'hd/boss_liang.png', 'hd/boss_jensen.png'
