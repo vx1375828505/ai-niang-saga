@@ -142,7 +142,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var pad=0f
     private var fromX=0
     private var fromY=0
-    private var heading=0f
+    private var heading=17f
+    private var shownHeading=17f
+    private val stepDuration=.185f
     private val topPad get() = min(pad,34f)
     private val mapOpen get() = scene=="MAP" && !storyBusy() && !preview && !premiere &&
         guide==null && archive.isEmpty() && !settings
@@ -854,7 +856,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         px = nx
         py = ny
         field.step()
-        stepBob = 0.12f
+        stepBob = stepDuration
         if (++stepsSinceSave >= 12) saveProgress()
 
         val reg = Story.regionAt(px, py)
@@ -2063,6 +2065,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (shakeT > 0f) shakeT = max(0f, shakeT - dt)
         if (stepBob > 0f) stepBob = max(0f, stepBob - dt)
         tickWalk(dt)
+        val delta=(heading-shownHeading+540f)%360f-180f
+        shownHeading=(shownHeading+delta*(1f-kotlin.math.exp(-18f*dt))+360f)%360f
         heldDir?.let { (hx, hy) ->
             heldT -= dt
             if (heldT <= 0f) { heldT = 0.16f; movePlayer(hx, hy) }
@@ -2141,7 +2145,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         openGuide(null)
         path.clear()
         path.addAll(Campaign.route(Campaign.Cell(px, py), Campaign.Cell(x, y), questIdx, ::recruited))
-        walkTime = 0f
+        walkTime = stepBob
         message = t(if (path.isEmpty()) "guide.blocked" else "guide.walk")
     }
 
@@ -2158,7 +2162,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         walkTime -= dt
         if (walkTime > 0f) return
-        walkTime = .135f
+        walkTime += stepDuration
         val next = path.removeFirst()
         val dx = next.x - px
         val dy = next.y - py
@@ -2167,6 +2171,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         movePlayer(dx, dy)
+        // Carry the frame remainder across tiles so the camera never pauses between steps.
+        if (px==next.x && py==next.y) stepBob=walkTime
         if (storyBusy() || next.x != px || next.y != py) path.clear()
     }
 
@@ -2701,7 +2707,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         if(!stage.ready) { drawBackdrop(); flatMap(); return }
-        val t=(stepBob/.12f).coerceIn(0f,1f)
+        val t=(stepBob/stepDuration).coerceIn(0f,1f)
         val x=px+(fromX-px)*t
         val y=py+(fromY-py)*t
         city.draw(stage,x,y)
@@ -2742,7 +2748,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch.begin()
         for(n in npcs) display(n.art ?: "rival",xx(n.x,n.y),yy(n.x,n.y),29f,24f,14f)
         batch.end()
-        if(rig) stage.draw("trainer",135f,249f,35f,animT,heading,custom=trainer,
+        if(rig) stage.draw("trainer",135f,249f,35f,animT,shownHeading,custom=trainer,
             stride=sin(t*3.14159f)*(if((px+py)%2==0)1 else -1))
         else { batch.begin(); avatar(135f,249f,35f,facingUp); batch.end() }
 
@@ -2897,7 +2903,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             else rivalAvatar?.draw(batch, sx(n.x) + 8f, feet, min(21f, top - feet))
         }
         val spr = if (facingUp) playerBack else playerFront
-        val feet = sy(py) + 1f + 1.4f * sin(stepBob / 0.12f * 3.141593f)
+        val feet = sy(py) + 1f + 1.4f * sin(stepBob / stepDuration * 3.141593f)
         spr?.draw(batch, sx(px) + 8f, feet, min(27f, top - feet))
         // 楼的招牌
         for (b in Story.BUILDINGS) {
@@ -3361,7 +3367,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             avatar(74f-max(0f,.4f-introT)*105f,222f,134f,true)
             batch.end()
         }
-        val top=362f+sky*.62f
+        val top=366f+sky*.62f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.pill(9f,top,124f,41f,hud.panel,9f)
         hud.bar(18f,top+9f,106f,target.hp.toFloat()/target.hpMax,foeTrail,hud.coral)

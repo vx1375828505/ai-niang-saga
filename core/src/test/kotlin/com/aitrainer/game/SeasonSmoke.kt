@@ -60,6 +60,15 @@ object SeasonSmoke {
                     frame.dispose()
                     println("Rendered $name")
                 }
+                // Record the actual renderer on review builds only. No recording code ships with the app.
+                val review = System.getenv("GITHUB_EVENT_NAME")=="pull_request"
+                fun sequence(name: String,frames: Int,before: (Int)->Unit = {}) {
+                    for(i in 0 until frames) {
+                        before(i)
+                        game.renderFrame(1f/24)
+                        if(review) capture("clip-$name-"+i.toString().padStart(3,'0'))
+                    }
+                }
                 fun tall(name: String) {
                     val fb=FrameBuffer(Pixmap.Format.RGBA8888,540,1200,true)
                     fb.begin()
@@ -129,6 +138,13 @@ object SeasonSmoke {
                 capture("03-roster")
                 tap(52,330)
                 capture("04-profile")
+                check(pointer.touchDown(30,260,0,0))
+                sequence("gallery",68) { i ->
+                    val u=((i-6)/54f).coerceIn(0f,1f)
+                    val drag=(480f*u*u*(3-2*u)).toInt()
+                    check(pointer.touchDragged(30+drag,260,0))
+                }
+                pointer.touchUp(510,260,0,0)
                 check(pointer.touchDown(140,260,0,0))
                 check(pointer.touchDragged(310,260,0))
                 pointer.touchUp(310,260,0,0)
@@ -146,6 +162,7 @@ object SeasonSmoke {
                 capture("08-wild")
                 tap(130,31)
                 tap(213,417)
+                sequence("city",67)
                 repeat(70) { draw() }
                 capture("09-venue")
                 tap(110,123)
@@ -160,10 +177,10 @@ object SeasonSmoke {
                 tap(130,32)
                 tap(112,80)
                 tap(110,126)
-                repeat(4) { draw() }
+                sequence("cast",10)
                 capture("13-cast")
                 check(prefs.getString("ledger","").startsWith("doubao:"))
-                repeat(24) { draw() }
+                sequence("hit",56)
                 tap(50,122)
                 capture("14-moves")
                 tall("30-long-duel")
