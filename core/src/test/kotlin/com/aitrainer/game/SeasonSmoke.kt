@@ -93,14 +93,14 @@ object SeasonSmoke {
                 repeat(4) { draw() }
                 capture("21-deep")
                 tap(130,24)
-                repeat(5) { draw() }
+                repeat(4) { draw() }
                 capture("22-max")
+                tap(130,24)
+                repeat(4) { draw() }
+                capture("24-quick")
                 tap(191,58)
                 repeat(3) { draw() }
                 capture("23-art")
-                tap(130,24)
-                repeat(3) { draw() }
-                capture("24-quick")
                 repeat(28) {
                     tap(236,152)
                     repeat(6) { draw() }
@@ -231,12 +231,18 @@ object SeasonSmoke {
                 game.resize(540,960)
                 draw()
                 tap(130,85)
+                val bossFrames=mutableSetOf<String>()
                 var fights = 0
                 var frames = 0
                 val t = { key: String -> I18n.t(key) }
                 while (frames++ < 2600) {
                     val controls = game.availableControls()
-                    if (controls.isEmpty()) { draw(); continue }
+                    if (controls.isEmpty()) {
+                        draw()
+                        val boss=game.activeBossPose
+                        if(boss!=null && bossFrames.add(boss)) capture("boss-$boss")
+                        continue
+                    }
                     val byTitle = controls.associateBy { it.label }
                     if (t("guide.SEASON") in byTitle && t("btn.back") in byTitle && prefs.getInteger("q",0) == 9) break
                     val decision = listOf("btn.next","scene.enter","scene.enterBoss","story.join.opt.doubao",

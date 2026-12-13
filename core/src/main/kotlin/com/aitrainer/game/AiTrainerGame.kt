@@ -155,6 +155,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     internal var galleryPose = 0
         private set
     internal val readyArt get() = book.ready
+    internal val activeBossPose:String? get() {
+        val id=foe?.def?.id ?: return null
+        val fx=cast ?: return null
+        if(!book.boss(id)) return null
+        return when {
+            fx.enemy && fx.time in .3f.. .6f -> "$id-cast"
+            !fx.enemy && fx.hit in .1f.. .7f && fx.damage>0 -> "$id-hit"
+            else -> null
+        }
+    }
     private var savedEffort = 1
     private var focused = false
     private var guarded = false
@@ -2685,15 +2695,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             shapes.color=hud.amber
             shapes.triangle(a-6,tip+8,a+6,tip+8,a,tip+1)
         }
+        // A companion is decoration only. Never hide a marker, a door or a selectable encounter.
+        val partner=party.getOrNull(activeIdx)?.def?.id
+        val beside=if(partner==null) null else listOf(165f,105f).firstOrNull { u ->
+            val cell=city.at(u,247f)
+            fun clear(a:Int,b:Int)=abs(xx(a,b)-u)>23f || abs(yy(a,b)-247f)>29f
+            Story.tile(cell.x,cell.y) in ".=,o" && npcs.all { clear(it.x,it.y) } &&
+                beasts.all { clear(it.x,it.y) } && (quest==null || clear(quest.atX,quest.atY))
+        }
+        if(beside!=null) shadow(beside,247f,11f)
         shapes.color=hud.amber
-        shapes.ellipse(121f,243f,28f,11f,28)
-        shadow(135f,249f,13f)
-        shapes.end()
-        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        shapes.ellipse(122f,244f,26f,9f,28)
+        shapes.setColor(.06f,.11f,.21f,1f)
+        shapes.ellipse(123.5f,245f,23f,7f,28)
         for(b in beasts) Wild.draw(shapes,b,xx(b.x,b.y),yy(b.x,b.y),8f,animT)
         shapes.end()
         batch.begin()
         for(n in npcs) display(n.art ?: "rival",xx(n.x,n.y),yy(n.x,n.y),35f,32f)
+        if(beside!=null) display(partner,beside,247f+sin(t*3.14159f)*1.6f,38f,32f)
         avatar(135f,249f+sin(t*3.14159f)*2.1f,39f,facingUp)
         batch.end()
 
@@ -2872,11 +2891,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             shapes.ellipse(x-w/2,y-w*.068f,w,w*.16f,48)
         }
         if(level>0) {
-            val height=h*(.24f+.27f*level)
+            val height=h*(.29f+.275f*level)
             for(side in listOf(-1f,1f)) for(i in 0 until 2+level) {
                 val phi=phase+side*1.7f+i*1.3f
                 val length=height*(.98f-.088f*i+.045f*sin(phi))
-                fun px(t:Float)=x+side*h*(.075f+.039f*i+(.136f+.02f*sin(phi+t*6))*sin(t*3.14159f)+t*.033f)
+                fun px(t:Float)=x+side*h*(.103f+.044f*i+(.153f+.025f*sin(phi+t*6))*sin(t*3.14159f)+t*.033f)
                 for(j in 0 until 14) {
                     val t=j/14f
                     val u=t+1f/14
@@ -2885,13 +2904,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     val v=y+t*length
                     val w=y+u*length
                     val glow=.27f+.73f*sin(.12f+t*2.96f)
-                    ink(hot,.09f*glow)
+                    ink(hot,(.08f+.036f*level)*glow)
                     shapes.rectLine(a,v,b,w,7f*(1-t)+.6f)
-                    ink(if(i%2==0) tone else hot,.35f*glow)
+                    ink(if(i%2==0) tone else hot,(.24f+.145f*level)*glow)
                     shapes.rectLine(a,v,b,w,(1.45f+.28f*level)*(1f-t)+.24f)
                 }
             }
-            for(i in 0 until level*6) {
+            for(i in 0 until level*8) {
                 val t=(phase*.24f+i*.38197f)%1f
                 val a=x+(if(i%2==0) -1 else 1)*h*(.22f+.085f*sin(phase+i*4f))
                 val b=y+height*t
@@ -2908,7 +2927,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val bossForm=book.boss(id)
         val x=(if(enemy)196f else 74f)+(if(motion) fx?.offset(enemy,soft) ?: 0f else 0f)
         val y=if(preview)258f else if(enemy)284f else 220f
-        val h=if(preview)120f else if(enemy)124f else 163f
+        val h=if(preview)120f else if(enemy)124f else 145f+min(topPad*.41f,13f)
         val attack=motion && fx!=null && fx.enemy==enemy
         val t=fx?.time ?: 0f
         val hurt=motion && !attack && fx!=null && fx.damage>0 && fx.hit in .001f.. .86f
@@ -2948,7 +2967,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val q = previewQuote()
         val def = cards.getValue(id)
         batch.begin()
+        batch.setColor(.47f,.52f,.64f,1f)
         drawBg("plaza",0f,203f,VW,208f)
+        batch.color=Color.WHITE
         batch.end()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         val accent = market.profiles.getValue(id).color
@@ -2994,7 +3015,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shade(182f,87f,false)
         for(i in 0..3) {
             shapes.setColor(.043f,.066f,.153f,.22f)
-            shapes.ellipse(144f+i*4,286f+i,104f-i*8,18f-2*i,52)
+            shapes.ellipse(144f+i*4,276f+i,104f-i*8,18f-2*i,52)
             shapes.ellipse(10f+i*5,212f+i,128f-i*10,19f-2*i,52)
         }
         Wild.byId[enemy]?.let {
@@ -3008,10 +3029,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             display(id,74f-max(0f,.4f-introT)*105f,222f,134f,118f)
             batch.end()
         }
-        val top=366f+sky*.62f
+        val top=374f+sky*.62f
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        hud.pill(9f,top,124f,41f,hud.panel,9f)
-        hud.bar(18f,top+9f,106f,target.hp.toFloat()/target.hpMax,foeTrail,hud.coral)
+        hud.pill(9f,top,124f,35f,hud.panel,9f)
+        hud.bar(18f,top+6f,106f,target.hp.toFloat()/target.hpMax,foeTrail,hud.coral)
         if(!inIntro) {
             hud.pill(141f,221f,120f,51f,hud.panel,9f)
             hud.bar(149f,245f,104f,me.hp.toFloat()/me.hpMax,allyTrail,hud.mint)
@@ -3030,8 +3051,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.label(t("region.$battleRegion"),44f,464f+sky,146f,Color.WHITE,14f)
         hud.label(t("combat.intent",turn+1,skillName(target.def,sk),risk),15f,427f+sky,240f,
             if(dangerous() || shield) hud.amber else hud.mint,11f)
-        hud.label(name(target),18f,top+28,76f,Color.WHITE,12f,Align.left)
-        hud.label("Lv${target.lv}",95f,top+28,29f,hud.coral,10f,Align.right)
+        if(book.boss(enemy)) {
+            val r=book.portrait(enemy)
+            val tex=r.texture
+            val edge=min(tex.width,(tex.height*.21f).toInt())
+            batch.draw(tex,15f,top+13f,21f,21f,(tex.width-edge)/2,0,edge,edge,false,false)
+        }
+        hud.label(name(target),if(book.boss(enemy))38f else 18f,top+23,if(book.boss(enemy))56f else 76f,Color.WHITE,12f,Align.left)
+        hud.label("Lv${target.lv}",95f,top+23,29f,hud.coral,10f,Align.right)
         if(!inIntro) {
             hud.label(name(me),149f,260f,70f,Color.WHITE,12f,Align.left)
             hud.label("Lv${me.lv}",219f,260f,34f,hud.mint,10f,Align.right)

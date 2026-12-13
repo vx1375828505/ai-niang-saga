@@ -89,6 +89,26 @@ internal class City: Disposable {
         }
         val hubX=x(14f,21f)
         val hubY=y(14f,21f)
+        // Inlaid directions on the plaza visually join the ends of the four avenues.
+        for(i in -4..4) if(abs(i)>=2) for(ns in listOf(true,false)) {
+            val a=if(ns)14 else 14+i
+            val b=if(ns)21+i else 21
+            for(offset in listOf(-.43f,.43f)) {
+                shapes.setColor(.28f,.59f,.79f,.14f)
+                line(a,b,ns,.51f,offset,3f)
+                shapes.setColor(.51f,.86f,.94f,.61f)
+                line(a,b,ns,.48f,offset,.55f)
+            }
+            shapes.setColor(.67f,.79f,.92f,.56f)
+            for(delta in -1..1)line(a,b,ns,.08f,delta*.14f,1f)
+        }
+        for(j in 0..1) for(i in 0 until 96) if(i%24 in 2..21) {
+            val a=i*.06544985f
+            val b=a+.063f
+            val r=60f+j*4.8f
+            shapes.setColor(.45f,.84f,1f,if(j==0).55f else .3f)
+            shapes.rectLine(hubX+r*cos(a),hubY+.7f*r*sin(a),hubX+r*cos(b),hubY+.7f*r*sin(b),if(j==0).7f else 1.6f)
+        }
         for(i in 0..4) {
             val r=56f-i*2.25f
             shapes.setColor(.14f,.71f,1f,.035f+i*.018f)
