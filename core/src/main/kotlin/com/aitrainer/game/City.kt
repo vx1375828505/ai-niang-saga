@@ -1,183 +1,149 @@
 package com.aitrainer.game
 
-import com.badlogic.gdx.graphics.Mesh
-import com.badlogic.gdx.math.Matrix4
-import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.math.Affine2
 import com.badlogic.gdx.utils.Disposable
 import kotlin.math.*
 
-/** One world unit is one story cell. Inverse ground projection also drives touch navigation. */
+/** A fixed illustrated street map. Only the 2D viewport scrolls. */
 internal class City: Disposable {
-    private val pitch=43f
-    private val yaw=17f
-    private val size=25.5f
-    private val c=cos(yaw*.017453293f)
-    private val s=sin(yaw*.017453293f)
-    private val f=sin(pitch*.017453293f)
-    private val v=cos(pitch*.017453293f)
+    private val size=27f
+    private val c=cos(.34f)
+    private val s=sin(.34f)
+    private val f=.71f
     private var cx=0f
     private var cy=0f
-    private val view=Matrix4()
-    private val chunks=mutableMapOf<Int,Mesh>()
-    private var blocks: Mesh?=null
-    fun x(a: Float,b: Float)=135+size*((a-cx)*c+(b-cy)*s)
-    fun y(a: Float,b: Float,h: Float=0f)=249+size*((s*(a-cx)-c*(b-cy))*f+h*v)
-    fun at(x: Float,y: Float): Campaign.Cell {
+    private var paving:TextureRegion?=null
+    private val transform=Affine2()
+    private val landmark=listOf("assoc","launch","hq","valley","datacenter","exchange")
+    fun x(a:Float,b:Float)=135+size*((a-cx)*c+(b-cy)*s)
+    fun y(a:Float,b:Float)=249+size*((a-cx)*s-(b-cy)*c)*f
+    fun at(x:Float,y:Float):Campaign.Cell {
         val u=(x-135)/size
         val w=(y-249)/(size*f)
         return Campaign.Cell((cx+u*c+w*s).roundToInt(),(cy+u*s-w*c).roundToInt())
     }
-
-    fun draw(stage: Stage,px: Float,py: Float) {
-        cx=px
-        cy=py
-        view.setToTranslation(135f,249f,0f).scale(size,size,size)
-            .rotate(Vector3.X,pitch).rotate(Vector3.Y,yaw).translate(-px,0f,-py)
-        var clear=true
-        for(i in 0..4) for(j in 0..6) {
-            val x=i*6
-            val z=j*6
-            if(abs(px-x-2.5f)>12 || abs(py-z-2.5f)>20) continue
-            val m=chunks.getOrPut(i*7+j) {
-                StudioMesh(7).apply {
-                    for(a in x until min(x+6,Story.W)) for(b in z until min(z+6,Story.H)) plot(a,b)
-                }.mesh()
+    fun center(px:Float,py:Float) { cx=px;cy=py }
+    fun draw(batch:SpriteBatch, shapes:ShapeRenderer, art:ArtBook, px:Float,py:Float) {
+        center(px,py)
+        val ground=paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
+            setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
+        }).also { paving=it }
+        // Texture and street lights share the inverse used for tapping.
+        batch.begin()
+        for(i in -1..2) for(j in -1..3) {
+            val a=i*14f-.5f
+            val b=j*14f+13.5f
+            transform.apply {
+                m00=size*c; m01=-size*s; m02=x(a,b)
+                m10=size*s*f; m11=size*c*f; m12=y(a,b)
             }
-            stage.scenery(m,view,clear)
-            clear=false
+            batch.draw(ground,14.015f,14.015f,transform)
         }
-        val mesh=blocks ?: StudioMesh(10).apply {
-            box(14f,-.31f,19f,55f,.085f,55f,0x4CA9C1)
-            for(b in Story.BUILDINGS) building(b)
-            fountain(14f,21f)
-        }.mesh().also { blocks=it }
-        stage.scenery(mesh,view,false)
-    }
-
-    private fun StudioMesh.plot(i: Int,j: Int) {
-        val x=i.toFloat()
-        val z=j.toFloat()
-        val code=Story.tile(i,j)
-        val k=(i*123+j*730+i*j*17)%31
-        fun floor(c: Int,h: Float=0f)=box(x,h-.15f,z,.5005f,.15f,.5005f,c)
-        fun shadow(dx: Float,dz: Float,r: Float,c: Int)=ball(x+dx,.009f,z+dz,r,.014f,r*.81f,c,9)
-        when(code) {
-            '~' -> {
-                floor(0x40B8CE,-.095f)
-                if(k%3==0) box(x,-.082f,z,.23f,.015f,.024f,0xABF3E5)
-            }
-            '=',',' -> {
-                floor(if(code=='=') 0x777E9B else 0xE2BE90)
-                val ns=Story.tile(i,j-1)==code || Story.tile(i,j+1)==code
-                if(code=='=') {
-                    if(ns) box(x,.008f,z,.029f,.01f,.24f,0xFFE5A1)
-                    else box(x,.008f,z,.24f,.01f,.029f,0xFFE5A1)
-                    for(u in -1..1 step 2) {
-                        if(ns && Story.tile(i+u,j)!=code) box(x+u*.48f,.035f,z,.046f,.06f,.5f,0xFFECD0)
-                        if(!ns && Story.tile(i,j+u)!=code) box(x,.035f,z+u*.48f,.5f,.06f,.046f,0xFFECD0)
+        batch.end()
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        fun line(i:Int,j:Int,vertical:Boolean,t:Float,offset:Float,w:Float) {
+            val a=i+if(vertical)offset else 0f
+            val b=j+if(vertical)0f else offset
+            val u=if(vertical)0f else t
+            val v=if(vertical)t else 0f
+            shapes.rectLine(x(a-u,b-v),y(a-u,b-v),x(a+u,b+v),y(a+u,b+v),w)
+        }
+        val columns=max(0,px.toInt()-12)..min(Story.W-1,px.toInt()+12)
+        val rows=max(0,py.toInt()-18)..min(Story.H-1,py.toInt()+18)
+        for(j in rows)for(i in columns) {
+            val a=x(i.toFloat(),j.toFloat())
+            val b=y(i.toFloat(),j.toFloat())
+            when(val k=Story.tile(i,j)) {
+                '=',',' -> {
+                    val ns=Story.tile(i,j-1)==k || Story.tile(i,j+1)==k
+                    shapes.setColor(.025f,.055f,.115f,.58f)
+                    line(i,j,ns,.52f,0f,if(ns)22f else 17f)
+                    shapes.setColor(.98f,.76f,.49f,.68f)
+                    line(i,j,ns,.21f,0f,.87f)
+                    for(l in listOf(-.43f,.43f)) {
+                        shapes.setColor(.36f,.81f,1f,.15f)
+                        line(i,j,ns,.5f,l,3.3f)
+                        shapes.setColor(.53f,.91f,1f,.68f)
+                        line(i,j,ns,.49f,l,.69f)
                     }
                 }
-            }
-            'B','o','F','D','H' -> {
-                floor(0xA4AFC4)
-                box(x,.013f,z,.486f,.034f,.486f,if((i+j)%2==0)0xF2DBB8 else 0xF5E6CD)
-                if(code=='H') {
-                    box(x,.52f,z,.46f,.48f,.44f,0xFFF7E0)
-                    box(x,1.04f,z,.56f,.1f,.55f,0xCF5371)
-                    box(x,.58f,z+.45f,.29f,.07f,.025f,0xEC5167)
-                    box(x,.58f,z+.45f,.07f,.29f,.025f,0xEC5167)
+                '~' -> {
+                    shapes.setColor(.04f,.34f,.48f,.76f)
+                    line(i,j,true,.51f,0f,26.5f)
+                    shapes.setColor(.28f,.82f,.98f,.55f)
+                    shapes.rect(a-5,b,10f,.78f)
                 }
-            }
-            'W' -> {
-                floor(0x91C686)
-                box(x,.52f,z,.27f,.54f,.5f,0x697393)
-                box(x,1.09f,z,.32f,.07f,.52f,0xDBE0F6)
-                if(j%2==0) box(x,1.25f,z,.19f,.16f,.21f,0x526078)
-            }
-            else -> {
-                floor(if((i+j)%2==0)0x88D4A0 else 0x8DD6A1)
-                if(code=='T') {
-                    shadow(.17f,.16f,.62f,0x55A886)
-                    val a=if(k%4==0) 0xF0909A else if(k%3==0) 0x469878 else 0x3BC29A
-                    val b=if(k%4==0) 0xFFAFA9 else if(k%3==0) 0x85C76E else 0x87DB8C
-                    val h=1f+k*.015f
-                    rod(x,0f,z,x,h,z,.14f,.095f,0x9B5D4E)
-                    ball(x,h,z,.62f,.67f,.62f,a,10)
-                    ball(x-.17f,h+.25f,z-.12f,.52f,.56f,.5f,b,9)
-                    ball(x+.27f,h+.08f,z+.12f,.36f,.36f,.37f,b)
-                } else if(k%4==0) {
-                    for(u in 0..2) ball(x-.32f+u*.13f,.04f,z-.12f+u*.09f,.069f,.088f,.056f,
-                        if(k%3==0)0xFFE676 else 0xFFF6E3,5)
+                'T','W','H' -> {
+                    shapes.setColor(.01f,.02f,.05f,.62f)
+                    shapes.ellipse(a-15,b-6,30f,13f,24)
                 }
             }
         }
-    }
-
-    private fun StudioMesh.fountain(x: Float,z: Float) {
-        ball(x,.12f,z,1.55f,.26f,1.55f,0x7585AC,36)
-        ball(x,.25f,z,1.48f,.245f,1.48f,0xFFF5D6,36)
-        ball(x,.36f,z,1.34f,.17f,1.34f,0x41D3E4,36)
-        rod(x,.4f,z,x,1.6f,z,.31f,.16f,0xE6E7FC)
-        ball(x,1.38f,z,.78f,.22f,.78f,0xFCEAC6,24)
-        ball(x,1.5f,z,.68f,.17f,.68f,0x5ADBF2,24)
-        finish=2
-        ball(x,1.95f,z,.29f,.43f,.29f,0x72F7FF,14)
-        for(i in 0..7) {
-            val a=cos(i*.785398f)
-            val b=sin(i*.785398f)
-            rod(x+.61f*a,1.52f,z+.61f*b,x+.88f*a,.48f,z+.88f*b,.04f,.089f,0x97F3FF)
-        }
-        finish=0
-    }
-
-    private fun StudioMesh.building(b: Story.Building) {
-        val x=b.doorX.toFloat()
-        val z=b.y+(b.h-1)/2f
-        val w=b.w*.5f
-        val d=b.h*.5f
-        val theme=b.trim.toInt(16)
-        val roof=b.roof.toInt(16)
-        val facade=b.wall.toInt(16)
-        val floors=when(b.id) { "hq"->4; "valley","assoc"->1; else->2 }
-        val h=floors*1.03f+.58f
-        box(x+.24f,.052f,z+.12f,w+.03f,.035f,d+.02f,0x8B9EA1)
-        box(x,h*.5f,z,w-.23f,h*.5f,d-.23f,facade)
-        for(u in 0 until floors) {
-            val y=.67f+u*1.03f
-            for(i in 0 until b.w) {
-                val xx=b.x+i+.0f
-                box(xx,y,z+d-.21f,.34f,.38f,.04f,0x233655)
-                box(xx,y+.06f,z+d-.16f,.28f,.28f,.025f,if((i+u)%3==0)0xFFE59D else 0x78C5DD)
-                box(xx,y+.22f,z+d-.13f,.27f,.024f,.013f,0xD4FAFF)
-                box(xx,y,z+d-.13f,.022f,.32f,.018f,0x385A85)
+        val hubX=x(14f,21f)
+        val hubY=y(14f,21f)
+        // Inlaid directions on the plaza visually join the ends of the four avenues.
+        for(i in -4..4) if(abs(i)>=2) for(ns in listOf(true,false)) {
+            val a=if(ns)14 else 14+i
+            val b=if(ns)21+i else 21
+            for(offset in listOf(-.43f,.43f)) {
+                shapes.setColor(.28f,.59f,.79f,.14f)
+                line(a,b,ns,.51f,offset,3f)
+                shapes.setColor(.51f,.86f,.94f,.61f)
+                line(a,b,ns,.48f,offset,.55f)
             }
-            for(j in 0 until b.h) {
-                box(x-w+.22f,y,b.y+j+.0f,.044f,.36f,.32f,0x416591)
-                box(x-w+.17f,y+.06f,b.y+j+.0f,.026f,.24f,.27f,0x93DBEA)
+            shapes.setColor(.67f,.79f,.92f,.56f)
+            for(delta in -1..1)line(a,b,ns,.08f,delta*.14f,1f)
+        }
+        for(j in 0..1) for(i in 0 until 96) if(i%24 in 2..21) {
+            val a=i*.06544985f
+            val b=a+.063f
+            val r=60f+j*4.8f
+            shapes.setColor(.45f,.84f,1f,if(j==0).55f else .3f)
+            shapes.rectLine(hubX+r*cos(a),hubY+.7f*r*sin(a),hubX+r*cos(b),hubY+.7f*r*sin(b),if(j==0).7f else 1.6f)
+        }
+        for(i in 0..4) {
+            val r=56f-i*2.25f
+            shapes.setColor(.14f,.71f,1f,.035f+i*.018f)
+            shapes.ellipse(hubX-r,hubY-r*.68f,2*r,1.36f*r,76)
+        }
+        shapes.end()
+        batch.begin()
+        fun prop(n:Int,a:Float,b:Float,width:Float) {
+            art.paint(art.cell("objects",n),a,b,1.22f*width,width)
+        }
+        for(j in rows)for(i in columns) {
+            val a=x(i.toFloat(),j.toFloat())
+            val b=y(i.toFloat(),j.toFloat())
+            if(a !in -58f..328f)continue
+            when(Story.tile(i,j)) {
+                'T' -> {
+                    val k=(i*17+j*23+i*j)%11
+                    val border=i==0 || i==27 || j==0 || j==39
+                    if(k==2 && !border && i>8)prop(5,a,b-5f,37f)
+                    else prop(if(k%4==0 && i>7)3 else 1,a,b-6f,if(border)39f else 26f+k*.79f)
+                }
+                'W' -> art.paint(art.cell("objects",4),a,b-9f,37f,31f,true)
+                'H' -> prop(2,a,b-4f,35f)
             }
-            box(x,y+.55f,z,w-.12f,.079f,d-.1f,roof)
         }
-        box(x,h,z,w,.14f,d,roof)
-        box(x,h+.174f,z,w-.13f,.04f,d-.13f,theme)
-        box(x,h+.25f,z,w-.24f,.074f,d-.22f,roof)
-        for(j in -1..1 step 2) {
-            box(x+j*.69f,.67f,z+d-.09f,.115f,.68f,.22f,0xFFF7DB)
-            box(x+j*.245f,.58f,z+d-.075f,.224f,.57f,.06f,0x29436B)
-            box(x+j*.245f,.68f,z+d,.19f,.36f,.04f,0x79DBF1)
+        for(b in Story.BUILDINGS) {
+            val u=b.doorX.toFloat()
+            val v=b.doorY.toFloat()
+            if(abs(y(u,v)-240)>480 || abs(x(u,v)-135)>330)continue
+            val width=if(b.id=="launch") 247f else 149f
+            val dx=when(b.id) { "assoc"->24f; "launch"->25f; "hq"->9f; else->16f }
+            art.paint(art.cell("landmarks",landmark.indexOf(b.id)),x(u,v)-dx,y(u,v)+1,width,width)
         }
-        box(x,1.38f,z+d,.98f,.114f,.39f,theme)
-        box(x,.085f,z+d+.09f,.91f,.09f,.29f,0xF8EACC)
-        if(b.id=="assoc" || b.id=="launch") {
-            ball(x,h+.23f,z,1.08f,.79f,1.08f,0xA4E6F9,20)
-            ball(x,h+1.14f,z,.21f,.25f,.21f,0xFFB23D,12)
-        } else {
-            box(x+.52f,h+.5f,z,.78f,.25f,.55f,0xF5ECD5)
-            rod(x-.94f,h+.3f,z,x-.94f,h+1.46f,z,.04f,.03f,0x354878)
-            ball(x-.94f,h+1.47f,z,.14f,.14f,.14f,0xFF985C)
-        }
+        prop(0,hubX,hubY-26f,79f)
+        batch.end()
     }
-    override fun dispose() {
-        chunks.values.forEach { it.dispose() }
-        blocks?.dispose()
-    }
+    override fun dispose(){paving?.texture?.dispose()}
 }
