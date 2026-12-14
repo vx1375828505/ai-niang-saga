@@ -5,7 +5,7 @@
 ## 2026-12-14 · 打开 6 招的连击、分段受击、格挡反击（分支 ai/system-combo，未改版本号）
 
 - 打开的招式（market.json 招式数组第 5 项）：豆包「全网推流」、Kimi「引用溯源」连击 3 下，每下威力 ×0.34（合计 ≈ 原来一下）；GPT「什么都会一点」分 3 拍、DeepSeek「显卡起火」分 4 拍（只是拆开播，伤害不变）；豆包「甜妹语音」、Claude「账号封禁」格挡反击，反击威力 20，减伤从 ×0.55 放宽到 ×0.7（多打一下，但挡得少一点）。花费不变。
-- 反击打倒对手：BattleResult 加 downCastId / downOnCounter。afterPlayerCast 遇到「倒在反击里」时先播回击段，closeTurn 再判胜负或 Boss 复活（喝饮料时也走这里，不会卡在 0 血）。#33 的 playFollowUps 也处理了这件事，合并时以 #33 的播放队列为准，closeTurn 这段只是兜底。
+- 反击打倒对手：BattleResult 加 downCastId / downOnCounter（给测试和以后用）。播放和胜负判定走 #33 的 playFollowUps：先播反击和对手招，再判胜负或 Boss 复活。本分支已合入 #33，原来 afterPlayerCast / closeTurn 里的重复处理已去掉。
 - 架好的格挡反击（BattleState.parry）现在由 battleState() / adopt() 跨回合带上（Boss 被主动招打到复活、对手忙碌时没被用掉）。开战时清空。
 - 新增 BalanceSimTest：第一季 8 场主线战，三种开局各 300 局随机选招，开 / 关对比胜率、回合数、每招伤害、花费；每招单独对比；防御招只用一招不能胜过最强攻击招。报告写到 core/build/balance-report.md。BattleEngineTest 的旧代码对照改为关掉 kit 后比对，仍逐位一致。MoveKitTest 加反击打倒对手 / 跨回合的用例，并锁住哪几招打开。
 - 存档格式没变（战斗中状态不进存档）。本地 core:test 38 项、screenCheck 九章通关通过。
