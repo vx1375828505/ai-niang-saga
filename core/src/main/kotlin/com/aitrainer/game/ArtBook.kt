@@ -75,13 +75,56 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
         return cell(data.getString("file"),data.getInt("row")*3+pose-1)
     }
 
+    private val kimiCast by lazy { JsonReader().parse(Gdx.files.internal(base+"kimi-cast.json")) }
+
+    fun kimiTransition(pose: CastPose): TextureRegion? {
+        val key = when (pose) {
+            CastPose.LIFT -> 0
+            CastPose.EXTEND -> 1
+            CastPose.RECOVER -> 2
+            else -> return null
+        }
+        val path = base+"kimi-cast.png"
+        return regions.getOrPut("$path/$key") {
+            val rect = kimiCast.get(key).asIntArray()
+            TextureRegion(page(path),rect[0],rect[1],rect[2],rect[3])
+        }
+    }
+
+    private val strip = FloatArray(8*20)
+
     fun paint(r:TextureRegion, x:Float, y:Float, h:Float, maxW:Float, flip:Boolean=false,
-              level:Int=-1, tone:Color=Color.WHITE, phase:Float=0f, scale:Float=1f) {
+              level:Int=-1, tone:Color=Color.WHITE, phase:Float=0f, scale:Float=1f,
+              pose:CastPose=CastPose.READY) {
         val unit=min(h/r.regionHeight,maxW/r.regionWidth)
         val height=r.regionHeight*unit
         val width=r.regionWidth*unit
         fun sprite(dx:Float,dy:Float) {
-            batch.draw(r.texture,x-width*.5f+dx,y+dy,width,height,r.regionX,r.regionY,r.regionWidth,r.regionHeight,flip,false)
+            if (pose.lean == 0f) {
+                batch.draw(r.texture,x-width*.5f+dx,y+dy,width,height,r.regionX,r.regionY,r.regionWidth,r.regionHeight,flip,false)
+                return
+            }
+            val facing = if (flip) -1f else 1f
+            val left = x-width*.5f+dx
+            val u0 = if (flip) r.u2 else r.u
+            val u1 = if (flip) r.u else r.u2
+            for (i in 0 until 8) {
+                val low=i/8f
+                val high=(i+1)/8f
+                val xl=left+facing*height*pose.bend(low)
+                val xh=left+facing*height*pose.bend(high)
+                val yl=y+dy+height*low
+                val yh=y+dy+height*high
+                val vl=r.v2+(r.v-r.v2)*low
+                val vh=r.v2+(r.v-r.v2)*high
+                val off=i*20
+                val tint=batch.packedColor
+                strip[off]=xl; strip[off+1]=yl; strip[off+2]=tint; strip[off+3]=u0; strip[off+4]=vl
+                strip[off+5]=xh; strip[off+6]=yh; strip[off+7]=tint; strip[off+8]=u0; strip[off+9]=vh
+                strip[off+10]=xh+width; strip[off+11]=yh; strip[off+12]=tint; strip[off+13]=u1; strip[off+14]=vh
+                strip[off+15]=xl+width; strip[off+16]=yl; strip[off+17]=tint; strip[off+18]=u1; strip[off+19]=vl
+            }
+            batch.draw(r.texture,strip,0,strip.size)
         }
         // A wide low-opacity penumbra + a smaller bright rim, following the *current* pose.
         // The full-colour sprite is always drawn over both, never tinted.

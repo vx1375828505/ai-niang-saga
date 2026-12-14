@@ -14,6 +14,26 @@ class SpellScoreTest {
         fun verify(actor: String, skill: String, rank: Int = 0) {
             val s = score.resolve(actor,skill,rank)
             assertTrue("$actor $skill $rank", used.add(Triple(s.crest,s.motion,s.subject)))
+            for (soft in listOf(true,false)) {
+                var sampled = false
+                for (sample in 16..62 step 2) {
+                    val t = sample/100f
+                    val probe = object : SpellLayers {
+                        override fun show(id:String,u:Float,dy:Float,width:Float,opacity:Float,
+                                          turn:Float,height:Float,flip:Boolean) {
+                            if (id != s.particleSubject() || opacity < .04f || height < 1f || width < 1f) return
+                            for (lane in 0..3) {
+                                val point=CastParticles.trail(t,.35f,lane,u,dy,width,13)
+                                assertTrue(point.u.isFinite() && point.dy.isFinite())
+                                assertTrue(point.alpha in 0f..1f && point.size in .3f..4f)
+                            }
+                            sampled=true
+                        }
+                    }
+                    probe.animate(s,t,skill=="signature",soft,1f)
+                }
+                assertTrue("Missing particle source: $actor/$skill/$rank",sampled)
+            }
             if (skill.startsWith("art.")) assertEquals(s,score.resolve(actor,skill,Market.gates.lastIndex))
         }
         for ((id,p) in market.profiles) {

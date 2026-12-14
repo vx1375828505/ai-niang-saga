@@ -22,6 +22,10 @@
 
 动作整图由上到下每行一位，三列为蓄力、出招和受击。机械化身三列为待机、出招和受击。像素图和场景图均按从左到右、从上到下读取。每位伙伴使用的原画文件名、图集文件和位置见 [packed/index.json](packed/index.json)。
 
+## Kimi 过渡帧
+
+[packed/kimi-cast.png](packed/kimi-cast.png) 来自已验收的「百卷精读」对比样片，以原版 Kimi 动作图为参考生成，依次为抬手、前伸与收势。透明裁剪坐标见同行的 [kimi-cast.json](packed/kimi-cast.json)。这两份额外文件独立于通用图集打包脚本，重打其他角色图集时保留。
+
 ## 打包与核验
 
 在仓库根目录执行 `sha256sum -c art/images.sha256` 校验图片。图集已随仓库提交，构建游戏无需另装图集工具。需要重打图集时使用 Node.js、sharp 0.35.6 和 `node tools/edition.cjs`，再核对轮廓与更新校验值。脚本按透明通道识别每个角色的范围，避免按等宽网格裁掉手指和飘带。Android 仅读取 packed、所选原立绘和玩家分层素材。原图与打包结果分开保存。

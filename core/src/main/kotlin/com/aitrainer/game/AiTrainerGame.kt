@@ -2926,12 +2926,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val attack=motion && fx!=null && fx.enemy==enemy
         val t=fx?.time ?: 0f
         val hurt=motion && !attack && fx!=null && fx.damage>0 && fx.recoil in .001f.. .86f
-        val pose=when {
-            hurt -> if(bossForm)2 else 3
-            !attack || t>=.91f -> 0
-            bossForm -> if(t in .14f.. .78f)1 else 0
-            t<.22f || t>=.76f -> 1
-            else -> 2
+        val frame = if (attack) CastPose.at(t) else CastPose.READY
+        val pose = when {
+            hurt -> if (bossForm) 2 else 3
+            bossForm -> if (attack && t in .14f.. .78f) 1 else 0
+            else -> frame.key
         }
         val tone=market.profiles[id]?.color ?: hud.amber
         val phase=animT*(if(soft)1.7f else 2.6f)
@@ -2939,10 +2938,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val level=if(enemy) -1 else market.effort
         if(!enemy) aura(x,y,h,tone,level,phase,power)
         batch.begin()
-        val r=book.action(id,pose)
+        val sample = if (id == "kimi" && attack) book.kimiTransition(frame) else null
+        val r = sample ?: book.action(id,pose)
         val flip=if(bossForm) false else if(pose==0) id=="kimi" && !enemy else enemy
         book.paint(r,x,y,h,if(enemy)122f else 137f,flip,
-            level,tone,phase,(if(soft).8f else 1f)*(1f+.18f*power))
+            level,tone,phase,(if(soft).8f else 1f)*(1f+.18f*power),
+            if (sample != null || hurt) CastPose.READY else frame)
         batch.end()
     }
 
@@ -2980,6 +2981,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.color = accent
         shapes.circle(196f,358f,4f,20)
         shapes.end()
+        spells.drawParticles(cast,soft,true)
         performer(id,false)
         batch.begin()
         hud.label(q.model, SX, 401f, SW, hud.amber, 12f)
@@ -3003,6 +3005,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch.begin()
         drawBg(battleRegion,0f,182f,VW,298f+pad)
         batch.end()
+        spells.drawParticles(cast,soft,false)
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
