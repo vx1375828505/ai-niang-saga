@@ -116,10 +116,83 @@ jobs:
           files: dist/*.apk
           body_path: docs/release-notes.md
 
+  emulator-smoke:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-niang-saga-android-apk
+          path: dist
+
+      - name: Inspect APK contents
+        run: |
+          APK=$(ls dist/*.apk | head -n 1)
+          echo "APK=$APK"
+          unzip -l "$APK" | grep -E '(\.so$|fusion-pixel|Hud\.otf|market\.json|cards\.json|index\.json|sheets\.txt|score\.txt|theme\.mp3|opening)' | head -n 80
+
+      - name: Run Android emulator smoke test (Opening -> Skip -> Game)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set +e
+            APK=$(ls dist/*.apk | head -n 1)
+            echo "Installing $APK ..."
+            adb install -r "$APK"
+            INSTALL_RC=$?
+            echo "adb install exit=$INSTALL_RC"
+            if [ $INSTALL_RC -ne 0 ]; then
+              adb shell getprop ro.product.cpu.abilist
+              exit $INSTALL_RC
+            fi
+            adb logcat -c
+            echo "=== Launching OpeningActivity ==="
+            adb shell am start -W -n com.aitrainer.game/.OpeningActivity
+            sleep 3
+            echo "=== Current focus before Skip ==="
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            SKIP_XY=$(adb shell cat /sdcard/ui.xml 2>/dev/null | python3 -c "
+            import re, sys
+            xml = sys.stdin.read()
+            m = re.search(r'(?:跳过|跳過|Skip)[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', xml)
+            if m:
+                x1,y1,x2,y2 = map(int, m.groups())
+                print((x1+x2)//2, (y1+y2)//2)
+            " 2>/dev/null)
+            if [ -n "$SKIP_XY" ]; then
+              echo "Tapping Skip button at $SKIP_XY"
+              adb shell input tap $SKIP_XY
+            else
+              echo "Skip button not found in uiautomator dump; tapping top-right fallback (930 160)"
+              adb shell input tap 930 160
+            fi
+            sleep 8
+            echo "=== Current focus after Skip ==="
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+            PID=$(adb shell pidof com.aitrainer.game | tr -d '\r\n')
+            echo "=== App PID after 8s: '${PID}' ==="
+            echo "=== App internal error.log ==="
+            adb exec-out run-as com.aitrainer.game cat files/logs/error.log 2>&1 || true
+            echo "=== Logcat crashes & errors ==="
+            adb logcat -d -v time | grep -E '(AndroidRuntime|FATAL EXCEPTION|DEBUG|art|libc|libGDX|GLThread|aitrainer|System\.err|UnsatisfiedLink|GdxRuntime|SoundPool|FreeType|MediaPlayer|VideoView)' | tail -n 250
+            if [ -z "$PID" ]; then
+              echo "FAIL: com.aitrainer.game is not running after Skip!"
+              exit 1
+            fi
+            echo "PASS: com.aitrainer.game is running (PID=$PID)"
+
   # 打包检查通过 → 自动合并 PR。用 GITHUB_TOKEN 合并不会触发 push 事件，
   # 所以合并后手动触发一次 main 的打包（workflow_dispatch 不受这个限制），由它负责发版。
   auto-merge:
-    needs: build-apk
+    needs: [ build-apk, emulator-smoke ]
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
