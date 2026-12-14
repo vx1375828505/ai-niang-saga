@@ -53,6 +53,23 @@ jobs:
       - name: Build Debug APK (arm64-v8a)
         run: gradle :android:assembleDebug --no-daemon --stacktrace
 
+      - name: Verify the startup font in the finished APK
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from zipfile import ZipFile
+          source = Path("fusion-pixel.ttf").read_bytes()
+          packages = list(Path("android/build/outputs/apk/debug").glob("*.apk"))
+          if not source or not packages:
+              raise SystemExit("No source font or debug APK found")
+          for apk in packages:
+              with ZipFile(apk) as bundle:
+                  path = "assets/fusion-pixel.ttf"
+                  if bundle.namelist().count(path) != 1 or bundle.read(path) != source:
+                      raise SystemExit(f"{apk}: missing, duplicate, or mismatched startup font ({path})")
+              print(f"{apk}: startup font verified")
+          PYTHON
+
       - name: Check the rendered game and input flow
         run: xvfb-run -a gradle :core:screenCheck --no-daemon --stacktrace
         env:

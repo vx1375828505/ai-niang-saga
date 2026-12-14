@@ -68,7 +68,7 @@ tasks.register('copyAndroidNatives') {
     }
 }
 
-/* 构建前自动将根目录唯一真源 content/、art/、fusion-pixel.ttf 同步到 android/assets/ */
+/* 构建前将 content/、art/ 的游戏资源同步到 android/assets/ */
 tasks.register('syncGameAssets', Copy) {
     dependsOn ':scoreBattle'
     into file('assets')
@@ -85,7 +85,26 @@ tasks.register('syncGameAssets', Copy) {
         edition.actors.values().each { actor -> include "hd/${actor.image}.png" }
         include 'hd/boss_altman.png', 'hd/boss_musk.png', 'hd/boss_liang.png', 'hd/boss_jensen.png'
     }
-    from(rootProject.file('fusion-pixel.ttf'))
+}
+
+// Keep the startup font in its own generated Android asset source. The runtime
+// expects it at the APK asset root; desktop still uses the repository copy.
+def startupFont = rootProject.layout.projectDirectory.file('fusion-pixel.ttf')
+def startupFontAssets = layout.buildDirectory.dir('generated/startupFontAssets')
+android.sourceSets.main.assets.srcDir(startupFontAssets)
+def stageStartupFont = tasks.register('stageStartupFont') {
+    inputs.file(startupFont)
+    outputs.dir(startupFontAssets)
+    doLast {
+        def target = startupFontAssets.get().file('fusion-pixel.ttf').asFile
+        target.parentFile.mkdirs()
+        java.nio.file.Files.copy(startupFont.asFile.toPath(), target.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+tasks.named('preBuild').configure { dependsOn stageStartupFont }
+tasks.matching { it.name.startsWith('merge') && it.name.endsWith('Assets') }.configureEach {
+    dependsOn stageStartupFont
 }
 
 /* 注意要排除 syncGameAssets 自己（名字里也带 Assets），否则它依赖自己，构建直接报"循环依赖" */
