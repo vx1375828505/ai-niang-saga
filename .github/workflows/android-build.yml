@@ -118,7 +118,7 @@ jobs:
 
   emulator-smoke:
     needs: build-apk
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Download built APK
         uses: actions/download-artifact@v4
@@ -126,18 +126,12 @@ jobs:
           name: ai-niang-saga-android-apk
           path: dist
 
-      - name: Inspect APK contents
-        run: |
-          APK=$(ls dist/*.apk | head -n 1)
-          echo "APK=$APK"
-          unzip -l "$APK" | grep -E '(\.so$|fusion-pixel|Hud\.otf|market\.json|cards\.json|index\.json|sheets\.txt|score\.txt|theme\.mp3|opening)' | head -n 80
-
       - name: Run Android emulator smoke test (Opening -> Skip -> Game)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
@@ -158,22 +152,9 @@ jobs:
             sleep 3
             echo "=== Current focus before Skip ==="
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-            SKIP_XY=$(adb shell cat /sdcard/ui.xml 2>/dev/null | python3 -c "
-            import re, sys
-            xml = sys.stdin.read()
-            m = re.search(r'(?:跳过|跳過|Skip)[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', xml)
-            if m:
-                x1,y1,x2,y2 = map(int, m.groups())
-                print((x1+x2)//2, (y1+y2)//2)
-            " 2>/dev/null)
-            if [ -n "$SKIP_XY" ]; then
-              echo "Tapping Skip button at $SKIP_XY"
-              adb shell input tap $SKIP_XY
-            else
-              echo "Skip button not found in uiautomator dump; tapping top-right fallback (930 160)"
-              adb shell input tap 930 160
-            fi
+            # Tap top-right Skip button directly (dp(94)x dp(48) at topMargin=dp(42), marginEnd=dp(18) on Pixel 6 1080x2400 @ 420dpi -> ~x=900, y=180)
+            echo "Tapping Skip button at 900 180"
+            adb shell input tap 900 180
             sleep 8
             echo "=== Current focus after Skip ==="
             adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
