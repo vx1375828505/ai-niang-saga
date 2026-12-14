@@ -35,6 +35,7 @@ import com.aitrainer.game.battle.BeatKind
 import com.aitrainer.game.battle.Cast
 import com.aitrainer.game.battle.Fighter
 import com.aitrainer.game.battle.Outcome
+import com.aitrainer.game.battle.ParryReady
 import com.aitrainer.game.battle.Phase
 import com.aitrainer.game.battle.Side
 import com.aitrainer.game.battle.SkillSheet
@@ -182,6 +183,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var savedEffort = 1
     private var focused = false
     private var guarded = false
+    private var parry: ParryReady? = null // 架好的格挡反击，跨回合带进引擎（Boss 复活、对手忙碌时没被用掉）
     private var exposed = false
     private var lastMove = ""
     private var receipt = ""
@@ -1048,6 +1050,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         moment = MarketMoment.forQuest(s.event, starter)
         focused = false
         guarded = false
+        parry = null
         exposed = false
         lastMove = ""
         receipt = ""
@@ -1204,7 +1207,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED), battleRandom)
     private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
     private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id, boss?.mech,
-        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove)
+        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove, parry)
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
@@ -1219,6 +1222,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         intent = s.intent
         focused = s.focused
         guarded = s.guarded
+        parry = s.parry
         exposed = s.exposed
         shield = s.shield
         recovery = s.recovery

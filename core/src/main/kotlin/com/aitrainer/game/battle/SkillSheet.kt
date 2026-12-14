@@ -8,6 +8,7 @@ import kotlin.math.roundToInt
 /**
  * 一招的说明书：试招（预演）和实战共用。只读报价，不扣费，不碰战斗随机数。
  * power 是基础威力（专属技、GPT 生图已按档位换算），scale 是模型档位 × 思考档的倍率。
+ * kit 是连击 / 分段受击 / 格挡反击配置（[MoveKit]，默认全关）。shownDamage 和 damageRange 仍按单下计算。
  */
 data class SkillSheet(
     val unitId: String,
@@ -24,7 +25,8 @@ data class SkillSheet(
     val effect: String,
     val move: Market.Move,
     val image: Boolean,
-    val techniqueTier: Int?
+    val techniqueTier: Int?,
+    val kit: MoveKit = MoveKit.NONE
 ) {
     /** 试招画面显示的伤害数字（不含克制、随机、对手防御）。 */
     val shownDamage get() = (power * scale).roundToInt()
@@ -66,7 +68,8 @@ data class SkillSheet(
             effect = q.move.effect,
             move = q.move,
             image = isImage(id, skill.id),
-            techniqueTier = if (skill.id.startsWith("art.")) skill.id.substringAfter('.').toIntOrNull() else null
+            techniqueTier = if (skill.id.startsWith("art.")) skill.id.substringAfter('.').toIntOrNull() else null,
+            kit = q.move.kit
         )
 
         fun of(market: Market, id: String, skill: AiTrainerGame.Skill, rank: Int, optimize: Boolean) =

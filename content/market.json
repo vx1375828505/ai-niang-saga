@@ -86,7 +86,8 @@
         12000,
         900,
         "seal",
-        "guard"
+        "guard",
+        {"parry": {"power": 20, "block": 0.7}}
       ],
       "signature": [
         1000000,
@@ -145,13 +146,15 @@
         800,
         400,
         "wave",
-        "guard"
+        "guard",
+        {"parry": {"power": 20, "block": 0.7}}
       ],
       "push": [
         1200,
         650,
         "node",
-        "chain"
+        "chain",
+        {"combo": 3, "comboScale": 0.34}
       ],
       "free": [
         2000,
@@ -443,7 +446,8 @@
         10000,
         6800,
         "burst",
-        "finish"
+        "finish",
+        {"segments": 4}
       ],
       "butch": [
         2600,
@@ -519,7 +523,8 @@
         15000,
         1400,
         "node",
-        "break"
+        "break",
+        {"combo": 3, "comboScale": 0.34}
       ],
       "write": [
         8800,
@@ -624,7 +629,8 @@
         8000,
         2000,
         "frame",
-        "chain"
+        "chain",
+        {"segments": 3}
       ],
       "guard": [
         600,

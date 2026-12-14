@@ -26,6 +26,21 @@
 - **已测**：系统日志记录 38 项测试和九章检查通过；平衡模拟覆盖第一季 8 场战斗、三种开局各 300 局的开关对比。[组合测试 APK 构建通过](https://github.com/vx1375828505/ai-niang-saga/actions/runs/49160493126)。
 - **还欠**：结合真实配置的演出复测再评估平衡和扩大范围；草稿和测试包不等于正式发布。
 
+## 2026-12-14 · 打开 6 招的连击、分段受击、格挡反击（分支 ai/system-combo，未改版本号）
+
+- 打开的招式（market.json 招式数组第 5 项）：豆包「全网推流」、Kimi「引用溯源」连击 3 下，每下威力 ×0.34（合计 ≈ 原来一下）；GPT「什么都会一点」分 3 拍、DeepSeek「显卡起火」分 4 拍（只是拆开播，伤害不变）；豆包「甜妹语音」、Claude「账号封禁」格挡反击，反击威力 20，减伤从 ×0.55 放宽到 ×0.7（多打一下，但挡得少一点）。花费不变。
+- 反击打倒对手：BattleResult 加 downCastId / downOnCounter（给测试和以后用）。播放和胜负判定走 #33 的 playFollowUps：先播反击和对手招，再判胜负或 Boss 复活。本分支已合入 #33，原来 afterPlayerCast / closeTurn 里的重复处理已去掉。
+- 架好的格挡反击（BattleState.parry）现在由 battleState() / adopt() 跨回合带上（Boss 被主动招打到复活、对手忙碌时没被用掉）。开战时清空。
+- 新增 BalanceSimTest：第一季 8 场主线战，三种开局各 300 局随机选招，开 / 关对比胜率、回合数、每招伤害、花费；每招单独对比；防御招只用一招不能胜过最强攻击招。报告写到 core/build/balance-report.md。BattleEngineTest 的旧代码对照改为关掉 kit 后比对，仍逐位一致。MoveKitTest 加反击打倒对手 / 跨回合的用例，并锁住哪几招打开。
+- 存档格式没变（战斗中状态不进存档）。本地 core:test 38 项、screenCheck 九章通关通过。
+
+## 2026-12-13 · 战斗引擎加连击、格挡反击、分段受击（分支 ai/system-combo，未改版本号，默认全关）
+
+- 新增 battle/MoveKit.kt：按招配置，写在 content/market.json 招式数组第 5 项（可省略），读进 Market.Move.kit 和 SkillSheet.kit。现有招式一个都没打开，数值、随机顺序和存档格式不变。
+- 连击 combo / comboScale：一次出招打几下，每下各掷一次骰，一笔扣费；对手倒下后余下几下不播。Cast.hits 记打中几下，Beat.hit 记第几下。
+- 分段受击 segments：一下伤害拆成几拍播放，总扣血与不拆时完全相同，不多用随机数。Beat.seg / segs 记拍号。
+- 格挡反击 parry：只对 guard / brace 招生效。对手下一次攻击打来时，先出一个不收费的反击 Cast（effect = parry，counterOf 指向对手那一招，排在它前面），再吃减伤伤害；反击打倒对手时对手这一招被打断。架好的反击记在 BattleState.parry。BattleResult 加 playerCasts / foeCasts / counters / beatsOf(cast)，演出按 casts 顺序逐个播放，每拍自带 amount、hpBefore、hpAfter、targetSide。
+- 新增 MoveKitTest（11 项）：样例招式逐拍核对血量首尾相接、只扣一次费、不重复扣血、随机数用量固定。BattleEngineTest 原样通过。演出层（AiTrainerGame）未改，打开效果前需 gpt 接上多拍和反击 Cast 的播放。
 ## 2026-12-14 · 前端格挡反击与分段命中联调（#33）
 
 - 用 #35 的真实结算复现了两个显示问题。反击的独立 Cast 被跳过，反击致胜或触发 Boss 复活时会直接离场或回血。两次命中各拆三拍时，六拍都有播放，但飘字误报六连击。
