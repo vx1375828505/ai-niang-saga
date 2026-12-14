@@ -23,7 +23,7 @@ allprojects {
 }
 
 tasks.register('scoreBattle', Exec) {
-    inputs.files('tools/battle_audio.py','content/market.json')
+    inputs.files('tools/battle_audio.py','art/vfx/sheets.txt')
     outputs.dir('art/audio/battle')
     commandLine 'python3', 'tools/battle_audio.py'
 }

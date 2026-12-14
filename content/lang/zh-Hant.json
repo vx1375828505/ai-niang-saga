@@ -1,4 +1,12 @@
 {
+  "beat.combo": "連擊",
+  "beat.SHIELD_UP": "護",
+  "beat.SHIELD_BREAK": "盾",
+  "beat.BUFF": " ",
+  "beat.DEBUFF": "破",
+  "beat.MISS": "盾",
+  "beat.SILENCE": " ",
+  "beat.STATUS": "強",
   "nav.cards": "圖鑑",
   "nav.hunt": "追蹤",
   "nav.walk": "點地面移動，點夥伴對話，點建築前往門口",

@@ -1,4 +1,12 @@
 {
+  "beat.combo": "Hits",
+  "beat.SHIELD_UP": "G",
+  "beat.SHIELD_BREAK": "u",
+  "beat.BUFF": "a",
+  "beat.DEBUFF": "r",
+  "beat.MISS": "d",
+  "beat.SILENCE": " ",
+  "beat.STATUS": "B",
   "nav.cards": "Roster",
   "nav.hunt": "Hunt",
   "nav.walk": "Tap a street to walk or a partner to talk",

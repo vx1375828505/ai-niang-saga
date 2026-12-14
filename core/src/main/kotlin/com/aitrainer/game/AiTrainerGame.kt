@@ -32,6 +32,7 @@ import com.aitrainer.game.battle.BattleRules
 import com.aitrainer.game.battle.BattleState
 import com.aitrainer.game.battle.Beat
 import com.aitrainer.game.battle.BeatKind
+import com.aitrainer.game.battle.Cast
 import com.aitrainer.game.battle.Fighter
 import com.aitrainer.game.battle.Outcome
 import com.aitrainer.game.battle.Phase
@@ -136,6 +137,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var fraction = 0L
     private lateinit var market: Market
     private var cast: SkillFx? = null
+    private val feedback = BattleFeedback()
     private var premiere = true
     private var moment: MarketMoment? = null
     private var pendingSkill = 0
@@ -304,8 +306,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         clothColor = prefs.getInteger("clothColor", 1)
         musicOn = prefs.getBoolean("music", true)
         effectsOn = prefs.getBoolean("effects",musicOn)
-        musicVolume = prefs.getFloat("musicVolume",.45f).coerceIn(0f,1f)
-        effectsVolume = prefs.getFloat("effectsVolume",.7f).coerceIn(0f,1f)
+        musicVolume = prefs.getFloat("musicVolume",AudioLevels.MUSIC_DEFAULT).coerceIn(0f,1f)
+        effectsVolume = prefs.getFloat("effectsVolume",AudioLevels.EFFECTS_DEFAULT).coerceIn(0f,1f)
         soft = prefs.getBoolean("soft",true)
         motion = prefs.getBoolean("motion",true)
         fast = prefs.getBoolean("speed",false)
@@ -362,7 +364,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                             heldT = 0.28f
                         }
                         b.onClick()
-                        if (b.hold == null) cue("tap",.22f)
+                        if (b.hold == null && cast == null) cue("tap",.16f)
                         return true
                     }
                 }
@@ -398,7 +400,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (pointer == dragPointer) {
                     dragPointer = -1
                     saveMix()
-                    if (!dragMusic) cue("tap")
+                    if (!dragMusic && effectsOn) battleAudio.audition(effectsVolume)
                     return true
                 }
                 if (pointer == heldPointer) { heldDir = null; heldPointer = -1 }
@@ -542,6 +544,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         (if(back) playerBack else playerFront)?.draw(batch,x,y,h)
     }
 
+    private lateinit var battleAudio: BattleAudio
     private val cues = mutableMapOf<String, com.badlogic.gdx.audio.Sound>()
 
     private fun cue(name: String, volume: Float = .42f, pitch: Float = 1f) {
@@ -549,19 +552,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun loadCues() {
-        for ((id,p) in market.profiles) {
-            if (p.skills.isEmpty()) continue
-            for (stage in listOf("draw","touch","chord","accent")) {
-                val key = "${id}_$stage"
-                val file = Gdx.files.internal("art/audio/battle/$key.wav")
-                try {
-                    if (file.exists()) cues[key] = Gdx.audio.newSound(file)
-                } catch (e: Exception) {
-                    platform?.logError("Sound $key",e)
-                }
-            }
-        }
-        for (name in listOf("block","hit","rise","tap","win")) {
+        battleAudio = BattleAudio(spells.score,platform)
+        for (name in listOf("tap","win")) {
             try {
                 cues[name] = Gdx.audio.newSound(Gdx.files.internal("art/audio/cue_$name.ogg"))
             } catch (e: Exception) {
@@ -574,7 +566,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         fun load(path: String): Music? = try {
             if (Gdx.files.internal(path).exists()) Gdx.audio.newMusic(Gdx.files.internal(path)).apply {
                 isLooping = true
-                volume = 0.45f
+                volume = AudioLevels.musicGain(musicVolume)
             } else null
         } catch (e: Exception) {
             platform?.logError("载入音乐 $path", e)
@@ -585,15 +577,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun updateMusic() {
         val track = theme ?: return
-        track.volume = musicVolume
+        track.volume = AudioLevels.musicGain(musicVolume)
         if (musicOn && !track.isPlaying) track.play()
         if (!musicOn && track.isPlaying) track.pause()
     }
 
     private var settings = false
     private var notice = ""
-    private var musicVolume = .45f
-    private var effectsVolume = .7f
+    private var musicVolume = AudioLevels.MUSIC_DEFAULT
+    private var effectsVolume = AudioLevels.EFFECTS_DEFAULT
     private var effectsOn = true
     private var dragPointer = -1
     private var dragMusic = false
@@ -609,7 +601,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val value = ((x - 32f) / 206f).coerceIn(0f,1f)
         if (dragMusic) {
             musicVolume = value
-            theme?.volume = value
+            theme?.volume = AudioLevels.musicGain(value)
         } else effectsVolume = value
     }
 
@@ -623,7 +615,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         action(187,261,57,30,toggleLabel(effectsOn),if(effectsOn) 1 else 0) {
             effectsOn = !effectsOn
-            if (!effectsOn) cues.values.forEach { it.stop() }
+            if (!effectsOn) {
+                battleAudio.stop()
+                cues.values.forEach { it.stop() }
+            }
             saveMix()
             rebuildButtons()
         }
@@ -1073,6 +1068,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val alive = party.indexOfFirst { it.hp > 0 }
             activeIdx = if (alive >= 0) alive else 0
         }
+        feedback.readings.clear()
         scene = "BATTLE"
         battleMenu = "MAIN"
         introT = 1.6f
@@ -1230,9 +1226,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** 显示一拍：血量直接设成 hpAfter（幂等），护盾和禁招状态跟着变。 */
-    private fun show(b: Beat) {
+    private fun show(b: Beat, strike: Int = 1) {
         val unit = if (b.targetSide == Side.FOE) foe
             else party.getOrNull(activeIdx)?.takeIf { it.def.id == b.targetId } ?: party.firstOrNull { it.def.id == b.targetId }
+        if (unit != null && (b.targetSide == Side.FOE || unit === party.getOrNull(activeIdx))) {
+            feedback.push(b,strike) { key -> t(key) }
+        }
         when (b.kind) {
             BeatKind.DAMAGE, BeatKind.HEAL, BeatKind.REVIVE -> unit?.hp = b.hpAfter
             BeatKind.SHIELD_UP -> if (b.targetSide == Side.FOE) shield = true
@@ -1241,11 +1240,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             else -> {}
         }
     }
-    private fun showBeats(r: BattleResult, castId: Int, phase: Phase) = r.beatsOf(castId, phase).forEach(::show)
+    private fun showBeats(r: BattleResult, castId: Int, phase: Phase) =
+        r.beatsOf(castId, phase).sortedBy { it.index }.distinctBy { it.index }.forEach { show(it) }
 
     private fun playerAttack(idx: Int, tactic: MarketMoment.Tactic? = null) {
         val me = party.getOrNull(activeIdx) ?: return
-        val target = foe ?: return
+        if (foe == null) return
         val sk = selected(me.def,idx)
         val id = me.def.id
         if (me.status == "ban") {
@@ -1289,50 +1289,57 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (c.boost > 0f) receipt += "  +" + (c.boost * 100).roundToInt() + "%"
         message = q.model + "\n" + moveName + " · " + t("fx." + q.move.effect)
         showBeats(r, c.castId, Phase.START)
-        cast = SkillFx(q.move, market.profiles.getValue(id).color, false, dmg, {
-            showBeats(r, c.castId, Phase.IMPACT)
-            message = t("battle.used", name(me), moveName, dmg)
-        }, { afterPlayerCast(r, after, target) }, if (sk.id == "signature") id else null, id, sk.id, q.tier)
+        cast = SkillFx.fromCast(c,r,q.move,market.profiles.getValue(id).color,::show,
+            impact = { message = t("battle.used", name(me), moveName, dmg) },
+            finish = {
+                showBeats(r, c.castId, Phase.AFTER)
+                playReply(r, after)
+            })
     }
 
-    private fun afterPlayerCast(r: BattleResult, after: BattleState, target: Mon) {
-        showBeats(r, requireNotNull(r.playerCast).castId, Phase.AFTER)
-        when {
-            r.outcome == Outcome.FOE_DOWN -> {
-                adopt(after)
-                storyWin(target)
-            }
-            r.has("comeback") -> {
-                // 罢免 / 辞任了……过几天又回来，满血（照网页版）
-                val b = requireNotNull(boss)
-                message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
-                closeTurn(r, after, null)
-            }
-            r.has("paused") -> {
-                message += "\n" + t("live.paused")
-                closeTurn(r, after, null)
-            }
-            else -> playReply(r, after)
-        }
-    }
-
-    /** 敌方回击这一段：被沉默 / Boss 忙碌时直接回合末，否则播敌方出招。 */
+    /** 主动招（含禁招）已播完。喝饮料时也从这里进入，反击与敌方动作共用同一队列。 */
     private fun playReply(r: BattleResult, after: BattleState) {
         val me = party.getOrNull(activeIdx) ?: return
         val target = foe ?: return
-        if (r.has("silenced")) {
-            message += "\n" + t("support.silent")
-            closeTurn(r, after, null)
-            return
-        }
-        if (r.has("busy")) {
-            message = "$message\n" + t("mech.busy", name(target))
-            closeTurn(r, after, null)
-            return
-        }
-        val c = r.foeCast ?: return closeTurn(r, after, null)
-        showBeats(r, c.castId, Phase.START)
-        val sk = target.def.skills[intent]
+        r.playFollowUps(
+            phase = { id, phase -> showBeats(r, id, phase) },
+            animate = { c, done ->
+                if (c.side == Side.PLAYER) {
+                    val profile = market.profiles.getValue(c.actorId)
+                    val move = profile.skills[c.skillId] ?: Market.Move(0, 0, "seal", c.effect)
+                    val skill = me.def.skills.firstOrNull { it.id == c.skillId }
+                    val title = skill?.let { skillName(me.def, it) }
+                        ?: technique(me.def, c.techniqueTier ?: c.modelTier).name
+                    cast = SkillFx.fromCast(c, r, move, profile.color, ::show,
+                        impact = { message = t("battle.counter", name(me), title, c.damage) },
+                        finish = done)
+                } else {
+                    playEnemyCast(c, r, target, done)
+                }
+            },
+            complete = {
+                // 结算结果可能来自反击。等它的伤害、复活和打断提示都播完再离场。
+                if (r.outcome == Outcome.FOE_DOWN) {
+                    adopt(after)
+                    storyWin(target)
+                } else {
+                    when {
+                        r.has("comeback") -> {
+                            val b = requireNotNull(boss)
+                            message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
+                        }
+                        r.has("paused") -> message += "\n" + t("live.paused")
+                        r.has("silenced") -> message += "\n" + t("support.silent")
+                        r.has("busy") -> message += "\n" + t("mech.busy", name(target))
+                        r.has("distill") -> message += "\n" + t("mech.distill", name(me))
+                    }
+                    closeTurn(r, after, if (r.foeCast != null) me else null)
+                }
+            })
+    }
+
+    private fun playEnemyCast(c: Cast, r: BattleResult, target: Mon, done: () -> Unit) {
+        val sk = target.def.skills.firstOrNull { it.id == c.skillId } ?: target.def.skills[intent]
         val profile = market.profiles[target.def.id]
         val beast = Wild.byId[target.def.id]
         val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0,
@@ -1343,18 +1350,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 "butch","rocket" -> "cut"
                 else -> "seal"
             }, "", sk.id.hashCode().ushr(1))
-        cast = SkillFx(move, profile?.color ?: beast?.color ?: cGold, true, c.damage, {
-            showBeats(r, c.castId, Phase.IMPACT)
-        }, { afterCounter(r, after, me, target, sk) }, actor = target.def.id, skill = sk.id)
-    }
-
-    private fun afterCounter(r: BattleResult, after: BattleState, me: Mon, target: Mon, sk: Skill) {
-        val c = requireNotNull(r.foeCast)
-        message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
-            else t("battle.counter", name(target), skillName(target.def, sk), c.damage)
-        showBeats(r, c.castId, Phase.AFTER)
-        if (r.has("distill")) message = "$message\n" + t("mech.distill", name(me))
-        closeTurn(r, after, me)
+        cast = SkillFx.fromCast(c,r,move,profile?.color ?: beast?.color ?: cGold,::show,
+            impact = {
+                message += "\n" + if (sk.pw == 0) name(target)+" · "+incoming(sk)
+                    else t("battle.counter", name(target), skillName(target.def, sk), c.damage)
+            },
+            finish = done)
     }
 
     /** 回合末：辅助回血、收下结算状态、Boss 机制提示；down 不为空时检查出战的是否倒下。 */
@@ -1400,7 +1401,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun storyWin(target: Mon) {
-        cue("win",.48f)
+        cue("win",.21f)
         // 倒下的队友扶起来 30%（照网页版），接着走剧本
         party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
         val beat = moment
@@ -1680,6 +1681,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val inset=if(mapOpen || premiere && !preview || scene=="BATTLE" && battleMenu !in listOf("JOB","LIVE")) topPad else 0f
         action(231,451+inset.toInt(),34,26,t("prefs.short"),0) {
             heldDir = null
+            battleAudio.stop()
             settings = true
             notice = ""
             rebuildButtons()
@@ -2004,22 +2006,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             drawButtons()
             return
         }
+        feedback.tick(dt)
         cast?.let {
-            val strong = it.signature != null || it.move.effect == "finale"
-            val packed = if (it.move.fx in listOf("plan","mesh","node","wave","orbit","pages")) 1 else 0
-            val pitch = .91f + (it.move.variant % 5) * .034f + market.effort * .016f
-            fun note(stage: String, fallback: String, level: Float) {
-                val key = "${it.actor}_$stage"
-                cue(if (key in cues) key else fallback,level,pitch)
-            }
             val before = it.time
-            if (before == 0f) note(if (strong || packed==1) "chord" else "draw","rise",if (strong) .43f else .34f)
-            val finished = it.advance(if (fast && !preview) dt * 2f else dt)
-            if (before < .62f && it.time >= .62f) {
-                val block = it.damage == 0 || it.move.effect == "guard"
-                note(if (strong || (!block && packed==0)) "accent" else "touch",
-                    if (block) "block" else "hit",if (strong) .53f else .42f)
-            }
+            val accelerated = fast && !preview
+            val finished = it.advance(if (accelerated) dt * 2f else dt)
+            if (effectsOn) battleAudio.frame(it,before,accelerated,effectsVolume)
             if (finished) {
                 cast = null
                 it.finish()
@@ -2838,7 +2830,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         fun button(x: Float, y: Float, w: Float, label: String, selected: Boolean = false, action: () -> Unit) {
             buttons.add(Btn(Rectangle(x, y, w, 30f), label, if (selected) 2 else 0) {
                 action()
-                if (preview) playPreview() else cast = null
+                if (preview) playPreview() else {
+                    battleAudio.stop()
+                    cast = null
+                }
                 rebuildButtons()
             })
         }
@@ -2926,13 +2921,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val h=if(preview)120f else if(enemy)124f else 145f+min(topPad*.41f,13f)
         val attack=motion && fx!=null && fx.enemy==enemy
         val t=fx?.time ?: 0f
-        val hurt=motion && !attack && fx!=null && fx.damage>0 && fx.hit in .001f.. .86f
-        val pose=when {
-            hurt -> if(bossForm)2 else 3
-            !attack || t>=.91f -> 0
-            bossForm -> if(t in .14f.. .78f)1 else 0
-            t<.22f || t>=.76f -> 1
-            else -> 2
+        val hurt=motion && !attack && fx!=null && fx.damage>0 && fx.recoil in .001f.. .86f
+        val frame = if (attack) CastPose.at(t) else CastPose.READY
+        val pose = when {
+            hurt -> if (bossForm) 2 else 3
+            bossForm -> if (attack && t in .14f.. .78f) 1 else 0
+            else -> frame.key
         }
         val tone=market.profiles[id]?.color ?: hud.amber
         val phase=animT*(if(soft)1.7f else 2.6f)
@@ -2940,22 +2934,25 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val level=if(enemy) -1 else market.effort
         if(!enemy) aura(x,y,h,tone,level,phase,power)
         batch.begin()
-        val r=book.action(id,pose)
+        val sample = if (id == "kimi" && attack) book.kimiTransition(frame) else null
+        val r = sample ?: book.action(id,pose)
         val flip=if(bossForm) false else if(pose==0) id=="kimi" && !enemy else enemy
         book.paint(r,x,y,h,if(enemy)122f else 137f,flip,
-            level,tone,phase,(if(soft).8f else 1f)*(1f+.18f*power))
+            level,tone,phase,(if(soft).8f else 1f)*(1f+.18f*power),
+            if (sample != null || hurt) CastPose.READY else frame)
         batch.end()
     }
 
     private fun drawCast() {
-        val fx = cast ?: return
-        spells.draw(fx,soft,preview)
-        if (fx.hit > 0f && fx.damage > 0) {
-            batch.begin()
-            hud.label("-${fx.damage}",if(fx.enemy) 103f else 139f,
-                (if(preview) 366f else if(fx.enemy) 298f else 354f)+fx.hit*8f,42f,hud.amber,13f)
-            batch.end()
-        }
+        val fx = cast
+        val readings = if (preview) emptyList() else feedback.readings
+        if (fx==null && readings.isEmpty()) return
+        spells.draw(fx,soft,preview,readings)
+        batch.begin()
+        if (preview && fx!=null && fx.hit>0f && fx.damage>0) {
+            hud.label("-${fx.damage}",139f,366f+fx.hit*8f,42f,hud.amber,13f)
+        } else if (!preview) feedback.draw(hud,soft)
+        batch.end()
     }
 
     private fun renderPreview() {
@@ -2980,6 +2977,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.color = accent
         shapes.circle(196f,358f,4f,20)
         shapes.end()
+        spells.drawParticles(cast,soft,true)
         performer(id,false)
         batch.begin()
         hud.label(q.model, SX, 401f, SW, hud.amber, 12f)
@@ -3003,6 +3001,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch.begin()
         drawBg(battleRegion,0f,182f,VW,298f+pad)
         batch.end()
+        spells.drawParticles(cast,soft,false)
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -3159,6 +3158,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     override fun pause() {
+        battleAudio.stop()
         heldDir = null
         path.clear()
         if (settings) saveMix()
@@ -3190,6 +3190,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         bgs.values.forEach { it.dispose() }
         playerFront?.dispose()
         playerBack?.dispose()
+        battleAudio.dispose()
         cues.values.forEach { it.dispose() }
         theme?.dispose()
     }
