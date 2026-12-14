@@ -106,6 +106,16 @@ jobs:
           path: dist/*.apk
           retention-days: 30
 
+      - name: Build Emulator Smoke APK (arm64-v8a + x86_64)
+        run: gradle :android:assembleDebug -PsmokeX86_64=true --no-daemon --stacktrace
+
+      - name: Upload Emulator Smoke APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-smoke-apk
+          path: android/build/outputs/apk/debug/*.apk
+          retention-days: 3
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.ver.outputs.released == 'no')
         uses: softprops/action-gh-release@v2
@@ -130,10 +140,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download built APK
+      - name: Download emulator smoke APK
         uses: actions/download-artifact@v4
         with:
-          name: ai-niang-saga-android-apk
+          name: emulator-smoke-apk
           path: dist
 
       - name: Run Android emulator smoke test (Opening -> Skip -> Game)
