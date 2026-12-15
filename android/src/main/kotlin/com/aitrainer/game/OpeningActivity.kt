@@ -23,6 +23,7 @@ class OpeningActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        ErrorLog(this).install("片头")
         position = state?.getInt("position") ?: 0
         val prefs = getSharedPreferences("ai_trainer_save", MODE_PRIVATE)
         val lang = prefs.getString("lang",null) ?: Locale.getDefault().toLanguageTag()
@@ -76,20 +77,21 @@ class OpeningActivity : Activity() {
     override fun onResume() {
         super.onResume()
         foreground = true
-        if (ended) enter() else if (!finished) movie.start()
+        if (ended) enter() else if (!finished) runCatching { movie.start() }
     }
 
     override fun onPause() {
         foreground = false
         if (!finished) {
-            position = movie.currentPosition.coerceAtLeast(position)
-            movie.pause()
+            position = runCatching { movie.currentPosition }.getOrDefault(position).coerceAtLeast(position)
+            runCatching { movie.pause() }
         }
         super.onPause()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
-        out.putInt("position",maxOf(position,movie.currentPosition))
+        val current = runCatching { movie.currentPosition }.getOrDefault(position)
+        out.putInt("position",maxOf(position,current))
         super.onSaveInstanceState(out)
     }
 
@@ -97,13 +99,13 @@ class OpeningActivity : Activity() {
         ended = true
         if (finished || !foreground) return
         finished = true
-        movie.stopPlayback()
+        runCatching { movie.stopPlayback() }
         startActivity(Intent(this, AndroidLauncher::class.java))
         finish()
     }
 
     override fun onDestroy() {
-        if (!finished) movie.stopPlayback()
+        if (!finished) runCatching { movie.stopPlayback() }
         super.onDestroy()
     }
 }

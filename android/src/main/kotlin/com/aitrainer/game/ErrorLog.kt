@@ -37,16 +37,21 @@ class ErrorLog(private val activity: Activity) {
     private val device = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 
     /** 启动时调用：接住所有闪退，并记一行启动信息 */
-    fun install() {
-        val prev = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            try {
-                write("闪退", "线程 ${t.name}", "", e)
-            } catch (_: Throwable) {
+    fun install(tag: String = "启动") {
+        synchronized(ErrorLog::class.java) {
+            if (!handlerInstalled) {
+                val prev = Thread.getDefaultUncaughtExceptionHandler()
+                Thread.setDefaultUncaughtExceptionHandler { t, e ->
+                    try {
+                        write("闪退", "线程 ${t.name}", "", e)
+                    } catch (_: Throwable) {
+                    }
+                    prev?.uncaughtException(t, e)
+                }
+                handlerInstalled = true
             }
-            prev?.uncaughtException(t, e)
         }
-        write("启动", "v$version", device, null)
+        write(tag, "v$version", device, null)
     }
 
     fun logError(where: String, error: Throwable? = null, detail: String = "") {
@@ -157,6 +162,8 @@ class ErrorLog(private val activity: Activity) {
     private fun now(): String = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
 
     companion object {
+        @Volatile
+        private var handlerInstalled = false
         private const val MAX_BYTES = 200L * 1024
         private const val MAX_TRACE_LINES = 60
         private const val MAX_SHARE_CHARS = 60_000

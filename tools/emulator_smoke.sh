@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PKG="com.aitrainer.game"
 APK=$(find dist -maxdepth 1 -name '*.apk' | head -n 1)
 if [ -z "$APK" ]; then
   echo "FAIL: No APK found in dist/"
@@ -44,21 +45,10 @@ except Exception:
   fi
 }
 
-adb logcat -c
-dismiss_anr
-
-echo "=== Launching OpeningActivity ==="
-adb shell am start -W -n com.aitrainer.game/.OpeningActivity
-sleep 3
-dismiss_anr
-
-echo "=== Window focus before Skip ==="
-adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
-
-# Find Skip button via uiautomator, fallback to top-right coordinates for 1080x2400
-SKIP_COORDS=""
-if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; then
-  SKIP_COORDS=$(adb shell cat /sdcard/ui.xml 2>/dev/null | python3 -c '
+tap_skip_button() {
+  local skip_coords=""
+  if adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; then
+    skip_coords=$(adb shell cat /sdcard/ui.xml 2>/dev/null | python3 -c '
 import sys, re, xml.etree.ElementTree as ET
 data = sys.stdin.read()
 try:
@@ -74,53 +64,128 @@ try:
 except Exception:
     pass
 ' || true)
-fi
+  fi
 
-if [ -n "$SKIP_COORDS" ]; then
-  echo "=== Tapping Skip button at $SKIP_COORDS (from uiautomator) ==="
-  adb shell input tap $SKIP_COORDS
-else
-  echo "=== Tapping Skip button at fallback 910 175 ==="
-  adb shell input tap 910 175
-fi
+  if [ -n "$skip_coords" ]; then
+    echo "=== Tapping Skip button at $skip_coords (from uiautomator) ==="
+    adb shell input tap $skip_coords
+  else
+    echo "=== Tapping Skip button at fallback 910 175 ==="
+    adb shell input tap 910 175
+  fi
+}
 
-echo "=== Waiting 12s for AndroidLauncher to initialize and render ==="
-for i in 1 2 3 4; do
+check_health() {
+  local label="$1"
+  local pid
+  pid=$(adb shell pidof "$PKG" || true)
+  echo "=== [$label] App PID: '$pid' ==="
+
+  local error_log
+  error_log=$(adb shell run-as "$PKG" cat files/logs/error.log 2>&1 || true)
+  echo "=== [$label] Internal error.log ==="
+  echo "$error_log"
+
+  local final_focus
+  final_focus=$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)
+  echo "=== [$label] Focus: $final_focus ==="
+
+  local crash_log
+  crash_log=$(adb logcat -d -v time | grep -E "FATAL EXCEPTION|AndroidRuntime|SIGSEGV|SIGABRT|tombstone|Force finishing activity $PKG|WIN DEATH.*$PKG|Process $PKG .* has died" || true)
+
+  if [ -z "$pid" ] || ! echo "$final_focus" | grep -q "AndroidLauncher" || echo "$error_log" | grep -qE '\] (闪退|报错)'; then
+    echo "=== [$label] Filtered logcat diagnostics ==="
+    adb logcat -d -v time | grep -E "AndroidRuntime|FATAL|DEBUG|aitrainer|AiTrainer|Gdx|libgdx|GLThread|SoundPool|FreeType|Exception|Error|SIGSEGV|SIGABRT|backtrace" | tail -n 250 || true
+    if [ -z "$pid" ]; then
+      echo "FAIL [$label]: $PKG process died!"
+      exit 1
+    fi
+    if ! echo "$final_focus" | grep -q "AndroidLauncher"; then
+      echo "FAIL [$label]: App never reached AndroidLauncher!"
+      exit 1
+    fi
+    if echo "$error_log" | grep -qE '\] (闪退|报错)'; then
+      echo "FAIL [$label]: Crash or error entry detected in internal error.log!"
+      exit 1
+    fi
+  fi
+
+  if [ -n "$crash_log" ]; then
+    echo "=== [$label] Crash lines in logcat ==="
+    echo "$crash_log"
+    echo "FAIL [$label]: Crash detected in logcat!"
+    exit 1
+  fi
+
+  echo "PASS [$label]: AndroidLauncher alive & clean (PID=$pid)"
+}
+
+run_scenario() {
+  local label="$1"
+  local tap_center="$2"
+
+  adb logcat -c
+  dismiss_anr
+  echo "========================================"
+  echo "=== Scenario: $label ==="
+  echo "========================================"
+  adb shell am start -W -n "$PKG/.OpeningActivity"
   sleep 3
   dismiss_anr
-  CUR_FOCUS=$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)
-  echo "--- t=$((i*3))s focus ---"
-  echo "$CUR_FOCUS"
-  if echo "$CUR_FOCUS" | grep -q "AndroidLauncher"; then
-    echo "Reached AndroidLauncher!"
+
+  echo "=== [$label] Focus before Skip ==="
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+
+  tap_skip_button
+
+  echo "=== [$label] Waiting 9s for AndroidLauncher ==="
+  for i in 1 2 3; do
+    sleep 3
+    dismiss_anr
+    local cur_focus
+    cur_focus=$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)
+    echo "--- [$label] t=$((i*3))s focus ---"
+    echo "$cur_focus"
+  done
+
+  if [ "$tap_center" = "yes" ]; then
+    echo "=== [$label] Tapping screen to exercise MAP/UI rendering ==="
+    adb shell input tap 540 1100
+    sleep 2
+    adb shell input tap 540 1300
+    sleep 2
   fi
-done
 
-PID=$(adb shell pidof com.aitrainer.game || true)
-echo "=== App PID after wait: '$PID' ==="
+  check_health "$label"
+}
 
-echo "=== App internal error.log ==="
-ERROR_LOG=$(adb shell run-as com.aitrainer.game cat files/logs/error.log 2>&1 || true)
-echo "$ERROR_LOG"
+# Scenario 1: Fresh install in Simplified Chinese (CREATE scene)
+adb shell pm clear "$PKG" >/dev/null
+adb shell run-as "$PKG" sh -c 'mkdir -p shared_prefs && cat > shared_prefs/ai_trainer_save.xml << "EOF"
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<map>
+    <string name="lang">zh-Hans</string>
+</map>
+EOF'
+run_scenario "zh-Hans-fresh-CREATE" "no"
 
-echo "=== Logcat (AndroidRuntime / FATAL / DEBUG / aitrainer / Gdx / libgdx / Exception / Error) ==="
-adb logcat -d -v time | grep -E "AndroidRuntime|FATAL|DEBUG|aitrainer|AiTrainer|Gdx|libgdx|GLThread|SoundPool|FreeType|Exception|Error|SIGSEGV|SIGABRT|backtrace" | tail -n 250 || true
+# Scenario 2: Upgrade with existing save in Simplified Chinese (direct to MAP scene)
+adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" sh -c 'rm -f files/logs/error.log && mkdir -p shared_prefs && cat > shared_prefs/ai_trainer_save.xml << "EOF"
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<map>
+    <string name="lang">zh-Hans</string>
+    <string name="name">测试训练师</string>
+    <string name="playerId">smoke-test-001</string>
+    <int name="ep" value="1" />
+    <int name="q" value="2" />
+    <int name="teamLv" value="7" />
+    <string name="starter">gpt</string>
+    <int name="px" value="14" />
+    <int name="py" value="20" />
+    <string name="party">gpt:7:120|doubao:7:120</string>
+</map>
+EOF'
+run_scenario "zh-Hans-existing-save-MAP" "yes"
 
-FINAL_FOCUS=$(adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true)
-
-if [ -z "$PID" ]; then
-  echo "FAIL: com.aitrainer.game process died!"
-  exit 1
-fi
-
-if ! echo "$FINAL_FOCUS" | grep -q "AndroidLauncher"; then
-  echo "FAIL: App never reached AndroidLauncher (focus=$FINAL_FOCUS)"
-  exit 1
-fi
-
-if ! echo "$ERROR_LOG" | grep -q "No such file or directory" && [ -n "$ERROR_LOG" ]; then
-  echo "FAIL: Non-empty internal error.log detected!"
-  exit 1
-fi
-
-echo "PASS: AndroidLauncher is alive and focused (PID=$PID)"
+echo "ALL EMULATOR SMOKE SCENARIOS PASSED!"

@@ -2,6 +2,18 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · 前端启动减负、全量 APK 资产校验与双系统模拟器冒烟（分支 ai/ui-crashfix，草稿排查中）
+
+**执行与日志：反重力（前端，接手 Gemini 交接）。** 在 `ai/ui-crashfix`（基于 `7a413bd`）继续排查安卓点「跳过」进游戏闪退与启动隐患，不改 `main`、`applicationId`、`versionName`（`1.5.0`）、战斗结算、音频内容或存档格式。
+
+- **启动路径修复与加固**：
+  - `core/.../BattleAudio.kt`：将 `create()` 启动时在 GL 线程一口气同步向 Android `SoundPool` 载入 155 个 WAV（约 3.6 MB 未压缩 PCM）改为**按需懒加载 + LRU 缓存（上限 24 个）**，避免真机 `SoundPool` 内存/解码器上限与首屏卡顿，出招时按需载入并缓存复用，播放内容与混音不变。
+  - `core/.../SpellStage.kt`：将 7 张 1254×1254 特效图集（约 44 MB 显存，此前启动连报 7 次 `JNI critical lock held`）改为首次绘制用到对应图集页时按需加载。
+  - `android/.../OpeningActivity.kt` & `ErrorLog.kt`：片头 Activity 也接入幂等 `ErrorLog.install("片头")`，并对 `VideoView` 的 `start/pause/stopPlayback/currentPosition` 做状态异常保护，防止切屏瞬间异常无日志或阻断切换。
+- **CI 资产校验与双系统模拟器实测**：
+  - 新增 `tools/check_apk_assets.py`：构建成品 APK 后全量校验 `fusion-pixel.ttf`（字节一致）、`Hud.otf`、`content/`、`art/edition/packed/`、`art/hd/`、`art/vfx/`、`art/audio/`（含 112 个 `body_*.wav` + 43 个 `move_*.wav`）、`art/trainer/`、`res/raw/opening.mp4` 及 `arm64-v8a` 原生库。
+  - 更新 `tools/emulator_smoke.sh` 与 `.github/workflows/android-build.yml`：修正 `error.log` 将正常启动行误判为失败的问题（精确检测 `闪退|报错`）；改为在 **Android 13 (API 33) + Android 15 (API 35)** 双版本模拟器上连续跑 **简体中文全新启动（CREATE）** 与 **预置老存档直进地图（MAP）** 两组真包冒烟测试。
+
 ## 2026-12-14 · 前端闪退排查阶段交接（分支 ai/ui-crashfix，未开 PR、未合入 main）
 
 **执行与日志：Gemini（前端）。** 基于 `main`（`4b97d66`）创建分支 `ai/ui-crashfix`，搭建 GitHub Actions 安卓模拟器冒烟流程并完成首轮诊断，现按要求暂停开发并同步交接状态。
