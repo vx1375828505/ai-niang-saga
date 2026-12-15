@@ -2,9 +2,19 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
-## 2026-12-15 · 前端排查真机跳过闪退：升级 libGDX 1.13.1（16KB 页对齐）、关 MSAA 与片头闪退诊断（分支 ai/ui-crashfix，草稿排查中）
+## 2026-12-15 · 启用固定正式签名，确保后续版本可覆盖升级不丢存档（分支 ai/ui-fixed-signing）
 
-**执行与日志：反重力（前端，接手 Gemini 交接）。** 针对真机点「跳过」仍闪退（模拟器无法复现），新增根因修复与零门槛真机日志抓取；不改 `main`、`applicationId`、`versionName`（`1.5.0`）、战斗结算、音频内容或存档格式。
+**执行与日志：反重力（前端）。** 老板实测真机（红米 K100 Pro Max）安装合并后的 `v1.5.0` 包已正常通过片头进入游戏，随即要求立即固定 `v1.5.0` 签名以支持后续直接覆盖更新。
+
+- **固定正式签名（不改 `applicationId` 与 `versionName 1.5.0`）**：
+  - 生成长期有效的 2048-bit RSA PKCS12 正式签名密钥（有效期至 2054-05-02），公钥证书 SHA-256 指纹：`3A:7C:98:62:5D:78:47:62:C9:5C:38:CE:9B:EE:3A:F7:58:8D:38:14:D3:28:6C:B5:25:46:65:46:4E:DE:86:49`；密钥文件与口令仅存入仓库 GitHub Secrets（`ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`），不入库。
+  - `android/build.gradle`：新增环境变量驱动的 `signingConfigs.fixed`，CI 有密钥时同时签发 `release` 与 `debug`；本地无密钥时自动回退默认调试签名。
+  - `.github/workflows/android-build.yml`：主线与发版标签强制要求存在签名密钥（防误发随机签名包），正式发布包改为 `assembleRelease`（`minifyEnabled false`）并由 `apksigner verify --print-certs` 强校验固定证书 SHA-256 指纹，构建结束立即清理临时密钥文件；模拟器冒烟包继续用 `assembleDebug -PsmokeX86_64=true`（同把固定密钥签名且保留 `run-as` 调试能力）。
+  - `docs/release-notes.md`：更新安装说明为固定正式签名。
+
+## 2026-12-15 · 前端排查真机跳过闪退：升级 libGDX 1.13.1（16KB 页对齐）、关 MSAA 与片头闪退诊断（PR #38 已合入 main）
+
+**执行与日志：反重力（前端，接手 Gemini 交接）。** 针对真机点「跳过」仍闪退（模拟器无法复现），新增根因修复与零门槛真机日志抓取；老板在红米 K100 Pro Max 上实测已可正常进游戏。不改 `applicationId`、`versionName`（`1.5.0`）、战斗结算、音频内容或存档格式。
 
 - **第二轮真机兼容修复与片头诊断（针对 Android 15/16 16KB 页大小、GPU MSAA 及真机不可见闪退）**：
   - `build.gradle` & `android/build.gradle`：将 `gdxVersion` 从 `1.12.1`（其 `arm64-v8a` 的 `libgdx.so` / `libgdx-freetype.so` 仅 4KB `PT_LOAD` 对齐，在 16KB 页大小的 Android 15/16 手机上加载 `libgdx.so` 会直接闪退）升级至 `1.13.1`（16KB 对齐），并补齐 `1.13.x` 运行时所需的 `androidx.core:core:1.13.1` 与 `jniLibs.useLegacyPackaging = false`。

@@ -50,11 +50,55 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Build Debug APK (arm64-v8a)
-        run: gradle :android:assembleDebug --no-daemon --stacktrace
+      - name: Prepare Android signing keystore
+        id: sign
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            KS_PATH="${RUNNER_TEMP}/ai-niang-saga-release.jks"
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$KS_PATH"
+            chmod 600 "$KS_PATH"
+            echo "ANDROID_KEYSTORE_PATH=${KS_PATH}" >> "$GITHUB_ENV"
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            if [ "${GITHUB_REF}" = "refs/heads/main" ] || [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              echo "::error::Missing ANDROID_KEYSTORE_B64 secret on main/tag release build"
+              exit 1
+            fi
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Verify all required assets & natives in the finished APK
-        run: python3 tools/check_apk_assets.py
+      - name: Build Android APK (arm64-v8a)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ "${{ steps.sign.outputs.has_key }}" = "true" ]; then
+            gradle :android:assembleRelease --no-daemon --stacktrace
+            APK_SRC=$(ls android/build/outputs/apk/release/*.apk | head -n 1)
+          else
+            gradle :android:assembleDebug --no-daemon --stacktrace
+            APK_SRC=$(ls android/build/outputs/apk/debug/*.apk | head -n 1)
+          fi
+          echo "BUILT_APK=${APK_SRC}" >> "$GITHUB_ENV"
+          ls -lh "${APK_SRC}"
+
+      - name: Verify all required assets, natives & fixed signature in the finished APK
+        run: |
+          python3 tools/check_apk_assets.py "${BUILT_APK}"
+          if [ "${{ steps.sign.outputs.has_key }}" = "true" ]; then
+            APKSIGNER=$(ls -1 "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -n 1)
+            CERT_OUT=$("${APKSIGNER}" verify --print-certs "${BUILT_APK}")
+            echo "${CERT_OUT}"
+            EXPECTED_SHA256="3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649"
+            if ! echo "${CERT_OUT}" | grep -qi "${EXPECTED_SHA256}"; then
+              echo "::error::APK signing certificate SHA-256 does not match fixed release keystore (${EXPECTED_SHA256})"
+              exit 1
+            fi
+            echo "OK: Fixed release signing certificate verified (${EXPECTED_SHA256})"
+          fi
 
       - name: Check the rendered game and input flow
         run: xvfb-run -a gradle :core:screenCheck --no-daemon --stacktrace
@@ -76,7 +120,7 @@ jobs:
           VER=$(grep -oP "versionName '\K[^']+" android/build.gradle)
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
           mkdir -p dist
-          cp android/build/outputs/apk/debug/*.apk "dist/ai-niang-saga-v${VER}.apk"
+          cp "${BUILT_APK}" "dist/ai-niang-saga-v${VER}.apk"
           ls -la dist
           # 这个版本号有没有发过（看仓库里有没有同名标签）
           if git ls-remote --exit-code --tags origin "refs/tags/v${VER}" >/dev/null; then
@@ -93,6 +137,10 @@ jobs:
           retention-days: 30
 
       - name: Build Emulator Smoke APK (arm64-v8a + x86_64)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle :android:assembleDebug -PsmokeX86_64=true --no-daemon --stacktrace
 
       - name: Upload Emulator Smoke APK
@@ -101,6 +149,10 @@ jobs:
           name: emulator-smoke-apk
           path: android/build/outputs/apk/debug/*.apk
           retention-days: 3
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/ai-niang-saga-release.jks"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.ver.outputs.released == 'no')
