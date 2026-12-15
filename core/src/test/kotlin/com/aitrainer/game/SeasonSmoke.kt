@@ -298,7 +298,7 @@ object SeasonSmoke {
                 game.dispose()
                 prefs.clear()
                 prefs.putString("lang","zh-Hans").putString("name","路测员").putBoolean("music",false)
-                    .putBoolean("speed",true).putInteger("total",300_000).flush()
+                    .putBoolean("speed",true).putInteger("total",1_000_000).flush()
                 game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
                 game.create()
                 game.resize(540,960)
