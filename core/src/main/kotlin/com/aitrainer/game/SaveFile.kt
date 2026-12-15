@@ -52,7 +52,9 @@ object SaveFile {
         val bench: List<Member> = emptyList(),
         val season: String = "",
         /** 多地图状态（v1.5.x 起，WorldState.encode()）；老存档没有 → 空，读档时按主线进度迁移 */
-        val world: String = ""
+        val world: String = "",
+        /** 天气与昼夜状态（T39，WeatherState.encode()）；老存档没有 → 空，默认白天晴 */
+        val weather: String = ""
     )
 
     sealed class Result {
@@ -173,7 +175,8 @@ object SaveFile {
                 },
                 bench = bench,
                 season = root.getString("season", ""),
-                world = root.getString("world", "")
+                world = root.getString("world", ""),
+                weather = root.getString("weather", "")
             )
         )
     }
@@ -193,6 +196,7 @@ object SaveFile {
         append("  \"ledger\": ").append(esc(d.ledger)).append(",\n")
         append("  \"season\": ").append(esc(d.season)).append(",\n")
         if (d.world.isNotEmpty()) append("  \"world\": ").append(esc(d.world)).append(",\n")
+        if (d.weather.isNotEmpty()) append("  \"weather\": ").append(esc(d.weather)).append(",\n")
         append("  \"field\": ").append(esc(d.field)).append(",\n")
         append("  \"look\": { \"hairStyle\": ").append(d.hairStyle)
             .append(", \"hairColor\": ").append(d.hairColor)

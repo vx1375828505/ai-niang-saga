@@ -1016,5 +1016,12 @@
   "world.spawnNormalTag": "野怪",
   "world.noSkillTip": "该角色技能档案待补充，本次以实战切磋计分！",
   "guide.dungeon": "{0}副本",
-  "card.glm": "智谱 GLM"
+  "card.glm": "智谱 GLM",
+  "weather.clear": "晴",
+  "weather.rain": "雨",
+  "weather.storm": "雷暴",
+  "weather.wind": "大风",
+  "time.day": "白天",
+  "time.night": "黑夜",
+  "weather.hud": "{0} · {1}"
 }

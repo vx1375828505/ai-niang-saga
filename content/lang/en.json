@@ -1177,5 +1177,12 @@
   "world.spawnNormalTag": "WILD",
   "world.noSkillTip": "Skill card pending; exhibition duel awarded with drinks!",
   "guide.dungeon": "{0} Gate",
-  "card.glm": "GLM"
+  "card.glm": "GLM",
+  "weather.clear": "Clear",
+  "weather.rain": "Rain",
+  "weather.storm": "Storm",
+  "weather.wind": "Wind",
+  "time.day": "Day",
+  "time.night": "Night",
+  "weather.hud": "{0} · {1}"
 }

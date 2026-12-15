@@ -47,6 +47,11 @@ import com.aitrainer.game.world.Portal
 import com.aitrainer.game.world.ReplayRules
 import com.aitrainer.game.world.SpawnZone
 import com.aitrainer.game.world.Spawns
+import com.aitrainer.game.world.WeatherConfig
+import com.aitrainer.game.world.WeatherOverlay
+import com.aitrainer.game.world.WeatherState
+import com.aitrainer.game.world.WeatherSystem
+import com.aitrainer.game.world.WeatherVisuals
 import com.aitrainer.game.world.WorldMapRenderer
 import com.aitrainer.game.world.WorldState
 import com.aitrainer.game.world.WorldTree
@@ -259,6 +264,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var starter = ""           // 开局选的搭档
     /** 多地图状态（当前图、是否在大厦里、已解锁/通关的 Boss 节点、重打胜场），见 world/WorldState.kt */
     var world = com.aitrainer.game.world.WorldState()
+    private var weatherSys = WeatherSystem(WeatherConfig.DEFAULT)
+    private var weatherState = WeatherState()
+    private val weatherOverlay = WeatherOverlay()
+    private val weatherRandom = Random.Default
+    private fun isBattleSheltered(): Boolean = world.inInterior || boss != null
+    internal fun currentWeatherVisuals(inInterior: Boolean = world.inInterior): WeatherVisuals =
+        weatherSys.visuals(weatherState, inInterior)
+    internal fun setWeatherForSmoke(state: WeatherState, triggerBolt: Boolean = false) {
+        weatherState = state
+        val vis = currentWeatherVisuals()
+        weatherOverlay.snap(vis)
+        if (triggerBolt) weatherOverlay.triggerLightning(vis)
+    }
     private var drinks = Story.DRINKS  // 能量饮料（战斗里回血，每过一段主线补满）
     private var lastRegion = ""
     private var stepsSinceSave = 0
@@ -335,6 +353,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
         platform?.markBoot("06:load_content")
         market = Market(Gdx.files.internal("content/market.json").readString("UTF-8"))
+        val rawWeather = Gdx.files.internal("content/weather.json").takeIf { it.exists() }?.readString("UTF-8")
+        weatherSys = WeatherSystem(if (rawWeather != null) WeatherConfig.parse(rawWeather) else WeatherConfig.DEFAULT)
         loadCards()
         I18n.load({ path -> if (Gdx.files.internal(path).exists()) Gdx.files.internal(path).readString("UTF-8") else null }) { where, e ->
             platform?.logError(where, e)
@@ -882,6 +902,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         py = pl.entry.y
         lastRegion = WorldTree.PLAZA
         world = WorldState(currentMapId = WorldTree.PLAZA, mapX = px, mapY = py)
+        weatherState = WeatherState()
+        weatherOverlay.snap(currentWeatherVisuals())
         prefs.flush()
         scene = "MAP"
         facingUp = false
@@ -991,6 +1013,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         py = ny
         field.step()
         stepSpawns()
+        weatherState = weatherSys.onSteps(weatherState, 1, world.currentMapId, world.inInterior, weatherRandom)
         stepBob = stepDuration
         if (++stepsSinceSave >= 12) saveProgress()
 
@@ -1772,6 +1795,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         prefs.putInteger("active", activeIdx)
         world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds())
         prefs.putString("world", world.encode())
+        prefs.putString("weather", weatherState.encode())
         prefs.putString("zoneSpawns", spawnCooldowns.entries.joinToString(",") { "${it.key}:${it.value}" })
         prefs.flush()
     }
@@ -1804,6 +1828,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val rawWorld = prefs.getString("world", "")
         world = WorldState.decode(rawWorld, questIdx, rawX, rawY, ownedIds())
         syncPositionFromWorld(rawWorld, rawX, rawY)
+        weatherState = WeatherState.decode(prefs.getString("weather", ""))
+        weatherOverlay.snap(currentWeatherVisuals())
         spawnCooldowns.clear()
         prefs.getString("zoneSpawns", "").split(',').forEach { e ->
             val zId = e.substringBefore(':')
@@ -1842,7 +1868,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             freeBalls = 0,
             maxBalls = 0,
             story = SaveFile.StoryState(questIdx, teamLv, starter, drinks),
-            world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds()).encode()
+            world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds()).encode(),
+            weather = weatherState.encode()
         )
         val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" } +
             (if (bench.isEmpty()) "" else "（" + t("team.bench", bench.size) + "）")
@@ -1923,6 +1950,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         drinks = st?.drinks?.coerceIn(0, 99) ?: Story.DRINKS
         world = WorldState.decode(d.world, q, d.px, d.py, ownedIds())
         syncPositionFromWorld(d.world, d.px, d.py)
+        weatherState = WeatherState.decode(d.weather)
+        weatherOverlay.snap(currentWeatherVisuals())
         script.clear()
         talk = null
         choice = null
@@ -2353,6 +2382,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (shakeT > 0f) shakeT = max(0f, shakeT - dt)
         if (stepBob > 0f) stepBob = max(0f, stepBob - dt)
         tickWalk(dt)
+        if (scene == "MAP" && !premiere && worldView == null && activeDungeonId == null && guide == null && archive.isEmpty() && !storyBusy()) {
+            weatherState = weatherSys.onTick(weatherState, dt, world.currentMapId, world.inInterior, weatherRandom)
+        }
+        val weatherShelteredNow = if (scene == "BATTLE") isBattleSheltered() else world.inInterior
+        weatherOverlay.update(dt, currentWeatherVisuals(weatherShelteredNow), motion)
 
 
         heldDir?.let { (hx, hy) ->
@@ -3035,6 +3069,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         worldView = null
         sceneCard = null
         world = world.enter(nodeId, px, py)
+        weatherState = weatherSys.onMapChange(weatherState, nodeId, weatherRandom)
         message = t("region.$nodeId") + "\n" + t("region.$nodeId.hint")
         saveProgress()
         rebuildButtons()
@@ -3054,6 +3089,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         heldDir = null
         activeDungeonId = null
         world = world.enter(dest, px, py)
+        weatherState = weatherSys.onMapChange(weatherState, dest, weatherRandom)
         message = t("world.teleported", t("region.$dest"))
         saveProgress()
         if (autoQuestId != null && autoQuestId == curQuest()?.id) {
@@ -3096,6 +3132,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         worldView = null
         sceneCard = null
         world = world.enter(d.nodeId, px, py)
+        weatherState = weatherSys.onMapChange(weatherState, d.nodeId, weatherRandom)
         activeDungeonId = d.id
         saveProgress()
         rebuildButtons()
@@ -4032,6 +4069,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         for (p in l.portals) {
             queueLabel(t("world.portalTo", t("region.${p.to}").take(4)), xx(p.x, p.y), yy(p.x, p.y) + 18f)
         }
+        shapes.end()
+        val weatherVis = currentWeatherVisuals(world.inInterior)
+        weatherOverlay.drawAtmosphere(batch, shapes, weatherVis, 0f, low, VW, top - low, motion, soft)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.setColor(.04f, .08f, .19f, .96f)
         shapes.rect(0f, top, VW, VH + pad - top)
         shapes.rect(0f, -pad, VW, low + pad)
@@ -4052,6 +4093,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         hud.paragraph(hint, 17f, low + 33f, 236f, 28f, 10.5f)
         batch.end()
+        if (!weatherVis.indoorSheltered) {
+            weatherOverlay.drawHudBadge(
+                shapes, batch, hud, weatherVis,
+                t("weather.hud", t(weatherVis.phaseI18nKey), t(weatherVis.weatherI18nKey)),
+                10f, 336f + edge, 88f, 18f
+            )
+        }
     }
 
     /** 一个区域的背景图，按比例裁中间铺满 (x, y, w, h)；没有图就不画 */
@@ -4332,6 +4380,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch.begin()
         drawBg(battleRegion,0f,182f,VW,298f+pad)
         batch.end()
+        weatherOverlay.drawAtmosphere(batch, shapes, currentWeatherVisuals(isBattleSheltered()), 0f, 182f, VW, 298f + pad, motion, soft)
         spells.drawParticles(cast,soft,false)
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA)
@@ -4522,6 +4571,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     override fun dispose() {
         worldMap.dispose()
+        weatherOverlay.dispose()
         book.dispose()
         spells.dispose()
         batch.dispose()
