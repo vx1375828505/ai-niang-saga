@@ -25,6 +25,15 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
 
     private fun imageFor(id: String): TextureRegion {
         images[id]?.let { return it }
+        if (id in EnergyArt.keys) {
+            val tex = Texture(asset("energy.png"))
+            tex.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
+            textures[-1] = tex
+            EnergyArt.keys.forEachIndexed { i, name ->
+                images[name] = TextureRegion(tex, (i % 4)*256, (i / 4)*256, 256, 256)
+            }
+            return images.getValue(id)
+        }
         val page = nameToPage.getValue(id)
         if (page !in textures) {
             val tex = Texture(asset("sheet$page.png"))
@@ -139,7 +148,33 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
             if (flip) -direction else direction,1f,turn*direction)
     }
 
-    fun draw(fx: SkillFx?, soft: Boolean, preview: Boolean, readings: List<BattleFeedback.Reading>) {
+    // Behind the active portrait, before labels and gauges. Black is transparent under addition.
+    fun charge(x: Float, y: Float, h: Float, level: Int, t: Float, soft: Boolean) {
+        if (t <= 0f || t >= .8f) return
+        val power = EnergyArt.strength(level)
+        val pulse = sin(t/.8f*3.14159f)
+        val opacity = power*pulse*(if (soft) .68f else 1f)
+        val size = h*(.96f+.29f*power+.08f*pulse)
+        val oldColor = batch.packedColor
+        val src = batch.blendSrcFunc
+        val dst = batch.blendDstFunc
+        val a = batch.blendSrcFuncAlpha
+        val b = batch.blendDstFuncAlpha
+        batch.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA,GL20.GL_ONE,GL20.GL_ONE,GL20.GL_ONE_MINUS_SRC_ALPHA)
+        batch.begin()
+        fun layer(i: Int, bottom: Float, width: Float, height: Float, alpha: Float) {
+            batch.setColor(1f,1f,1f,alpha)
+            batch.draw(imageFor(EnergyArt.keys[i]),x-width*.5f,bottom,width,height)
+        }
+        layer(EnergyArt.aura(level),y-size*.10f,size*.87f,size,opacity)
+        layer(6,y-h*.09f,size*.92f,size*.24f,opacity*.82f)
+        if (level >= 2) layer(7,y+h*(t*.13f-.04f),size*.78f,size*.91f,opacity*.5f)
+        batch.end()
+        batch.packedColor = oldColor
+        batch.setBlendFunctionSeparate(src,dst,a,b)
+    }
+
+    fun draw(fx: SkillFx?, soft: Boolean, preview: Boolean, readings: List<BattleFeedback.Reading>, effort: Int) {
         intensity = if (soft) .85f else 1f
         val previous = batch.shader
         val src = batch.blendSrcFunc
@@ -154,9 +189,18 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         batch.begin()
         if (ready) light.setUniformf("u_preview",if (preview) 1f else 0f)
         if (fx != null) {
-            val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
             align(fx,preview)
-            animate(spell,fx.time,fx.signature != null,soft,direction)
+            val ult = EnergyArt.ultimate(fx.actor,fx.skill)
+            if (ult != null) ultimateArt(ult,fx.time,soft)
+            else animate(score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank),fx.time,fx.signature != null,soft,direction)
+            if (fx.damage > 0 && !fx.selfDirected) {
+                for (i in (fx.contacts-1) downTo 0) {
+                    val age = (fx.time-fx.contactAt(i))/.26f
+                    if (age < 0f) continue
+                    contactArt(effort,age,soft)
+                    break
+                }
+            }
         }
         // Recovery effects also run between casts and during the turn-end pause.
         for (r in readings) {
@@ -208,7 +252,7 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
 
     /** Added particles are behind performers and below the HUD. Original SpellStage is unchanged. */
     fun drawParticles(fx: SkillFx?, soft: Boolean, preview: Boolean) {
-        if (fx == null || fx.time < .16f || fx.time >= 1f) return
+        if (fx == null || fx.time < .16f || fx.time >= 1f || EnergyArt.ultimate(fx.actor,fx.skill) != null) return
         val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
         val t=fx.time
         align(fx,preview)

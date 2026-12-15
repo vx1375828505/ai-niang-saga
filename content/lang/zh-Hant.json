@@ -948,5 +948,12 @@
   "ticket.noRefund": "確認後將從玩家總金額扣除門票（戰敗不退票），不影響任何 AI 娘個人消費。",
   "ticket.confirm": "確認購票並挑戰",
   "ticket.noMoney": "總金額不足",
-  "ticket.cancel": "取消"
+  "ticket.cancel": "取消",
+  "weather.clear": "晴",
+  "weather.rain": "雨",
+  "weather.storm": "雷暴",
+  "weather.wind": "大風",
+  "time.day": "白天",
+  "time.night": "黑夜",
+  "weather.hud": "{0} · {1}"
 }

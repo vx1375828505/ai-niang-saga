@@ -131,6 +131,19 @@ object SeasonSmoke {
                 tap(130,85)
                 capture("02-map")
                 tall("29-long-map")
+                // Verify T39 weather/day-night overlay (night storm + bolt, wind, rain, indoor shelter) and restore clear day.
+                game.setWeatherForSmoke(com.aitrainer.game.world.WeatherState(com.aitrainer.game.world.WeatherKind.STORM, com.aitrainer.game.world.DayPhase.NIGHT), triggerBolt = true)
+                draw()
+                capture("39-weather-night-storm")
+                check(game.currentWeatherVisuals(inInterior = true).indoorSheltered)
+                game.setWeatherForSmoke(com.aitrainer.game.world.WeatherState(com.aitrainer.game.world.WeatherKind.WIND, com.aitrainer.game.world.DayPhase.DAY))
+                draw()
+                check(com.badlogic.gdx.Gdx.gl.glGetError() == 0) { "GL error during wind draw" }
+                game.setWeatherForSmoke(com.aitrainer.game.world.WeatherState(com.aitrainer.game.world.WeatherKind.RAIN, com.aitrainer.game.world.DayPhase.NIGHT))
+                draw()
+                check(com.badlogic.gdx.Gdx.gl.glGetError() == 0) { "GL error during night rain draw" }
+                game.setWeatherForSmoke(com.aitrainer.game.world.WeatherState())
+                draw()
                 fun tapBtn(label: String) {
                     val btn = game.availableControls().firstOrNull { it.label == label }
                         ?: error("Missing button $label among ${game.availableControls().map { it.label }}")

@@ -56,11 +56,14 @@ internal class WorldMapRenderer : Disposable {
         return tex
     }
 
-    private fun mapTexture(id: String): Texture? {
+    internal fun mapTexture(id: String): Texture? {
         val jpg = "art/world/map/$id.jpg"
         val png = "art/world/map/$id.png"
         val key = "art/world/map/$id"
         if (key in mapTextures) return mapTextures[key]
+        // 32 张高清地图不应常驻显存。副本预览也复用当前地图。
+        mapTextures.values.filterNotNull().forEach { it.dispose() }
+        mapTextures.clear()
         val handle = when {
             Gdx.files.internal(jpg).exists() -> Gdx.files.internal(jpg)
             Gdx.files.internal(png).exists() -> Gdx.files.internal(png)
@@ -323,6 +326,7 @@ internal class WorldMapRenderer : Disposable {
                 return
             }
             val legacyKey = when (id) {
+                "association" -> "assoc"
                 "xhq" -> "hq"
                 else -> id
             }
@@ -334,8 +338,11 @@ internal class WorldMapRenderer : Disposable {
                 batch.color = Color.WHITE
             }
         }
-        layout.assoc?.let { drawBuildingArt("assoc", it) }
-        layout.building?.let { drawBuildingArt(layout.id, it) }
+        // 正式底图已经按门的位置画好建筑，备用贴图只在无底图时绘制。
+        if (customBg == null) {
+            layout.assoc?.let { drawBuildingArt("association", it) }
+            layout.building?.let { drawBuildingArt(layout.id, it) }
+        }
 
         // 副本入口站着对应 AI 娘缩略像，提示里面是谁
         for (g in layout.gates) {

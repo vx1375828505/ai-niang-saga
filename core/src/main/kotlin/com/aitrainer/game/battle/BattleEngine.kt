@@ -107,6 +107,12 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
         val bossHit = start.bossHit
         val bossAtk0 = start.bossAtk0
         var capitalUsed = start.capitalUsed
+        val weather = start.weather
+        val indoor = start.indoor
+
+        /** 天气倍率（[WeatherBattle]）：按出手一方的属性算，不掷骰。没有天气、室内、老板战都是 1。 */
+        fun weatherMul(attackerType: String): Float =
+            WeatherBattle.mul(rules.weather, weather, indoor, bossId != null, attackerType)
 
         /** 市值觉醒：血量 ≤ 20% 时触发一次（打死了就不触发）。 */
         fun capitalCheck() {
@@ -178,6 +184,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             if (pw <= 0) return 0
             var d = pw * (src.atk.toFloat() / max(10, tgt.df)) * rules.dmgFactor * rules.typeMul(src.type, tgt.type)
             d *= 0.9f + random.nextFloat() * 0.16f
+            d *= weatherMul(src.type)
             d *= if (allyAttacks) 1.4f else 0.65f
             return max(1, d.roundToInt())
         }
@@ -301,10 +308,11 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             val sk = foe.skills[intent]
             recovery = sk.pw == 0
             val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && bossId != null) 1.25f else 1f)
-            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * (0.95f + random.nextFloat() * 0.1f) * counter).roundToInt()
+            val wf = weatherMul(foe.type)
+            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * (0.95f + random.nextFloat() * 0.1f) * counter * wf).roundToInt()
                 else if (bossHit > 0 && sk.pw > 0) {
                     val grow = if (bossAtk0 > 0) foe.atk.toFloat() / bossAtk0 else 1f
-                    max(1, (me.hpMax * bossHit / 100f * (sk.pw / 50f) * grow * (0.9f + random.nextFloat() * 0.16f) * counter * power).roundToInt())
+                    max(1, (me.hpMax * bossHit / 100f * (sk.pw / 50f) * grow * (0.9f + random.nextFloat() * 0.16f) * counter * power * wf).roundToInt())
                 }
                 else (calcDmg(sk.pw, foe, me, false) * counter * power).roundToInt()
             val accused = mech == "distill" && me.id in rules.accused
@@ -436,7 +444,8 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
 
         fun done(): Settlement {
             val after = BattleState(party.toList(), active, foe, bossId, mech, bossBack, sideFight, turn, intent,
-                focused, guarded, exposed, shield, recovery, lastMove, parry, capital, capitalUsed, bossHit, bossAtk0)
+                focused, guarded, exposed, shield, recovery, lastMove, parry, capital, capitalUsed, bossHit, bossAtk0,
+                weather, indoor)
             return Settlement(BattleResult(turnAtStart, casts.toList(), beats.toList(), outcome, log.toList()), after)
         }
     }

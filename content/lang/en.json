@@ -1308,5 +1308,12 @@
   "ticket.noRefund": "Deducted from player total (non-refundable). Personal AI tiers stay intact.",
   "ticket.confirm": "Pay & Challenge",
   "ticket.noMoney": "Not enough total",
-  "ticket.cancel": "Cancel"
+  "ticket.cancel": "Cancel",
+  "weather.clear": "Clear",
+  "weather.rain": "Rain",
+  "weather.storm": "Storm",
+  "weather.wind": "Wind",
+  "time.day": "Day",
+  "time.night": "Night",
+  "weather.hud": "{0} · {1}"
 }
