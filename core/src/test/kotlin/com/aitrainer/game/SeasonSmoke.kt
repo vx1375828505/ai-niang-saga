@@ -131,9 +131,16 @@ object SeasonSmoke {
                 tap(130,85)
                 capture("02-map")
                 tall("29-long-map")
-                // Verify radial world tree, Central Plaza Boss leaderboard, and locked building interior.
+                fun tapBtn(label: String) {
+                    val btn = game.availableControls().firstOrNull { it.label == label }
+                        ?: error("Missing button $label among ${game.availableControls().map { it.label }}")
+                    val r = btn.rect
+                    tap((r.x + r.width / 2f).toInt(), (r.y + r.height / 2f).toInt())
+                }
+                // Verify 32-map radial world tree, Central Plaza Boss leaderboard, locked building interior, and Dungeon gate.
                 tap(225,373)
-                tap(178,326)
+                val firstChip = game.availableControls().first { it.rect.y == 90f && it.label.isNotEmpty() }
+                tap((firstChip.rect.x + firstChip.rect.width / 2f).toInt(), (firstChip.rect.y + firstChip.rect.height / 2f).toInt())
                 capture("35-world-tree")
                 tap(73,28)
                 capture("36-plaza-board")
@@ -141,8 +148,27 @@ object SeasonSmoke {
                 check(game.availableControls().none { it.label == I18n.t("scene.enterBoss") })
                 capture("37-boss-interior")
                 tap(135,37)
-                tap(135,300)
-                tap(197,69)
+                if (game.availableControls().none { it.label == I18n.t("world.goDungeon") }) {
+                    val sub = game.availableControls().firstOrNull { it.rect.y == 90f && it.label.isNotEmpty() }
+                    if (sub != null) tap((sub.rect.x + sub.rect.width / 2f).toInt(), (sub.rect.y + sub.rect.height / 2f).toInt())
+                }
+                if (game.availableControls().none { it.label == I18n.t("world.goDungeon") }) {
+                    tap(135,312)
+                    val chips = game.availableControls().filter { it.rect.y == 90f && it.label.isNotEmpty() }
+                    for (c in chips) {
+                        tap((c.rect.x + c.rect.width / 2f).toInt(), (c.rect.y + c.rect.height / 2f).toInt())
+                        val leaf = game.availableControls().firstOrNull { it.rect.y == 90f && it.label.isNotEmpty() }
+                        if (leaf != null) tap((leaf.rect.x + leaf.rect.width / 2f).toInt(), (leaf.rect.y + leaf.rect.height / 2f).toInt())
+                        if (game.availableControls().any { it.label == I18n.t("world.goDungeon") }) break
+                        tap(135,312)
+                    }
+                }
+                tapBtn(I18n.t("world.goDungeon"))
+                capture("38-dungeon-gate")
+                tapBtn(I18n.t("btn.back"))
+                tap(225,373)
+                tap(135,312)
+                tap(197,67)
                 tap(111,244)
                 draw()
                 tap(159,254)
@@ -214,7 +240,7 @@ object SeasonSmoke {
                 repeat(70) { draw() }
                 capture("09-venue")
                 tap(110,123)
-                repeat(3) { tap(140,70) }
+                while (game.availableControls().any { it.label == I18n.t("btn.next") }) tap(140,70)
                 repeat(18) { draw() }
                 capture("10-duel")
                 tap(50,40)
@@ -282,7 +308,7 @@ object SeasonSmoke {
                 var fights = 0
                 var frames = 0
                 val t = { key: String -> I18n.t(key) }
-                while (frames++ < 2600) {
+                while (frames++ < 4500) {
                     val controls = game.availableControls()
                     if (controls.isEmpty()) {
                         draw()
@@ -292,8 +318,8 @@ object SeasonSmoke {
                     }
                     val byTitle = controls.associateBy { it.label }
                     if (t("guide.SEASON") in byTitle && t("btn.back") in byTitle && prefs.getInteger("q",0) == 9) break
-                    val decision = listOf("btn.next","scene.enter","scene.enterBoss","story.join.opt.doubao",
-                        "side.no","guide.go","btn.fight").firstNotNullOfOrNull { byTitle[t(it)] }
+                    val decision = listOf("btn.next","scene.enter","scene.enterBoss","world.enterDungeon",
+                        "story.join.opt.doubao","side.no","guide.go","btn.fight").firstNotNullOfOrNull { byTitle[t(it)] }
                         ?: controls.firstOrNull { it.label.contains('\n') && it.rect.width == 238f }
                         ?: controls.firstOrNull { it.label in listOf(t("effort.1"),t("effort.2")) }
                         ?: controls.firstOrNull { it.style == 2 && it.label.contains('\n') }
@@ -302,7 +328,7 @@ object SeasonSmoke {
                     val r = decision.rect
                     tap((r.x+r.width/2).toInt(),(r.y+r.height/2).toInt())
                 }
-                check(frames < 2600 && prefs.getInteger("q",0) == 9 && fights >= 8)
+                check(frames < 4500 && prefs.getInteger("q",0) == 9 && fights >= 8)
                 check(prefs.getString("party","").split('|').size == 6)
                 capture("18-complete")
                 println("Completed nine chapters with $fights main duels")

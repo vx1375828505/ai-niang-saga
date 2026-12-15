@@ -171,7 +171,7 @@ object Story {
             Quest("ds2025", 5, 16, npc = "deepseek"),
             Quest("deepseek2025", d("datacenter").doorX, d("datacenter").doorY, Boss("deepseek2025", "liang", 16, 2, "busy", refund = 100)),
             Quest("distill2026", d("valley").doorX, d("valley").doorY, Boss("distill2026", "claude", 20, 1, "distill", after = "claude")),
-            Quest("musk2026", d("hq").doorX, d("hq").doorY, Boss("musk2026", "musk", 22, 1, "statute", after = "grok")),
+            Quest("musk2026", d("hq").doorX, d("hq").doorY, Boss("musk2026", "musk", 22, 1, "statute")),
             Quest("jensen2026", d("exchange").doorX, d("exchange").doorY, Boss("jensen2026", "jensen", 24, 1, "comeback"))
         )
     }
