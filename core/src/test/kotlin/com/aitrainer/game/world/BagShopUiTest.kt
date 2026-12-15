@@ -94,7 +94,7 @@ class BagShopUiTest {
     }
 
     @Test fun ticketPreviewComputesFullReplayAndFreePassAccurately() {
-        val boss = AiBosses.ALL.first { it.worthB > 0.0 }
+        val boss = AiBosses.ALL.first { it.storyQuest == null && it.worthB > 0.0 }
         val fullTicket = boss.thresholdNano
         val richTotal = fullTicket * 2
 
