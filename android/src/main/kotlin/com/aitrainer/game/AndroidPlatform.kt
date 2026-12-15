@@ -32,6 +32,8 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
 
     override fun exportLog() = log.exportLog()
 
+    override fun markBoot(step: String) = log.markBoot(step)
+
     override fun writeSave(fileName: String, text: String, onDone: (Boolean, String) -> Unit) {
         val bytes = text.toByteArray(Charsets.UTF_8)
         val (ok, msg) = try {

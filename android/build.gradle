@@ -5,6 +5,8 @@ configurations {
     natives
 }
 
+def includeSmokeX86_64 = project.hasProperty('smokeX86_64')
+
 android {
     namespace 'com.aitrainer.game'
     compileSdk 35
@@ -16,7 +18,11 @@ android {
         versionCode 21
         versionName '1.5.0'
         ndk {
-            abiFilters 'arm64-v8a'
+            if (includeSmokeX86_64) {
+                abiFilters 'arm64-v8a', 'x86_64'
+            } else {
+                abiFilters 'arm64-v8a'
+            }
         }
     }
 
@@ -42,25 +48,43 @@ android {
             assets.srcDirs = ['assets']
         }
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
 }
 
 dependencies {
     implementation project(':core')
+    implementation 'androidx.core:core:1.13.1'
     implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
 
     natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
     natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-arm64-v8a"
+    if (includeSmokeX86_64) {
+        natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+        natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-x86_64"
+    }
 }
 
 tasks.register('copyAndroidNatives') {
     doFirst {
         file('libs/arm64-v8a').mkdirs()
+        if (includeSmokeX86_64) file('libs/x86_64').mkdirs()
         configurations.natives.copy().files.each { jar ->
             if (jar.name.endsWith('natives-arm64-v8a.jar')) {
                 copy {
                     from zipTree(jar)
                     into file('libs/arm64-v8a')
+                    include '*.so'
+                }
+            } else if (includeSmokeX86_64 && jar.name.endsWith('natives-x86_64.jar')) {
+                copy {
+                    from zipTree(jar)
+                    into file('libs/x86_64')
                     include '*.so'
                 }
             }

@@ -2,6 +2,39 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · 前端排查真机跳过闪退：升级 libGDX 1.13.1（16KB 页对齐）、关 MSAA 与片头闪退诊断（分支 ai/ui-crashfix，草稿排查中）
+
+**执行与日志：反重力（前端，接手 Gemini 交接）。** 针对真机点「跳过」仍闪退（模拟器无法复现），新增根因修复与零门槛真机日志抓取；不改 `main`、`applicationId`、`versionName`（`1.5.0`）、战斗结算、音频内容或存档格式。
+
+- **第二轮真机兼容修复与片头诊断（针对 Android 15/16 16KB 页大小、GPU MSAA 及真机不可见闪退）**：
+  - `build.gradle` & `android/build.gradle`：将 `gdxVersion` 从 `1.12.1`（其 `arm64-v8a` 的 `libgdx.so` / `libgdx-freetype.so` 仅 4KB `PT_LOAD` 对齐，在 16KB 页大小的 Android 15/16 手机上加载 `libgdx.so` 会直接闪退）升级至 `1.13.1`（16KB 对齐），并补齐 `1.13.x` 运行时所需的 `androidx.core:core:1.13.1` 与 `jniLibs.useLegacyPackaging = false`。
+  - `tools/check_apk_assets.py`：新增 ELF64 `PT_LOAD` 对齐检查，CI 强制校验成品 APK 中 `lib/arm64-v8a/libgdx.so` 与 `libgdx-freetype.so` 满足 ≥16KB 页对齐。
+  - `android/.../AndroidLauncher.kt`：关闭硬件 MSAA（`numSamples = 2` → `0`），避免部分安卓 GPU/驱动 EGL 初始化失败；并在启动各节点记录阶段标记。
+  - `core/.../AiTrainerGame.kt`：对已保存的形象下标（`hairStyle`/`hairColor`/`clothColor`）做越界保护；`updateMusic()` 加异常保护避免片头切屏时 `MediaPlayer` 抛错；补充启动阶段埋点（首帧绘制完成后记为 `ok`）。
+  - `android/.../ErrorLog.kt` & `OpeningActivity.kt`：新增启动阶段检查点（`boot_state.txt`）、最近一次闪退摘要（`last_crash.txt`）、Android 11+ 系统进程退出原因采集（`ActivityManager.getHistoricalProcessExitReasons`）及页大小/ABI 信息；若上次进游戏闪退（含原生崩溃/强杀），下次进入片头页自动弹出中文报错窗口，支持一键「复制报错」与「导出日志」，片头左上角常驻「日志」按钮。
+- **第一轮启动路径减负与双系统冒烟**：
+  - `core/.../BattleAudio.kt`：将 `create()` 启动时在 GL 线程一口气同步向 Android `SoundPool` 载入 155 个 WAV（约 3.6 MB 未压缩 PCM）改为**按需懒加载 + LRU 缓存（上限 24 个）**，出招时按需载入并缓存复用，播放内容与混音不变。
+  - `core/.../SpellStage.kt`：将 7 张 1254×1254 特效图集（约 44 MB 显存）改为首次绘制用到对应图集页时按需加载。
+  - `android/.../OpeningActivity.kt` & `ErrorLog.kt`：片头 Activity 接入幂等 `ErrorLog.install("片头")`，并对 `VideoView` 状态调用加保护。
+  - `tools/check_apk_assets.py`、`tools/emulator_smoke.sh` & `.github/workflows/android-build.yml`：全量资产校验 + Android 13 (API 33) / Android 15 (API 35) 双系统模拟器全新（CREATE）+ 老存档（MAP）真包冒烟测试。
+
+## 2026-12-14 · 前端闪退排查阶段交接（分支 ai/ui-crashfix，未开 PR、未合入 main）
+
+**执行与日志：Gemini（前端）。** 基于 `main`（`4b97d66`）创建分支 `ai/ui-crashfix`，搭建 GitHub Actions 安卓模拟器冒烟流程并完成首轮诊断，现按要求暂停开发并同步交接状态。
+
+- **已同步到云端（`ai/ui-crashfix`）**：
+  - `android/build.gradle`：新增可选参数 `-PsmokeX86_64=true`，仅为模拟器冒烟包附加 `x86_64` 原生库；正式产物 `dist/` 仍保持纯 `arm64-v8a`，未改 `applicationId` 与 `versionName`（`1.5.0`）。
+  - `.github/workflows/android-build.yml`：新增 `emulator-smoke` 任务（`ubuntu-latest` + KVM + Android 13 / API 33 `google_apis` `x86_64`，冷启动约 47s），并将 `auto-merge` 前置依赖扩展为 `[build-apk, emulator-smoke]`。
+  - `tools/emulator_smoke.sh`（最新提交 `3a3de6b`）：自动安装 APK、启动 `OpeningActivity`、处理系统 ANR 弹窗、通过 `uiautomator` 定位点击「Skip」、验证切换到 `AndroidLauncher` 并采集 `files/logs/error.log` 与 `logcat`。
+- **已验证结果**：
+  - [Run 49204890060](https://github.com/vx1375828505/ai-niang-saga/actions/runs/49204890060)（API 33 模拟器，全新安装 + 默认 `en-US`）：点击 Skip 后成功进入 `AndroidLauncher`（`Displayed +5s36ms`），进程存活 12s+；`files/logs/error.log` 仅含正常启动头，无任何异常或原生崩溃（脚本因将正常启动头误判为非空错误而返回失败，后续需过滤启动头）。
+  - 静态扫描 `core/` 全部 `Gdx.files.internal(...)` 路径及 `art/`、`content/`、`tools/battle_audio.py`（155 个 WAV），纹理尺寸均 ≤ 2048px；未发现明显缺失静态路径。
+- **尚未完成（待接手继续）**：
+  1. 在模拟器切换 **简体中文（`zh-CN`）**、预置**老存档覆盖升级（直进 `MAP`）**及 **Android 14/15（API 34/35）** 复现真机跳过片头后的闪退并抓真实堆栈；
+  2. 重点排查 `BattleAudio` 在 `create()` GL 线程同步向 `SoundPool` 加载 155 个 WAV（模拟器 logcat 已见多次 `JNI critical lock held` 警告且启动耗时 5s）；
+  3. 补全 APK 全量资产解包校验脚本，并走通开场 → 建角 → 地图 → 战斗 → 技能演出 → 存档/设置全流程；
+  4. 本次未改 `main`、未升版本、未开 PR、未动 #36 / #9。
+
 ## 2026-12-14 · 安卓启动字体打包修复
 
 **实现与日志：GPT（Dot）。** 点击「跳过」和片头结束都会进入同一个游戏入口；合包 49182671191 缺少 `assets/fusion-pixel.ttf`，启动载入字体时退出。用原包资源本地复现异常；只补回原字体后，主界面及九章、八场主战跑通。

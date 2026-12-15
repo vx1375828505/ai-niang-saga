@@ -263,7 +263,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if ((cast != null && !preview) || path.isNotEmpty()) emptyList() else buttons.toList()
     private val stars = List(70) { Triple(Random.nextFloat() * VW, Random.nextFloat() * VH, Random.nextFloat()) }
 
+    private var booted = false
+
     override fun create() {
+        platform?.markBoot("05:create_start")
         cam = OrthographicCamera()
         viewport = ExtendViewport(VW, VH, cam)
         batch = SpriteBatch()
@@ -271,6 +274,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         book = ArtBook(batch)
         spells = SpellStage(batch)
 
+        platform?.markBoot("06:load_content")
         market = Market(Gdx.files.internal("content/market.json").readString("UTF-8"))
         loadCards()
         I18n.load({ path -> if (Gdx.files.internal(path).exists()) Gdx.files.internal(path).readString("UTF-8") else null }) { where, e ->
@@ -283,12 +287,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 listOf(Skill("pulse", b.id, 36 + b.strength * 6, 0, 1f, null, null, ""),
                     Skill("surge", b.id, 55 + b.strength * 8, 0, 1f, null, null, "")))
         }
+        platform?.markBoot("07:load_fonts")
         loadFonts()
         hud = Hud(shapes, batch)
+        platform?.markBoot("08:load_sprites")
         loadSprites()
+        platform?.markBoot("09:load_audio")
         loadMusic()
         loadCues()
 
+        platform?.markBoot("10:load_prefs")
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
         episode = prefs.getInteger("ep", 1)
         totalSpend = prefs.getInteger("total", 0)
@@ -303,9 +311,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             prefs.putString("playerId", playerId)
             prefs.flush()
         }
-        hairStyle = prefs.getInteger("hairStyle", 0)
-        hairColor = prefs.getInteger("hairColor", 0)
-        clothColor = prefs.getInteger("clothColor", 1)
+        hairStyle = prefs.getInteger("hairStyle", 0).coerceIn(0, PlayerLook.HAIR_STYLES.lastIndex)
+        hairColor = prefs.getInteger("hairColor", 0).coerceIn(0, PlayerLook.HAIR_COLORS.lastIndex)
+        clothColor = prefs.getInteger("clothColor", 1).coerceIn(0, PlayerLook.CLOTH_COLORS.lastIndex)
         musicOn = prefs.getBoolean("music", true)
         effectsOn = prefs.getBoolean("effects",musicOn)
         musicVolume = prefs.getFloat("musicVolume",AudioLevels.MUSIC_DEFAULT).coerceIn(0f,1f)
@@ -315,6 +323,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         fast = prefs.getBoolean("speed",false)
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
+        platform?.markBoot("11:build_avatar")
         rivalAvatar = PlayerLook.build(0, 2, 1, back = false)
         rebuildPlayerLook()
 
@@ -331,6 +340,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         rebuildButtons()
         updateMusic()
+        platform?.markBoot("12:create_done")
 
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
@@ -579,9 +589,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun updateMusic() {
         val track = theme ?: return
-        track.volume = AudioLevels.musicGain(musicVolume)
-        if (musicOn && !track.isPlaying) track.play()
-        if (!musicOn && track.isPlaying) track.pause()
+        try {
+            track.volume = AudioLevels.musicGain(musicVolume)
+            if (musicOn && !track.isPlaying) track.play()
+            if (!musicOn && track.isPlaying) track.pause()
+        } catch (e: Throwable) {
+            platform?.logError("播放音乐", e)
+        }
     }
 
     private var settings = false
@@ -2070,6 +2084,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
         }
         drawButtons()
+        if (!booted) {
+            booted = true
+            platform?.markBoot("ok")
+        }
     }
 
     private var archivePick: Int? = null

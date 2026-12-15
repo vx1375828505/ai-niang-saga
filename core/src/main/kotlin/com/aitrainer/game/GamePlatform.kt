@@ -20,6 +20,9 @@ interface GamePlatform {
      */
     fun writeSave(fileName: String, text: String, onDone: (Boolean, String) -> Unit)
 
+    /** 记录启动阶段（用于定位原生闪退或卡死位置），默认空实现 */
+    fun markBoot(step: String) {}
+
     /**
      * 弹出手机自带的选文件窗口，让玩家选存档文件。之后在游戏线程回调：
      * 选中并读出来 → onPicked(文件内容, null)；玩家取消 → onPicked(null, null)；读失败 → onPicked(null, 原因)

@@ -50,54 +50,73 @@ internal object BattleMix {
 }
 
 /** Only the current cast owns voices. Changing the preview cannot pile up previous attacks. */
-internal class BattleAudio(private val score: SpellScore, platform: GamePlatform?) : Disposable {
-    private val sounds = mutableMapOf<String,Sound>()
-    private val playing = mutableListOf<Pair<Sound,Long>>()
+internal class BattleAudio(private val score: SpellScore, private val platform: GamePlatform?) : Disposable {
+    private val allowed = BattleMix.bank(score).toSet()
+    private val sounds = LinkedHashMap<String, Sound>(32, 0.75f, true)
+    private val failed = mutableSetOf<String>()
+    private val playing = mutableListOf<Pair<Sound, Long>>()
     private var layers = emptyList<SoundLayer>()
 
-    init {
-        for (name in BattleMix.bank(score)) {
-            try {
-                sounds[name] = Gdx.audio.newSound(Gdx.files.internal("art/audio/battle/$name.wav"))
-            } catch (e: Exception) {
-                platform?.logError("Sound $name", e)
-            }
+    private fun soundFor(key: String): Sound? {
+        sounds[key]?.let { return it }
+        if (key !in allowed || key in failed) return null
+        val loaded = try {
+            Gdx.audio.newSound(Gdx.files.internal("art/audio/battle/$key.wav"))
+        } catch (e: Exception) {
+            failed.add(key)
+            platform?.logError("Sound $key", e)
+            return null
+        }
+        sounds[key] = loaded
+        evictIfNeeded(keep = key)
+        return loaded
+    }
+
+    private fun evictIfNeeded(keep: String) {
+        if (sounds.size <= MAX_CACHED_SOUNDS) return
+        val active = playing.map { it.first }.toSet()
+        val iter = sounds.entries.iterator()
+        while (sounds.size > MAX_CACHED_SOUNDS && iter.hasNext()) {
+            val entry = iter.next()
+            if (entry.key == keep || entry.value in active) continue
+            runCatching { entry.value.dispose() }
+            iter.remove()
         }
     }
 
     private fun play(layer: SoundLayer, level: Float) {
         if (level <= 0f) return
-        val clip = sounds[layer.key] ?: return
-        val id = clip.play(layer.gain*level,layer.pitch,layer.pan)
+        val clip = soundFor(layer.key) ?: return
+        val id = clip.play(layer.gain * level, layer.pitch, layer.pan)
         if (id >= 0L) playing.add(clip to id)
     }
 
     fun frame(fx: SkillFx, before: Float, fast: Boolean, level: Float) {
         if (before == 0f) {
             stop()
-            val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
-            layers = BattleMix.forCast(spell,fx,fast)
+            val spell = score.resolve(requireNotNull(fx.actor), fx.skill, fx.rank)
+            layers = BattleMix.forCast(spell, fx, fast)
         }
         // If the renderer skipped several contacts, do not stack them at full gain.
         var contact: SoundLayer? = null
         for (layer in layers) {
-            if (!BattleMix.due(layer,before,fx.time)) continue
-            if (layer.at < SkillFx.CONTACT) play(layer,level)
-            else if (layer.at <= fx.contactAt(fx.contacts-1)) contact = layer
-            else play(layer,level)
+            if (!BattleMix.due(layer, before, fx.time)) continue
+            if (layer.at < SkillFx.CONTACT) play(layer, level)
+            else if (layer.at <= fx.contactAt(fx.contacts - 1)) contact = layer
+            else play(layer, level)
         }
-        contact?.let { play(it,level) }
+        contact?.let { play(it, level) }
     }
 
     // Let the effects slider audition a real contact at combat gain.
     fun audition(level: Float) {
         stop()
-        val sample = BattleMix.layers(score.resolve("gpt","signature",11),true,false,false)
-        for (layer in sample) if (layer.at >= .62f) play(layer,level)
+        val sample = BattleMix.layers(score.resolve("gpt", "signature", 11), true, false, false)
+        for (layer in sample) if (layer.at >= .62f) play(layer, level)
     }
 
     fun stop() {
-        for ((sound,id) in playing) sound.stop(id)
+        for ((sound, id) in playing) sound.stop(id)
         playing.clear()
     }
 
@@ -105,5 +124,11 @@ internal class BattleAudio(private val score: SpellScore, platform: GamePlatform
         stop()
         sounds.values.forEach { it.dispose() }
         sounds.clear()
+        failed.clear()
+    }
+
+    companion object {
+        // Keep Android SoundPool memory well under OEM per-pool limits while caching recent battle layers.
+        private const val MAX_CACHED_SOUNDS = 24
     }
 }

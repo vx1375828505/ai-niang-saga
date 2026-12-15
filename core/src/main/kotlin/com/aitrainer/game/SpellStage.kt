@@ -16,16 +16,28 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     private fun asset(name: String) = Gdx.files.internal("art/vfx/$name")
     val score = SpellScore(asset("sheets.txt").readString(), asset("score.txt").readString())
     private val images = mutableMapOf<String, TextureRegion>()
-    private val textures = score.pages.mapIndexed { page, names ->
-        val tex = Texture(asset("sheet$page.png"))
-        tex.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
-        // Round each boundary independently. The source paintings are not powers of two.
-        names.forEachIndexed { i, name ->
-            val x = i%4 * tex.width / 4
-            val y = i/4 * tex.height / 4
-            images[name] = TextureRegion(tex,x+2,y+2,(i%4+1)*tex.width/4-x-4,(i/4+1)*tex.height/4-y-4)
+    private val textures = mutableMapOf<Int, Texture>()
+    private val nameToPage: Map<String, Int> = buildMap {
+        score.pages.forEachIndexed { page, names ->
+            names.forEach { name -> put(name, page) }
         }
-        tex
+    }
+
+    private fun imageFor(id: String): TextureRegion {
+        images[id]?.let { return it }
+        val page = nameToPage.getValue(id)
+        if (page !in textures) {
+            val tex = Texture(asset("sheet$page.png"))
+            tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+            textures[page] = tex
+            // Round each boundary independently. The source paintings are not powers of two.
+            score.pages[page].forEachIndexed { i, name ->
+                val x = i % 4 * tex.width / 4
+                val y = i / 4 * tex.height / 4
+                images[name] = TextureRegion(tex, x + 2, y + 2, (i % 4 + 1) * tex.width / 4 - x - 4, (i / 4 + 1) * tex.height / 4 - y - 4)
+            }
+        }
+        return images.getValue(id)
     }
 
     // Recover coverage from light intensity. A partly opaque core keeps saturated strokes
@@ -83,7 +95,9 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     override fun dispose() {
         light.dispose()
         sparks.dispose()
-        textures.forEach { it.dispose() }
+        textures.values.forEach { it.dispose() }
+        textures.clear()
+        images.clear()
     }
 
     private var direction = 1f
@@ -121,7 +135,7 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         val x = origin + direction*reach*u
         val y = start + lift*phase(u) + dy
         batch.setColor(1f,1f,1f,phase(opacity*intensity))
-        batch.draw(images.getValue(id),x-width/2,y-height/2,width/2,height/2,width,height,
+        batch.draw(imageFor(id),x-width/2,y-height/2,width/2,height/2,width,height,
             if (flip) -direction else direction,1f,turn*direction)
     }
 

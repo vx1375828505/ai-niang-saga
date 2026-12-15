@@ -53,22 +53,8 @@ jobs:
       - name: Build Debug APK (arm64-v8a)
         run: gradle :android:assembleDebug --no-daemon --stacktrace
 
-      - name: Verify the startup font in the finished APK
-        run: |
-          python3 - <<'PYTHON'
-          from pathlib import Path
-          from zipfile import ZipFile
-          source = Path("fusion-pixel.ttf").read_bytes()
-          packages = list(Path("android/build/outputs/apk/debug").glob("*.apk"))
-          if not source or not packages:
-              raise SystemExit("No source font or debug APK found")
-          for apk in packages:
-              with ZipFile(apk) as bundle:
-                  path = "assets/fusion-pixel.ttf"
-                  if bundle.namelist().count(path) != 1 or bundle.read(path) != source:
-                      raise SystemExit(f"{apk}: missing, duplicate, or mismatched startup font ({path})")
-              print(f"{apk}: startup font verified")
-          PYTHON
+      - name: Verify all required assets & natives in the finished APK
+        run: python3 tools/check_apk_assets.py
 
       - name: Check the rendered game and input flow
         run: xvfb-run -a gradle :core:screenCheck --no-daemon --stacktrace
@@ -106,6 +92,16 @@ jobs:
           path: dist/*.apk
           retention-days: 30
 
+      - name: Build Emulator Smoke APK (arm64-v8a + x86_64)
+        run: gradle :android:assembleDebug -PsmokeX86_64=true --no-daemon --stacktrace
+
+      - name: Upload Emulator Smoke APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-smoke-apk
+          path: android/build/outputs/apk/debug/*.apk
+          retention-days: 3
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.ver.outputs.released == 'no')
         uses: softprops/action-gh-release@v2
@@ -116,10 +112,47 @@ jobs:
           files: dist/*.apk
           body_path: docs/release-notes.md
 
+  emulator-smoke:
+    needs: build-apk
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [ 33, 35 ]
+    steps:
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm || true
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download emulator smoke APK
+        uses: actions/download-artifact@v4
+        with:
+          name: emulator-smoke-apk
+          path: dist
+
+      - name: Run Android emulator smoke test (API ${{ matrix.api-level }})
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 240
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash tools/emulator_smoke.sh
+
   # 打包检查通过 → 自动合并 PR。用 GITHUB_TOKEN 合并不会触发 push 事件，
   # 所以合并后手动触发一次 main 的打包（workflow_dispatch 不受这个限制），由它负责发版。
   auto-merge:
-    needs: build-apk
+    needs: [ build-apk, emulator-smoke ]
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
