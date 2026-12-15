@@ -3641,7 +3641,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 BossGates.Status.NEED_SPEND -> t("world.needSpendMsg", Market.money(chk.gapNano))
                 BossGates.Status.STORY_LOCKED -> t("world.storyLockedMsg", questTitle(), formatUsd(chk.gate.thresholdUsd))
             }
-            drawIntroText(detail, 20f, 180f, 230f, if (chk.canChallenge) Color.WHITE else hud.coral, 0.78f)
+            hud.paragraph(detail, 20f, 183f, 230f, 29f, 9.5f, if (chk.canChallenge) Color.WHITE else hud.coral)
         }
         batch.end()
     }
