@@ -159,19 +159,25 @@ run_scenario() {
   check_health "$label"
 }
 
+write_prefs() {
+  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/ai_trainer_save.xml'"
+}
+
 # Scenario 1: Fresh install in Simplified Chinese (CREATE scene)
 adb shell pm clear "$PKG" >/dev/null
-adb shell run-as "$PKG" sh -c 'mkdir -p shared_prefs && cat > shared_prefs/ai_trainer_save.xml << "EOF"
+write_prefs <<'EOF'
 <?xml version="1.0" encoding="utf-8" standalone="yes" ?>
 <map>
     <string name="lang">zh-Hans</string>
 </map>
-EOF'
+EOF
 run_scenario "zh-Hans-fresh-CREATE" "no"
 
 # Scenario 2: Upgrade with existing save in Simplified Chinese (direct to MAP scene)
 adb shell am force-stop "$PKG"
-adb shell run-as "$PKG" sh -c 'rm -f files/logs/error.log && mkdir -p shared_prefs && cat > shared_prefs/ai_trainer_save.xml << "EOF"
+adb shell "run-as $PKG rm -f files/logs/error.log" || true
+write_prefs <<'EOF'
 <?xml version="1.0" encoding="utf-8" standalone="yes" ?>
 <map>
     <string name="lang">zh-Hans</string>
@@ -185,7 +191,7 @@ adb shell run-as "$PKG" sh -c 'rm -f files/logs/error.log && mkdir -p shared_pre
     <int name="py" value="20" />
     <string name="party">gpt:7:120|doubao:7:120</string>
 </map>
-EOF'
+EOF
 run_scenario "zh-Hans-existing-save-MAP" "yes"
 
 echo "ALL EMULATOR SMOKE SCENARIOS PASSED!"
