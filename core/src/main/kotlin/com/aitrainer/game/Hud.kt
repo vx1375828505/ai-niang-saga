@@ -22,6 +22,12 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
     val amber = Color.valueOf("FFD48C")
     val coral = Color.valueOf("FF8693")
     val muted = Color.valueOf("B1C4E2")
+    val sakura = Color.valueOf("FF8FC7")
+    val sky = Color.valueOf("59C8FF")
+    val violet = Color.valueOf("5B45B8")
+    val glass = Color.valueOf("151438")
+    val cream = Color.valueOf("FFF2D2")
+    val animeInk = Color.valueOf("241343")
     private val layout = GlyphLayout()
     private val generator = FreeTypeFontGenerator(Gdx.files.internal("art/fonts/Hud.otf"))
     private val face = generator.generateFont(FreeTypeFontGenerator.FreeTypeFontParameter().apply {
@@ -71,6 +77,16 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
         pill(x,y-1.5f,w,h,deep,6f)
         pill(x,y,w,h,edge,6f)
         pill(x+.8f,y+.8f,w-1.6f,h-1.6f,fill,5.2f)
+    }
+
+    /** 半透明玻璃板，压在二次元插画背景上仍保证文字可读。 */
+    fun glassPlate(x: Float, y: Float, w: Float, h: Float, edge: Color,
+                   tint: Color = glass, alpha: Float = .76f, radius: Float = 11f) {
+        pill(x+.8f,y-2.6f,w,h,Color(.02f,.01f,.12f,.34f),radius)
+        pill(x-1f,y-1f,w+2f,h+2f,edge,radius+1f)
+        pill(x,y,w,h,Color(tint.r,tint.g,tint.b,alpha.coerceIn(0f,1f)),radius)
+        pill(x+radius*.72f,y+h-2.2f,w-radius*1.44f,1f,
+            Color(1f,.96f,.86f,.38f),.45f)
     }
 
     private val buttonLight=Color()

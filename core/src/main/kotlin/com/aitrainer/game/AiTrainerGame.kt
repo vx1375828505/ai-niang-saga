@@ -3797,26 +3797,37 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun drawWorldTree() {
-        studioLights()
+        if (!worldBackdrop("ui/world-tree-bg")) studioLights()
         val total = market.total()
         val sel = WorldTree.node(treeSel) ?: WorldTree.node(WorldTree.PLAZA)!!
         val selKids = WorldTree.children(sel.id).map { it.id }.toSet()
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        val gold = Color.valueOf("FFD48C")
+        val ice = Color.valueOf("9EDBFF")
+        val glass = Color.valueOf("15143C")
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        hud.plate(10f, 204f, 250f, 216f, hud.mint, hud.panel)
+        hud.glassPlate(22f, 419f, 226f, 48f, gold, glass, .58f, 14f)
+        hud.glassPlate(10f, 204f, 250f, 216f, gold, glass, .66f, 13f)
         val (hx, hy) = treeNodeCenter(WorldTree.PLAZA)
-        shapes.setColor(0.28f, 0.52f, 0.74f, 0.14f)
+        shapes.setColor(0.35f, 0.68f, 1f, 0.14f)
         shapes.ellipse(hx - 98f, hy - 88f, 196f, 176f, 64)
-        shapes.setColor(0.32f, 0.62f, 0.84f, 0.16f)
+        shapes.setColor(0.92f, 0.55f, 0.87f, 0.10f)
         shapes.ellipse(hx - 50f, hy - 45f, 100f, 90f, 48)
         for (n in WorldTree.WORLD) {
             val pid = n.parent ?: continue
             val (px1, py1) = treeNodeCenter(pid)
             val (px2, py2) = treeNodeCenter(n.id)
             val activeBranch = n.id == sel.id || pid == sel.id || n.id in selKids
-            shapes.color = if (activeBranch) hud.amber else hud.line
-            shapes.rectLine(px1, py1, px2, py2, if (activeBranch) 2.2f else 1.0f)
+            if (activeBranch) {
+                shapes.setColor(1f, .76f, .42f, .18f)
+                shapes.rectLine(px1, py1, px2, py2, 6.2f)
+                shapes.color = hud.amber
+                shapes.rectLine(px1, py1, px2, py2, 2.0f)
+            } else {
+                shapes.setColor(0.55f, 0.78f, 1f, 0.38f)
+                shapes.rectLine(px1, py1, px2, py2, 1.15f)
+            }
         }
         for (n in WorldTree.WORLD) {
             val (cx, cy) = treeNodeCenter(n.id)
@@ -3838,12 +3849,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 1 -> if (n.id == sel.id) 8.5f else 6.8f
                 else -> if (n.id == sel.id) 6.4f else 4.4f
             }
+            shapes.setColor(ring.r, ring.g, ring.b, .28f)
+            shapes.circle(cx, cy, r + 4.6f, 24)
             shapes.color = ring
             shapes.circle(cx, cy, r + 1.6f, 20)
-            shapes.color = if (n.depth == 0) hud.dusk else hud.deep
+            shapes.color = when (n.depth) {
+                0 -> Color.valueOf("5A3796")
+                1 -> Color.valueOf("293B80")
+                else -> Color.valueOf("1C2F69")
+            }
             shapes.circle(cx, cy, r, 20)
+            shapes.setColor(1f, .96f, .9f, .34f)
+            shapes.circle(cx - r * .28f, cy + r * .28f, r * .32f, 12)
         }
-        hud.plate(10f, 122f, 250f, 76f, hud.line, hud.deep)
+        hud.glassPlate(33f, 130f, 68f, 58f, gold, Color.valueOf("1C1545"), .82f, 10f)
+        hud.glassPlate(10f, 122f, 250f, 76f, ice, glass, .78f, 12f)
         shapes.end()
 
         batch.begin()
@@ -3918,7 +3938,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun drawDungeonGate(dungeonId: String) {
-        studioLights()
+        if (!worldBackdrop("ui/world-hall-bg")) studioLights()
         val d = Dungeons.of(dungeonId) ?: return
         val st = Dungeons.status(d, questIdx, world)
         val run = Dungeons.run(d, teamLv, world)
@@ -3930,7 +3950,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.setColor(0.03f, 0.05f, 0.12f, 0.54f)
+        shapes.setColor(0.03f, 0.05f, 0.12f, 0.08f)
         shapes.rect(12f, 224f, 246f, 186f)
         shapes.setColor(0.42f, 0.78f, 0.88f, 0.22f)
         shapes.ellipse(52f, 234f, 166f, 34f, 48)
@@ -3939,7 +3959,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             Dungeons.Status.CLEARED -> hud.mint
             Dungeons.Status.STORY_LOCKED -> hud.coral
         }
-        hud.plate(12f, 120f, 246f, 96f, rim, hud.deep)
+        hud.glassPlate(22f, 419f, 226f, 48f, Color.valueOf("FFD48C"), Color.valueOf("17143D"), .58f, 14f)
+        hud.glassPlate(12f, 120f, 246f, 96f, rim, Color.valueOf("17143D"), .80f, 12f)
         shapes.end()
 
         batch.begin()
@@ -3991,8 +4012,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun optionalWorldTex(subPath: String): Texture? = worldTextures.getOrPut(subPath) {
-        val file = Gdx.files.internal("art/world/$subPath.png")
-        if (!file.exists()) null else Texture(file).apply {
+        val png = Gdx.files.internal("art/world/$subPath.png")
+        val jpg = Gdx.files.internal("art/world/$subPath.jpg")
+        val file = when {
+            png.exists() -> png
+            jpg.exists() -> jpg
+            else -> null
+        }
+        file?.let { Texture(it) }?.apply {
             setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }
     }
@@ -4005,8 +4032,33 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch.packedColor = old
     }
 
+    /** 可选加载世界界面背景，缺图时返回 null，由调用方回退到原来的渐变底。 */
+    private fun worldBackdrop(key: String): Boolean {
+        val tex = optionalWorldTex(key) ?: return false
+        val x = (VW - cam.viewportWidth) * .5f
+        val y = -pad
+        val w = cam.viewportWidth
+        val h = VH + 2f * pad
+        val dstAspect = w / h
+        var sw = tex.width
+        var sh = tex.height
+        when {
+            sw.toFloat() / sh > dstAspect -> sw = (sh * dstAspect).toInt()
+            sw.toFloat() / sh < dstAspect -> sh = (sw / dstAspect).toInt()
+        }
+        val sx = (tex.width - sw) / 2
+        val sy = (tex.height - sh) / 2
+        val old = batch.packedColor
+        batch.begin()
+        batch.color = Color.WHITE
+        batch.draw(tex, x, y, w, h, sx, sy, sw, sh, false, false)
+        batch.packedColor = old
+        batch.end()
+        return true
+    }
+
     private fun drawPlazaBoard() {
-        studioLights()
+        if (!worldBackdrop("ui/plaza-board-bg")) studioLights()
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
         BossBoardOverlay.drawBoard(
@@ -4073,7 +4125,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun drawBuildingInterior() {
-        studioLights()
+        if (!worldBackdrop("ui/world-hall-bg")) studioLights()
         val nodeId = currentBossHallNodeId()
         val chk = AiBosses.check(nodeId, questIdx, market.total(), world) ?: return
         val risk = BossBoardLogic.assessRisk(nodeId, world, party.map { it.lv }, teamTotalNano())
@@ -4982,6 +5034,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun drawButtons() {
         val locked = scene == "BATTLE" && cast != null && !preview
+        val animeScene = worldView != null ||
+            (scene == "MAP" && !preview && !storyBusy() && bagShopMode == null &&
+                (world.inInterior || bossHallNodeId != null || activeDungeonId != null))
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         for (b in buttons) {
             val r = b.rect
@@ -4993,14 +5048,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val edge = when {
                 locked -> hud.panel
                 b.style == 2 -> hud.amber
-                b.style == 1 -> hud.mint
-                else -> hud.line
+                b.style == 1 -> if (animeScene) Color.valueOf("A6EEFF") else hud.mint
+                else -> if (animeScene) Color.valueOf("FF9AD5") else hud.line
             }
             val fill = when {
                 locked -> hud.deep
                 b.style == 2 -> hud.amber
-                b.style == 1 -> hud.raised
-                else -> hud.panel
+                b.style == 1 -> if (animeScene) Color.valueOf("2F7BD9") else hud.raised
+                else -> if (animeScene) Color.valueOf("5142A0") else hud.panel
             }
             hud.button(r.x,r.y,r.width,r.height,edge,fill)
         }
