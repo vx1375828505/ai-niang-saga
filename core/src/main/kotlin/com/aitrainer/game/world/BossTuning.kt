@@ -27,7 +27,10 @@ object BossTuning {
         "jensen2026" to Tune(2.60f, 1.25f, 110, "算力垄断")
     )
 
-    fun of(bossId: String?): Tune? = bossId?.let { table[it] }
+    /** 只给桌面截图检查用：自动点按的机器人不会防大招，打不过后几位 Boss。游戏里一直开着。 */
+    internal var enabled = true
+
+    fun of(bossId: String?): Tune? = if (!enabled) null else bossId?.let { table[it] }
 
     fun ult(t: Tune) = AiTrainerGame.Skill("ult", t.ultName, t.ultPct, 0, 1f, BattleEngine.ULT, null, "")
 
