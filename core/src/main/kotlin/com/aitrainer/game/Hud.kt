@@ -44,11 +44,12 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
         face.draw(batch, text, x, cy + layout.height * .5f, width, align, false)
     }
 
-    fun paragraph(text: String, x: Float, top: Float, width: Float, height: Float, size: Float) {
+    fun paragraph(text: String, x: Float, top: Float, width: Float, height: Float, size: Float,
+                  color: Color = Color.WHITE) {
         var px = size
         do {
             face.data.setScale(px / 52f)
-            layout.setText(face, text, Color.WHITE, width, Align.left, true)
+            layout.setText(face, text, color, width, Align.left, true)
             px -= .5f
         } while (layout.height > height && px >= 6f)
         face.draw(batch, layout, x, top - (height - layout.height) * .5f)

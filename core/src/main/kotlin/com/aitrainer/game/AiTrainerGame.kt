@@ -3305,7 +3305,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun drawWorldBg(artKey: String, legacyBg: String, x: Float, y: Float, w: Float, h: Float) {
-        val custom = worldTextures.getOrPut(artKey) {
+        val custom = if (artKey.startsWith("map/")) worldMap.mapTexture(artKey.substringAfter("/"))
+        else worldTextures.getOrPut(artKey) {
             val jpg = Gdx.files.internal("art/world/$artKey.jpg")
             val png = Gdx.files.internal("art/world/$artKey.png")
             val handle = when {
@@ -3319,7 +3320,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         val bgKey = legacyBg.substringAfterLast('/').substringBeforeLast('.')
         val tex = custom ?: bgs[bgKey] ?: bgs[legacyBg] ?: bgs["premiere"] ?: return
-        batch.draw(tex, x, y, w, h)
+        if (custom != null && artKey.startsWith("map/")) {
+            // 副本舞台取地图中景，保持原始纵横比。
+            val cropH = (tex.width * h / w).toInt().coerceIn(1, tex.height)
+            batch.draw(tex, x, y, w, h, 0, (tex.height - cropH) / 2, tex.width, cropH, false, false)
+        } else batch.draw(tex, x, y, w, h)
     }
 
     private fun worldTreeButtons() {
@@ -3557,25 +3562,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         buttons.add(Btn(Rectangle(140f, 14f, 114f, 34f), t("btn.back"), 0) { closeWorldView() })
     }
 
+    private fun worldUi(key: String, x: Float, y: Float, w: Float, h: Float) {
+        val tex = worldTextures.getOrPut("ui/$key") {
+            Texture(Gdx.files.internal("art/world/ui/$key.png")).apply {
+                setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
+            }
+        } ?: return
+        val old = batch.packedColor
+        batch.color = Color.WHITE
+        batch.draw(tex,x,y,w,h)
+        batch.packedColor = old
+    }
+
     private fun drawPlazaBoard() {
         studioLights()
         val spent = spentNano()
         val rows = BossGates.board(questIdx, spent, world)
-        shapes.begin(ShapeRenderer.ShapeType.Filled)
-        hud.pill(14f, 404f, 242f, 24f, hud.panel)
-        rows.forEachIndexed { i, chk ->
-            val y = 342f - i * 48f
-            val edge = when (chk.status) {
-                BossGates.Status.READY -> hud.amber
-                BossGates.Status.CLEARED -> hud.mint
-                BossGates.Status.NEED_SPEND -> hud.coral
-                BossGates.Status.STORY_LOCKED -> hud.line
-            }
-            hud.plate(14f, y, 242f, 42f, edge, hud.panel)
-        }
-        shapes.end()
-
         batch.begin()
+        worldUi("leaderboard",0f,0f,270f,480f)
         drawIntroText(t("world.boardTitle"), 10f, 448f, 250f, hud.amber, 1.05f, Align.center)
         drawIntroText(t("world.boardSpend", Market.money(spent)), 14f, 421f, 242f, hud.mint, 0.86f, Align.center)
         drawIntroText(t("world.boardHint"), 14f, 398f, 242f, hud.muted, 0.75f, Align.center)
@@ -3584,8 +3588,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val g = chk.gate
             book.paint(book.portrait(g.foe), 35f, y + 3f, 36f, 32f)
             val dir = dirLabel(g.nodeId)
-            drawIntroText("${i + 1}. ${cardName(g.foe)} · ${t("region.${g.nodeId}")}", 56f, y + 37f, 138f, Color.WHITE, 0.8f)
-            drawIntroText("$dir · ${t("world.worth", formatUsd(g.thresholdUsd))} · ${starsText(g.stars)}", 56f, y + 19f, 142f, hud.amber, 0.74f)
+            hud.label("${i + 1}. ${cardName(g.foe)} · ${t("region.${g.nodeId}")}",56f,y+30f,130f,Color.WHITE,10f,Align.left)
+            hud.label("$dir · ${t("world.worth", formatUsd(g.thresholdUsd))}",56f,y+11f,79f,hud.amber,8.5f,Align.left)
+            for (star in 0 until 5) {
+                worldUi(if (star < g.stars) "star-on" else "star-off",138f+star*9.8f,y+6.5f,9.4f,9.4f)
+            }
+            val icon = when (chk.status) {
+                BossGates.Status.READY -> "ready"
+                BossGates.Status.CLEARED -> "cleared"
+                else -> "locked"
+            }
+            worldUi(icon,214f,y+19f,16f,16f)
             val (badge, col) = when (chk.status) {
                 BossGates.Status.READY -> t("world.status.READY") to hud.amber
                 BossGates.Status.CLEARED -> {
@@ -3595,7 +3608,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 BossGates.Status.NEED_SPEND -> t("world.status.NEED_SPEND", Market.money(chk.gapNano)) to hud.coral
                 BossGates.Status.STORY_LOCKED -> t("world.status.STORY_LOCKED") to hud.muted
             }
-            drawIntroText(badge, 194f, y + 29f, 56f, col, 0.76f, Align.right)
+            hud.label(badge,194f,y+10f,56f,col,8.8f,Align.center)
         }
         batch.end()
     }
@@ -3669,7 +3682,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 BossGates.Status.NEED_SPEND -> t("world.needSpendMsg", Market.money(chk.gapNano))
                 BossGates.Status.STORY_LOCKED -> t("world.storyLockedMsg", questTitle(), formatUsd(chk.gate.thresholdUsd))
             }
-            drawIntroText(detail, 20f, 180f, 230f, if (chk.canChallenge) Color.WHITE else hud.coral, 0.78f)
+            hud.paragraph(detail, 20f, 183f, 230f, 29f, 9.5f, if (chk.canChallenge) Color.WHITE else hud.coral)
         }
         batch.end()
     }
@@ -4306,6 +4319,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val power=if(attack) sin(t*3.14159f) else 0f
         val level=if(enemy) -1 else market.effort
         if(!enemy) aura(x,y,h,tone,level,phase,power)
+        if (attack) spells.charge(x,y,h,if (preview) market.effort else castEffort,t,soft)
         batch.begin()
         val sample = if (artId == "kimi" && attack) book.kimiTransition(frame) else null
         val r = sample ?: book.action(artId,pose)
@@ -4321,7 +4335,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val fx = cast
         val readings = if (preview) emptyList() else feedback.readings
         if (fx==null && readings.isEmpty()) return
-        spells.draw(fx,soft,preview,readings)
+        spells.draw(fx,soft,preview,readings,if (preview) market.effort else castEffort)
         batch.begin()
         if (preview && fx!=null && fx.hit>0f && fx.damage>0) {
             hud.label("-${fx.damage}",139f,366f+fx.hit*8f,42f,hud.amber,13f)
@@ -4436,6 +4450,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.end()
         batch.begin()
         val sk=target.def.skills[intent]
+        if (boss != null || sk.id == "ult") {
+            val hp = (target.hp.toFloat()/target.hpMax).coerceIn(0f,1f)
+            if (hp > 0f) worldUi("hp-fill",18f,top+6f,106f*hp,5f)
+            worldUi("hp-frame",9f,top,124f,35f)
+        }
+        if (sk.id == "ult") worldUi("warning",10f,414f+sky,250f,26f)
         val risk=when {
             me.status=="ban" -> t("combat.ban")
             shield -> t("combat.guard")
