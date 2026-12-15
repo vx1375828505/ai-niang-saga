@@ -38,7 +38,7 @@ class WorldLayoutTest {
 
     @Test fun portalsFollowTheTreeAndLandOnWalkableTiles() {
         for (l in MapLayouts.ALL) {
-            val n = WorldTree.byId(l.id)!!
+            val n = WorldTree.node(l.id)!!
             val expected = (listOfNotNull(n.parent) + WorldTree.children(l.id).map { it.id }).toSet()
             assertEquals(l.id, expected, l.portals.map { it.to }.toSet())
             for (p in l.portals) {
