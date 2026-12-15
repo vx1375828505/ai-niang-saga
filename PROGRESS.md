@@ -2,6 +2,15 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · 前端：T35 背包与战斗道具 + T37 AI 娘消费面板、商店与门票确认弹窗
+
+**执行与日志：Gemini（前端，基于已合入的 PR #46 系统接口）。** 按分工在分支 `ai/ui-bag-shop` 落地 T35 与 T37，不碰 T33 / T39 / T41 / T44，不改 `applicationId` 与 `versionName`（`1.5.0`）：
+
+- **独立界面模块** `core/.../world/BagShopUi.kt`：拆分纯逻辑计算 `BagShopLogic` 与绘制组件 `BagShopOverlay`，最小化改动 `AiTrainerGame.kt`。
+- **T35 · 背包界面与战斗中使用道具**：大地图新增「背包」入口，数据驱动展示 `Items.DEFS` 持有数量/上限与说明，顶部显示真实量级玩家可用总金额；战斗内「背包」统一接入 `BattleItems.use` 与 `WorldState.bag`，支持能量饮料回血与不限次数的复活卡选人复活（并同步野怪/精英怪掉落与老存档 `legacyDrinks` 迁移）。
+- **T37 · AI 娘消费面板、商店与门票确认弹窗**：队伍界面新增「消费面板」入口，调用 `Economy.panel` 展示每位 AI 娘的真实量级个人消费、版本档位、下一档门槛进度条与出战战绩（`world.recordFight`）；大地图新增「商店」入口，数据驱动对接 `Economy.SHOP` 与 `Economy.buy`（+1/+5 购买）；提供可复用买门票确认弹窗 `openTicketConfirm(nodeId, onConfirm)` 供 T33 老板进门一键调用。
+- **多语言与测试**：三语补齐 `bag.*` / `shop.*` / `panel.*` / `ticket.*`（校验 `Hud.otf` 与 `fusion-pixel.ttf` 均 0 缺字），新增 `BagShopUiTest.kt` 覆盖面板、商店、门票预览、复活卡与三语校验。
+
 ## 2026-12-15 · 系统侧：26 位 AI 老板、真实身价门票、背包和两套消费（草稿，等老板确认数值）
 
 **执行：Claude（系统）。** 按老板 12-15 的要求做系统和数值，不画图、不改前端，不改 `applicationId`、`versionName`（`1.5.0`）。老存档照常读。
