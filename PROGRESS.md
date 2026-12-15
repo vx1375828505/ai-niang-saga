@@ -2,6 +2,23 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-14 · 前端闪退排查阶段交接（分支 ai/ui-crashfix，未开 PR、未合入 main）
+
+**执行与日志：Gemini（前端）。** 基于 `main`（`4b97d66`）创建分支 `ai/ui-crashfix`，搭建 GitHub Actions 安卓模拟器冒烟流程并完成首轮诊断，现按要求暂停开发并同步交接状态。
+
+- **已同步到云端（`ai/ui-crashfix`）**：
+  - `android/build.gradle`：新增可选参数 `-PsmokeX86_64=true`，仅为模拟器冒烟包附加 `x86_64` 原生库；正式产物 `dist/` 仍保持纯 `arm64-v8a`，未改 `applicationId` 与 `versionName`（`1.5.0`）。
+  - `.github/workflows/android-build.yml`：新增 `emulator-smoke` 任务（`ubuntu-latest` + KVM + Android 13 / API 33 `google_apis` `x86_64`，冷启动约 47s），并将 `auto-merge` 前置依赖扩展为 `[build-apk, emulator-smoke]`。
+  - `tools/emulator_smoke.sh`（最新提交 `3a3de6b`）：自动安装 APK、启动 `OpeningActivity`、处理系统 ANR 弹窗、通过 `uiautomator` 定位点击「Skip」、验证切换到 `AndroidLauncher` 并采集 `files/logs/error.log` 与 `logcat`。
+- **已验证结果**：
+  - [Run 49204890060](https://github.com/vx1375828505/ai-niang-saga/actions/runs/49204890060)（API 33 模拟器，全新安装 + 默认 `en-US`）：点击 Skip 后成功进入 `AndroidLauncher`（`Displayed +5s36ms`），进程存活 12s+；`files/logs/error.log` 仅含正常启动头，无任何异常或原生崩溃（脚本因将正常启动头误判为非空错误而返回失败，后续需过滤启动头）。
+  - 静态扫描 `core/` 全部 `Gdx.files.internal(...)` 路径及 `art/`、`content/`、`tools/battle_audio.py`（155 个 WAV），纹理尺寸均 ≤ 2048px；未发现明显缺失静态路径。
+- **尚未完成（待接手继续）**：
+  1. 在模拟器切换 **简体中文（`zh-CN`）**、预置**老存档覆盖升级（直进 `MAP`）**及 **Android 14/15（API 34/35）** 复现真机跳过片头后的闪退并抓真实堆栈；
+  2. 重点排查 `BattleAudio` 在 `create()` GL 线程同步向 `SoundPool` 加载 155 个 WAV（模拟器 logcat 已见多次 `JNI critical lock held` 警告且启动耗时 5s）；
+  3. 补全 APK 全量资产解包校验脚本，并走通开场 → 建角 → 地图 → 战斗 → 技能演出 → 存档/设置全流程；
+  4. 本次未改 `main`、未升版本、未开 PR、未动 #36 / #9。
+
 ## 2026-12-14 · 安卓启动字体打包修复
 
 **实现与日志：GPT（Dot）。** 点击「跳过」和片头结束都会进入同一个游戏入口；合包 49182671191 缺少 `assets/fusion-pixel.ttf`，启动载入字体时退出。用原包资源本地复现异常；只补回原字体后，主界面及九章、八场主战跑通。
