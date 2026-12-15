@@ -50,7 +50,9 @@ object SaveFile {
         val story: StoryState? = null,
         /** 候补伙伴（v0.5.7 起）：队伍满 6 个后加入的；老存档没有 → 空 */
         val bench: List<Member> = emptyList(),
-        val season: String = ""
+        val season: String = "",
+        /** 多地图状态（v1.5.x 起，WorldState.encode()）；老存档没有 → 空，读档时按主线进度迁移 */
+        val world: String = ""
     )
 
     sealed class Result {
@@ -170,7 +172,8 @@ object SaveFile {
                     StoryState(it.getInt("q", 0), it.getInt("teamLv", 6), it.getString("starter", ""), it.getInt("drinks", 3))
                 },
                 bench = bench,
-                season = root.getString("season", "")
+                season = root.getString("season", ""),
+                world = root.getString("world", "")
             )
         )
     }
@@ -189,6 +192,7 @@ object SaveFile {
         append("  \"fraction\": ").append(d.fraction).append(",\n")
         append("  \"ledger\": ").append(esc(d.ledger)).append(",\n")
         append("  \"season\": ").append(esc(d.season)).append(",\n")
+        if (d.world.isNotEmpty()) append("  \"world\": ").append(esc(d.world)).append(",\n")
         append("  \"field\": ").append(esc(d.field)).append(",\n")
         append("  \"look\": { \"hairStyle\": ").append(d.hairStyle)
             .append(", \"hairColor\": ").append(d.hairColor)

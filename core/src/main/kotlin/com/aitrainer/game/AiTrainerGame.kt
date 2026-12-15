@@ -224,6 +224,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var questIdx = 0           // 主线进行到第几段（0 = 去协会报到）
     private var teamLv = Story.START_LV // 队伍等级：每过一段主线全队 +2
     private var starter = ""           // 开局选的搭档
+    /** 多地图状态（当前图、是否在大厦里、已解锁/通关的 Boss 节点、重打胜场），见 world/WorldState.kt */
+    var world = com.aitrainer.game.world.WorldState()
     private var drinks = Story.DRINKS  // 能量饮料（战斗里回血，每过一段主线补满）
     private var lastRegion = ""
     private var stepsSinceSave = 0
@@ -1508,6 +1510,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         prefs.putString("party", party.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
         prefs.putString("bench", bench.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
         prefs.putInteger("active", activeIdx)
+        world = world.reconcile(questIdx)
+        prefs.putString("world", world.encode())
         prefs.flush()
     }
 
@@ -1538,6 +1542,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         readList("bench", bench)
         activeIdx = prefs.getInteger("active", 0).coerceIn(0, max(0, party.size - 1))
         lastRegion = Story.regionAt(px, py)
+        world = com.aitrainer.game.world.WorldState.decode(prefs.getString("world", ""), questIdx, px, py)
     }
 
     // ==================== 存档文件（需求 #18） ====================
@@ -1569,7 +1574,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             activeIdx = activeIdx,
             freeBalls = 0,
             maxBalls = 0,
-            story = SaveFile.StoryState(questIdx, teamLv, starter, drinks)
+            story = SaveFile.StoryState(questIdx, teamLv, starter, drinks),
+            world = world.reconcile(questIdx).encode()
         )
         val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" } +
             (if (bench.isEmpty()) "" else "（" + t("team.bench", bench.size) + "）")
@@ -1652,6 +1658,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             px = Story.START_X; py = Story.START_Y
         }
         lastRegion = Story.regionAt(px, py)
+        world = com.aitrainer.game.world.WorldState.decode(d.world, q, d.px, d.py)
         script.clear()
         talk = null
         choice = null
