@@ -86,6 +86,18 @@ object SeasonSmoke {
                 for(x in 0 until Story.W) for(y in 0 until Story.H)
                     check(city.at(city.x(x.toFloat(),y.toFloat()),city.y(x.toFloat(),y.toFloat()))==Campaign.Cell(x,y))
                 capture("01-title")
+                // Walk through all 4 interactive onboarding guide pages from the title button.
+                tap(230,351)
+                tap(135,246)
+                capture("30-intro-p0")
+                tap(135,39)
+                tap(77,246)
+                tap(193,246)
+                capture("31-intro-p1")
+                tap(188,39)
+                tap(135,246)
+                tap(188,39)
+                tap(188,39)
                 tap(125,40)
                 repeat(4) { draw() }
                 capture("20-standard")

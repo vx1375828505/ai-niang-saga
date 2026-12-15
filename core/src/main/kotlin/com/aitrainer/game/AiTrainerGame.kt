@@ -140,6 +140,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var cast: SkillFx? = null
     private val feedback = BattleFeedback()
     private var premiere = true
+    private var introGuide = false
+    private var introPage = 0
+    private var introActorIdx = 0
+    private var introBossIdx = 0
+    private var introBill = 0.0
+    private var introTier = 0
+    private var introLastHit = ""
+    private var introPulseT = 0f
+    private val introActors = listOf("doubao", "gpt", "kimi", "deepseek", "claude")
+    private val introBosses = listOf("altman", "liang", "musk", "jensen")
     private var moment: MarketMoment? = null
     private var pendingSkill = 0
     private var archive: List<MarketMoment> = emptyList()
@@ -161,7 +171,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private val stepDuration=.185f
     private val topPad get() = min(pad,34f)
-    private val mapOpen get() = scene=="MAP" && !storyBusy() && !preview && !premiere &&
+    private val mapOpen get() = scene=="MAP" && !storyBusy() && !preview && !premiere && !introGuide &&
         guide==null && archive.isEmpty() && !settings
     private var posePointer = -1
     private var poseStart = 0f
@@ -331,6 +341,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (playerName.isBlank()) {
             scene = "CREATE"
             message = t("msg.welcomeNew")
+            if (!prefs.getBoolean("seenGuide", false)) {
+                introGuide = true
+                introPage = 0
+                preloadIntroAudio()
+            }
         } else if (totalSpend >= budgetCap) {
             scene = "END"
             message = t("end.cardDeclined", playerName, bill())
@@ -352,7 +367,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 }
                 touchVec.set(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchVec)
-                if (!settings && !preview && inspectId!=null &&
+                if (!settings && !preview && !introGuide && inspectId!=null &&
                     touchVec.y in 280f..443f && posePointer<0) {
                     poseStart=touchVec.x
                     poseStartIndex=galleryPose
@@ -420,7 +435,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
 
             override fun keyDown(keycode: Int): Boolean {
-                if (settings || premiere || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
+                if (settings || premiere || introGuide || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
                 path.clear()
                 if (talk != null && (keycode == Input.Keys.SPACE || keycode == Input.Keys.ENTER)) { nextStep(); return true }
                 when (keycode) {
@@ -572,6 +587,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 platform?.logError("Sound $name", e)
             }
         }
+    }
+
+    private fun preloadActorAudio(actorId: String, rank: Int = rankOf(actorId)) {
+        val def = cards[actorId] ?: return
+        val skills = buildList {
+            def.skills.forEach { add(it.id) }
+            if (actorId in market.profiles) add("art.$rank")
+        }
+        battleAudio.preloadActor(actorId, skills, rank)
+    }
+
+    private fun preloadIntroAudio() {
+        val lightSkill = cards["gpt"]?.skills?.firstOrNull()?.id ?: "guard"
+        battleAudio.preloadActor("gpt", listOf(lightSkill, "signature"), 11)
+        battleAudio.preloadActor("doubao", listOf(cards["doubao"]?.skills?.firstOrNull()?.id ?: "signature"), 0)
     }
 
     private fun loadMusic() {
@@ -1089,6 +1119,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         scene = "BATTLE"
         battleMenu = "MAIN"
         introT = 1.6f
+        party.getOrNull(activeIdx)?.let { preloadActorAudio(it.def.id) }
+        foe?.let { preloadActorAudio(it.def.id) }
         message = s.intro()
         rebuildButtons()
         updateMusic()
@@ -1208,6 +1240,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (unit.hp > 0) {
                     val old = party[activeIdx]
                     activeIdx = i
+                    preloadActorAudio(unit.def.id)
                     if (unit !== old) message = t("switch.ok",playerName,name(old),name(unit))
                     battleMenu = "MAIN"
                     rebuildButtons()
@@ -1696,10 +1729,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             settingsButtons()
             return
         }
+        if (introGuide) {
+            introGuideButtons()
+            return
+        }
         val inset=if(mapOpen || premiere && !preview || scene=="BATTLE" && battleMenu !in listOf("JOB","LIVE")) topPad else 0f
         action(231,451+inset.toInt(),34,26,t("prefs.short"),0) {
             heldDir = null
             battleAudio.stop()
+            battleAudio.preloadAudition()
             settings = true
             notice = ""
             rebuildButtons()
@@ -1723,6 +1761,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         if (premiere) {
+            buttons.add(Btn(Rectangle(204f, 338f, 52f, 26f), t("intro.btn"), 1) { openIntroGuide() })
             buttons.add(Btn(Rectangle(20f, 68f, 230f, 46f), t(if (scene == "CREATE") "live.start" else "live.resume"), 2) {
                 premiere = false
                 rebuildButtons()
@@ -1734,6 +1773,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         when (scene) {
             "CREATE" -> {
+                buttons.add(Btn(Rectangle(147f, 451f + inset, 44f, 26f), t("intro.btn"), 1) { openIntroGuide() })
                 buttons.add(Btn(Rectangle(199f, 8f, 63f, 32f), t("lab"), 0) { openPreview() })
                 buttons.add(Btn(Rectangle(16f, 154f, 238f, 32f), "", 1) { askName() })
                 fun row(y: Float, prev: () -> Unit, next: () -> Unit) {
@@ -2014,6 +2054,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     internal fun renderFrame(dt: Float) {
         animT += dt
+        if (introPulseT > 0f) introPulseT = max(0f, introPulseT - dt)
+        battleAudio.tick(dt)
         if (settings) {
             Gdx.gl.glClearColor(0f,0f,0f,1f)
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
@@ -2022,6 +2064,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             batch.projectionMatrix = cam.combined
             drawSettings()
             drawButtons()
+            return
+        }
+        if (introGuide) {
+            Gdx.gl.glClearColor(0f,0f,0f,1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+            viewport.apply()
+            shapes.projectionMatrix = cam.combined
+            batch.projectionMatrix = cam.combined
+            drawIntroGuide()
+            drawButtons()
+            if (!booted) {
+                booted = true
+                platform?.markBoot("ok")
+            }
             return
         }
         feedback.tick(dt)
@@ -2411,6 +2467,140 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val a=if(down) clearInk else hud.deep
         val b=if(down) hud.deep else clearInk
         shapes.rect(0f,y,VW,h,a,a,b,b)
+    }
+
+    private fun openIntroGuide() {
+        heldDir = null
+        battleAudio.stop()
+        introGuide = true
+        introPage = 0
+        introBill = 0.0
+        introTier = 0
+        introLastHit = ""
+        introPulseT = 0f
+        preloadIntroAudio()
+        rebuildButtons()
+    }
+
+    private fun closeIntroGuide(enterNow: Boolean = false) {
+        introGuide = false
+        battleAudio.stop()
+        Gdx.app.getPreferences("ai_trainer_save").putBoolean("seenGuide", true).flush()
+        if (enterNow && scene == "CREATE") premiere = false
+        rebuildButtons()
+    }
+
+    private fun introGuideButtons() {
+        buttons.add(Btn(Rectangle(166f, 448f, 34f, 26f), I18n.lang.short, 0) { switchLang() })
+        buttons.add(Btn(Rectangle(204f, 448f, 52f, 26f), t("intro.skip"), 0) { closeIntroGuide(false) })
+        when (introPage) {
+            0 -> buttons.add(Btn(Rectangle(24f, 232f, 222f, 28f), t("intro.p0.act"), 1) {
+                introActorIdx = (introActorIdx + 1) % introActors.size
+                introPulseT = 0.35f
+            })
+            1 -> {
+                buttons.add(Btn(Rectangle(24f, 232f, 106f, 28f), t("intro.p1.light"), 1) {
+                    introBill += 0.12
+                    introLastHit = t("intro.p1.resLight")
+                    introPulseT = 0.28f
+                    if (effectsOn) {
+                        val sk = cards["gpt"]?.skills?.firstOrNull()?.id ?: "guard"
+                        battleAudio.audition(effectsVolume, "gpt", sk, 0, false)
+                    }
+                })
+                buttons.add(Btn(Rectangle(140f, 232f, 106f, 28f), t("intro.p1.heavy"), 2) {
+                    introBill += 18.50
+                    introTier = (introTier + 1).coerceAtMost(Market.gates.lastIndex)
+                    introLastHit = t("intro.p1.resHeavy")
+                    introPulseT = 0.42f
+                    if (effectsOn) battleAudio.audition(effectsVolume, "gpt", "signature", 11, true)
+                })
+            }
+            2 -> buttons.add(Btn(Rectangle(24f, 232f, 222f, 28f), t("intro.p2.act"), 1) {
+                introBossIdx = (introBossIdx + 1) % introBosses.size
+                introPulseT = 0.35f
+            })
+        }
+        if (introPage > 0) {
+            buttons.add(Btn(Rectangle(16f, 18f, 96f, 42f), t("intro.prev"), 0) {
+                introPage--
+                rebuildButtons()
+            })
+        }
+        if (introPage < 3) {
+            val x = if (introPage == 0) 16f else 122f
+            val w = if (introPage == 0) 238f else 132f
+            buttons.add(Btn(Rectangle(x, 18f, w, 42f), t("intro.next"), 2) {
+                introPage++
+                rebuildButtons()
+            })
+        } else {
+            buttons.add(Btn(Rectangle(122f, 18f, 132f, 42f), t("intro.start"), 2) {
+                closeIntroGuide(true)
+            })
+        }
+    }
+
+    private fun drawIntroText(text: String, x: Float, topY: Float, width: Float, color: Color, scale: Float = 0.9f, align: Int = Align.left) {
+        font.data.setScale(scale)
+        layout.setText(font, text, color, width, align, true)
+        font.draw(batch, layout, x, topY)
+        font.data.setScale(1f)
+    }
+
+    private fun drawIntroGuide() {
+        studioLights()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.pill(14f, 449f, 108f, 24f, hud.panel)
+        hud.plate(14f, 224f, 242f, 182f, hud.mint, hud.panel)
+        hud.plate(14f, 92f, 242f, 122f, hud.line, hud.deep)
+        if (introPage == 1) {
+            hud.pill(22f, 376f, 226f, 22f, hud.deep)
+        } else if (introPage == 3) {
+            hud.pill(22f, 348f, 226f, 46f, hud.raised)
+            hud.pill(22f, 294f, 226f, 46f, hud.raised)
+            hud.pill(22f, 240f, 226f, 46f, hud.raised)
+        }
+        for (i in 0..3) {
+            shapes.color = if (i == introPage) hud.mint else hud.line
+            shapes.circle(114f + i * 14f, 75f, if (i == introPage) 3.8f else 2.5f, 16)
+        }
+        shapes.end()
+
+        val hop = if (introPulseT > 0f) sin(introPulseT * 24f) * 5f else 0f
+        batch.begin()
+        hud.label(t("intro.badge", introPage + 1), 14f, 461f, 108f, hud.mint, 10.5f)
+        drawIntroText(t("intro.p$introPage.title"), 14f, 434f, 242f, hud.amber, 1.25f, Align.center)
+
+        when (introPage) {
+            0 -> {
+                val actorId = introActors[introActorIdx]
+                drawIntroText(t("intro.p0.tag"), 20f, 397f, 230f, hud.amber, 0.85f, Align.center)
+                book.paint(book.portrait(actorId), 66f, 268f + abs(hop), 102f, 82f)
+                drawIntroText(t("intro.p0.say.$actorId"), 114f, 368f, 132f, Color.WHITE, 0.9f)
+            }
+            1 -> {
+                val cents = (introBill * 100.0).roundToInt()
+                val billStr = "${cents / 100}.${(cents % 100).toString().padStart(2, '0')}"
+                drawIntroText(t("intro.p1.bill", billStr, introTier), 24f, 392f, 222f, hud.amber, 0.88f, Align.center)
+                book.paint(book.portrait("gpt"), 64f, 268f + abs(hop), 98f, 78f)
+                val info = introLastHit.ifEmpty { t("intro.p1.hint") }
+                drawIntroText(info, 110f, 362f, 136f, if (introLastHit.isEmpty()) hud.muted else hud.mint, 0.9f)
+            }
+            2 -> {
+                val bossId = introBosses[introBossIdx]
+                drawIntroText(t("intro.p2.tag"), 20f, 397f, 230f, hud.mint, 0.82f, Align.center)
+                book.paint(book.portrait(bossId), 66f, 268f + abs(hop), 102f, 82f)
+                drawIntroText(t("intro.p2.boss.$bossId"), 114f, 368f, 132f, Color.WHITE, 0.9f)
+            }
+            else -> {
+                drawIntroText(t("intro.p3.s1"), 30f, 384f, 210f, Color.WHITE, 0.88f)
+                drawIntroText(t("intro.p3.s2"), 30f, 330f, 210f, hud.mint, 0.88f)
+                drawIntroText(t("intro.p3.s3"), 30f, 276f, 210f, hud.amber, 0.88f)
+            }
+        }
+        drawIntroText(t("intro.p$introPage.body"), 24f, 204f, 222f, Color.WHITE, 0.92f)
+        batch.end()
     }
 
     private fun drawPremiere() {
@@ -2838,7 +3028,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         heldDir = null
         savedEffort = market.effort
         preview = true
-        previewSkill = cards.getValue(previewIds[previewIndex]).skills.lastIndex
+        val id = previewIds[previewIndex]
+        previewSkill = cards.getValue(id).skills.lastIndex
+        preloadActorAudio(id, previewRank)
         playPreview()
         rebuildButtons()
     }
@@ -2847,7 +3039,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val def = cards.getValue(previewIds[previewIndex])
         fun select(delta: Int) {
             previewIndex = (previewIndex + delta).mod(previewIds.size)
-            previewSkill = cards.getValue(previewIds[previewIndex]).skills.lastIndex
+            val id = previewIds[previewIndex]
+            previewSkill = cards.getValue(id).skills.lastIndex
+            preloadActorAudio(id, previewRank)
         }
         fun button(x: Float, y: Float, w: Float, label: String, selected: Boolean = false, action: () -> Unit) {
             buttons.add(Btn(Rectangle(x, y, w, 30f), label, if (selected) 2 else 0) {
@@ -2861,14 +3055,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         button(16f, 138f, 42f, "◀") { select(-1) }
         button(212f, 138f, 42f, "▶") { select(1) }
-        button(62f, 138f, 146f, name(def) + "  T+") { previewRank = (previewRank + 1) % Market.gates.size }
+        button(62f, 138f, 146f, name(def) + "  T+") {
+            previewRank = (previewRank + 1) % Market.gates.size
+            preloadActorAudio(def.id, previewRank)
+        }
         def.skills.forEachIndexed { i, sk ->
             button(16f + 122f * (i % 2), 106f - 32f * (i / 2), 116f, skillName(def, sk), i == previewSkill) { previewSkill = i }
         }
         button(138f,42f,116f,"T$previewRank · "+technique(def,previewRank).name,previewSkill==def.skills.size) {
             previewSkill = def.skills.size
         }
-        button(16f, 9f, 78f, "T$previewRank ↓") { previewRank = (previewRank - 1).mod(Market.gates.size) }
+        button(16f, 9f, 78f, "T$previewRank ↓") {
+            previewRank = (previewRank - 1).mod(Market.gates.size)
+            preloadActorAudio(def.id, previewRank)
+        }
         button(98f, 9f, 78f, t("effort.${market.effort}")) { market.effort = (market.effort + 1) % 4 }
         button(180f, 9f, 74f, t("btn.back")) { preview = false; market.effort = savedEffort }
     }
