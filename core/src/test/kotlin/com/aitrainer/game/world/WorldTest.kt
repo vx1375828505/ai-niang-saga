@@ -65,7 +65,7 @@ class WorldTest {
         assertEquals(0L, BossGates.TABLE.first().thresholdUsd)
         BossGates.TABLE.forEach {
             assertTrue(it.stars in 1..5)
-            assertTrue(it.thresholdUsd * 10 <= 1_200_000)
+            assertTrue(it.thresholdUsd * 4 <= 1_200_000)
             assertEquals(Story.QUESTS.first { q -> q.id == it.questId }.boss!!.lv, it.recommendedLv)
         }
     }

@@ -40,6 +40,7 @@ import com.aitrainer.game.battle.Phase
 import com.aitrainer.game.battle.Side
 import com.aitrainer.game.battle.SkillSheet
 import com.aitrainer.game.world.BossGates
+import com.aitrainer.game.world.BossTuning
 import com.aitrainer.game.world.ReplayRules
 import com.aitrainer.game.world.WorldState
 import com.aitrainer.game.world.WorldTree
@@ -1114,7 +1115,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (party.isEmpty()) party.add(mkUnit(starter.ifBlank { "doubao" }, teamLv))
         // 倒下的先扶起来一半体力（照网页版）
         party.forEach { if (it.hp <= 0) it.hp = (it.hpMax * 0.5f).roundToInt() }
-        foe = mkUnit(s.foe, s.lv)
+        foe = BossTuning.mon(mkUnit(s.foe, s.lv), s.boss?.id) // 主线 / 反复挑战的 Boss：加血、加攻、带大招
         boss = s.boss
         sideFight = s.side
         moment = MarketMoment.forQuest(s.event, starter)
@@ -1252,6 +1253,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         Support.silence(supports(),turn) -> t("combat.silence")
         sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
         sk.pw == 0 -> t("combat.guard")
+        sk.eff == BattleEngine.ULT -> t("combat.ult")
         dangerous() -> t("combat.heavy")
         else -> t("combat.normal")
     }
@@ -1425,6 +1427,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 "sue","letter","oss","keynote" -> "pages"
                 "crush","launch","grok" -> "mesh"
                 "butch","rocket" -> "cut"
+                "ult" -> "burst"
                 else -> "seal"
             }, "", sk.id.hashCode().ushr(1))
         cast = SkillFx.fromCast(c,r,move,profile?.color ?: beast?.color ?: cGold,::show,

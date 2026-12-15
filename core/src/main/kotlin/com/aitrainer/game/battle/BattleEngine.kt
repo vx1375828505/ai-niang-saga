@@ -28,11 +28,19 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
     fun planReply(foe: Fighter, recovery: Boolean, turn: Int): Int {
         val moves = foe.skills
         if (moves.isEmpty()) return 0
+        // Boss 大招（eff = ult）只在强攻回合（turn % 3 == 2）放，其余回合不进随机池。没有大招的对手和旧版完全一样。
+        val ult = moves.indexOfFirst { it.eff == ULT }
+        if (ult >= 0 && turn % 3 == 2) return ult
         val count = moves.size - if (moves.last().id == "signature") 1 else 0
         val choices = (0 until count).filter {
-            moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss")
+            it != ult && (moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss"))
         }
         return choices.randomOrNull(random) ?: 0
+    }
+
+    companion object {
+        /** Boss 大招的效果名。伤害 = 出战角色最大体力 × pw%（不看攻防和克制），防御照常减伤。 */
+        const val ULT = "ult"
     }
 
     /** 我方出招一回合。budgetLeft = 本集还能花的钱（纳美元），扣费后 ≤ 0 即预算用尽。 */
@@ -238,7 +246,8 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             val sk = foe.skills[intent]
             recovery = sk.pw == 0
             val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && bossId != null) 1.25f else 1f)
-            var dmg = (calcDmg(sk.pw, foe, me, false) * counter * power).roundToInt()
+            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * (0.95f + random.nextFloat() * 0.1f) * counter).roundToInt()
+                else (calcDmg(sk.pw, foe, me, false) * counter * power).roundToInt()
             val accused = mech == "distill" && me.id in rules.accused
             if (accused) dmg = (dmg * 1.5f).roundToInt()
             val blocked = guarded
