@@ -253,6 +253,9 @@ object SeasonSmoke {
                 repeat(70) { draw() }
                 capture("09-venue")
                 tap(110,123)
+                game.availableControls().firstOrNull { it.label == I18n.t("ticket.confirm") }?.let { btn ->
+                    tap((btn.rect.x + btn.rect.width * 0.5f).toInt(), (btn.rect.y + btn.rect.height * 0.5f).toInt())
+                }
                 while (game.availableControls().any { it.label == I18n.t("btn.next") }) tap(140,70)
                 repeat(18) { draw() }
                 capture("10-duel")
@@ -284,16 +287,27 @@ object SeasonSmoke {
                 game.dispose()
                 // A completed legacy save unlocks all matches with no medals claimed yet.
                 prefs.putInteger("q",9).putInteger("teamLv",24)
+                    .putInteger("total",1_000_000)
+                    .putString("ledger","doubao:1000000000000000")
                     .putString("party","doubao:24:790|kimi:24:850|gpt:24:1000").flush()
                 game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
                 game.create()
                 game.resize(540,960)
                 draw()
                 tap(130,85)
-                // Verify cleared Boss building interior offers repeatable challenge (ReplayRules).
+                // Verify 26-boss Plaza Leaderboard + Boss Hall + weak-squad force-fight warning.
                 tap(159,373)
+                capture("36-plaza-board")
                 tap(135,315)
-                check(game.availableControls().any { it.label == I18n.t("world.replay") })
+                capture("37-boss-interior")
+                val replayBtn = game.availableControls().firstOrNull { it.label == I18n.t("world.replay") }
+                check(replayBtn != null) { "Expected replay button in Boss Hall for high-budget save" }
+                tap((replayBtn.rect.x + replayBtn.rect.width / 2).toInt(), (replayBtn.rect.y + replayBtn.rect.height / 2).toInt())
+                val forceBtn = game.availableControls().firstOrNull { it.label == I18n.t("aiboss.forceFight") }
+                check(forceBtn != null) { "Expected weak-squad warning dialog before fighting top Boss" }
+                capture("40-company-boss-warn")
+                val trainBtn = game.availableControls().first { it.label == I18n.t("aiboss.trainMore") }
+                tap((trainBtn.rect.x + trainBtn.rect.width / 2).toInt(), (trainBtn.rect.y + trainBtn.rect.height / 2).toInt())
                 tap(197,82)
                 tap(213,417)
                 capture("15-season")
@@ -311,7 +325,8 @@ object SeasonSmoke {
                 game.dispose()
                 prefs.clear()
                 prefs.putString("lang","zh-Hans").putString("name","路测员").putBoolean("music",false)
-                    .putBoolean("speed",true).putInteger("total",1_000_000).flush()
+                    .putBoolean("speed",true).putInteger("total",1_000_000)
+                    .putString("ledger","doubao:1000000000000000").flush()
                 game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
                 game.create()
                 game.resize(540,960)
@@ -322,8 +337,8 @@ object SeasonSmoke {
                 var frames = 0
                 val t = { key: String -> I18n.t(key) }
                 while (frames++ < 4500) {
-                    // 前 7 章带着加强版 Boss（含大招特效）跑；之后机器人只会按第一个招式，不会防大招，关掉加强只测流程。
-                    com.aitrainer.game.world.BossTuning.enabled = prefs.getInteger("q",0) < 7
+                    // 新手战 ChatGPT 保持原版 AiBosses 调优；其余主线测试仅用一键攻击的自动脚本，不切换不防大招，因此跳过高难强化验证流程。
+                    com.aitrainer.game.world.BossTuning.enabled = prefs.getInteger("q",0) <= 1
                     val controls = game.availableControls()
                     if (controls.isEmpty()) {
                         draw()
@@ -333,7 +348,7 @@ object SeasonSmoke {
                     }
                     val byTitle = controls.associateBy { it.label }
                     if (t("guide.SEASON") in byTitle && t("btn.back") in byTitle && prefs.getInteger("q",0) == 9) break
-                    val decision = listOf("btn.next","scene.enter","scene.enterBoss","world.enterDungeon",
+                    val decision = listOf("aiboss.forceFight","ticket.confirm","btn.next","scene.enter","scene.enterBoss","world.enterDungeon",
                         "story.join.opt.doubao","side.no","guide.go","btn.fight").firstNotNullOfOrNull { byTitle[t(it)] }
                         ?: controls.firstOrNull { it.label.contains('\n') && it.rect.width == 238f }
                         ?: controls.firstOrNull { it.label in listOf(t("effort.1"),t("effort.2")) }
@@ -347,6 +362,40 @@ object SeasonSmoke {
                 check(prefs.getString("party","").split('|').size == 6)
                 capture("18-complete")
                 println("Completed nine chapters with $fights main duels")
+                // Test real company boss fight (Meta) with full AiBosses tuning and 20% capital awakening banner.
+                com.aitrainer.game.world.BossTuning.enabled = true
+                fun press(labelKey: String): Boolean {
+                    val btn = game.availableControls().firstOrNull { it.label == t(labelKey) } ?: return false
+                    tap((btn.rect.x + btn.rect.width / 2).toInt(), (btn.rect.y + btn.rect.height / 2).toInt())
+                    return true
+                }
+                check(press("btn.back")) { "Expected back button on Season Guide" }
+                check(press("world.boardBtn")) { "Expected Leaderboard button on Plaza" }
+                tap(135, 278) // Row 1: Mark Zuckerberg (Meta)
+                check(press("scene.enterBoss")) { "Expected Challenge button in Meta Boss Hall" }
+                if (press("aiboss.forceFight")) check(press("ticket.confirm")) { "Expected ticket confirmation after force fight" }
+                else check(press("ticket.confirm")) { "Expected ticket confirmation for Meta" }
+                var waitIntro = 0
+                while (game.availableControls().isEmpty() && waitIntro++ < 40) draw()
+                var capTurns = 0
+                while (!game.smokeCapitalAwakened && capTurns++ < 5) {
+                    game.smokeSetFoeHpPct(if (capTurns == 1) 24 else 19)
+                    if (!press("btn.fight")) break
+                    while (game.availableControls().any { it.label in listOf(t("effort.1"), t("effort.2"), t("effort.3")) }) {
+                        val effBtn = game.availableControls().first { it.label in listOf(t("effort.1"), t("effort.2"), t("effort.3")) }
+                        tap((effBtn.rect.x + effBtn.rect.width / 2).toInt(), (effBtn.rect.y + effBtn.rect.height / 2).toInt())
+                    }
+                    val moveBtn = game.availableControls().filter { it.label.contains('\n') && it.rect.width == 116f }.getOrNull(1)
+                        ?: game.availableControls().first { it.label.contains('\n') && it.rect.width == 116f }
+                    tap((moveBtn.rect.x + moveBtn.rect.width / 2).toInt(), (moveBtn.rect.y + moveBtn.rect.height / 2).toInt())
+                    var anim = 0
+                    while (game.availableControls().isEmpty() && anim++ < 80) {
+                        draw()
+                        if (game.smokeCapitalAwakened) break
+                    }
+                }
+                check(game.smokeCapitalAwakened) { "Expected 20% capital awakening banner during company boss battle" }
+                capture("41-boss-capital-battle")
                 Gdx.app.exit()
             }
             override fun dispose() = game.dispose()
