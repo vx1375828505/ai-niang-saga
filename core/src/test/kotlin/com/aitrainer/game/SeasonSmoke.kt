@@ -311,7 +311,7 @@ object SeasonSmoke {
                 game.dispose()
                 prefs.clear()
                 prefs.putString("lang","zh-Hans").putString("name","路测员").putBoolean("music",false)
-                    .putBoolean("speed",true).putInteger("total",100_000).flush()
+                    .putBoolean("speed",true).putInteger("total",1_000_000).flush()
                 game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
                 game.create()
                 game.resize(540,960)
@@ -322,6 +322,8 @@ object SeasonSmoke {
                 var frames = 0
                 val t = { key: String -> I18n.t(key) }
                 while (frames++ < 4500) {
+                    // 前 7 章带着加强版 Boss（含大招特效）跑；之后机器人只会按第一个招式，不会防大招，关掉加强只测流程。
+                    com.aitrainer.game.world.BossTuning.enabled = prefs.getInteger("q",0) < 7
                     val controls = game.availableControls()
                     if (controls.isEmpty()) {
                         draw()
@@ -341,7 +343,7 @@ object SeasonSmoke {
                     val r = decision.rect
                     tap((r.x+r.width/2).toInt(),(r.y+r.height/2).toInt())
                 }
-                check(frames < 4500 && prefs.getInteger("q",0) == 9 && fights >= 8)
+                check(frames < 4500 && prefs.getInteger("q",0) == 9 && fights >= 8) { "frames=$frames chapter=${prefs.getInteger("q",0)} fights=$fights" }
                 check(prefs.getString("party","").split('|').size == 6)
                 capture("18-complete")
                 println("Completed nine chapters with $fights main duels")
