@@ -2,6 +2,16 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · 前端：T33 老板大厅进门强开 + T41 26行排行榜与门面市值 + T44 身价血条与20%觉醒（草稿 PR）
+
+**执行与日志：反重力（前端框架，消费 `main` 上已合入的 PR #46 Boss/经济、PR #51 GPT 世界美术、PR #53 天气战斗、PR #54 背包/商店接口）。** 不改 `BagShopUi.kt`、不改 `applicationId` 与 `versionName`（`1.5.0`），不破坏老存档与 `WorldState.enterInterior()` 契约：
+
+- **独立界面与排字模块** `core/.../world/BossBoardUi.kt`（拆分纯逻辑 `BossBoardLogic` + 渲染层 `BossBoardOverlay`）：
+  - **T41 · 26 行排行榜与大厦门面市值**：`WorldView.BOARD` 分页/滚轮展示 `AiBosses.leaderboard` 全 26 位 AI 老板（6 主线 + 20 公司 CEO），同栏对照「门票 = 个人身价（估算加 `估` 标）」与「公司市值」，显示星级与老板小图，`row.playerHolds` 时使用全字库 `drawIntroText` 改名为玩家昵称并高亮「★ 已归你所有」。室外 6 座大厦门面与全 26 间老板大厅统一优先叠加 `art/world/building/<id>/sign.png`（严格避开门框并居中对齐 `x=182..585, y=54..87` 安全区，缺图回退 `ui/valuation.png`）展示公司市值。
+  - **T33 · 老板进门、门票与战力弱提示强开**：26 位老板全部拥有独立老板大厅（星图 26 节点、排行榜行点击、地图快捷键及楼门均可进入），未解锁剧情隐藏出战；余额不足显示差额并禁点；够票挑战先做战力评估（普攻 ≥ 95% / 大招 ≥ 100% / 缺倍伤等红线）弹出「战力偏弱，可能被秒！」警示窗（显示普攻/大招百分比、队伍倍伤与背包复活卡余量），点「强行开战」接入 `openTicketConfirm(nodeId)` 购票开战；战败调 `world.loseBoss`（+10%，上限 +50%）并回门口，胜负退出均回满全队体力；公司老板战败胜出同步 `world.beatBoss` 与 `Loot.Source.BOSS_FIRST/REPLAY` 掉落。
+  - **T44 · 身价血条、20% 市值觉醒提示与玩家资产**：26 位老板战斗全部启用 `ui/hp-frame`/`hp-fill`（接住 GPT 红框血条），下方实时绘制 `AiBosses.moneyBar`（身价残余 / 觉醒后跳变总值）；血量跌破 20% 触发 `capital` 时立即震屏闪白并弹出「⚡ 市值觉醒！」横幅与战报日志；排行榜、赛季总览（`Guide.SEASON`）与胜利结算页只读展示 `AiBosses.assetsUsd(world)` 累计玩家资产。
+- **字库、三语与测试**：三语补齐 `aiboss.*`（同步重生成 `art/fonts/Hud.otf` 并校验 0 缺字）；新增 `BossBoardUiTest.kt` 验证 26 行分页/持有人资产、弱战评估、`sign.png` 安全区换算与觉醒身价跳变；扩展 `SeasonSmoke.kt` 校验 `36-plaza-board`、`37-boss-interior`、`40-company-boss-warn` 与真实 `meta` 老板战 `41-boss-capital-battle`（含 20% 市值觉醒横幅）并修复 9 章高消费测试的 `ledger` 配置。
+
 ## 2026-12-15 · 系统侧：天气接进战斗计算（草稿）
 
 **执行：Claude（系统）。** 把 Gemini 的天气系统（T38，PR #50）接进战斗结算。规则只在 `battle/`，`AiTrainerGame.kt` 只接两行；不改老板数值、`applicationId`、`versionName`（`1.5.0`）。

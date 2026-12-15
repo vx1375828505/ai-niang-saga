@@ -39,10 +39,13 @@ import com.aitrainer.game.battle.ParryReady
 import com.aitrainer.game.battle.Phase
 import com.aitrainer.game.battle.Side
 import com.aitrainer.game.battle.SkillSheet
+import com.aitrainer.game.world.AiBosses
 import com.aitrainer.game.world.BagShopLogic
 import com.aitrainer.game.world.BagShopMode
 import com.aitrainer.game.world.BagShopOverlay
 import com.aitrainer.game.world.BattleItems
+import com.aitrainer.game.world.BossBoardLogic
+import com.aitrainer.game.world.BossBoardOverlay
 import com.aitrainer.game.world.BossGates
 import com.aitrainer.game.world.Economy
 import com.aitrainer.game.world.Items
@@ -123,7 +126,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         var atk: Int,
         var df: Int,
         var status: String? = null,
-        var statusTurn: Int = 0
+        var statusTurn: Int = 0,
+        val atk0: Int = atk
     )
 
     /** style: 0 = 深紫方块（方向键）  1 = 奶油色菜单框（视频里背包那种）  2 = 红色大按钮 */
@@ -198,6 +202,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private val stepDuration=.185f
     private enum class WorldView { TREE, BOARD }
     private var worldView: WorldView? = null
+    private var boardPage: Int = 0
+    private var bossHallNodeId: String? = null
+    private var weakWarnNodeId: String? = null
     private var bagShopMode: BagShopMode? = null
     private var bagShopMsg: String = ""
     private var panelAiId: String? = null
@@ -215,7 +222,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun currentLayout(): MapLayout = Layouts.of(world.currentMapId) ?: Layouts.of(WorldTree.PLAZA)!!
     private val topPad get() = min(pad,34f)
     private val mapOpen get() = scene=="MAP" && !storyBusy() && !preview && !premiere && !introGuide &&
-        worldView == null && !world.inInterior && activeDungeonId == null && guide==null && archive.isEmpty() && !settings
+        worldView == null && !world.inInterior && bossHallNodeId == null && activeDungeonId == null && guide==null && archive.isEmpty() && !settings
     private var posePointer = -1
     private var poseStart = 0f
     private var poseStartIndex = 0
@@ -283,8 +290,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var weatherState = WeatherState()
     private val weatherOverlay = WeatherOverlay()
     private val weatherRandom = Random.Default
-    private fun isBattleSheltered(): Boolean = world.inInterior || boss != null
-    internal fun currentWeatherVisuals(inInterior: Boolean = world.inInterior): WeatherVisuals =
+    private fun isBattleSheltered(): Boolean = world.inInterior || bossHallNodeId != null || boss != null || activeBossNodeId != null
+    internal fun currentWeatherVisuals(inInterior: Boolean = world.inInterior || bossHallNodeId != null): WeatherVisuals =
         weatherSys.visuals(weatherState, inInterior)
     internal fun setWeatherForSmoke(state: WeatherState, triggerBolt: Boolean = false) {
         weatherState = state
@@ -292,6 +299,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherOverlay.snap(vis)
         if (triggerBolt) weatherOverlay.triggerLightning(vis)
     }
+    internal fun smokeSetFoeHpPct(pct: Int) {
+        foe?.let { it.hp = max(1, (it.hpMax * pct / 100f).roundToInt()) }
+    }
+    internal val smokeCapitalAwakened: Boolean get() = activeCapitalUsed && capitalAlertT > 0f
     private var drinks = Story.DRINKS  // 能量饮料（战斗里回血，每过一段主线补满）
     private var lastRegion = ""
     private var stepsSinceSave = 0
@@ -314,6 +325,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val spawnZoneId: String? = null,
             val foeNameOverride: String? = null,
             val vfxActorOverride: String? = null,
+            val bossNodeId: String? = null,
             val intro: () -> String
         ) : Step()
         class Do(val fn: () -> Unit) : Step()
@@ -322,6 +334,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var sceneCard: Story.Quest? = null   // 走到楼门口：先弹场景卡（进去 / 先不去）
     private var boss: Story.Boss? = null          // 正在打的大新闻 Boss（null = 普通剧情战）
     private var bossBack = false                  // 「卷土重来」型 Boss 已经回来过一次
+    private var activeBossNodeId: String? = null
+    private var activeBossMech: String? = null
+    private var activeBossHit: Int = 0
+    private var activeBossAtk0: Int = 0
+    private var activeBossCapital: Int = -1
+    private var activeCapitalUsed: Boolean = false
+    private var capitalAlertT: Float = 0f
     private var turn = 0
     private var battleRegion = "plaza"
     private val bgs = mutableMapOf<String, Texture>()
@@ -521,7 +540,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
 
             override fun keyDown(keycode: Int): Boolean {
-                if (settings || premiere || introGuide || worldView != null || world.inInterior || activeDungeonId != null || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
+                if (settings || premiere || introGuide || worldView != null || world.inInterior || bossHallNodeId != null || activeDungeonId != null || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
                 path.clear()
                 autoQuestId = null
                 if (talk != null && (keycode == Input.Keys.SPACE || keycode == Input.Keys.ENTER)) { nextStep(); return true }
@@ -531,6 +550,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     Input.Keys.LEFT, Input.Keys.A -> movePlayer(-1, 0)
                     Input.Keys.RIGHT, Input.Keys.D -> movePlayer(1, 0)
                     else -> return false
+                }
+                return true
+            }
+
+            override fun scrolled(amountX: Float, amountY: Float): Boolean {
+                if (worldView != WorldView.BOARD || kotlin.math.abs(amountY) < 0.01f) return false
+                val total = AiBosses.leaderboard(questIdx, market.total(), world)
+                val maxPage = BossBoardLogic.sliceLeaderboard(total, boardPage).pageCount - 1
+                val next = (boardPage + if (amountY > 0f) 1 else -1).coerceIn(0, maxPage)
+                if (next != boardPage) {
+                    boardPage = next
+                    rebuildButtons()
                 }
                 return true
             }
@@ -1028,7 +1059,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         py = ny
         field.step()
         stepSpawns()
-        weatherState = weatherSys.onSteps(weatherState, 1, world.currentMapId, world.inInterior, weatherRandom)
+        weatherState = weatherSys.onSteps(weatherState, 1, world.currentMapId, world.inInterior || bossHallNodeId != null, weatherRandom)
         stepBob = stepDuration
         if (++stepsSinceSave >= 12) saveProgress()
 
@@ -1047,7 +1078,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 autoQuestId = null
                 when {
                     q.id == "join" -> { sceneCard = q; rebuildButtons(); return }
-                    q.boss != null && WorldTree.interiorOf(l.id) != null -> { enterBuildingInterior(l.id); return }
+                    q.boss != null && (AiBosses.of(l.id) != null || WorldTree.interiorOf(l.id) != null) -> { enterBuildingInterior(l.id); return }
                     q.id == "ds2025" -> { openDungeonGate("deepseek"); return }
                 }
             }
@@ -1069,7 +1100,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 message = t("bld.assoc") + "\n" + t("place.assoc")
                 return
             }
-            if (l.building?.door?.let { it.x == px && it.y == py } == true && WorldTree.interiorOf(l.id) != null) {
+            if (l.building?.door?.let { it.x == px && it.y == py } == true && (AiBosses.of(l.id) != null || WorldTree.interiorOf(l.id) != null)) {
                 heldDir = null
                 autoQuestId = null
                 enterBuildingInterior(l.id)
@@ -1214,10 +1245,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
             else -> {
                 val b = q.boss ?: return
+                val bossNodeId = AiBosses.ALL.firstOrNull { it.storyQuest == q.id }?.nodeId
                 steps += Step.Talk(::narrator, null) { "【" + t("boss.${b.id}.title") + "】" }
                 for (n in 1..b.lines) steps += say(::narrator, null, "boss.${b.id}.$n")
                 if (I18n.opt("boss.${b.id}.mech") != null) steps += say(::narrator, null, "boss.${b.id}.mech")
-                steps += Step.Fight(b.foe, b.lv, b, event = q.id) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
+                steps += Step.Fight(b.foe, b.lv, b, event = q.id, bossNodeId = bossNodeId) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
                 if (b.refund > 0) steps += Step.Do {
                     if (totalSpend < b.refund) fraction = 0L
                     totalSpend = max(0, totalSpend - b.refund)
@@ -1277,14 +1309,37 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun startStoryFight(s: Step.Fight) {
         if (party.isEmpty()) party.add(mkUnit(starter.ifBlank { "doubao" }, teamLv))
         // 倒下的先扶起来一半体力（照网页版）
-        party.forEach { if (it.hp <= 0) it.hp = (it.hpMax * 0.5f).roundToInt() }
+        party.forEach {
+            it.atk = it.atk0
+            if (it.hp <= 0) it.hp = (it.hpMax * 0.5f).roundToInt()
+        }
         val vfxFallback = s.vfxActorOverride ?: (if (s.foe in cards) null else "moss")
         foeDisplayId = s.foe
         foeVfxActor = vfxFallback ?: s.foe
         foeTitleOverride = s.foeNameOverride ?: if (s.foe !in cards) cardName(s.foe) else null
         foeElite = s.elite
         activeSpawnZoneId = s.spawnZoneId
-        foe = BossTuning.mon(mkUnit(s.foe, s.lv, vfxFallback, s.tuning), s.boss?.id) // 主线 / 反复挑战的 Boss：加血、加攻、带大招
+        val bossNode = s.bossNodeId ?: s.event?.let { ev -> AiBosses.ALL.firstOrNull { it.storyQuest == ev }?.nodeId }
+        val abDef = bossNode?.let { AiBosses.of(it) }
+        val baseFoe = mkUnit(s.foe, s.lv, vfxFallback, s.tuning)
+        activeBossNodeId = abDef?.nodeId
+        activeBossMech = if (abDef != null) (s.boss?.mech ?: AiBosses.mech(abDef.nodeId)) else s.boss?.mech
+        activeCapitalUsed = false
+        capitalAlertT = 0f
+        if (abDef != null && BossTuning.enabled) {
+            foe = AiBosses.mon(baseFoe, abDef.nodeId, world)
+            activeBossHit = AiBosses.hitPct(abDef.nodeId, world)
+            activeBossAtk0 = if (activeBossHit > 0) foe!!.atk else 0
+            activeBossCapital = if (abDef.nodeId == AiBosses.CAPITAL_UNLOCK || abDef.storyQuest == "launch2022") -1
+                else AiBosses.capitalPower(abDef.nodeId, world)
+            val atkMul = AiBosses.partyAtkMul(abDef.nodeId, teamTotalNano())
+            if (atkMul > 1f) party.forEach { it.atk = (it.atk0 * atkMul).roundToInt().coerceAtLeast(1) }
+        } else {
+            foe = BossTuning.mon(baseFoe, s.boss?.id) // 主线 / 反复挑战的 Boss：加血、加攻、带大招
+            activeBossHit = 0
+            activeBossAtk0 = 0
+            activeBossCapital = -1
+        }
         boss = s.boss
         sideFight = s.side
         moment = MarketMoment.forQuest(s.event, starter)
@@ -1308,7 +1363,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         allyFlashT = 0f
         planReply()
         val venueQuest = Story.QUESTS.firstOrNull { it.id == s.event }
-        battleRegion = venueQuest?.let { questLocation(it).first } ?: world.currentMapId
+        battleRegion = venueQuest?.let { questLocation(it).first } ?: abDef?.nodeId ?: world.currentMapId
         party.forEach { it.status = null; it.statusTurn = 0 }
         if ((party.getOrNull(activeIdx)?.hp ?: 0) <= 0) {
             val alive = party.indexOfFirst { it.hp > 0 }
@@ -1420,7 +1475,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun planReply() {
         val enemy = foe ?: return
-        intent = engine().planReply(fighter(enemy), recovery, turn)
+        intent = engine().planReply(fighter(enemy), recovery, turn, activeBossMech ?: boss?.mech)
     }
 
     private fun dangerous() = turn % 3 == 2
@@ -1443,6 +1498,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (unit.hp > 0) {
                     val old = party[activeIdx]
                     activeIdx = i
+                    battleFielded += unit.def.id
                     preloadActorAudio(unit.def.id)
                     if (unit !== old) message = t("switch.ok",playerName,name(old),name(unit))
                     battleMenu = "MAIN"
@@ -1456,8 +1512,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     // ---------- 战斗：先结算，后演出。规则在 battle/BattleEngine.kt，这里只负责扣费、存档和按结果播放 ----------
     private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED, weatherSys), battleRandom)
     private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
-    private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id, boss?.mech,
-        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove, parry,
+    private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id,
+        activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
+        lastMove, parry, capital = activeBossCapital, capitalUsed = activeCapitalUsed,
+        bossHit = activeBossHit, bossAtk0 = activeBossAtk0,
         weather = weatherState, indoor = isBattleSheltered())
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
@@ -1469,6 +1527,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         foe?.let { f -> f.hp = s.foe.hp; f.atk = s.foe.atk; f.df = s.foe.df; f.status = s.foe.status; f.statusTurn = s.foe.statusTurn }
         bossBack = s.bossBack
+        activeCapitalUsed = s.capitalUsed
         turn = s.turn
         intent = s.intent
         focused = s.focused
@@ -1498,6 +1557,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 显示一拍：血量直接设成 hpAfter（幂等），护盾和禁招状态跟着变。 */
     private fun show(b: Beat, strike: Int = 1) {
+        if ("capital" in b.tags) {
+            activeCapitalUsed = true
+            capitalAlertT = 3.2f
+            foeFlashT = max(foeFlashT, 0.9f)
+            if (motion) {
+                shakeT = max(shakeT, 0.35f)
+                shakeMaxT = max(shakeMaxT, 0.35f)
+                shakeAmp = max(shakeAmp, 6f)
+            }
+            if (scene == "BATTLE" && !preview) cue("tap", .55f, 0.8f)
+        }
         val unit = if (b.targetSide == Side.FOE) foe
             else party.getOrNull(activeIdx)?.takeIf { it.def.id == b.targetId } ?: party.firstOrNull { it.def.id == b.targetId }
         if (unit != null && (b.targetSide == Side.FOE || unit === party.getOrNull(activeIdx))) {
@@ -1634,7 +1704,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 else -> "seal"
             }, "", sk.id.hashCode().ushr(1))
         val fxCast = if (c.actorId == actorKey) c else c.copy(actorId = actorKey)
-        castEffort = if (sk.id == "ult" || boss != null || foeElite) 3 else 1
+        castEffort = if (sk.id == "ult" || boss != null || activeBossNodeId != null || foeElite) 3 else 1
         castIsUlt = sk.id == "ult"
         val foeNameShown = foeTitleOverride ?: name(target)
         cast = SkillFx.fromCast(fxCast,r,move,profile?.color ?: beast?.color ?: cGold,::show,
@@ -1654,6 +1724,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             for (line in r.log) when (line.key) {
                 "viral" -> message = "$message\n" + t("mech.viral", foeTitleOverride ?: name(f))
                 "statute" -> message = "$message\n" + t("mech.statute", foeTitleOverride ?: name(f))
+                "capital" -> {
+                    activeCapitalUsed = true
+                    capitalAlertT = max(capitalAlertT, 3.2f)
+                    val bDef = activeBossNodeId?.let { AiBosses.of(it) }
+                    if (bDef != null) {
+                        val capStr = BossBoardLogic.formatUsd(bDef.companyCapUsd, I18n.lang.code)
+                        message = "$message\n" + t("aiboss.capitalLog", t(bDef.nameKey), bDef.company, capStr)
+                    }
+                }
             }
         }
         val me = down ?: return
@@ -1661,6 +1740,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val nextAlive = party.indexOfFirst { it.hp > 0 }
             if (nextAlive >= 0) {
                 activeIdx = nextAlive
+                battleFielded += party[activeIdx].def.id
                 message = t("battle.meDown", name(me), playerName, name(party[activeIdx]))
             } else {
                 storyLose(t(if (sideFight) "side.lose" else "battle.storyLose"))
@@ -1706,7 +1786,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun storyWin(target: Mon) {
         cue("win",.21f)
-        // 倒下的队友扶起来 30%（照网页版），接着走剧本
+        // 倒下的队友扶起来 30%（照网页版），接着走剧本；Boss 战撤离/胜利后全队回满
         party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
         val beat = moment
         val medal = if (sideFight) beat?.id else null
@@ -1715,6 +1795,39 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val wasElite = foeElite
         val shownTitle = foeTitleOverride ?: name(target)
         val artId = foeDisplayId.ifBlank { target.def.art }
+        val wonBossNode = activeBossNodeId
+        val bDef = wonBossNode?.let { AiBosses.of(it) }
+        var bossClaimLine: String? = null
+        var bossAssetLine: String? = null
+        if (wonBossNode != null) {
+            val firstClear = wonBossNode !in world.beaten
+            world = world.beatBoss(wonBossNode)
+            party.forEach { it.hp = it.hpMax }
+            if (bDef != null) {
+                val langCode = I18n.lang.code
+                if (firstClear) {
+                    bossClaimLine = t("aiboss.winClaimed", t(bDef.nameKey), bDef.company, playerName)
+                }
+                if (firstClear && wonBossNode in world.captured) {
+                    val capStr = BossBoardLogic.formatUsd(bDef.companyCapUsd, langCode)
+                    val assetsStr = BossBoardLogic.formatUsd(AiBosses.assetsUsd(world), langCode)
+                    bossAssetLine = t("aiboss.assetGained", capStr, assetsStr)
+                } else if (AiBosses.assetsUsd(world) > 0L) {
+                    bossAssetLine = "${t("aiboss.assets")}: ${BossBoardLogic.formatUsd(AiBosses.assetsUsd(world), langCode)}"
+                }
+                if (bDef.storyQuest == null) {
+                    val drops = Loot.roll(if (firstClear) Loot.Source.BOSS_FIRST else Loot.Source.BOSS_REPLAY, battleRandom)
+                    val (newBag, gotDrops) = world.bag.addAll(drops)
+                    world = world.withBag(newBag)
+                    drinks = world.bag.count(Items.DRINK)
+                    val dropTxt = gotDrops.joinToString("、") { d ->
+                        val nm = Items.def(d.item)?.let { t(it.nameKey) } ?: d.item
+                        "$nm×${d.count}"
+                    }
+                    if (dropTxt.isNotBlank()) bossAssetLine = listOfNotNull(bossAssetLine, dropTxt).joinToString(" · ")
+                }
+            }
+        }
         record.win(medal)
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = true)
         saveProgress()
@@ -1749,19 +1862,25 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         val result = if (beat?.selected != null) aiSays(beat.speaker, "live.${beat.id}.end${beat.selected}")
-            else Step.Talk(::narrator, artId) { t("battle.won", shownTitle) }
+            else Step.Talk(::narrator, artId) { listOfNotNull(t("battle.won", shownTitle), bossClaimLine).joinToString("\n") }
         val note = news
         val summary = Step.Talk(::narrator,party[activeIdx].def.id) {
-            listOfNotNull(report,note,medal?.let { t("guide.won", record.medals.size) }).joinToString("\n")
+            listOfNotNull(report, bossAssetLine, note, medal?.let { t("guide.won", record.medals.size) }).joinToString("\n")
         }
         pushFront(listOf(summary,result))
         nextStep()
     }
 
-    /** 输了或者撤退：这段主线不算过，回地图，体力恢复到六成，准备好了再去发光的地方 */
+    /** 输了或者撤退：这段主线不算过，回地图；Boss 战加 10% 并全队满血 */
     private fun storyLose(msg: String) {
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = false)
-        party.forEach { if (it.hp < it.hpMax * 0.6f) it.hp = max(1, (it.hpMax * 0.6f).roundToInt()) }
+        val lostBossNode = activeBossNodeId
+        if (lostBossNode != null) {
+            world = world.loseBoss(lostBossNode)
+            party.forEach { it.hp = it.hpMax }
+        } else {
+            party.forEach { if (it.hp < it.hpMax * 0.6f) it.hp = max(1, (it.hpMax * 0.6f).roundToInt()) }
+        }
         script.clear()
         talk = null
         choice = null
@@ -1769,7 +1888,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val l = currentLayout()
         if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null) py += 1
         leaveBattle()
-        message = msg
+        message = if (lostBossNode != null) {
+            val bDef = AiBosses.of(lostBossNode)
+            if (bDef != null) {
+                val losses = world.bossLosses[lostBossNode] ?: 1
+                t("aiboss.loseStronger", t(bDef.nameKey), losses * 10)
+            } else msg
+        } else msg
         saveProgress()
     }
 
@@ -1778,6 +1903,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         scene = "MAP"
         foe = null
         boss = null
+        activeBossNodeId = null
+        activeBossMech = null
+        activeBossHit = 0
+        activeBossAtk0 = 0
+        activeBossCapital = -1
+        activeCapitalUsed = false
+        capitalAlertT = 0f
+        party.forEach { it.atk = it.atk0 }
         sideFight = false
         activeSpawnZoneId = null
         foeElite = false
@@ -1877,6 +2010,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         world = WorldState.decode(rawWorld, questIdx, rawX, rawY, ownedIds(), legacyDrinks = drinks)
         drinks = world.bag.count(Items.DRINK)
         syncPositionFromWorld(rawWorld, rawX, rawY)
+        bossHallNodeId = null
+        weakWarnNodeId = null
         weatherState = WeatherState.decode(prefs.getString("weather", ""))
         weatherOverlay.snap(currentWeatherVisuals())
         spawnCooldowns.clear()
@@ -2000,6 +2135,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         world = WorldState.decode(d.world, q, d.px, d.py, ownedIds(), legacyDrinks = drinks)
         drinks = world.bag.count(Items.DRINK)
         syncPositionFromWorld(d.world, d.px, d.py)
+        bossHallNodeId = null
+        weakWarnNodeId = null
+        worldView = null
+        bagShopMode = null
         weatherState = WeatherState.decode(d.weather)
         weatherOverlay.snap(currentWeatherVisuals())
         script.clear()
@@ -2077,7 +2216,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             bagShopButtons(it)
             return
         }
-        if (scene == "MAP" && !premiere && world.inInterior && !storyBusy() && !teamView && guide == null && archive.isEmpty()) {
+        if (scene == "MAP" && !premiere && (world.inInterior || bossHallNodeId != null) && !storyBusy() && !teamView && guide == null && archive.isEmpty()) {
             interiorButtons()
             return
         }
@@ -2165,6 +2304,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     action(192,359+topPad.toInt(),66,29,t("world.treeBtn"),2) { openWorldView(WorldView.TREE) }
                     action(130,326+topPad.toInt(),58,26,t("bag.title"),0) { openBagShop(BagShopMode.BAG) }
                     action(192,326+topPad.toInt(),66,26,t("shop.title"),1) { openBagShop(BagShopMode.SHOP) }
+                    if (AiBosses.of(world.currentMapId) != null) {
+                        action(10,314+topPad.toInt(),88,20,t("aiboss.hallBtn"),2) { enterBossHall(world.currentMapId) }
+                    }
                     fun dock(i: Int,label: String,press: ()->Unit) =
                         action(3+53*i,6-topPad.toInt(),52,50,label,10+i,press)
                     dock(0,t("nav.cards")) { openGuide(Guide.CARDS) }
@@ -2461,6 +2603,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         feedback.tick(dt)
         if (foeFlashT > 0f) foeFlashT = max(0f, foeFlashT - dt)
         if (allyFlashT > 0f) allyFlashT = max(0f, allyFlashT - dt)
+        if (capitalAlertT > 0f) capitalAlertT = max(0f, capitalAlertT - dt)
         val castDt = if (hitStopT > 0f) {
             hitStopT = max(0f, hitStopT - dt)
             0f
@@ -2479,9 +2622,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (stepBob > 0f) stepBob = max(0f, stepBob - dt)
         tickWalk(dt)
         if (scene == "MAP" && !premiere && worldView == null && activeDungeonId == null && guide == null && archive.isEmpty() && !storyBusy()) {
-            weatherState = weatherSys.onTick(weatherState, dt, world.currentMapId, world.inInterior, weatherRandom)
+            weatherState = weatherSys.onTick(weatherState, dt, world.currentMapId, world.inInterior || bossHallNodeId != null, weatherRandom)
         }
-        val weatherShelteredNow = if (scene == "BATTLE") isBattleSheltered() else world.inInterior
+        val weatherShelteredNow = if (scene == "BATTLE") isBattleSheltered() else (world.inInterior || bossHallNodeId != null)
         weatherOverlay.update(dt, currentWeatherVisuals(weatherShelteredNow), motion)
 
 
@@ -2516,7 +2659,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             worldView == WorldView.TREE -> drawWorldTree()
             worldView == WorldView.BOARD -> drawPlazaBoard()
             bagShopMode != null -> drawBagShop(bagShopMode!!)
-            scene == "MAP" && !premiere && world.inInterior && !storyBusy() && !teamView && guide == null && archive.isEmpty() -> drawBuildingInterior()
+            scene == "MAP" && !premiere && (world.inInterior || bossHallNodeId != null) && !storyBusy() && !teamView && guide == null && archive.isEmpty() -> drawBuildingInterior()
             scene == "MAP" && !premiere && activeDungeonId != null && !storyBusy() && !teamView && guide == null && archive.isEmpty() -> drawDungeonGate(activeDungeonId!!)
             guide != null && !preview -> drawGuide(requireNotNull(guide))
             archive.isNotEmpty() -> drawMoment(archive[page], true)
@@ -2656,7 +2799,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 openGuide(null)
                 when {
                     q.id == "join" -> { sceneCard = q; rebuildButtons() }
-                    q.boss != null && WorldTree.interiorOf(l.id) != null -> enterBuildingInterior(l.id)
+                    q.boss != null && (AiBosses.of(l.id) != null || WorldTree.interiorOf(l.id) != null) -> enterBuildingInterior(l.id)
                     q.id == "ds2025" -> openDungeonGate("deepseek")
                     else -> startQuest(q)
                 }
@@ -2679,7 +2822,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun tickWalk(dt: Float) {
         if (path.isEmpty()) return
-        if (scene != "MAP" || storyBusy() || preview || guide != null || archive.isNotEmpty() || worldView != null || world.inInterior || activeDungeonId != null) {
+        if (scene != "MAP" || storyBusy() || preview || guide != null || archive.isNotEmpty() || worldView != null || world.inInterior || bossHallNodeId != null || activeDungeonId != null) {
             path.clear()
             return
         }
@@ -2697,7 +2840,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         movePlayer(dx, dy)
         // Carry the frame remainder across tiles so the camera never pauses between steps.
         if (world.currentMapId == mapBefore && px == next.x && py == next.y) stepBob = walkTime
-        if (storyBusy() || world.inInterior || activeDungeonId != null || (world.currentMapId == mapBefore && (next.x != px || next.y != py))) path.clear()
+        if (storyBusy() || world.inInterior || bossHallNodeId != null || activeDungeonId != null || (world.currentMapId == mapBefore && (next.x != px || next.y != py))) path.clear()
     }
 
     private fun source(id: String) = Story.NPCS.firstOrNull { it.recruit && it.id == id && Campaign.visible(it, questIdx, ::recruited) }
@@ -2797,6 +2940,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val curLayout = currentLayout()
         batch.begin()
         hud.label(t("guide.title"),44f,466f,150f,Color.WHITE,14f)
+        val assets = if (tab == Guide.SEASON) AiBosses.assetsUsd(world) else 0L
         val stats = when (tab) {
             Guide.CARDS -> t("guide.count",count,roster.size,sheet+1,(roster.size+5)/6)
             Guide.HUNT -> when {
@@ -2804,9 +2948,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 curLayout.spawns.isEmpty() -> t("world.spawnEmpty")
                 else -> t("world.spawnReady")
             }
-            Guide.SEASON -> t("guide.stats",questIdx,Story.QUESTS.size,record.medals.size,record.victories)
+            Guide.SEASON -> t("guide.stats",questIdx,Story.QUESTS.size,record.medals.size,record.victories) +
+                if (assets > 0L) " · ${t("aiboss.assets")}: ${BossBoardLogic.formatUsd(assets, I18n.lang.code)}" else ""
         }
-        hud.label(stats,15f,437f,240f,hud.mint,11f)
+        hud.label(stats,15f,437f,240f,hud.mint,if (assets > 0L) 9.6f else 11f)
         batch.end()
         when (tab) {
             Guide.CARDS -> roster.drop(sheet*6).take(6).forEachIndexed { i, id ->
@@ -3261,6 +3406,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         path.clear()
         sceneCard = null
         activeDungeonId = null
+        bossHallNodeId = null
+        weakWarnNodeId = null
+        if (view == WorldView.BOARD) boardPage = 0
         worldView = view
         treeSel = world.currentMapId.takeIf { WorldTree.has(it) } ?: WorldTree.PLAZA
         rebuildButtons()
@@ -3425,8 +3573,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         runScript(steps)
     }
 
-    private fun enterBuildingInterior(nodeId: String) {
-        if (WorldTree.interiorOf(nodeId) == null) return
+    private fun enterBuildingInterior(nodeId: String) = enterBossHall(nodeId)
+
+    private fun enterBossHall(nodeId: String) {
+        if (AiBosses.of(nodeId) == null && WorldTree.interiorOf(nodeId) == null) return
         val l = Layouts.of(nodeId)
         val (nx, ny) = l?.building?.door?.let { it.x to it.y } ?: nodeEntrance(nodeId)
         px = nx
@@ -3440,7 +3590,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         activeDungeonId = null
         worldView = null
         sceneCard = null
-        world = world.enter(nodeId, px, py).enterInterior()
+        weakWarnNodeId = null
+        bossHallNodeId = nodeId
+        world = world.enter(nodeId, px, py)
+        if (WorldTree.interiorOf(nodeId) != null) world = world.enterInterior()
         saveProgress()
         rebuildButtons()
     }
@@ -3459,38 +3612,79 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         fromX = px
         fromY = py
+        bossHallNodeId = null
+        weakWarnNodeId = null
         world = world.leaveInterior()
         saveProgress()
         rebuildButtons()
     }
 
-    private fun startInteriorChallenge(nodeId: String, check: BossGates.Check) {
-        val q = Story.QUESTS.firstOrNull { it.id == check.gate.questId } ?: return
-        when (check.status) {
-            BossGates.Status.READY -> {
-                world = world.unlock(nodeId).leaveInterior()
-                saveProgress()
-                startQuest(q)
-            }
-            BossGates.Status.CLEARED -> {
+    private fun startBossHallChallenge(nodeId: String, chk: AiBosses.Check) {
+        if (!chk.canChallenge) {
+            message = t("aiboss.needMoneyDetail", BossBoardLogic.formatMoney(chk.gapNano, I18n.lang.code))
+            return
+        }
+        val risk = BossBoardLogic.assessRisk(nodeId, world, party.map { it.lv }, teamTotalNano())
+        if (risk.isWeak) {
+            weakWarnNodeId = nodeId
+            rebuildButtons()
+            return
+        }
+        openTicketConfirmForBoss(nodeId)
+    }
+
+    private fun openTicketConfirmForBoss(nodeId: String) {
+        openTicketConfirm(nodeId) {
+            launchBossHallBattle(nodeId)
+        }
+    }
+
+    private fun launchBossHallBattle(nodeId: String) {
+        val bossDef = AiBosses.of(nodeId) ?: return
+        bossHallNodeId = null
+        weakWarnNodeId = null
+        if (BossGates.gate(nodeId) != null) world = world.unlock(nodeId)
+        world = world.leaveInterior()
+        saveProgress()
+        val qId = bossDef.storyQuest
+        val q = qId?.let { id -> Story.QUESTS.firstOrNull { it.id == id } }
+        val qIdx = qId?.let { id -> Story.QUESTS.indexOfFirst { it.id == id } } ?: -1
+        when {
+            q != null && questIdx == qIdx -> startQuest(q)
+            q != null -> {
                 val oldWins = world.wins(nodeId)
                 val replayBoss = ReplayRules.opponent(q.id, starter, teamLv, oldWins)
-                world = world.leaveInterior()
-                saveProgress()
                 runScript(listOf(
-                    Step.Fight(replayBoss.foe, replayBoss.lv, replayBoss, side = true, event = q.id) {
+                    Step.Fight(replayBoss.foe, replayBoss.lv, replayBoss, side = true, event = q.id, bossNodeId = nodeId) {
                         t("battle.bossIn", t("boss.${replayBoss.id}.title"), cardName(replayBoss.foe), replayBoss.lv)
                     },
                     Step.Do {
                         val loot = ReplayRules.reward(oldWins, drinks)
                         world = world.winReplay(nodeId)
-                        drinks += loot.drinks
+                        val (newBag, _) = world.bag.add(Items.DRINK, loot.drinks)
+                        world = world.withBag(newBag)
+                        drinks = world.bag.count(Items.DRINK)
                         message = t("world.replayWin", cardName(replayBoss.foe), loot.drinks, world.wins(nodeId))
                         saveProgress()
                     }
                 ))
             }
-            else -> {}
+            else -> {
+                val bName = t(bossDef.nameKey)
+                runScript(listOf(
+                    Step.Fight(
+                        foe = bossDef.foe,
+                        lv = bossDef.level,
+                        boss = null,
+                        side = false,
+                        event = null,
+                        foeNameOverride = bName,
+                        bossNodeId = nodeId
+                    ) {
+                        t("aiboss.fightIntro", bName, bossDef.company, bossDef.level)
+                    }
+                ))
+            }
         }
     }
 
@@ -3589,7 +3783,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (sel.id == WorldTree.PLAZA) {
             buttons.add(Btn(Rectangle(16f, 50f, 114f, 34f), t("world.openBoard"), 2) { openWorldView(WorldView.BOARD) })
             buttons.add(Btn(Rectangle(140f, 50f, 114f, 34f), t("world.goMap"), 1) { travelToNode(WorldTree.PLAZA) })
-        } else if (WorldTree.interiorOf(sel.id) != null) {
+        } else if (AiBosses.of(sel.id) != null || WorldTree.interiorOf(sel.id) != null) {
             buttons.add(Btn(Rectangle(16f, 50f, 114f, 34f), t("world.enterBld"), 2) { enterBuildingInterior(sel.id) })
             buttons.add(Btn(Rectangle(140f, 50f, 114f, 34f), t("world.goMap"), 1) { travelToNode(sel.id) })
         } else if (localDuns.isNotEmpty()) {
@@ -3604,7 +3798,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun drawWorldTree() {
         studioLights()
-        val spent = spentNano()
+        val total = market.total()
         val sel = WorldTree.node(treeSel) ?: WorldTree.node(WorldTree.PLAZA)!!
         val selKids = WorldTree.children(sel.id).map { it.id }.toSet()
         Gdx.gl.glEnable(GL20.GL_BLEND)
@@ -3626,15 +3820,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         for (n in WorldTree.WORLD) {
             val (cx, cy) = treeNodeCenter(n.id)
-            val chk = BossGates.check(n.id, questIdx, spent, world)
+            val chk = AiBosses.check(n.id, questIdx, total, world)
             val duns = Dungeons.on(n.id)
             val allCleared = duns.isNotEmpty() && duns.all { it.id in world.dungeons }
             val ring = when {
                 n.id == sel.id -> Color.WHITE
                 n.id == world.currentMapId -> hud.mint
-                chk != null && chk.status == BossGates.Status.CLEARED -> hud.mint
-                chk != null && chk.status == BossGates.Status.READY -> hud.amber
-                chk != null && chk.status == BossGates.Status.NEED_SPEND -> hud.coral
+                chk != null && chk.status == AiBosses.Status.BEATEN -> hud.mint
+                chk != null && chk.status == AiBosses.Status.READY -> hud.amber
+                chk != null && chk.status == AiBosses.Status.NEED_MONEY -> hud.coral
                 allCleared -> hud.mint
                 n.id in world.unlocked -> hud.amber
                 else -> hud.line
@@ -3669,19 +3863,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             hud.label(label, cx - 19f, cy - r - 7f, 38f, col, if (n.depth <= 1) 7.4f else 6.8f)
         }
         val pathStr = WorldTree.pathFromPlaza(sel.id).joinToString("→") { t("region.$it").take(4) }
-        val chk = BossGates.check(sel.id, questIdx, spent, world)
+        val chk = AiBosses.check(sel.id, questIdx, total, world)
         val localDuns = Dungeons.on(sel.id)
         if (chk != null) {
-            book.paint(book.portrait(chk.gate.foe), 38f, 127f, 58f, 48f)
-            hud.label("${t("region.${sel.id}")} (${dirLabel(sel.id)})", 68f, 187f, 184f, hud.amber, 10.5f, Align.left)
-            hud.label(t("world.bossLabel", cardName(chk.gate.foe), chk.gate.recommendedLv), 68f, 171f, 184f, Color.WHITE, 9.5f, Align.left)
+            val b = chk.boss
+            val bName = t(b.nameKey)
+            val langCode = I18n.lang.code
+            val ticketStr = BossBoardLogic.formatTicket(chk.ticketNano, b.worthEstimate, langCode, t("aiboss.freeTicket"), t("aiboss.estTag"))
+            val capStr = BossBoardLogic.formatUsd(b.companyCapUsd, langCode)
+            book.paint(book.portrait(b.foe), 38f, 127f, 58f, 48f)
+            hud.label("${t("region.${sel.id}")} (${dirLabel(sel.id)})", 68f, 187f, 184f, hud.amber, 10.0f, Align.left)
+            hud.label(t("world.bossLabel", bName, b.level) + " · ${b.company}", 68f, 171f, 184f, Color.WHITE, 8.8f, Align.left)
             val statusTxt = when (chk.status) {
-                BossGates.Status.READY -> t("world.status.READY")
-                BossGates.Status.CLEARED -> t("world.status.CLEARED")
-                BossGates.Status.NEED_SPEND -> t("world.status.NEED_SPEND", Market.money(chk.gapNano))
-                BossGates.Status.STORY_LOCKED -> t("world.status.STORY_LOCKED")
+                AiBosses.Status.READY -> t("world.status.READY")
+                AiBosses.Status.BEATEN -> if (world.wins(b.nodeId) > 0) t("world.wins", world.wins(b.nodeId)) else t("aiboss.held")
+                AiBosses.Status.NEED_MONEY -> t("world.status.NEED_SPEND", BossBoardLogic.formatMoney(chk.gapNano, langCode))
+                AiBosses.Status.STORY_LOCKED -> t("world.status.STORY_LOCKED")
             }
-            hud.label("${t("world.worth", formatUsd(chk.gate.thresholdUsd))} · $statusTxt", 68f, 155f, 184f, hud.mint, 9.0f, Align.left)
+            hud.label("${t("aiboss.ticketShort", ticketStr)} · ${t("aiboss.capShort", capStr)} · $statusTxt", 68f, 155f, 184f, hud.mint, 8.6f, Align.left)
             hud.label(t("world.path", pathStr), 68f, 138f, 184f, hud.muted, 8.5f, Align.left)
         } else {
             hud.label("${t("region.${sel.id}")} (${dirLabel(sel.id)})", 18f, 184f, 234f, hud.amber, 10.5f, Align.left)
@@ -3769,140 +3968,143 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun plazaBoardButtons() {
-        val rows = BossGates.board(questIdx, spentNano(), world)
-        rows.forEachIndexed { i, chk ->
-            val y = 342f - i * 48f
-            buttons.add(Btn(Rectangle(14f, y, 242f, 42f), "", -1) {
-                enterBuildingInterior(chk.gate.nodeId)
-            })
+        val rows = AiBosses.leaderboard(questIdx, market.total(), world)
+        val slice = BossBoardLogic.sliceLeaderboard(rows, boardPage)
+        boardPage = slice.page
+        val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+        val acts = BossBoardOverlay.boardButtons(
+            slice = slice,
+            onSelectBoss = { nodeId -> enterBossHall(nodeId) },
+            onPrevPage = {
+                boardPage = (boardPage - 1).coerceAtLeast(0)
+                rebuildButtons()
+            },
+            onNextPage = {
+                boardPage = (boardPage + 1).coerceAtMost(slice.pageCount - 1)
+                rebuildButtons()
+            },
+            onOpenTree = { openWorldView(WorldView.TREE) },
+            onClose = { closeWorldView() },
+            t = tr
+        )
+        acts.forEach { a -> buttons.add(Btn(a.rect, a.label, a.style, onClick = a.onClick)) }
+    }
+
+    private fun optionalWorldTex(subPath: String): Texture? = worldTextures.getOrPut(subPath) {
+        val file = Gdx.files.internal("art/world/$subPath.png")
+        if (!file.exists()) null else Texture(file).apply {
+            setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }
-        buttons.add(Btn(Rectangle(16f, 14f, 114f, 34f), t("world.treeBtn"), 1) { openWorldView(WorldView.TREE) })
-        buttons.add(Btn(Rectangle(140f, 14f, 114f, 34f), t("btn.back"), 0) { closeWorldView() })
     }
 
     private fun worldUi(key: String, x: Float, y: Float, w: Float, h: Float) {
-        val tex = worldTextures.getOrPut("ui/$key") {
-            Texture(Gdx.files.internal("art/world/ui/$key.png")).apply {
-                setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
-            }
-        } ?: return
+        val tex = optionalWorldTex("ui/$key") ?: return
         val old = batch.packedColor
         batch.color = Color.WHITE
-        batch.draw(tex,x,y,w,h)
+        batch.draw(tex, x, y, w, h)
         batch.packedColor = old
     }
 
     private fun drawPlazaBoard() {
         studioLights()
-        val spent = spentNano()
-        val rows = BossGates.board(questIdx, spent, world)
-        batch.begin()
-        worldUi("leaderboard",0f,0f,270f,480f)
-        drawIntroText(t("world.boardTitle"), 10f, 448f, 250f, hud.amber, 1.05f, Align.center)
-        drawIntroText(t("world.boardSpend", Market.money(spent)), 14f, 421f, 242f, hud.mint, 0.86f, Align.center)
-        drawIntroText(t("world.boardHint"), 14f, 398f, 242f, hud.muted, 0.75f, Align.center)
-        rows.forEachIndexed { i, chk ->
-            val y = 342f - i * 48f
-            val g = chk.gate
-            book.paint(book.portrait(g.foe), 35f, y + 3f, 36f, 32f)
-            val dir = dirLabel(g.nodeId)
-            hud.label("${i + 1}. ${cardName(g.foe)} · ${t("region.${g.nodeId}")}",56f,y+30f,130f,Color.WHITE,10f,Align.left)
-            hud.label("$dir · ${t("world.worth", formatUsd(g.thresholdUsd))}",56f,y+11f,79f,hud.amber,8.5f,Align.left)
-            for (star in 0 until 5) {
-                worldUi(if (star < g.stars) "star-on" else "star-off",138f+star*9.8f,y+6.5f,9.4f,9.4f)
-            }
-            val icon = when (chk.status) {
-                BossGates.Status.READY -> "ready"
-                BossGates.Status.CLEARED -> "cleared"
-                else -> "locked"
-            }
-            worldUi(icon,214f,y+19f,16f,16f)
-            val (badge, col) = when (chk.status) {
-                BossGates.Status.READY -> t("world.status.READY") to hud.amber
-                BossGates.Status.CLEARED -> {
-                    val w = world.wins(g.nodeId)
-                    (if (w > 0) t("world.wins", w) else t("world.status.CLEARED")) to hud.mint
-                }
-                BossGates.Status.NEED_SPEND -> t("world.status.NEED_SPEND", Market.money(chk.gapNano)) to hud.coral
-                BossGates.Status.STORY_LOCKED -> t("world.status.STORY_LOCKED") to hud.muted
-            }
-            hud.label(badge,194f,y+10f,56f,col,8.8f,Align.center)
-        }
-        batch.end()
+        val lang = I18n.lang.code
+        val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+        BossBoardOverlay.drawBoard(
+            shapes = shapes,
+            batch = batch,
+            hud = hud,
+            questIdx = questIdx,
+            totalNano = market.total(),
+            world = world,
+            playerName = playerName,
+            page = boardPage,
+            lang = lang,
+            tex = ::optionalWorldTex,
+            drawPortrait = { foeId, x, y, w, h -> book.paint(book.portrait(foeId), x, y, w, h) },
+            drawCustomText = ::drawIntroText,
+            cardName = ::cardName,
+            t = tr
+        )
     }
 
+    private fun currentBossHallNodeId(): String = bossHallNodeId ?: world.currentMapId
+
+    private fun teamTotalNano(): Long = party.sumOf { market.spent(it.def.id) }
+
     private fun interiorButtons() {
-        val nodeId = world.currentMapId
-        val chk = BossGates.check(nodeId, questIdx, spentNano(), world)
-        if (chk != null && chk.canChallenge) {
-            val label = if (chk.status == BossGates.Status.CLEARED) t("world.replay") else t("scene.enterBoss")
-            buttons.add(Btn(Rectangle(16f, 108f, 238f, 34f), label, 2) {
-                startInteriorChallenge(nodeId, chk)
-            })
-            buttons.add(Btn(Rectangle(16f, 66f, 114f, 32f), t("world.openBoard"), 1) {
+        val nodeId = currentBossHallNodeId()
+        val chk = AiBosses.check(nodeId, questIdx, market.total(), world) ?: return
+        val risk = BossBoardLogic.assessRisk(nodeId, world, party.map { it.lv }, teamTotalNano())
+        val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+        val acts = BossBoardOverlay.bossHallButtons(
+            nodeId = nodeId,
+            chk = chk,
+            weakWarnActive = weakWarnNodeId == nodeId,
+            risk = risk,
+            lang = I18n.lang.code,
+            onChallenge = { startBossHallChallenge(nodeId, chk) },
+            onForceFight = {
+                weakWarnNodeId = null
+                openTicketConfirmForBoss(nodeId)
+            },
+            onCancelWeak = {
+                weakWarnNodeId = null
+                rebuildButtons()
+            },
+            onBlockedMoney = {
+                message = t("aiboss.needMoneyDetail", BossBoardLogic.formatMoney(chk.gapNano, I18n.lang.code))
+            },
+            onOpenBoard = {
+                bossHallNodeId = null
+                weakWarnNodeId = null
                 world = world.leaveInterior()
                 openWorldView(WorldView.BOARD)
-            })
-            buttons.add(Btn(Rectangle(140f, 66f, 114f, 32f), t("world.leaveBld"), 0) { leaveBuildingInterior() })
-        } else {
-            buttons.add(Btn(Rectangle(16f, 108f, 238f, 34f), t("world.openBoard"), 1) {
+            },
+            onLeaveHall = { leaveBuildingInterior() },
+            onOpenTree = {
+                bossHallNodeId = null
+                weakWarnNodeId = null
                 world = world.leaveInterior()
-                openWorldView(WorldView.BOARD)
-            })
-            buttons.add(Btn(Rectangle(16f, 66f, 238f, 32f), t("world.leaveBld"), 0) { leaveBuildingInterior() })
-        }
-        buttons.add(Btn(Rectangle(16f, 20f, 238f, 34f), t("world.treeBtn"), 0) {
-            world = world.leaveInterior()
-            openWorldView(WorldView.TREE)
-        })
+                openWorldView(WorldView.TREE)
+            },
+            t = tr
+        )
+        acts.forEach { a -> buttons.add(Btn(a.rect, a.label, a.style, onClick = a.onClick)) }
     }
 
     private fun drawBuildingInterior() {
         studioLights()
-        val nodeId = world.currentMapId
-        val interior = WorldTree.interiorOf(nodeId)
-        val spent = spentNano()
-        val chk = BossGates.check(nodeId, questIdx, spent, world)
-        batch.begin()
-        if (interior != null) {
-            drawWorldBg(interior.art.interior, interior.art.legacyBg, 12f, 224f, 246f, 186f)
-        }
-        batch.end()
-        Gdx.gl.glEnable(GL20.GL_BLEND)
-        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
-        shapes.begin(ShapeRenderer.ShapeType.Filled)
-        // Architectural interior frame & boss stage floor spotlight
-        shapes.setColor(0.03f, 0.05f, 0.12f, 0.56f)
-        shapes.rect(12f, 224f, 246f, 186f)
-        shapes.setColor(0.42f, 0.78f, 0.88f, 0.22f)
-        shapes.ellipse(52f, 234f, 166f, 34f, 48)
-        hud.plate(12f, 150f, 246f, 70f, if (chk?.canChallenge == true) hud.amber else hud.coral, hud.deep)
-        shapes.end()
-
-        batch.begin()
-        drawIntroText(t("world.interiorTitle", t("region.$nodeId")), 12f, 444f, 246f, hud.amber, 1.02f, Align.center)
-        if (interior != null && chk != null) {
-            val bob = sin(animT * 2.4f) * 2.5f
-            book.paint(book.portrait(interior.bossFoe), 135f, 244f + bob, 148f, 120f)
-            drawIntroText(t("world.bossLabel", cardName(interior.bossFoe), chk.gate.recommendedLv), 20f, 424f, 230f, Color.WHITE, 0.85f, Align.center)
-            drawIntroText(
-                t("world.gateLine", formatUsd(chk.gate.thresholdUsd), starsText(chk.gate.stars)),
-                20f, 212f, 230f, hud.amber, 0.84f
-            )
-            drawIntroText(t("world.currentSpend", Market.money(spent)), 20f, 196f, 230f, hud.mint, 0.8f)
-            val detail = when (chk.status) {
-                BossGates.Status.READY -> t("world.readyMsg")
-                BossGates.Status.CLEARED -> {
-                    val w = world.wins(nodeId)
-                    val nextLv = ReplayRules.opponent(chk.gate.questId, starter, teamLv, w).lv
-                    t("world.clearedMsg", w, nextLv)
-                }
-                BossGates.Status.NEED_SPEND -> t("world.needSpendMsg", Market.money(chk.gapNano))
-                BossGates.Status.STORY_LOCKED -> t("world.storyLockedMsg", questTitle(), formatUsd(chk.gate.thresholdUsd))
-            }
-            hud.paragraph(detail, 20f, 183f, 230f, 29f, 9.5f, if (chk.canChallenge) Color.WHITE else hud.coral)
-        }
-        batch.end()
+        val nodeId = currentBossHallNodeId()
+        val chk = AiBosses.check(nodeId, questIdx, market.total(), world) ?: return
+        val risk = BossBoardLogic.assessRisk(nodeId, world, party.map { it.lv }, teamTotalNano())
+        val unlockTitle = Story.QUESTS.getOrNull(chk.boss.storyUnlock)?.let { t("q.${it.id}") } ?: questTitle()
+        val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+        BossBoardOverlay.drawBossHall(
+            shapes = shapes,
+            batch = batch,
+            hud = hud,
+            nodeId = nodeId,
+            chk = chk,
+            totalNano = market.total(),
+            world = world,
+            risk = risk,
+            weakWarnActive = weakWarnNodeId == nodeId,
+            reviveCount = world.bag.count(Items.REVIVE),
+            animT = animT,
+            lang = I18n.lang.code,
+            tex = ::optionalWorldTex,
+            drawHallBg = { nid, x, y, w, h ->
+                val interior = WorldTree.interiorOf(nid)
+                val artKey = interior?.art?.interior ?: "map/$nid"
+                val legacyBg = WorldTree.node(nid)?.art?.legacyBg?.substringAfterLast('/')?.substringBeforeLast('.') ?: "plaza"
+                drawWorldBg(artKey, legacyBg, x, y, w, h)
+            },
+            drawBossSprite = { foeId, x, y, w, h -> book.paint(book.portrait(foeId), x, y, w, h) },
+            cardName = ::cardName,
+            unlockTitle = unlockTitle,
+            starsText = starsText(chk.boss.stars),
+            t = tr
+        )
     }
 
     private fun drawPremiere() {
@@ -4294,8 +4496,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         l.assoc?.let { queueLabel(t("bld.assoc"), xx(it.door.x, it.door.y), yy(it.door.x, it.door.y) + 28f) }
         l.building?.let {
-            val lbl = I18n.opt("bld.${l.id}") ?: t("region.${l.id}")
-            queueLabel(lbl, xx(it.door.x, it.door.y), yy(it.door.x, it.door.y) + 28f)
+            val ab = AiBosses.of(l.id)
+            if (ab == null) {
+                val lbl = I18n.opt("bld.${l.id}") ?: t("region.${l.id}")
+                queueLabel(lbl, xx(it.door.x, it.door.y), yy(it.door.x, it.door.y) + 28f)
+            }
         }
         l.board?.let { queueLabel(t("world.boardTag"), xx(it.use.x, it.use.y), yy(it.use.x, it.use.y) + 24f) }
         for (g in l.gates) {
@@ -4305,7 +4510,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             queueLabel(t("world.portalTo", t("region.${p.to}").take(4)), xx(p.x, p.y), yy(p.x, p.y) + 18f)
         }
         shapes.end()
-        val weatherVis = currentWeatherVisuals(world.inInterior)
+        val weatherVis = currentWeatherVisuals(world.inInterior || bossHallNodeId != null)
         weatherOverlay.drawAtmosphere(batch, shapes, weatherVis, 0f, low, VW, top - low, motion, soft)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.setColor(.04f, .08f, .19f, .96f)
@@ -4317,6 +4522,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.end()
         batch.begin()
         for ((txt, box) in pillLabels) hud.label(txt, box.first, box.second, box.third, Color.WHITE, 8.8f)
+        l.building?.let { b ->
+            val ab = AiBosses.of(l.id)
+            if (ab != null) {
+                val dx = xx(b.door.x, b.door.y)
+                val dy = yy(b.door.x, b.door.y)
+                if (dx in -36f..306f && dy in (low - 10f)..(top - 32f)) {
+                    val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+                    BossBoardOverlay.drawSignage(
+                        batch, hud, l.id, ab.company, ab.companyCapUsd, I18n.lang.code,
+                        (dx - 66f).coerceIn(4f, VW - 136f), dy + 24f, 132f, 23.4f,
+                        ::optionalWorldTex, tr
+                    )
+                }
+            }
+        }
         hud.label(t("region.${l.id}"), 43f, 465f + edge, 72f, Color.WHITE, 13f, Align.left)
         hud.label("Lv$teamLv  ·  $" + bill(), 118f, 465f + edge, 72f, hud.amber, 10f, Align.right)
         hud.label(t("era.${era()}"), 23f, 427f + edge, 149f, hud.mint, 9f, Align.left)
@@ -4668,7 +4888,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.end()
         batch.begin()
         val sk=target.def.skills[intent]
-        if (boss != null || sk.id == "ult") {
+        if (boss != null || activeBossNodeId != null || sk.id == "ult") {
             val hp = (target.hp.toFloat()/target.hpMax).coerceIn(0f,1f)
             if (hp > 0f) worldUi("hp-fill",18f,top+6f,106f*hp,5f)
             worldUi("hp-frame",9f,top,124f,35f)
@@ -4706,6 +4926,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.label(if(battleMenu=="FIGHT" || battleMenu=="ARTS" || receipt.isEmpty()) budget else receipt,
             18f,159f,234f,hud.muted,9f,Align.left)
         batch.end()
+        activeBossNodeId?.let { bNode ->
+            if (AiBosses.of(bNode) != null) {
+                val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+                BossBoardOverlay.drawBattleBossMoney(
+                    shapes, batch, hud, bNode, target.hp, target.hpMax,
+                    activeCapitalUsed, capitalAlertT, top, sky, I18n.lang.code, tr
+                )
+            }
+        }
         drawCast()
     }
 
