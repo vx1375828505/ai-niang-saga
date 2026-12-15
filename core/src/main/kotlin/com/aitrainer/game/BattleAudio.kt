@@ -49,12 +49,19 @@ internal object BattleMix {
         now > before && (layer.at == 0f && before == 0f || before < layer.at && now >= layer.at)
 }
 
-/** Only the current cast owns voices. Changing the preview cannot pile up previous attacks. */
+/**
+ * Only the current cast owns voices. Changing the preview cannot pile up previous attacks.
+ * Android SoundPool decodes WAVs asynchronously, so we preload active fighters before combat/preview
+ * and briefly retry any play() that returns -1 while SoundPool finishes decoding.
+ */
 internal class BattleAudio(private val score: SpellScore, private val platform: GamePlatform?) : Disposable {
+    private data class PendingPlay(val key: String, val volume: Float, val pitch: Float, val pan: Float, var ttl: Float)
+
     private val allowed = BattleMix.bank(score).toSet()
-    private val sounds = LinkedHashMap<String, Sound>(32, 0.75f, true)
+    private val sounds = LinkedHashMap<String, Sound>(64, 0.75f, true)
     private val failed = mutableSetOf<String>()
     private val playing = mutableListOf<Pair<Sound, Long>>()
+    private val pending = mutableListOf<PendingPlay>()
     private var layers = emptyList<SoundLayer>()
 
     private fun soundFor(key: String): Sound? {
@@ -72,6 +79,24 @@ internal class BattleAudio(private val score: SpellScore, private val platform: 
         return loaded
     }
 
+    /** Preload all WAV layers for an actor's active moves so Android SoundPool is ready before first cast. */
+    fun preloadActor(actor: String, skills: Iterable<String>, rank: Int) {
+        val keys = linkedSetOf<String>()
+        for (skill in skills) {
+            val spell = runCatching { score.resolve(actor, skill, rank) }.getOrNull() ?: continue
+            keys.add("body_" + spell.crest)
+            keys.add("move_" + spell.motion.name)
+            keys.add("body_" + spell.subject)
+            keys.add("body_" + spell.close)
+        }
+        for (key in keys) soundFor(key)
+    }
+
+    fun preloadAudition() {
+        val sample = BattleMix.layers(score.resolve("gpt", "signature", 11), true, false, false)
+        for (layer in sample) soundFor(layer.key)
+    }
+
     private fun evictIfNeeded(keep: String) {
         if (sounds.size <= MAX_CACHED_SOUNDS) return
         val active = playing.map { it.first }.toSet()
@@ -87,8 +112,31 @@ internal class BattleAudio(private val score: SpellScore, private val platform: 
     private fun play(layer: SoundLayer, level: Float) {
         if (level <= 0f) return
         val clip = soundFor(layer.key) ?: return
-        val id = clip.play(layer.gain * level, layer.pitch, layer.pan)
-        if (id >= 0L) playing.add(clip to id)
+        val vol = layer.gain * level
+        val id = clip.play(vol, layer.pitch, layer.pan)
+        if (id >= 0L) {
+            playing.add(clip to id)
+        } else {
+            // Android SoundPool may still be decoding asynchronously; retry on the next few frames.
+            pending.add(PendingPlay(layer.key, vol, layer.pitch, layer.pan, RETRY_WINDOW_SEC))
+        }
+    }
+
+    fun tick(dt: Float) {
+        if (pending.isEmpty()) return
+        val iter = pending.iterator()
+        while (iter.hasNext()) {
+            val item = iter.next()
+            item.ttl -= dt
+            val clip = sounds[item.key]
+            val id = clip?.play(item.volume, item.pitch, item.pan) ?: -1L
+            if (id >= 0L && clip != null) {
+                playing.add(clip to id)
+                iter.remove()
+            } else if (item.ttl <= 0f) {
+                iter.remove()
+            }
+        }
     }
 
     fun frame(fx: SkillFx, before: Float, fast: Boolean, level: Float) {
@@ -96,6 +144,8 @@ internal class BattleAudio(private val score: SpellScore, private val platform: 
             stop()
             val spell = score.resolve(requireNotNull(fx.actor), fx.skill, fx.rank)
             layers = BattleMix.forCast(spell, fx, fast)
+            // Kick off async decoding for all layers right at t=0 so later contact/close cues are ready.
+            for (layer in layers) soundFor(layer.key)
         }
         // If the renderer skipped several contacts, do not stack them at full gain.
         var contact: SoundLayer? = null
@@ -108,14 +158,16 @@ internal class BattleAudio(private val score: SpellScore, private val platform: 
         contact?.let { play(it, level) }
     }
 
-    // Let the effects slider audition a real contact at combat gain.
-    fun audition(level: Float) {
+    /** Play a one-shot preview spell sound (used by the interactive onboarding guide and settings audition). */
+    fun audition(level: Float, actor: String = "gpt", skill: String = "signature", rank: Int = 11, special: Boolean = true) {
         stop()
-        val sample = BattleMix.layers(score.resolve("gpt", "signature", 11), true, false, false)
+        val spell = runCatching { score.resolve(actor, skill, rank) }.getOrNull() ?: return
+        val sample = BattleMix.layers(spell, special, false, false)
         for (layer in sample) if (layer.at >= .62f) play(layer, level)
     }
 
     fun stop() {
+        pending.clear()
         for ((sound, id) in playing) sound.stop(id)
         playing.clear()
     }
@@ -128,7 +180,8 @@ internal class BattleAudio(private val score: SpellScore, private val platform: 
     }
 
     companion object {
-        // Keep Android SoundPool memory well under OEM per-pool limits while caching recent battle layers.
-        private const val MAX_CACHED_SOUNDS = 24
+        // 64 short mono WAVs (~1.4 MB PCM) safely hold active battle + preview fighters without OEM SoundPool overflow.
+        private const val MAX_CACHED_SOUNDS = 64
+        private const val RETRY_WINDOW_SEC = 0.24f
     }
 }

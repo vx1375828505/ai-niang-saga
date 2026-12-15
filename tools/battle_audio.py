@@ -6,7 +6,7 @@ Run with python3 tools/battle_audio.py. The seed affects the noise, not the scor
 import random
 import struct
 import wave
-from math import cos, exp, pi, sin, sqrt, tau
+from math import cos, exp, pi, sin, sqrt, tanh, tau
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,43 +44,76 @@ class Foley:
             phase = tau*(hz*t + bend*.026*(1-exp(-t/.026)))
             self.samples[start+i] += level*sin(phase)*exp(-t/decay)*min(1,t/attack)
 
+    def fm(self, at, hz, ratio, index, decay, level, bend=0, attack=.002):
+        """2-operator FM voice for crisp bells, metal clangs, sci-fi lasers and crystalline hits."""
+        start = int(at*RATE)
+        mod_decay = decay * .65
+        for i in range(min(int(decay*RATE*6), len(self.samples)-start)):
+            t = i/RATE
+            env = exp(-t/decay)*min(1,t/attack)
+            mod = index*exp(-t/mod_decay)*sin(tau*hz*ratio*t)
+            phase = tau*(hz*t + bend*.032*(1-exp(-t/.032))) + mod
+            self.samples[start+i] += level*sin(phase)*env
+
+    def pulse(self, at, hz, decay, level, drive=3.6, bend=0, attack=.002):
+        """Saturated synth/electric burst that cuts clearly on phone speakers."""
+        start = int(at*RATE)
+        norm = 1.0 / tanh(drive)
+        for i in range(min(int(decay*RATE*5.5), len(self.samples)-start)):
+            t = i/RATE
+            env = exp(-t/decay)*min(1,t/attack)
+            phase = tau*(hz*t + bend*.028*(1-exp(-t/.028)))
+            raw = sin(phase) + .45*sin(2*phase) + .22*sin(3*phase)
+            self.samples[start+i] += level*tanh(drive*raw)*norm*env
+
+    def chord(self, at, freqs, decay, level, stagger=.022):
+        """Bright ascending chime/arpeggio for light, heal, stars and musical moves."""
+        for idx, freq in enumerate(freqs):
+            self.fm(at + idx*stagger, freq, 2.0, 1.35, decay, level*(1.0 - idx*.12))
+
+    def slash(self, at, start_hz, end_hz, length, level):
+        """Sharp blade / energy cut with crisp transient edge."""
+        self.sweep(at, length, start_hz, end_hz, level*1.15, .14, .12)
+        self.fm(at, start_hz*.42, 2.71, 2.8, length*.55, level*.72, bend=(end_hz - start_hz)*.35)
+
     def wood(self, at, hz, strength):
-        self.sweep(at,.042,hz*4,hz*1.4,.45*strength,rise=.06)
-        for mul, tail, level in [(1,.036,1),(1.52,.024,.44),(2.71,.017,.35),(4.21,.011,.22)]:
-            self.mode(at,hz*mul,tail,level*strength,hz*.085)
+        self.sweep(at,.036,hz*4.2,hz*1.3,.48*strength,rise=.05)
+        for mul, tail, level in [(1,.032,1),(1.58,.021,.52),(2.78,.015,.40),(4.35,.010,.26)]:
+            self.mode(at,hz*mul,tail,level*strength,hz*.11,.001)
 
     def glass(self, at, hz, strength):
-        for mul, tail, level in [(1,.103,.75),(1.008,.081,.36),(2.36,.042,.29),(3.78,.024,.13)]:
-            self.mode(at,hz*mul,tail,level*strength,6,.004)
-        self.sweep(at,.046,2600,1500,.34*strength,rise=.09)
+        self.fm(at, hz*1.5, 2.76, 2.1, .095, .75*strength, 14)
+        for mul, tail, level in [(1,.11,.72),(2.36,.05,.38),(3.92,.028,.22)]:
+            self.mode(at,hz*mul,tail,level*strength,9,.002)
+        self.sweep(at,.042,4200,1900,.36*strength,.22,.08)
 
     def thud(self, at, hz, strength):
-        self.mode(at,hz,.062,strength,hz*1.65,.003)
-        self.mode(at,hz*1.93,.034,strength*.48,hz*.91)
-        self.sweep(at,.111,620,118,.8*strength,rise=.065)
+        self.pulse(at, max(58, hz*.72), .078, strength*1.05, drive=2.6, bend=hz*2.1)
+        self.mode(at, hz*1.9, .034, strength*.48, hz*.91)
+        self.sweep(at, .095, 580, 96, .75*strength, .48, .05)
 
     def grains(self, at, span, hz, count, strength, wet=False):
         for _ in range(count):
             r = self.rng.random()
             f = hz*self.rng.uniform(.54,1.65)
-            level = strength*self.rng.uniform(.3,1)*(1-.62*r)
+            level = strength*self.rng.uniform(.35,1)*(1-.55*r)
             if wet:
-                self.mode(at+r*span,f,.016,level,-.51*f,.001)
+                self.mode(at+r*span,f,.018,level,.62*f,.001)
             else:
-                self.sweep(at+r*span,self.rng.uniform(.007,.024),f,f*.71,level,.3,.12)
+                self.sweep(at+r*span,self.rng.uniform(.006,.020),f,f*.72,level,.24,.10)
 
     def finish(self, path):
-        # A short, diffuse room tail. No long delays that ring over the next turn.
+        # A short, tight room tail. Preserve bright transients so phone speakers separate timbres clearly.
         s = self.samples
-        for delay, gain in [(421,.13),(751,-.1),(1051,.075),(1381,-.062)]:
+        for delay, gain in [(389,.11),(701,-.08),(1013,.055)]:
             for i in range(delay,len(s)):
                 s[i] += gain*s[i-delay]
         low = base = 0.
         for i, v in enumerate(s):
             base += .012*(v-base)
-            low += .61*(v-base-low)
-            s[i] = low*min(1,i/80,(len(s)-1-i)/1760)
-        # Match the loudest 150 ms rather than boosting a short transient for its silence.
+            low += .84*(v-base-low)
+            s[i] = low*min(1,i/64,(len(s)-1-i)/1440)
+        # Match the loudest 150 ms while strictly keeping peak inside BattleAudioTest (1000..20000).
         window = int(RATE*.15)
         power = peak_power = 0.
         for i,v in enumerate(s):
@@ -88,10 +121,14 @@ class Foley:
             if i>=window:
                 power -= s[i-window]**2
             peak_power = max(peak_power,power)
-        gain = min(.135/sqrt(peak_power/window),.61/max(map(abs,s)))
+        peak_abs = max(map(abs,s)) or 1e-9
+        gain = min(.22/sqrt(max(peak_power/window, 1e-12)), .59/peak_abs)
+        pcm = [round(v*gain*32767) for v in s]
+        pcm[0] = 0
+        pcm[-1] = 0
         with wave.open(str(path),'wb') as w:
             w.setparams((1,2,RATE,0,'NONE','NONE'))
-            w.writeframes(struct.pack('<%dh'%len(s),*(round(v*gain*32767) for v in s)))
+            w.writeframes(struct.pack('<%dh'%len(pcm),*pcm))
 
 
 # A material has its own design and centre frequency, shared between graphics and audio.
@@ -117,85 +154,89 @@ signal ring:402 record:334 flare:568 rays:458 storm:197
 def material(name, kind, f):
     b = Foley(name,.37)
     if kind == 'wire':
-        b.sweep(.002,.22,300,1950,.63,.13,.42,3)
-        for i,ratio in enumerate((.85,1.5,1.02)):
-            b.wood(.021+i*.043,ratio*f,.68-i*.11)
-        b.mode(.078,212,.08,.39,270)
+        # Digital synth data-chirp + crisp key ticks
+        for i,ratio in enumerate((1.0, 1.5, 2.0, 1.25)):
+            b.pulse(.005+i*.038, f*ratio, .036, .62-i*.08, drive=2.8, bend=f*.35)
+        b.fm(.04, f*1.5, 3.0, 2.2, .09, .45, bend=180)
     elif kind == 'glass':
-        b.glass(0,f,.72)
-        b.glass(.053,f*1.49,.27)
-        b.grains(.014,.165,2370,18,.43)
-        b.thud(.004,149,.38)
+        # Bright crystalline shatter & high harmonic bell
+        b.glass(0, f*1.25, .88)
+        b.glass(.055, f*1.85, .48)
+        b.grains(.010, .14, 3400, 22, .45)
     elif kind == 'paper':
-        b.sweep(0,.13,f*.42,f*2,.94,.45,.34,5)
-        b.sweep(.062,.162,f*1.4,f*.5,.65,.29,.19,6)
-        b.grains(.008,.142,2260,34,.63)
-        b.wood(.09 if name in ('book','fan','scroll') else .022,226,.55)
+        # Snappy crisp paper whip + rapid flutter
+        b.sweep(0, .11, f*1.1, f*3.2, 1.05, .36, .22, 9)
+        b.sweep(.055, .14, f*2.2, f*.75, .78, .28, .18, 12)
+        b.grains(.004, .12, 3200, 38, .72)
+        b.wood(.018 if name not in ('book','fan','scroll') else .078, 320, .62)
     elif kind == 'wood':
-        b.wood(.002,f,1)
-        b.wood(.032,f*1.23,.55)
-        b.thud(.006,129,.64)
+        # Dry percussive knock / mechanical click-clack
+        b.wood(.002, f*1.15, 1.1)
+        b.wood(.038, f*1.48, .72)
+        b.thud(.005, 145, .58)
         if name in ('gear','abacus','key','cursor'):
-            b.wood(.094,f*.84,.45)
-            b.wood(.139,f*1.53,.29)
+            b.wood(.085, f*.92, .62)
+            b.wood(.130, f*1.72, .45)
     elif kind == 'cloth':
-        b.sweep(.001,.165,f*1.55,f*.39,1,.7,.25,7)
-        b.grains(.014,.108,1054,34,.84)
-        b.thud(.048,157,.47)
+        # Soft whip snap + airy whoosh
+        b.sweep(.001, .17, f*1.8, f*.42, 1.05, .52, .22, 8)
+        b.grains(.012, .11, 1450, 28, .72)
+        b.thud(.045, 170, .52)
         if name in ('film','reel'):
             for j in range(5):
-                b.wood(.008+j*.033,312+j*22,.69-j*.089)
+                b.wood(.006+j*.032, 390+j*34, .75-j*.08)
     elif kind == 'water':
-        b.sweep(0,.26,184,f*2.55,.98,.51,.23,4)
-        b.sweep(.041,.21,2000,900,.49,.42,.18)
-        b.grains(.015,.25,f*1.3,38,.27,True)
-        b.thud(.006,116,.74)
+        # Liquid splash + rising bubble pops
+        b.sweep(0, .24, 240, f*3.0, .92, .42, .20, 6)
+        b.grains(.010, .24, f*1.65, 42, .52, True)
+        b.mode(.028, f*.85, .075, .58, bend=f*1.4)
+        b.thud(.004, 112, .62)
     elif kind == 'swim':
-        b.sweep(0,.272,f*3,f*.68,.9,.36,.26,11)
-        b.sweep(.027,.227,1370,235,.6,.53,.1,6)
-        for mult in (1,1.015,1.94):
-            b.mode(.003,f*mult,.115,.43,f*1.2,.034)
-        if name=='whale':
-            b.grains(.044,.205,869,21,.27,True)
+        # Deep resonant roar / wind vortex
+        b.pulse(.004, f*.85, .16, .78, drive=3.2, bend=-f*.42)
+        b.sweep(0, .27, f*3.4, f*.72, .95, .28, .24, 14)
+        b.fm(.015, f*1.2, 1.41, 2.4, .14, .55, bend=f*.9)
+        if name == 'whale':
+            b.grains(.040, .20, 980, 24, .38, True)
     elif kind == 'ring':
-        b.sweep(.002,.19,230,741,.44,.17,.28)
-        for mult,level in [(1,.75),(1.01,.39),(2,.25),(3,.14)]:
-            b.mode(.006,f*mult,.095,level,17,.012)
-        b.thud(.008,133,.41)
+        # Pure musical chord / resonant vocal chime
+        b.chord(.004, (f, f*1.25, f*1.5), .12, .75, .018)
+        b.mode(.005, f*2.0, .095, .36, 12, .006)
     elif kind == 'metal':
-        b.wood(0,f*.72,.63)
-        b.glass(.016,f,.79)
-        b.glass(.065,f*1.63,.39)
-        b.sweep(.014,.13,2500,600,.52,.25,.18)
+        # Sharp metallic anvil clang + bright ring
+        b.fm(0, f*1.35, 2.41, 4.6, .14, .95, bend=-35)
+        b.fm(.018, f*2.15, 3.17, 3.2, .10, .62)
+        b.wood(0, f*.95, .55)
     elif kind == 'engine':
-        b.sweep(.003,.245,105,f*2,.78,.34,.5,9)
-        for ratio in (1,1.5,2,3):
-            b.mode(.029,f*ratio,.069,.43,f*1.65,.008)
-        b.wood(.111,312,.56)
+        # Gritty mechanical rev + rhythmic sawtooth hum
+        b.pulse(.003, f*.95, .17, .92, drive=4.8, bend=f*1.9)
+        b.pulse(.075, f*1.45, .12, .68, drive=4.2, bend=-f*.5)
+        b.sweep(.004, .22, 140, f*2.6, .62, .25, .45, 16)
     elif kind == 'light':
-        b.sweep(.002,.228,660,2140,.69,.36,.35)
-        b.grains(.016,.215,f*2.2,26,.42)
-        for i,r in enumerate((1,1.52,1.98)):
-            b.glass(.007+i*.041,f*r,.5/(i+1))
+        # Sparkling major-7th fairy chime shimmer
+        b.chord(.003, (f, f*1.25, f*1.5, f*1.875), .11, .72, .024)
+        b.grains(.015, .19, f*3.0, 24, .36)
     elif kind == 'space':
-        b.sweep(.002,.29,f*.61,f*3,.87,.19,.38)
-        b.sweep(.046,.23,872,173,.67,.21,.21)
-        for h in (1,1.015,1.5):
-            b.mode(.019,f*h,.119,.47,-f*.55,.035)
+        # Deep sci-fi warp shimmer & cosmic FM sweep
+        b.fm(.004, f*1.1, 1.5, 3.8, .18, .82, bend=f*1.8)
+        b.fm(.045, f*1.65, 2.5, 2.6, .15, .58, bend=-f*1.1)
+        b.sweep(.004, .26, f*.65, f*3.6, .65, .18, .35, 9)
     elif kind == 'fire':
-        b.thud(.004,f*.74,1.12)
-        b.sweep(.003,.31,910,164,1,.72,.09,5)
-        b.grains(.005,.244,1408,49,.61)
+        # Heavy explosive sub-boom + roaring flame crackle
+        b.thud(.002, max(72, f*.62), 1.35)
+        b.sweep(.003, .30, 1250, 130, 1.05, .62, .07, 7)
+        b.grains(.006, .24, 2100, 52, .72)
     elif kind == 'electric':
-        for t,r in ((0,1),(.028,1.5),(.081,.77)):
-            b.sweep(t,.088,4*f*r,f*.57,.81,.29,.09,8)
-            b.grains(t,.065,f*2.4,14,.75)
-        b.thud(.015,155,.63)
+        # High-voltage laser zap + sharp plasma crackle
+        for t, r in ((0, 1.15), (.034, 1.75), (.082, .85)):
+            b.pulse(t, f*r, .055, .86, drive=5.2, bend=-f*r*.68)
+            b.grains(t, .052, f*3.2, 16, .65)
+        b.slash(.005, f*4.0, f*.6, .11, .75)
     elif kind == 'signal':
-        b.sweep(.001,.144,227,f*3,.88,.22,.51)
-        b.sweep(.06,.19,f*2,203,.69,.48,.39)
-        b.mode(.024,f,.082,.44,f)
-        b.grains(.037,.132,1570,22,.56)
+        # Crisp radar ping + sci-fi telemetry sweep
+        b.fm(.002, f*1.5, 2.0, 2.5, .10, .82, bend=f*1.4)
+        b.fm(.068, f*2.2, 2.0, 1.8, .09, .62, bend=-f*.8)
+        b.sweep(.004, .18, 320, f*3.5, .62, .16, .42, 11)
     else:
         raise ValueError(kind)
     return b
@@ -252,57 +293,58 @@ concert 224 720 .66 strings .011,.06,.096,.122
 
 def gesture(start, end, rise, pattern, times, name):
     b = Foley(name,.345)
-    b.sweep(0,.258,start,end,.82,.31,rise)
-    b.sweep(.034,.213,start*.45,end*.63,.56,.47,rise)
+    b.sweep(0,.24,start,end,.68,.28,rise)
     if pattern=='dragon':
-        b.sweep(.055,.249,602,129,1.1,.22,.35,14)
-        b.mode(.046,118,.101,.6,175,.019)
+        b.pulse(.032, 132, .19, .95, drive=4.2, bend=240)
+        b.sweep(.045, .24, 720, 125, .95, .20, .35, 16)
     elif pattern=='ratchet':
-        b.sweep(.033,.197,122,430,1,.18,.62,12)
-        b.thud(.174,123,.97)
+        b.sweep(.030, .19, 160, 540, .85, .18, .62, 14)
+        b.thud(.170, 120, 1.05)
     elif pattern=='shutter':
-        b.wood(.169,194,1.24)
-        b.wood(.201,368,.69)
+        b.wood(.160, 260, 1.25)
+        b.wood(.195, 480, .82)
     elif pattern=='fan':
-        b.sweep(.039,.228,234,1670,1.15,.44,.64)
-        b.grains(.107,.154,967,30,.26,True)
+        b.sweep(.032, .22, 320, 2200, 1.15, .36, .60)
+        b.grains(.090, .15, 1650, 32, .42, True)
     elif pattern=='bind':
-        b.thud(.207,132,.93)
-        b.wood(.209,262,.66)
+        b.thud(.195, 128, 1.02)
+        b.wood(.200, 340, .78)
     elif pattern=='wave':
-        b.grains(.018,.253,932,52,.29,True)
-        b.sweep(.024,.287,200,718,.91,.6,.55,7)
+        b.grains(.015, .24, 1200, 52, .45, True)
+        b.sweep(.020, .27, 240, 1080, .92, .48, .52, 8)
     elif pattern=='radio':
-        b.grains(.004,.229,2082,59,.66)
+        b.grains(.004, .22, 2600, 56, .62)
     for j,t in enumerate(times):
-        f = 235+j*47
+        f = 280+j*68
         if pattern in ('click','ratchet','shutter','fan','dragon'):
-            b.wood(t,f,.8)
+            b.wood(t, f, .92)
         elif pattern in ('bind','page'):
-            b.sweep(t,.11,1900,563,.98,.51,.2,3)
-            b.grains(t,.059,1410,15,.68)
+            b.sweep(t, .095, 2400, 680, .96, .42, .18, 4)
+            b.grains(t, .055, 2200, 16, .72)
         elif pattern=='metal':
-            b.glass(t,f*1.75,.62)
+            b.fm(t, f*2.1, 2.41, 3.6, .085, .82)
         elif pattern in ('petal','wave'):
-            b.grains(t,.088,1152,10,.47,pattern=='wave')
+            b.chord(t, (f*2.2, f*2.75), .075, .52, .012)
+            b.grains(t, .08, 1650, 10, .42, pattern=='wave')
         elif pattern=='cut':
-            b.sweep(t,.103,2570,327,1.35,.24,.19)
-            b.sweep(t,.087,747,184,.81,.27,.22)
+            b.slash(t, 3100, 360, .11, 1.15)
         elif pattern=='fall':
-            b.sweep(t,.169,1437,184,1,.15,.61)
+            b.pulse(t, 420, .12, .85, drive=3.0, bend=-320)
+            b.sweep(t, .15, 1750, 165, .88, .15, .58)
         elif pattern in ('hum','binary','strings'):
-            h = (196,294,392,493.88)[j]
-            b.mode(t,h,.081,.69,-48,.018)
-            b.mode(t,h*2.01,.067,.33,-21,.01)
+            h = (220, 330, 440, 554.37)[j % 4]
+            b.fm(t, h, 2.0, 1.6, .095, .78, bend=-28)
         elif pattern=='beat':
-            b.thud(t,127,.95)
+            b.thud(t, 118, 1.18)
         elif pattern in ('radio','beam'):
-            b.mode(t,231+j*81,.058,.56,431,.008)
-            b.sweep(t,.092,1500,372,.9,.1,.55,11)
+            b.fm(t, 360+j*120, 2.0, 3.2, .085, .86, bend=520)
+            b.sweep(t, .085, 2100, 410, .75, .12, .48, 13)
         elif pattern=='pull':
-            b.sweep(t,.167,211,1477,1,.12,.88)
+            b.fm(t, 180+j*55, 1.5, 2.4, .14, .82, bend=680)
+            b.sweep(t, .16, 220, 1950, .86, .14, .82)
         elif pattern=='wash':
-            b.sweep(t,.156,1432,327,.84,.49,.53,3)
+            b.sweep(t, .15, 1850, 340, .84, .42, .48, 5)
+            b.mode(t, f*1.2, .065, .42, bend=-f*.3)
         else:
             raise ValueError(pattern)
     return b

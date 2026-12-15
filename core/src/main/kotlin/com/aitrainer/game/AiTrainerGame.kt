@@ -39,6 +39,10 @@ import com.aitrainer.game.battle.ParryReady
 import com.aitrainer.game.battle.Phase
 import com.aitrainer.game.battle.Side
 import com.aitrainer.game.battle.SkillSheet
+import com.aitrainer.game.world.BossGates
+import com.aitrainer.game.world.ReplayRules
+import com.aitrainer.game.world.WorldState
+import com.aitrainer.game.world.WorldTree
 
 /**
  * 安卓版主程序。
@@ -140,6 +144,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var cast: SkillFx? = null
     private val feedback = BattleFeedback()
     private var premiere = true
+    private var introGuide = false
+    private var introPage = 0
+    private var introActorIdx = 0
+    private var introBossIdx = 0
+    private var introBill = 0.0
+    private var introTier = 0
+    private var introLastHit = ""
+    private var introPulseT = 0f
+    private val introActors = listOf("doubao", "gpt", "kimi", "deepseek", "claude")
+    private val introBosses = listOf("altman", "liang", "musk", "jensen")
     private var moment: MarketMoment? = null
     private var pendingSkill = 0
     private var archive: List<MarketMoment> = emptyList()
@@ -160,9 +174,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
 
     private val stepDuration=.185f
+    private enum class WorldView { TREE, BOARD }
+    private var worldView: WorldView? = null
+    private var treeSel: String = WorldTree.PLAZA
+    private val worldTextures = mutableMapOf<String, Texture?>()
+    private fun spentNano(): Long = totalSpend * Market.USD + fraction
     private val topPad get() = min(pad,34f)
-    private val mapOpen get() = scene=="MAP" && !storyBusy() && !preview && !premiere &&
-        guide==null && archive.isEmpty() && !settings
+    private val mapOpen get() = scene=="MAP" && !storyBusy() && !preview && !premiere && !introGuide &&
+        worldView == null && !world.inInterior && guide==null && archive.isEmpty() && !settings
     private var posePointer = -1
     private var poseStart = 0f
     private var poseStartIndex = 0
@@ -224,6 +243,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var questIdx = 0           // 主线进行到第几段（0 = 去协会报到）
     private var teamLv = Story.START_LV // 队伍等级：每过一段主线全队 +2
     private var starter = ""           // 开局选的搭档
+    /** 多地图状态（当前图、是否在大厦里、已解锁/通关的 Boss 节点、重打胜场），见 world/WorldState.kt */
+    var world = com.aitrainer.game.world.WorldState()
     private var drinks = Story.DRINKS  // 能量饮料（战斗里回血，每过一段主线补满）
     private var lastRegion = ""
     private var stepsSinceSave = 0
@@ -331,6 +352,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (playerName.isBlank()) {
             scene = "CREATE"
             message = t("msg.welcomeNew")
+            if (!prefs.getBoolean("seenGuide", false)) {
+                introGuide = true
+                introPage = 0
+                preloadIntroAudio()
+            }
         } else if (totalSpend >= budgetCap) {
             scene = "END"
             message = t("end.cardDeclined", playerName, bill())
@@ -352,7 +378,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 }
                 touchVec.set(screenX.toFloat(), screenY.toFloat(), 0f)
                 viewport.unproject(touchVec)
-                if (!settings && !preview && inspectId!=null &&
+                if (!settings && !preview && !introGuide && inspectId!=null &&
                     touchVec.y in 280f..443f && posePointer<0) {
                     poseStart=touchVec.x
                     poseStartIndex=galleryPose
@@ -420,7 +446,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
 
             override fun keyDown(keycode: Int): Boolean {
-                if (settings || premiere || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
+                if (settings || premiere || introGuide || worldView != null || world.inInterior || guide != null || teamView || archive.isNotEmpty() || preview || scene != "MAP") return false
                 path.clear()
                 if (talk != null && (keycode == Input.Keys.SPACE || keycode == Input.Keys.ENTER)) { nextStep(); return true }
                 when (keycode) {
@@ -572,6 +598,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 platform?.logError("Sound $name", e)
             }
         }
+    }
+
+    private fun preloadActorAudio(actorId: String, rank: Int = rankOf(actorId)) {
+        val def = cards[actorId] ?: return
+        val skills = buildList {
+            def.skills.forEach { add(it.id) }
+            if (actorId in market.profiles) add("art.$rank")
+        }
+        battleAudio.preloadActor(actorId, skills, rank)
+    }
+
+    private fun preloadIntroAudio() {
+        val lightSkill = cards["gpt"]?.skills?.firstOrNull()?.id ?: "guard"
+        battleAudio.preloadActor("gpt", listOf(lightSkill, "signature"), 11)
+        battleAudio.preloadActor("doubao", listOf(cards["doubao"]?.skills?.firstOrNull()?.id ?: "signature"), 0)
     }
 
     private fun loadMusic() {
@@ -841,11 +882,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val reg = Story.regionAt(px, py)
         if (reg != lastRegion) {
             lastRegion = reg
+            if (WorldTree.has(reg) && !world.inInterior) world = world.enter(reg, px, py)
             message = t("region.$reg") + "\n" + t("region.$reg.hint")
         }
         val q = curQuest()
         if (q != null && q.npc == null && px == q.atX && py == q.atY) {
             heldDir = null
+            if (q.boss != null) {
+                val nodeId = WorldTree.nodeForQuest(q.id)?.id
+                if (nodeId != null && WorldTree.interiorOf(nodeId) != null) {
+                    enterBuildingInterior(nodeId)
+                    return
+                }
+            }
             sceneCard = q
             rebuildButtons()
             return
@@ -867,7 +916,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         if (ch == 'D') {
             val b = Story.BUILDINGS.firstOrNull { it.doorX == px && it.doorY == py }
-            if (b != null) message = t("bld.${b.id}") + "\n" + t("place.${b.id}")
+            if (b != null) {
+                if (path.isEmpty() && WorldTree.interiorOf(b.id) != null) {
+                    heldDir = null
+                    enterBuildingInterior(b.id)
+                    return
+                }
+                message = t("bld.${b.id}") + "\n" + t("place.${b.id}")
+            }
         } else if (ch == 'H') {
             heldDir = null
             val need = party.filter { it.hp < it.hpMax }
@@ -1089,6 +1145,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         scene = "BATTLE"
         battleMenu = "MAIN"
         introT = 1.6f
+        party.getOrNull(activeIdx)?.let { preloadActorAudio(it.def.id) }
+        foe?.let { preloadActorAudio(it.def.id) }
         message = s.intro()
         rebuildButtons()
         updateMusic()
@@ -1208,6 +1266,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (unit.hp > 0) {
                     val old = party[activeIdx]
                     activeIdx = i
+                    preloadActorAudio(unit.def.id)
                     if (unit !== old) message = t("switch.ok",playerName,name(old),name(unit))
                     battleMenu = "MAIN"
                     rebuildButtons()
@@ -1508,6 +1567,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         prefs.putString("party", party.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
         prefs.putString("bench", bench.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
         prefs.putInteger("active", activeIdx)
+        world = world.reconcile(questIdx)
+        prefs.putString("world", world.encode())
         prefs.flush()
     }
 
@@ -1538,6 +1599,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         readList("bench", bench)
         activeIdx = prefs.getInteger("active", 0).coerceIn(0, max(0, party.size - 1))
         lastRegion = Story.regionAt(px, py)
+        world = com.aitrainer.game.world.WorldState.decode(prefs.getString("world", ""), questIdx, px, py)
     }
 
     // ==================== 存档文件（需求 #18） ====================
@@ -1569,7 +1631,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             activeIdx = activeIdx,
             freeBalls = 0,
             maxBalls = 0,
-            story = SaveFile.StoryState(questIdx, teamLv, starter, drinks)
+            story = SaveFile.StoryState(questIdx, teamLv, starter, drinks),
+            world = world.reconcile(questIdx).encode()
         )
         val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" } +
             (if (bench.isEmpty()) "" else "（" + t("team.bench", bench.size) + "）")
@@ -1652,6 +1715,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             px = Story.START_X; py = Story.START_Y
         }
         lastRegion = Story.regionAt(px, py)
+        world = com.aitrainer.game.world.WorldState.decode(d.world, q, d.px, d.py)
         script.clear()
         talk = null
         choice = null
@@ -1696,10 +1760,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             settingsButtons()
             return
         }
+        if (introGuide) {
+            introGuideButtons()
+            return
+        }
         val inset=if(mapOpen || premiere && !preview || scene=="BATTLE" && battleMenu !in listOf("JOB","LIVE")) topPad else 0f
         action(231,451+inset.toInt(),34,26,t("prefs.short"),0) {
             heldDir = null
             battleAudio.stop()
+            battleAudio.preloadAudition()
             settings = true
             notice = ""
             rebuildButtons()
@@ -1714,6 +1783,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             previewButtons()
             return
         }
+        worldView?.let {
+            if (it == WorldView.TREE) worldTreeButtons() else plazaBoardButtons()
+            return
+        }
+        if (scene == "MAP" && !premiere && world.inInterior && !storyBusy() && !teamView && guide == null && archive.isEmpty()) {
+            interiorButtons()
+            return
+        }
         guide?.let {
             guideButtons(it)
             return
@@ -1723,6 +1800,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         if (premiere) {
+            buttons.add(Btn(Rectangle(204f, 338f, 52f, 26f), t("intro.btn"), 1) { openIntroGuide() })
             buttons.add(Btn(Rectangle(20f, 68f, 230f, 46f), t(if (scene == "CREATE") "live.start" else "live.resume"), 2) {
                 premiere = false
                 rebuildButtons()
@@ -1734,6 +1812,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         when (scene) {
             "CREATE" -> {
+                buttons.add(Btn(Rectangle(147f, 451f + inset, 44f, 26f), t("intro.btn"), 1) { openIntroGuide() })
                 buttons.add(Btn(Rectangle(199f, 8f, 63f, 32f), t("lab"), 0) { openPreview() })
                 buttons.add(Btn(Rectangle(16f, 154f, 238f, 32f), "", 1) { askName() })
                 fun row(y: Float, prev: () -> Unit, next: () -> Unit) {
@@ -1787,6 +1866,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     action(9,400+topPad.toInt(),166,34,"",-1) { followQuest() }
                     action(10,359+topPad.toInt(),62,29,t("guide.SEASON"),0) { openGuide(Guide.SEASON) }
                     if (questIdx>1) action(76,359+topPad.toInt(),48,29,t("live.archive"),0) { openArchive() }
+                    action(130,359+topPad.toInt(),58,29,t("world.boardBtn"),1) { openWorldView(WorldView.BOARD) }
+                    action(192,359+topPad.toInt(),66,29,t("world.treeBtn"),2) { openWorldView(WorldView.TREE) }
                     fun dock(i: Int,label: String,press: ()->Unit) =
                         action(3+53*i,6-topPad.toInt(),52,50,label,10+i,press)
                     dock(0,t("nav.cards")) { openGuide(Guide.CARDS) }
@@ -2014,6 +2095,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     internal fun renderFrame(dt: Float) {
         animT += dt
+        if (introPulseT > 0f) introPulseT = max(0f, introPulseT - dt)
+        battleAudio.tick(dt)
         if (settings) {
             Gdx.gl.glClearColor(0f,0f,0f,1f)
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
@@ -2022,6 +2105,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             batch.projectionMatrix = cam.combined
             drawSettings()
             drawButtons()
+            return
+        }
+        if (introGuide) {
+            Gdx.gl.glClearColor(0f,0f,0f,1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+            viewport.apply()
+            shapes.projectionMatrix = cam.combined
+            batch.projectionMatrix = cam.combined
+            drawIntroGuide()
+            drawButtons()
+            if (!booted) {
+                booted = true
+                platform?.markBoot("ok")
+            }
             return
         }
         feedback.tick(dt)
@@ -2068,6 +2165,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
         }
         when {
+            worldView == WorldView.TREE -> drawWorldTree()
+            worldView == WorldView.BOARD -> drawPlazaBoard()
+            scene == "MAP" && !premiere && world.inInterior && !storyBusy() && !teamView && guide == null && archive.isEmpty() -> drawBuildingInterior()
             guide != null && !preview -> drawGuide(requireNotNull(guide))
             archive.isNotEmpty() -> drawMoment(archive[page], true)
             premiere && !preview -> drawPremiere()
@@ -2133,7 +2233,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun tickWalk(dt: Float) {
         if (path.isEmpty()) return
-        if (scene != "MAP" || storyBusy() || preview || guide != null || archive.isNotEmpty()) {
+        if (scene != "MAP" || storyBusy() || preview || guide != null || archive.isNotEmpty() || worldView != null || world.inInterior) {
             path.clear()
             return
         }
@@ -2411,6 +2511,515 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val a=if(down) clearInk else hud.deep
         val b=if(down) hud.deep else clearInk
         shapes.rect(0f,y,VW,h,a,a,b,b)
+    }
+
+    private fun openIntroGuide() {
+        heldDir = null
+        battleAudio.stop()
+        introGuide = true
+        introPage = 0
+        introBill = 0.0
+        introTier = 0
+        introLastHit = ""
+        introPulseT = 0f
+        preloadIntroAudio()
+        rebuildButtons()
+    }
+
+    private fun closeIntroGuide(enterNow: Boolean = false) {
+        introGuide = false
+        battleAudio.stop()
+        Gdx.app.getPreferences("ai_trainer_save").putBoolean("seenGuide", true).flush()
+        if (enterNow && scene == "CREATE") premiere = false
+        rebuildButtons()
+    }
+
+    private fun introGuideButtons() {
+        buttons.add(Btn(Rectangle(166f, 448f, 34f, 26f), I18n.lang.short, 0) { switchLang() })
+        buttons.add(Btn(Rectangle(204f, 448f, 52f, 26f), t("intro.skip"), 0) { closeIntroGuide(false) })
+        when (introPage) {
+            0 -> buttons.add(Btn(Rectangle(24f, 232f, 222f, 28f), t("intro.p0.act"), 1) {
+                introActorIdx = (introActorIdx + 1) % introActors.size
+                introPulseT = 0.35f
+            })
+            1 -> {
+                buttons.add(Btn(Rectangle(24f, 232f, 106f, 28f), t("intro.p1.light"), 1) {
+                    introBill += 0.12
+                    introLastHit = t("intro.p1.resLight")
+                    introPulseT = 0.28f
+                    if (effectsOn) {
+                        val sk = cards["gpt"]?.skills?.firstOrNull()?.id ?: "guard"
+                        battleAudio.audition(effectsVolume, "gpt", sk, 0, false)
+                    }
+                })
+                buttons.add(Btn(Rectangle(140f, 232f, 106f, 28f), t("intro.p1.heavy"), 2) {
+                    introBill += 18.50
+                    introTier = (introTier + 1).coerceAtMost(Market.gates.lastIndex)
+                    introLastHit = t("intro.p1.resHeavy")
+                    introPulseT = 0.42f
+                    if (effectsOn) battleAudio.audition(effectsVolume, "gpt", "signature", 11, true)
+                })
+            }
+            2 -> buttons.add(Btn(Rectangle(24f, 232f, 222f, 28f), t("intro.p2.act"), 1) {
+                introBossIdx = (introBossIdx + 1) % introBosses.size
+                introPulseT = 0.35f
+            })
+        }
+        if (introPage > 0) {
+            buttons.add(Btn(Rectangle(16f, 18f, 96f, 42f), t("intro.prev"), 0) {
+                introPage--
+                rebuildButtons()
+            })
+        }
+        if (introPage < 3) {
+            val x = if (introPage == 0) 16f else 122f
+            val w = if (introPage == 0) 238f else 132f
+            buttons.add(Btn(Rectangle(x, 18f, w, 42f), t("intro.next"), 2) {
+                introPage++
+                rebuildButtons()
+            })
+        } else {
+            buttons.add(Btn(Rectangle(122f, 18f, 132f, 42f), t("intro.start"), 2) {
+                closeIntroGuide(true)
+            })
+        }
+    }
+
+    private fun drawIntroText(text: String, x: Float, topY: Float, width: Float, color: Color, scale: Float = 0.9f, align: Int = Align.left) {
+        font.data.setScale(scale)
+        layout.setText(font, text, color, width, align, true)
+        font.draw(batch, layout, x, topY)
+        font.data.setScale(1f)
+    }
+
+    private fun drawIntroGuide() {
+        studioLights()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.pill(14f, 449f, 108f, 24f, hud.panel)
+        hud.plate(14f, 224f, 242f, 182f, hud.mint, hud.panel)
+        hud.plate(14f, 92f, 242f, 122f, hud.line, hud.deep)
+        if (introPage == 1) {
+            hud.pill(22f, 376f, 226f, 22f, hud.deep)
+        } else if (introPage == 3) {
+            hud.pill(22f, 348f, 226f, 46f, hud.raised)
+            hud.pill(22f, 294f, 226f, 46f, hud.raised)
+            hud.pill(22f, 240f, 226f, 46f, hud.raised)
+        }
+        for (i in 0..3) {
+            shapes.color = if (i == introPage) hud.mint else hud.line
+            shapes.circle(114f + i * 14f, 75f, if (i == introPage) 3.8f else 2.5f, 16)
+        }
+        shapes.end()
+
+        val hop = if (introPulseT > 0f) sin(introPulseT * 24f) * 5f else 0f
+        batch.begin()
+        hud.label(t("intro.badge", introPage + 1), 14f, 461f, 108f, hud.mint, 10.5f)
+        drawIntroText(t("intro.p$introPage.title"), 14f, 434f, 242f, hud.amber, 1.25f, Align.center)
+
+        when (introPage) {
+            0 -> {
+                val actorId = introActors[introActorIdx]
+                drawIntroText(t("intro.p0.tag"), 20f, 397f, 230f, hud.amber, 0.85f, Align.center)
+                book.paint(book.portrait(actorId), 66f, 268f + abs(hop), 102f, 82f)
+                drawIntroText(t("intro.p0.say.$actorId"), 114f, 368f, 132f, Color.WHITE, 0.9f)
+            }
+            1 -> {
+                val cents = (introBill * 100.0).roundToInt()
+                val billStr = "${cents / 100}.${(cents % 100).toString().padStart(2, '0')}"
+                drawIntroText(t("intro.p1.bill", billStr, introTier), 24f, 392f, 222f, hud.amber, 0.88f, Align.center)
+                book.paint(book.portrait("gpt"), 64f, 268f + abs(hop), 98f, 78f)
+                val info = introLastHit.ifEmpty { t("intro.p1.hint") }
+                drawIntroText(info, 110f, 362f, 136f, if (introLastHit.isEmpty()) hud.muted else hud.mint, 0.9f)
+            }
+            2 -> {
+                val bossId = introBosses[introBossIdx]
+                drawIntroText(t("intro.p2.tag"), 20f, 397f, 230f, hud.mint, 0.82f, Align.center)
+                book.paint(book.portrait(bossId), 66f, 268f + abs(hop), 102f, 82f)
+                drawIntroText(t("intro.p2.boss.$bossId"), 114f, 368f, 132f, Color.WHITE, 0.9f)
+            }
+            else -> {
+                drawIntroText(t("intro.p3.s1"), 30f, 384f, 210f, Color.WHITE, 0.88f)
+                drawIntroText(t("intro.p3.s2"), 30f, 330f, 210f, hud.mint, 0.88f)
+                drawIntroText(t("intro.p3.s3"), 30f, 276f, 210f, hud.amber, 0.88f)
+            }
+        }
+        drawIntroText(t("intro.p$introPage.body"), 24f, 204f, 222f, Color.WHITE, 0.92f)
+        batch.end()
+    }
+
+    // ==================== 中央广场、无根径向系统发育树多图与大厦内部 Boss 场景 ====================
+
+    private fun openWorldView(view: WorldView) {
+        heldDir = null
+        path.clear()
+        sceneCard = null
+        worldView = view
+        treeSel = world.currentMapId.takeIf { WorldTree.has(it) } ?: WorldTree.PLAZA
+        rebuildButtons()
+    }
+
+    private fun closeWorldView() {
+        worldView = null
+        rebuildButtons()
+    }
+
+    private fun nodeEntrance(nodeId: String): Pair<Int, Int> {
+        val raw = when (nodeId) {
+            WorldTree.PLAZA -> Story.START_X to Story.START_Y
+            "jungle" -> 6 to 16
+            "xhq" -> Story.building("hq").let { (it.doorX - 1) to (it.doorY + 1) }
+            else -> Story.BUILDINGS.firstOrNull { it.id == nodeId }?.let { it.doorX to (it.doorY + 1) }
+                ?: (Story.START_X to Story.START_Y)
+        }
+        return if (Story.walkable(Story.tile(raw.first, raw.second))) raw else (Story.START_X to Story.START_Y)
+    }
+
+    private fun travelToNode(nodeId: String) {
+        if (!WorldTree.has(nodeId)) return
+        val (nx, ny) = nodeEntrance(nodeId)
+        px = nx
+        py = ny
+        lastRegion = Story.regionAt(px, py)
+        path.clear()
+        heldDir = null
+        worldView = null
+        sceneCard = null
+        world = world.enter(nodeId, px, py)
+        message = t("region.$nodeId") + "\n" + t("region.$nodeId.hint")
+        saveProgress()
+        rebuildButtons()
+    }
+
+    private fun enterBuildingInterior(nodeId: String) {
+        if (WorldTree.interiorOf(nodeId) == null) return
+        val (nx, ny) = nodeEntrance(nodeId)
+        px = nx
+        py = ny
+        lastRegion = Story.regionAt(px, py)
+        path.clear()
+        heldDir = null
+        worldView = null
+        sceneCard = null
+        world = world.enter(nodeId, px, py).enterInterior()
+        saveProgress()
+        rebuildButtons()
+    }
+
+    private fun leaveBuildingInterior() {
+        val cur = world.currentMapId
+        val (nx, ny) = nodeEntrance(cur)
+        if (Story.tile(px, py) == 'D') {
+            px = nx
+            py = ny
+        }
+        world = world.leaveInterior()
+        saveProgress()
+        rebuildButtons()
+    }
+
+    private fun startInteriorChallenge(nodeId: String, check: BossGates.Check) {
+        val q = Story.QUESTS.firstOrNull { it.id == check.gate.questId } ?: return
+        when (check.status) {
+            BossGates.Status.READY -> {
+                world = world.unlock(nodeId).leaveInterior()
+                saveProgress()
+                startQuest(q)
+            }
+            BossGates.Status.CLEARED -> {
+                val oldWins = world.wins(nodeId)
+                val replayBoss = ReplayRules.opponent(q.id, starter, teamLv, oldWins)
+                world = world.leaveInterior()
+                saveProgress()
+                runScript(listOf(
+                    Step.Fight(replayBoss.foe, replayBoss.lv, replayBoss, side = true, event = q.id) {
+                        t("battle.bossIn", t("boss.${replayBoss.id}.title"), cardName(replayBoss.foe), replayBoss.lv)
+                    },
+                    Step.Do {
+                        val loot = ReplayRules.reward(oldWins, drinks)
+                        world = world.winReplay(nodeId)
+                        drinks += loot.drinks
+                        message = t("world.replayWin", cardName(replayBoss.foe), loot.drinks, world.wins(nodeId))
+                        saveProgress()
+                    }
+                ))
+            }
+            else -> {}
+        }
+    }
+
+    private fun formatUsd(usd: Long): String {
+        val s = usd.toString()
+        val sb = StringBuilder()
+        for (i in s.indices) {
+            if (i > 0 && (s.length - i) % 3 == 0) sb.append(',')
+            sb.append(s[i])
+        }
+        return sb.toString()
+    }
+
+    private fun starsText(stars: Int): String = "★".repeat(stars.coerceIn(1, 5)) + "☆".repeat((5 - stars).coerceAtLeast(0))
+
+    private fun dirLabel(nodeId: String): String {
+        val code = WorldTree.direction(nodeId)
+        return if (code.isEmpty()) t("world.plazaBtn") else t("world.dir.$code")
+    }
+
+    private fun treeNodeCenter(nodeId: String): Pair<Float, Float> {
+        val (ux, uy) = WorldTree.position(nodeId)
+        return (135f + ux.toFloat() * 50f).coerceIn(38f, 232f) to (300f + uy.toFloat() * 52f).coerceIn(206f, 392f)
+    }
+
+    private fun drawWorldBg(artKey: String, legacyBg: String, x: Float, y: Float, w: Float, h: Float) {
+        val custom = worldTextures.getOrPut(artKey) {
+            val jpg = Gdx.files.internal("art/world/$artKey.jpg")
+            val png = Gdx.files.internal("art/world/$artKey.png")
+            val handle = when {
+                jpg.exists() -> jpg
+                png.exists() -> png
+                else -> null
+            }
+            handle?.let {
+                Texture(it).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+            }
+        }
+        val bgKey = legacyBg.substringAfterLast('/').substringBeforeLast('.')
+        val tex = custom ?: bgs[bgKey] ?: bgs[legacyBg] ?: bgs["premiere"] ?: return
+        batch.draw(tex, x, y, w, h)
+    }
+
+    private fun worldTreeButtons() {
+        for (n in WorldTree.NODES) {
+            val (cx, cy) = treeNodeCenter(n.id)
+            buttons.add(Btn(Rectangle(cx - 24f, cy - 16f, 48f, 32f), "", -1) {
+                treeSel = n.id
+                rebuildButtons()
+            })
+        }
+        val sel = WorldTree.node(treeSel) ?: WorldTree.node(WorldTree.PLAZA)!!
+        if (sel.id == WorldTree.PLAZA) {
+            buttons.add(Btn(Rectangle(16f, 52f, 114f, 34f), t("world.openBoard"), 2) { openWorldView(WorldView.BOARD) })
+            buttons.add(Btn(Rectangle(140f, 52f, 114f, 34f), t("world.goMap"), 1) { travelToNode(WorldTree.PLAZA) })
+        } else if (WorldTree.interiorOf(sel.id) != null) {
+            buttons.add(Btn(Rectangle(16f, 52f, 114f, 34f), t("world.enterBld"), 2) { enterBuildingInterior(sel.id) })
+            buttons.add(Btn(Rectangle(140f, 52f, 114f, 34f), t("world.goMap"), 1) { travelToNode(sel.id) })
+        } else {
+            buttons.add(Btn(Rectangle(16f, 52f, 238f, 34f), t("world.goMap"), 2) { travelToNode(sel.id) })
+        }
+        buttons.add(Btn(Rectangle(16f, 12f, 114f, 32f), t("world.openBoard"), 0) { openWorldView(WorldView.BOARD) })
+        buttons.add(Btn(Rectangle(140f, 12f, 114f, 32f), t("btn.back"), 0) { closeWorldView() })
+    }
+
+    private fun drawWorldTree() {
+        studioLights()
+        val spent = spentNano()
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.plate(10f, 178f, 250f, 240f, hud.mint, hud.panel)
+        // Radial rings around Central Plaza hub
+        val (hx, hy) = treeNodeCenter(WorldTree.PLAZA)
+        shapes.setColor(0.28f, 0.52f, 0.74f, 0.14f)
+        shapes.ellipse(hx - 102f, hy - 102f, 204f, 204f, 64)
+        shapes.setColor(0.32f, 0.62f, 0.84f, 0.16f)
+        shapes.ellipse(hx - 52f, hy - 52f, 104f, 104f, 48)
+        // Phylogenetic radial branches from parent -> child
+        for (n in WorldTree.NODES) {
+            val pid = n.parent ?: continue
+            val (px1, py1) = treeNodeCenter(pid)
+            val (px2, py2) = treeNodeCenter(n.id)
+            val activeBranch = n.id == treeSel || pid == treeSel
+            shapes.color = if (activeBranch) hud.amber else hud.line
+            shapes.rectLine(px1, py1, px2, py2, if (activeBranch) 2.6f else 1.5f)
+        }
+        // Node circles
+        for (n in WorldTree.NODES) {
+            val (cx, cy) = treeNodeCenter(n.id)
+            val chk = BossGates.check(n.id, questIdx, spent, world)
+            val ring = when {
+                n.id == treeSel -> Color.WHITE
+                n.id == world.currentMapId -> hud.mint
+                chk == null -> hud.muted
+                chk.status == BossGates.Status.CLEARED -> hud.mint
+                chk.status == BossGates.Status.READY -> hud.amber
+                chk.status == BossGates.Status.NEED_SPEND -> hud.coral
+                else -> hud.line
+            }
+            val r = if (n.id == WorldTree.PLAZA) 16f else if (n.id == treeSel) 14f else 11.5f
+            shapes.color = ring
+            shapes.circle(cx, cy, r + 2f, 24)
+            shapes.color = if (n.id == WorldTree.PLAZA) hud.dusk else hud.deep
+            shapes.circle(cx, cy, r, 24)
+        }
+        // Selected node detail card
+        hud.plate(10f, 92f, 250f, 80f, hud.line, hud.deep)
+        shapes.end()
+
+        batch.begin()
+        drawIntroText(t("world.treeTitle"), 10f, 444f, 250f, hud.amber, 1.05f, Align.center)
+        drawIntroText(t("world.treeSub"), 10f, 428f, 250f, hud.muted, 0.78f, Align.center)
+        for (n in WorldTree.NODES) {
+            val (cx, cy) = treeNodeCenter(n.id)
+            val r = if (n.id == WorldTree.PLAZA) 16f else if (n.id == treeSel) 14f else 11.5f
+            val chk = BossGates.check(n.id, questIdx, spent, world)
+            if (chk != null) {
+                book.paint(book.portrait(chk.gate.foe), cx, cy - 9f, 18f, 18f)
+            } else {
+                drawIntroText(if (n.id == WorldTree.PLAZA) "HUB" else "WILD", cx - 18f, cy + 5f, 36f, hud.amber, 0.65f, Align.center)
+            }
+            val label = t("region.${n.id}").take(5)
+            val col = if (n.id == treeSel) hud.amber else if (n.id == world.currentMapId) hud.mint else Color.WHITE
+            drawIntroText(label, cx - 32f, cy - r - 3f, 64f, col, 0.70f, Align.center)
+        }
+        val sel = WorldTree.node(treeSel) ?: WorldTree.node(WorldTree.PLAZA)!!
+        val pathStr = WorldTree.pathFromPlaza(sel.id).joinToString(" → ") { t("region.$it").take(5) }
+        val chk = BossGates.check(sel.id, questIdx, spent, world)
+        if (chk != null) {
+            book.paint(book.portrait(chk.gate.foe), 42f, 98f, 64f, 52f)
+            drawIntroText("${t("region.${sel.id}")} (${dirLabel(sel.id)})", 74f, 165f, 178f, hud.amber, 0.88f)
+            drawIntroText(t("world.bossLabel", cardName(chk.gate.foe), chk.gate.recommendedLv), 74f, 148f, 178f, Color.WHITE, 0.8f)
+            val statusTxt = when (chk.status) {
+                BossGates.Status.READY -> t("world.status.READY")
+                BossGates.Status.CLEARED -> t("world.status.CLEARED")
+                BossGates.Status.NEED_SPEND -> t("world.status.NEED_SPEND", Market.money(chk.gapNano))
+                BossGates.Status.STORY_LOCKED -> t("world.status.STORY_LOCKED")
+            }
+            drawIntroText("${t("world.worth", formatUsd(chk.gate.thresholdUsd))} · ${starsText(chk.gate.stars)} · $statusTxt", 74f, 131f, 178f, hud.mint, 0.76f)
+            drawIntroText(t("world.path", pathStr), 74f, 114f, 178f, hud.muted, 0.74f)
+        } else {
+            drawIntroText("${t("region.${sel.id}")} (${dirLabel(sel.id)})", 20f, 164f, 230f, hud.amber, 0.92f)
+            drawIntroText(if (sel.id == WorldTree.PLAZA) t("world.hubTag") else t("world.wildTag"), 20f, 142f, 230f, Color.WHITE, 0.82f)
+            drawIntroText(t("world.path", pathStr), 20f, 118f, 230f, hud.muted, 0.78f)
+        }
+        batch.end()
+    }
+
+    private fun plazaBoardButtons() {
+        val rows = BossGates.board(questIdx, spentNano(), world)
+        rows.forEachIndexed { i, chk ->
+            val y = 342f - i * 48f
+            buttons.add(Btn(Rectangle(14f, y, 242f, 42f), "", -1) {
+                enterBuildingInterior(chk.gate.nodeId)
+            })
+        }
+        buttons.add(Btn(Rectangle(16f, 14f, 114f, 34f), t("world.treeBtn"), 1) { openWorldView(WorldView.TREE) })
+        buttons.add(Btn(Rectangle(140f, 14f, 114f, 34f), t("btn.back"), 0) { closeWorldView() })
+    }
+
+    private fun drawPlazaBoard() {
+        studioLights()
+        val spent = spentNano()
+        val rows = BossGates.board(questIdx, spent, world)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.pill(14f, 404f, 242f, 24f, hud.panel)
+        rows.forEachIndexed { i, chk ->
+            val y = 342f - i * 48f
+            val edge = when (chk.status) {
+                BossGates.Status.READY -> hud.amber
+                BossGates.Status.CLEARED -> hud.mint
+                BossGates.Status.NEED_SPEND -> hud.coral
+                BossGates.Status.STORY_LOCKED -> hud.line
+            }
+            hud.plate(14f, y, 242f, 42f, edge, hud.panel)
+        }
+        shapes.end()
+
+        batch.begin()
+        drawIntroText(t("world.boardTitle"), 10f, 448f, 250f, hud.amber, 1.05f, Align.center)
+        drawIntroText(t("world.boardSpend", Market.money(spent)), 14f, 421f, 242f, hud.mint, 0.86f, Align.center)
+        drawIntroText(t("world.boardHint"), 14f, 398f, 242f, hud.muted, 0.75f, Align.center)
+        rows.forEachIndexed { i, chk ->
+            val y = 342f - i * 48f
+            val g = chk.gate
+            book.paint(book.portrait(g.foe), 35f, y + 3f, 36f, 32f)
+            val dir = dirLabel(g.nodeId)
+            drawIntroText("${i + 1}. ${cardName(g.foe)} · ${t("region.${g.nodeId}")}", 56f, y + 37f, 138f, Color.WHITE, 0.8f)
+            drawIntroText("$dir · ${t("world.worth", formatUsd(g.thresholdUsd))} · ${starsText(g.stars)}", 56f, y + 19f, 142f, hud.amber, 0.74f)
+            val (badge, col) = when (chk.status) {
+                BossGates.Status.READY -> t("world.status.READY") to hud.amber
+                BossGates.Status.CLEARED -> {
+                    val w = world.wins(g.nodeId)
+                    (if (w > 0) t("world.wins", w) else t("world.status.CLEARED")) to hud.mint
+                }
+                BossGates.Status.NEED_SPEND -> t("world.status.NEED_SPEND", Market.money(chk.gapNano)) to hud.coral
+                BossGates.Status.STORY_LOCKED -> t("world.status.STORY_LOCKED") to hud.muted
+            }
+            drawIntroText(badge, 194f, y + 29f, 56f, col, 0.76f, Align.right)
+        }
+        batch.end()
+    }
+
+    private fun interiorButtons() {
+        val nodeId = world.currentMapId
+        val chk = BossGates.check(nodeId, questIdx, spentNano(), world)
+        if (chk != null && chk.canChallenge) {
+            val label = if (chk.status == BossGates.Status.CLEARED) t("world.replay") else t("scene.enterBoss")
+            buttons.add(Btn(Rectangle(16f, 108f, 238f, 34f), label, 2) {
+                startInteriorChallenge(nodeId, chk)
+            })
+            buttons.add(Btn(Rectangle(16f, 66f, 114f, 32f), t("world.openBoard"), 1) {
+                world = world.leaveInterior()
+                openWorldView(WorldView.BOARD)
+            })
+            buttons.add(Btn(Rectangle(140f, 66f, 114f, 32f), t("world.leaveBld"), 0) { leaveBuildingInterior() })
+        } else {
+            buttons.add(Btn(Rectangle(16f, 108f, 238f, 34f), t("world.openBoard"), 1) {
+                world = world.leaveInterior()
+                openWorldView(WorldView.BOARD)
+            })
+            buttons.add(Btn(Rectangle(16f, 66f, 238f, 32f), t("world.leaveBld"), 0) { leaveBuildingInterior() })
+        }
+        buttons.add(Btn(Rectangle(16f, 20f, 238f, 34f), t("world.treeBtn"), 0) {
+            world = world.leaveInterior()
+            openWorldView(WorldView.TREE)
+        })
+    }
+
+    private fun drawBuildingInterior() {
+        studioLights()
+        val nodeId = world.currentMapId
+        val interior = WorldTree.interiorOf(nodeId)
+        val spent = spentNano()
+        val chk = BossGates.check(nodeId, questIdx, spent, world)
+        batch.begin()
+        if (interior != null) {
+            drawWorldBg(interior.art.interior, interior.art.legacyBg, 12f, 224f, 246f, 186f)
+        }
+        batch.end()
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        // Architectural interior frame & boss stage floor spotlight
+        shapes.setColor(0.03f, 0.05f, 0.12f, 0.56f)
+        shapes.rect(12f, 224f, 246f, 186f)
+        shapes.setColor(0.42f, 0.78f, 0.88f, 0.22f)
+        shapes.ellipse(52f, 234f, 166f, 34f, 48)
+        hud.plate(12f, 150f, 246f, 70f, if (chk?.canChallenge == true) hud.amber else hud.coral, hud.deep)
+        shapes.end()
+
+        batch.begin()
+        drawIntroText(t("world.interiorTitle", t("region.$nodeId")), 12f, 444f, 246f, hud.amber, 1.02f, Align.center)
+        if (interior != null && chk != null) {
+            val bob = sin(animT * 2.4f) * 2.5f
+            book.paint(book.portrait(interior.bossFoe), 135f, 244f + bob, 148f, 120f)
+            drawIntroText(t("world.bossLabel", cardName(interior.bossFoe), chk.gate.recommendedLv), 20f, 424f, 230f, Color.WHITE, 0.85f, Align.center)
+            drawIntroText(
+                t("world.gateLine", formatUsd(chk.gate.thresholdUsd), starsText(chk.gate.stars)),
+                20f, 212f, 230f, hud.amber, 0.84f
+            )
+            drawIntroText(t("world.currentSpend", Market.money(spent)), 20f, 196f, 230f, hud.mint, 0.8f)
+            val detail = when (chk.status) {
+                BossGates.Status.READY -> t("world.readyMsg")
+                BossGates.Status.CLEARED -> {
+                    val w = world.wins(nodeId)
+                    val nextLv = ReplayRules.opponent(chk.gate.questId, starter, teamLv, w).lv
+                    t("world.clearedMsg", w, nextLv)
+                }
+                BossGates.Status.NEED_SPEND -> t("world.needSpendMsg", Market.money(chk.gapNano))
+                BossGates.Status.STORY_LOCKED -> t("world.storyLockedMsg", questTitle(), formatUsd(chk.gate.thresholdUsd))
+            }
+            drawIntroText(detail, 20f, 180f, 230f, if (chk.canChallenge) Color.WHITE else hud.coral, 0.78f)
+        }
+        batch.end()
     }
 
     private fun drawPremiere() {
@@ -2838,7 +3447,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         heldDir = null
         savedEffort = market.effort
         preview = true
-        previewSkill = cards.getValue(previewIds[previewIndex]).skills.lastIndex
+        val id = previewIds[previewIndex]
+        previewSkill = cards.getValue(id).skills.lastIndex
+        preloadActorAudio(id, previewRank)
         playPreview()
         rebuildButtons()
     }
@@ -2847,7 +3458,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val def = cards.getValue(previewIds[previewIndex])
         fun select(delta: Int) {
             previewIndex = (previewIndex + delta).mod(previewIds.size)
-            previewSkill = cards.getValue(previewIds[previewIndex]).skills.lastIndex
+            val id = previewIds[previewIndex]
+            previewSkill = cards.getValue(id).skills.lastIndex
+            preloadActorAudio(id, previewRank)
         }
         fun button(x: Float, y: Float, w: Float, label: String, selected: Boolean = false, action: () -> Unit) {
             buttons.add(Btn(Rectangle(x, y, w, 30f), label, if (selected) 2 else 0) {
@@ -2861,14 +3474,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         button(16f, 138f, 42f, "◀") { select(-1) }
         button(212f, 138f, 42f, "▶") { select(1) }
-        button(62f, 138f, 146f, name(def) + "  T+") { previewRank = (previewRank + 1) % Market.gates.size }
+        button(62f, 138f, 146f, name(def) + "  T+") {
+            previewRank = (previewRank + 1) % Market.gates.size
+            preloadActorAudio(def.id, previewRank)
+        }
         def.skills.forEachIndexed { i, sk ->
             button(16f + 122f * (i % 2), 106f - 32f * (i / 2), 116f, skillName(def, sk), i == previewSkill) { previewSkill = i }
         }
         button(138f,42f,116f,"T$previewRank · "+technique(def,previewRank).name,previewSkill==def.skills.size) {
             previewSkill = def.skills.size
         }
-        button(16f, 9f, 78f, "T$previewRank ↓") { previewRank = (previewRank - 1).mod(Market.gates.size) }
+        button(16f, 9f, 78f, "T$previewRank ↓") {
+            previewRank = (previewRank - 1).mod(Market.gates.size)
+            preloadActorAudio(def.id, previewRank)
+        }
         button(98f, 9f, 78f, t("effort.${market.effort}")) { market.effort = (market.effort + 1) % 4 }
         button(180f, 9f, 74f, t("btn.back")) { preview = false; market.effort = savedEffort }
     }
@@ -3210,6 +3829,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
 
         bgs.values.forEach { it.dispose() }
+        worldTextures.values.filterNotNull().forEach { it.dispose() }
+        worldTextures.clear()
         playerFront?.dispose()
         playerBack?.dispose()
         battleAudio.dispose()
