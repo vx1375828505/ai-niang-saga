@@ -47,11 +47,13 @@
 ## 给开发者看的
 
 ### 文件结构
+- [网页原型](../web/) — 脚本在 js，样式在 css，精灵预览入口为 _sprites.html
+- [像素导出](../art/pixel-exports/) — 像素图、预览和调色板
 - `index.html` — 竖屏单页布局、像素样式与场景切换（地图 / 战斗）
-- `world.js` / `world3d.js` — 剧情地图、区域与碰撞、主线触发和 3D 场景
-- `boss.js` / `events.js` — 年代系统、大新闻 Boss、新闻大屏
-- `game.js` — 战斗状态机、内容加载与跨集存档
-- `sprites.js` / `pose.js` / `anim.js` / `motion.js` / `statefx.js` / `accessory.js` / `vfx.js` — 统一渲染、姿势、动画、状态符号、配件与招式特效
+- `web/js/world.js` / `web/js/world3d.js` — 剧情地图、区域与碰撞、主线触发和 3D 场景
+- `web/js/boss.js` / `web/js/events.js` — 年代系统、大新闻 Boss、新闻大屏
+- `web/js/game.js` — 战斗状态机、内容加载与跨集存档
+- `web/js/sprites.js` / `web/js/pose.js` / `web/js/anim.js` / `web/js/motion.js` / `web/js/statefx.js` / `web/js/accessory.js` / `web/js/vfx.js` — 统一渲染、姿势、动画、状态符号、配件与招式特效
 - `content/cards.json` + `content/packs/` — 内容唯一真源与月度市场包（构建生成 `content/data.js`）
 - `android/` + `core/` — 安卓版（libGDX + Kotlin），和网页版读同一份 `content/`
 - `fusion-pixel.ttf` — 缝合像素字体（OFL-1.1）

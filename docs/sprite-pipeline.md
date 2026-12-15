@@ -5,6 +5,8 @@
 - 输出：**96×96 逻辑像素，14 色，1px 统一描边 #241a2a**
 - 游戏内显示：我方 1.75 倍（168px）、敌方 1.4 倍（134px）
 
+像素图、放大预览和调色板分别保存在 [sprites](../art/pixel-exports/sprites)、[previews](../art/pixel-exports/previews) 和 [palettes](../art/pixel-exports/palettes)。
+
 ## 命令
 ```bash
 # 1) 从原图裁出正面（左 1/3，去掉底部水印条）
@@ -16,7 +18,7 @@ PY2
 # 2) 像素化（flood fill 抠背景 + 紧裁 + 统一占比 + 量化 + 描边）
 python3 tools/chibi2pixel.py art/raw/KEY.png --size 96 --colors 14 --outline --bg white
 # 3) 接进游戏
-cp KEY_px96.png art/sprites/KEY.png
+cp art/pixel-exports/sprites/KEY_px96.png art/sprites/KEY.png
 ```
 
 ## 踩过的两个坑（别再犯）

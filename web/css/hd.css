@@ -2,7 +2,7 @@
    高清战斗画面（2026-12-10 起，替换像素战斗窗）
    设计稿：docs/mockups/demo/ ；整个战斗层按 390×844 设计，再整体缩放铺满屏幕
    ============================================================ */
-@font-face{font-family:KF;src:url(art/fonts/KenneyFuture.ttf)}
+@font-face{font-family:KF;src:url(../../art/fonts/KenneyFuture.ttf)}
 #battleScene.hd{position:fixed;inset:0;z-index:15;background:#05060c;display:flex;justify-content:center;align-items:center;overflow:hidden;
   font-family:system-ui,"PingFang SC","Noto Sans SC","Microsoft YaHei","WenQuanYi Zen Hei",sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
 #hdApp{position:relative;width:390px;height:844px;overflow:hidden;background:#000;transform-origin:center;flex:none}
