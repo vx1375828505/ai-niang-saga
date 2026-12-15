@@ -31,7 +31,10 @@ class BossBalanceTest {
     private data class Card(val id: String, val type: String, val hp: Int, val atk: Int, val df: Int, val skills: List<Skill>)
     enum class Play(val label: String) { RANDOM("随便打"), GUARD("会防大招"), SMART("认真打") }
     data class Run(var games: Int = 0, var wins: Int = 0, var turns: Int = 0, var kos: Int = 0, var ultKos: Int = 0,
-                   var ultSeen: Int = 0)
+                   var ultSeen: Int = 0, var revives: Int = 0)
+
+    /** 调试：非 null 时记下每一步 */
+    var trace: StringBuilder? = null
 
     private val root = JsonReader().parse(File("../content/cards.json").readText())
     private val rules = run {
@@ -78,13 +81,17 @@ class BossBalanceTest {
     /** 一场仗。rankOf：每位角色当时的档位；返回 (结果, 本场花费纳美元)。 */
     private fun fight(ids: List<String>, teamLv: Int, foe: Fighter, bossId: String?, mech: String?, side: Boolean,
                       play: Play, seed: Int, run: Run, market: Market, rankOf: (String) -> Int, drinks0: Int = 3,
-                      start: List<Fighter>? = null): Pair<List<Fighter>, Long> {
+                      start: List<Fighter>? = null, revives0: Int = 0, capital: Int = -1, bossHit: Int = 0): Pair<List<Fighter>, Long> {
         val rnd = Random(seed)
         val engine = BattleEngine(rules, rnd)
         val choose = Random(seed * 31 + 7)
-        var s = BattleState(start ?: ids.map { unit(it, teamLv) }, 0, foe, bossId, mech, sideFight = side)
+        var s = BattleState(start ?: ids.map { unit(it, teamLv) }, 0, foe, bossId, mech, sideFight = side, capital = capital,
+            bossHit = bossHit, bossAtk0 = if (bossHit > 0) foe.atk else 0)
         s = s.copy(intent = engine.planReply(foe, false, 0))
         var drinks = if (play == Play.SMART) drinks0 else 0
+        // 复活卡（不限次数，只受带了几张限制）：认真打时有人倒下、下回合不是大招、只剩一位或站场的快倒了，就把倒下的最强那位拉起来
+        var bag = Bag().add(Items.REVIVE, if (play == Play.SMART) revives0 else 0).first
+        var used = mapOf<String, Int>()
         var fee = 0L
         var won = false
         val sheets = ids.associateWith { id -> moves(id).map { SkillSheet.of(market, id, it, rankOf(id), false) } }
@@ -96,6 +103,24 @@ class BossBalanceTest {
             if (ultNext) run.ultSeen++
             fun ultDmg(f: Fighter) = f.hpMax * intent!!.pw / 100f * (if (mech == "distill" && f.id in Story.ACCUSED) 1.5f else 1f)
             var pick: Int? = null
+            // 只剩最后一位、或当前这位快倒了时才用（用卡占一回合，短仗里乱用反而亏）
+            val alive = s.party.count { it.hp > 0 }
+            val low = s.party[s.active].let { it.hp * 10 < it.hpMax * 3 }
+            if (play == Play.SMART && !ultNext && bag.has(Items.REVIVE) && s.party.any { it.hp <= 0 } && (alive == 1 || low)) {
+                val target = s.party.indices.filter { s.party[it].hp <= 0 }.maxBy { s.party[it].hpMax }
+                val r = BattleItems.use(Items.REVIVE, s.party, target, bag, used)
+                if (r.fail == null) {
+                    bag = r.bag; used = r.used; run.revives++
+                    s = s.copy(party = r.party)
+                    val before = s.party.count { it.hp > 0 }
+                    val (res, after) = engine.settleReply(s)
+                    run.turns++
+                    run.kos += before - after.party.count { it.hp > 0 }
+                    s = after
+                    if (res.outcome == Outcome.PARTY_WIPE || s.party.none { it.hp > 0 }) break
+                    continue
+                }
+            }
             if (ultNext && play != Play.RANDOM) {
                 val alive = s.party.withIndex().filter { it.value.hp > 0 }
                 val guards = alive.filter { guardIdx(it.value.id) >= 0 && it.value.hp > ultDmg(it.value) * .55f * 1.06f }
@@ -150,6 +175,7 @@ class BossBalanceTest {
             val before = s.party.map { it.hp > 0 }
             val activeBefore = s.active
             val (r, after) = engine.settleMove(s, BattleEngine.PlayerMove(list[idx]), Long.MAX_VALUE)
+            trace?.append("t$turn ${me.id} ${list[idx].skillId} -> foe ${after.foe.hp}/${after.foe.hpMax} party ${after.party.joinToString { "${it.id}:${it.hp}/${it.hpMax}" }} ${r.outcome}\n")
             val charge = r.playerCast?.charge?.amountNanoUsd ?: 0
             fee += charge
             market.charge(me.id, charge)
@@ -184,11 +210,90 @@ class BossBalanceTest {
         }
     }
 
-    private fun story(starter: String, q: Int, b: Story.Boss, tuned: Boolean, play: Play, games: Int): Run {
+    /** 主线老板的市值觉醒：打败萨姆·奥特曼（AiBosses.CAPITAL_UNLOCK）之后的主线老板都有 */
+    private fun storyCapital(q: Int): Int {
+        val node = BossGates.TABLE.firstOrNull { it.questId == Story.QUESTS[q].id }?.nodeId ?: return -1
+        val unlockQ = Story.QUESTS.indexOfFirst { it.id == AiBosses.of(AiBosses.CAPITAL_UNLOCK)!!.storyQuest }
+        return if (q > unlockQ) AiBosses.capitalPower(node, WorldState(beaten = setOf(AiBosses.CAPITAL_UNLOCK))) else -1
+    }
+
+    private fun story(starter: String, q: Int, b: Story.Boss, tuned: Boolean, play: Play, games: Int, revives: Int = 0): Run {
         val run = Run()
         val m = market()
-        for (seed in 1..games) fight(party(starter, q), lvAt(q), bossFoe(b, tuned), b.id, b.mech, false, play, seed, run, m, { era(q) })
+        // tuned = 新规则：走 AiBosses（校准血量、按百分比的普通招、市值觉醒），和游戏里打主线老板一样
+        val node = BossGates.TABLE.first { it.questId == Story.QUESTS[q].id }.nodeId
+        val w = WorldState(beaten = setOf(AiBosses.CAPITAL_UNLOCK))
+        val foe = if (tuned) AiBosses.fighter(unit(b.foe, b.lv), node, w) else bossFoe(b, false)
+        for (seed in 1..games) fight(party(starter, q), lvAt(q), foe, b.id, b.mech, false, play, seed, run, m, { era(q) },
+            revives0 = revives, capital = if (tuned) storyCapital(q) else -1, bossHit = if (tuned) AiBosses.hitPct(node, w) else 0)
         return run
+    }
+
+    private fun add(into: Run, r: Run) { into.games += r.games; into.wins += r.wins; into.turns += r.turns
+        into.kos += r.kos; into.ultKos += r.ultKos; into.ultSeen += r.ultSeen; into.revives += r.revives }
+
+    /** 调参用：公司老板在某个额外血量倍数下，认真打不带卡的胜率（%） */
+    fun companyRate(nodeId: String, extraHp: Float, games: Int): Double = pct(company(AiBosses.of(nodeId)!!, Play.SMART, games, 0, extraHp = extraHp))
+
+    /** 调参用：(胜率 %, 平均回合)，认真打、不带卡；extraHp / extraAtk 乘在最终数值上 */
+    fun bossStats(nodeId: String, extraHp: Float, hit: Int, games: Int): Pair<Double, Double> =
+        company(AiBosses.of(nodeId)!!, Play.SMART, games, 0, extraHp = extraHp, hit = hit).let { pct(it) to it.turns.toDouble() / it.games }
+
+    /** 文档用：认真打不带卡 / 带 3 张 / 随便打 / 连输 5 次后带 3 张 的胜率，和认真打平均回合 */
+    fun summary(nodeId: String, games: Int): List<Double> {
+        val b = AiBosses.of(nodeId)!!
+        val smart = company(b, Play.SMART, games, 0)
+        return listOf(pct(smart), pct(company(b, Play.SMART, games, 3)), pct(company(b, Play.RANDOM, games, 0)),
+            pct(company(b, Play.SMART, games, 3, AiBosses.MAX_LOSS_STACKS)), smart.turns.toDouble() / smart.games)
+    }
+
+    /**
+     * 任意 AI 老板（主线老板也走 AiBosses 这条路，和游戏里一样）：队伍按它相当的主线段，满血开打。
+     * 市值觉醒按「已开启」算（萨姆·奥特曼之后），GPT 发布会和萨姆·奥特曼本人没有。
+     */
+    private fun company(b: AiBosses.AiBoss, play: Play, games: Int, revives: Int, losses: Int = 0, extraHp: Float = 1f,
+                        hit: Int = -1): Run {
+        val q = maxOf(b.storyUnlock, AiBosses.stageFor(b.thresholdUsd)).coerceIn(1, Story.QUESTS.size - 1).let { st ->
+            if (b.storyQuest != null) Story.QUESTS.indexOfFirst { it.id == b.storyQuest } else st }
+        val sb = b.storyQuest?.let { id -> Story.QUESTS.first { it.id == id }.boss }
+        val w = WorldState(beaten = setOf(AiBosses.CAPITAL_UNLOCK), bossLosses = if (losses > 0) mapOf(b.nodeId to losses) else emptyMap())
+        val foe = AiBosses.fighter(unit(b.foe, b.level), b.nodeId, w).let { f ->
+            val hp = (f.hpMax * extraHp).roundToInt().coerceAtLeast(1)
+            f.copy(hp = hp, hpMax = hp) }
+        val bossHit = if (hit >= 0) hit else AiBosses.hitPct(b.nodeId, w)
+        val capital = if (b.nodeId == AiBosses.CAPITAL_UNLOCK || b.storyQuest == "launch2022") -1 else AiBosses.capitalPower(b.nodeId, w)
+        val run = Run()
+        for (starter in Campaign.starters) {
+            val m = market()
+            for (seed in 1..games) fight(party(starter, q), lvAt(q), foe, sb?.id, sb?.mech ?: AiBosses.mech(b.nodeId), false, play, seed, run, m,
+                { era(q) }, revives0 = revives, capital = capital, bossHit = bossHit)
+        }
+        return run
+    }
+
+    /**
+     * 全部 AI 老板（公司老板）：三种打法 + 认真打带 3 张复活卡 + 连输 5 次后。
+     * 公司老板没有剧情 mech 的 bossId，用 AiBosses.mech 的专属机制。
+     */
+    @Test fun companyBossesAreRealFights() {
+        val out = StringBuilder("\n# 公司 AI 老板（每种 200 局 × 3 开局，满血开打）\n\n")
+        out.append("| 老板 | ★ | 门票 | 等级 vs 队伍 | 机制 | 随便打 | 会防大招 | 认真打 | 认真打+3 复活卡（平均用掉） | 连输 5 次后（+3 卡） |\n")
+        out.append("|---|---|---|---|---|---|---|---|---|---|\n")
+        val bad = mutableListOf<String>()
+        for (b in AiBosses.ALL.filter { it.storyQuest == null }.sortedBy { it.thresholdUsd }) {
+            val q = maxOf(b.storyUnlock, AiBosses.stageFor(b.thresholdUsd)).coerceIn(1, Story.QUESTS.size - 1)
+            val r = Play.values().map { company(b, it, 200, 0) }
+            val rev = company(b, Play.SMART, 200, 3)
+            val hard = company(b, Play.SMART, 200, 3, AiBosses.MAX_LOSS_STACKS)
+            out.append("| ${b.company}（${b.nodeId}） | ${b.stars} | ${Economy.fmtUsdZh(b.ticketRealUsd)} | ${b.level} vs ${lvAt(q)} | ${BossKits.of(b.nodeId)!!.mech} | " +
+                r.joinToString(" | ") { "%.0f%%".format(pct(it)) } + " | %.0f%%（%.1f） | %.0f%% |\n".format(pct(rev),
+                    rev.revives.toDouble() / rev.games, pct(hard)))
+            // 带 3 张复活卡认真打要过得去；大老板（★4–5）随便打不能稳赢
+            if (pct(rev) < 35.0) bad += "${b.nodeId} smart+revive ${pct(rev)}% too hard"
+            if (b.stars >= 4 && pct(r[0]) > 70.0) bad += "${b.nodeId} random ${pct(r[0])}% too easy"
+        }
+        report(out)
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
     private fun replay(starter: String, q: Int, wins: Int, tuned: Boolean, games: Int): Run {
@@ -208,6 +313,7 @@ class BossBalanceTest {
         out.append("每位 Boss × 3 个开局 × 每种打法 300 局，满血开打。大招 = 出战角色最大体力的百分比，防御 ×0.55。\n\n")
         out.append("| Boss | 等级 vs 队伍 | 血量 旧 → 新 | 大招 | 打法 | 胜率 旧 → 新 | 平均回合 旧 → 新 | 每局倒下 旧 → 新 | 大招打倒/放出 |\n")
         out.append("|---|---|---|---|---|---|---|---|---|\n")
+        val withCards = StringBuilder("\n## 主线老板：认真打 + 复活卡（不限次数，看带几张）\n\n| Boss | 0 张 | 3 张（平均用掉） | 6 张（平均用掉） | 连输 5 次后 +6 张 |\n|---|---|---|---|---|\n")
         val bad = mutableListOf<String>()
         for ((q, quest) in bosses) {
             val b = quest.boss!!
@@ -216,8 +322,6 @@ class BossBalanceTest {
                 val old = Run()
                 val new = Run()
                 for (starter in Campaign.starters) {
-                    fun add(into: Run, r: Run) { into.games += r.games; into.wins += r.wins; into.turns += r.turns
-                        into.kos += r.kos; into.ultKos += r.ultKos; into.ultSeen += r.ultSeen }
                     add(old, story(starter, q, b, false, play, 300))
                     add(new, story(starter, q, b, true, play, 300))
                 }
@@ -225,10 +329,25 @@ class BossBalanceTest {
                     " | ${t.ultName} ${t.ultPct}%% | ${play.label} | %.0f%% → %.0f%% | %.1f → %.1f | %.2f → %.2f | %d/%d |\n".format(
                         pct(old), pct(new), old.turns.toDouble() / old.games, new.turns.toDouble() / new.games,
                         old.kos.toDouble() / old.games, new.kos.toDouble() / new.games, new.ultKos, new.ultSeen))
-                if (play == Play.SMART && pct(new) < 55.0) bad += "${b.id} smart win ${pct(new)}% too hard"
                 if (play == Play.RANDOM && pct(new) > 85.0 && t.ultPct >= 90) bad += "${b.id} random win ${pct(new)}% too easy"
             }
+            val c = listOf(0, 3, 6).map { n -> Run().also { r -> Campaign.starters.forEach { add(r, story(it, q, b, true, Play.SMART, 300, n)) } } }
+            val node = BossGates.TABLE.first { it.questId == quest.id }.nodeId
+            val lostFive = Run().also { r -> Campaign.starters.forEach { st ->
+                val lw = WorldState(beaten = setOf(AiBosses.CAPITAL_UNLOCK), bossLosses = mapOf(node to AiBosses.MAX_LOSS_STACKS))
+                val foe = AiBosses.fighter(unit(b.foe, b.lv), node, lw)
+                val m = market()
+                for (seed in 1..300) fight(party(st, q), lvAt(q), foe, b.id, b.mech, false, Play.SMART, seed, r, m, { era(q) }, revives0 = 6,
+                    capital = storyCapital(q), bossHit = AiBosses.hitPct(node, lw))
+            } }
+            withCards.append("| ${b.foe}（${b.id}） | %.0f%% | %.0f%%（%.1f） | %.0f%%（%.1f） | %.0f%% |\n".format(pct(c[0]), pct(c[1]),
+                c[1].revives.toDouble() / c[1].games, pct(c[2]), c[2].revives.toDouble() / c[2].games, pct(lostFive)))
+            // 认真打不带卡要能赢一部分；带 6 张卡要明显更稳（黄仁勋：不带卡基本打不过、带卡能过）
+            if (pct(c[2]) < 50.0) bad += "${b.id} smart+6 revives ${pct(c[2])}% too hard"
+            if (b.id != "jensen2026" && pct(c[0]) < 40.0) bad += "${b.id} smart ${pct(c[0])}% too hard"
+            if (b.id == "jensen2026" && pct(c[0]) > 40.0) bad += "jensen smart without revives ${pct(c[0])}% too easy"
         }
+        out.append(withCards)
         out.append("\n## 反复挑战（剧情打完的满编队伍、认真打，每局 300 × 3 开局）\n\n| Boss | 第 1 次（等级） | 第 6 次起（等级） |\n|---|---|---|\n")
         for ((q, quest) in bosses) {
             val r0 = Run(); val r5 = Run()
@@ -267,6 +386,81 @@ class BossBalanceTest {
             out.append("\n")
         }
         report(out)
+    }
+
+    /**
+     * 门票节奏（2026-12-15「两套体系」）：货币 = 所有 AI 娘个人消费之和（Market.total，营地回血不算），
+     * 买门票扣掉（paid）。主线每段之间打 6 场野怪；走到主线老板门口钱不够就在当地继续打野怪攒，
+     * 按最近 20 场野战的平均进账估算还要打几场。打完主线后，按满级每场野战的进账估算公司老板门票要几场。
+     */
+    @Test fun ticketPacing() {
+        val out = StringBuilder("\n# 门票节奏（玩家总金额 = AI 娘消费之和，门票每次都扣；3 个开局平均）\n\n")
+        val habits = listOf("不开批量" to 0, "每段 1 次中批量" to 1, "每场野战 1 次中批量" to 2)
+        val tickets = Story.QUESTS.withIndex().filter { it.value.boss != null }.map { (q, quest) ->
+            q to AiBosses.of(BossGates.TABLE.first { it.questId == quest.id }.nodeId)!!
+        }
+        out.append("| 主线老板 | 门票 | " + habits.joinToString(" | ") { "${it.first}：到门口余额 / 还要打几场" } + " |\n|---|---|" +
+            habits.joinToString("") { "---|" } + "\n")
+        val runs = habits.map { (_, habit) -> Campaign.starters.map { ticketRun(it, habit, tickets) } }
+        for ((i, t) in tickets.withIndex()) {
+            out.append("| ${t.second.company}（${t.second.nodeId}） | \$${"%,d".format(t.second.thresholdUsd)} | " + runs.joinToString(" | ") { r ->
+                val bal = r.map { it.arrive[i] }.average()
+                val extra = r.map { it.extra[i] }.average()
+                "\$${"%,.0f".format(bal)} / ${"%,.0f".format(extra)}"
+            } + " |\n")
+        }
+        out.append("\n满级每场野战平均进账：" + habits.indices.joinToString("，") { h ->
+            "${habits[h].first} \$${"%,.0f".format(runs[h].map { it.perFight }.average())}" } + "\n\n")
+        out.append("| 公司老板 | 门票 | " + habits.joinToString(" | ") { "${it.first}：满级要打几场" } + " |\n|---|---|" +
+            habits.joinToString("") { "---|" } + "\n")
+        for (b in AiBosses.ALL.filter { it.storyQuest == null }.sortedBy { it.thresholdUsd }) {
+            out.append("| ${b.company} | \$${"%,d".format(b.thresholdUsd)} | " + habits.indices.joinToString(" | ") { h ->
+                "%,.0f".format(b.thresholdUsd / runs[h].map { it.perFight }.average().coerceAtLeast(0.01)) } + " |\n")
+        }
+        out.append("\n复活卡：商店 \$${Economy.ware(Items.REVIVE)!!.priceUsd} 一张；期望掉落 野怪 ${Loot.expected(Loot.Source.WILD, Items.REVIVE)} 张/场、" +
+            "精英 ${Loot.expected(Loot.Source.ELITE, Items.REVIVE)} 张/场。\n")
+        report(out)
+    }
+
+    private class TicketRun(val arrive: MutableList<Double> = mutableListOf(), val extra: MutableList<Double> = mutableListOf(),
+                            var perFight: Double = 0.0)
+
+    private fun ticketRun(starter: String, habit: Int, tickets: List<Pair<Int, AiBosses.AiBoss>>): TicketRun {
+        val m = market()
+        val rnd = Random(starter.hashCode() * 7 + habit)
+        var paid = 0L
+        var virtual = 0L // 估算出来的「再打几场」攒的钱（不真的模拟，档位不跟着涨）
+        val recent = ArrayDeque<Long>()
+        val res = TicketRun()
+        fun wild(ids: List<String>, lv: Int): Long {
+            val before = m.total()
+            val run = Run()
+            fight(ids, lv, unit(wildCard, (lv + rnd.nextInt(4) - 2).coerceAtLeast(1)), null, null, true, Play.SMART, rnd.nextInt(), run, m,
+                { m.tier(it) }, drinks0 = 0)
+            if (habit == 2) project(m, ids.first())
+            val got = m.total() - before
+            recent.addLast(got); if (recent.size > 20) recent.removeFirst()
+            return got
+        }
+        for ((q, _) in Story.QUESTS.withIndex()) {
+            val ids = party(starter, q)
+            if (q > 0) repeat(6) { wild(ids, lvAt(q)) }
+            if (habit == 1 && q > 0) project(m, ids.first())
+            val t = tickets.firstOrNull { it.first == q }?.second ?: continue
+            val bal = m.total() + virtual - paid
+            res.arrive += bal.toDouble() / Market.USD
+            val gap = t.thresholdNano - bal
+            if (gap > 0) {
+                val avg = recent.average().coerceAtLeast(1.0)
+                res.extra += Math.ceil(gap / avg)
+                virtual += gap
+            } else res.extra += 0.0
+            paid += t.thresholdNano
+        }
+        val last = Story.QUESTS.size - 1
+        val ids = party(starter, last)
+        res.perFight = (1..30).map { wild(ids, lvAt(last)) }.average() / Market.USD
+        return res
     }
 
     /** 返回 quest 下标 → 走到该段时的总消费（美元）；-q-1 → 当时队里最高档位。 */

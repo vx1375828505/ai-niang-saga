@@ -59,10 +59,12 @@ internal class SpellScore(sheets: String, score: String) {
     }
 
     // Learned techniques retain their own rank even after the model levels up.
-    // A boss ult (BattleEngine.ULT) borrows the actor's top signature, or else its last listed move.
+    // A boss ult (BattleEngine.ULT) or a boss's own move (AI 老板借 AI 娘代打时的专属招) has no art of its own:
+    // it borrows the actor's top signature, or else its last listed move.
     fun resolve(actor: String, skill: String, rank: Int): Spell {
-        if (skill == "ult" && "$actor/ult" !in spells)
-            return spells["$actor/signature.${Market.gates.lastIndex}"] ?: spells.getValue(lastMove.getValue(actor))
-        return spells.getValue("$actor/" + if (skill == "signature") "signature.$rank" else skill)
+        val key = "$actor/" + if (skill == "signature") "signature.$rank" else skill
+        spells[key]?.let { return it }
+        require(skill != "signature" && actor in lastMove) { key }
+        return spells["$actor/signature.${Market.gates.lastIndex}"] ?: spells.getValue(lastMove.getValue(actor))
     }
 }

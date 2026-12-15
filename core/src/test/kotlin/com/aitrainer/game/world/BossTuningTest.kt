@@ -70,13 +70,14 @@ class BossTuningTest {
 
     @Test fun ultHitsByMaxHpAndGuardHalvesIt() {
         val market = Market(File("../content/market.json").readText()).apply { effort = 1 }
-        val boss = BossTuning.fighter(Fighter("jensen", "代码", 900, 900, 150, 100, skills = listOf(hit, block)), "jensen2026")
-        val pct = BossTuning.table.getValue("jensen2026").ultPct
+        val boss = BossTuning.fighter(Fighter("altman", "代码", 900, 900, 150, 100, skills = listOf(hit, block)), "board2023")
+        val pct = BossTuning.table.getValue("board2023").ultPct
         val me = Fighter("doubao", "多模态", 800, 800, 120, 9000, skills = emptyList())
+        // 用 Altman（大招 < 100%）：黄仁勋 150% 防了也会被秒，看不出减伤
         val ult = boss.skills.indexOfFirst { it.eff == BattleEngine.ULT }
         fun take(skill: String): Int {
             val e = BattleEngine(rules, Random(3))
-            val s = BattleState(listOf(me, me.copy(id = "kimi")), 0, boss, "jensen2026", null, turn = 2, intent = ult)
+            val s = BattleState(listOf(me, me.copy(id = "kimi")), 0, boss, "board2023", null, turn = 2, intent = ult)
             val sheet = SkillSheet.of(market, "doubao", Skill(skill, "", if (skill == "sweet") 0 else 40, 0, 1f, null, null, ""), 0, false)
             val (_, after) = e.settleMove(s, BattleEngine.PlayerMove(sheet), Long.MAX_VALUE)
             return 800 - after.party[0].hp

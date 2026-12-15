@@ -24,7 +24,7 @@ object BossTuning {
         "deepseek2025" to Tune(4.50f, 1.20f, 105, "开源核爆"),
         "distill2026" to Tune(2.50f, 1.20f, 85, "宪法审判"),
         "musk2026" to Tune(4.20f, 1.20f, 115, "星舰撞击"),
-        "jensen2026" to Tune(2.60f, 1.25f, 110, "算力垄断")
+        "jensen2026" to Tune(3.20f, 1.25f, 150, "算力垄断")
     )
 
     /** 只给桌面截图检查用：自动点按的机器人不会防大招，打不过后几位 Boss。游戏里一直开着。 */
@@ -41,15 +41,18 @@ object BossTuning {
     fun atk(base: Int, t: Tune) = (base * t.atkMul).roundToInt()
 
     /** 游戏里的 Boss 单位：mkUnit 之后套一次。 */
-    fun mon(m: AiTrainerGame.Mon, bossId: String?): AiTrainerGame.Mon {
-        val t = of(bossId) ?: return m
+    fun mon(m: AiTrainerGame.Mon, bossId: String?): AiTrainerGame.Mon = of(bossId)?.let { mon(m, it) } ?: m
+
+    /** 直接给一套加强（AiBosses.tuneFor 算好的：含「输了变强」「强行开战」） */
+    fun mon(m: AiTrainerGame.Mon, t: Tune): AiTrainerGame.Mon {
         val hpMax = hp(m.hpMax, t)
         return m.copy(def = m.def.copy(skills = skills(m.def.skills, t)), hp = hpMax, hpMax = hpMax, atk = atk(m.atk, t))
     }
 
     /** 引擎 / 模拟用的同一套加强。 */
-    fun fighter(f: Fighter, bossId: String?): Fighter {
-        val t = of(bossId) ?: return f
+    fun fighter(f: Fighter, bossId: String?): Fighter = of(bossId)?.let { fighter(f, it) } ?: f
+
+    fun fighter(f: Fighter, t: Tune): Fighter {
         val hpMax = hp(f.hpMax, t)
         return f.copy(hp = hpMax, hpMax = hpMax, atk = atk(f.atk, t), skills = skills(f.skills, t))
     }

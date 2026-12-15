@@ -45,6 +45,8 @@ class Market(raw: String) {
     }
 
     fun spent(id: String) = balances[id] ?: 0L
+    /** 玩家累计消费总金额 = 所有 AI 娘个人累计消费之和（老板 2026-12-15「两套体系」）。只涨不减；花掉的部分记在 WorldState.paidNano。 */
+    fun total(): Long = balances.values.fold(0L) { a, b -> a + b }
     fun tier(id: String) = gates.indexOfLast { spent(id) >= it * USD }
     /** The live tier uses actual progress. Other previews start at that tier's floor. */
     fun castsToNext(id: String, q: Quote): Long? {
