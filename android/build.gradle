@@ -26,10 +26,31 @@ android {
         }
     }
 
+    def fixedKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+    def hasFixedSigning = fixedKeystorePath && file(fixedKeystorePath).exists()
+    if (hasFixedSigning) {
+        signingConfigs {
+            fixed {
+                storeFile file(fixedKeystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (hasFixedSigning) {
+                signingConfig signingConfigs.fixed
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasFixedSigning) {
+                signingConfig signingConfigs.fixed
+            }
         }
     }
 
