@@ -10,12 +10,12 @@ class BossBoardUiTest {
         assertEquals(26, rows0.size)
 
         val p0 = BossBoardLogic.sliceLeaderboard(rows0, 0)
-        val p5 = BossBoardLogic.sliceLeaderboard(rows0, 5)
+        val p4 = BossBoardLogic.sliceLeaderboard(rows0, 4)
         val pOver = BossBoardLogic.sliceLeaderboard(rows0, 99)
-        assertEquals(6, p0.pageCount)
-        assertEquals(5, p0.rows.size)
-        assertEquals(1, p5.rows.size)
-        assertEquals(p5.page, pOver.page)
+        assertEquals(5, p0.pageCount)
+        assertEquals(6, p0.rows.size)
+        assertEquals(2, p4.rows.size)
+        assertEquals(p4.page, pOver.page)
         assertEquals(0, p0.heldCount)
 
         // Defeating Altman enables capital awakening; beating Meta captures Meta cap into assets

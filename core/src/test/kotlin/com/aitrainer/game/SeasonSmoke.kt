@@ -298,7 +298,7 @@ object SeasonSmoke {
                 // Verify 26-boss Plaza Leaderboard + Boss Hall + weak-squad force-fight warning.
                 tap(159,373)
                 capture("36-plaza-board")
-                tap(135,315)
+                tap(135,363)
                 capture("37-boss-interior")
                 val replayBtn = game.availableControls().firstOrNull { it.label == I18n.t("world.replay") }
                 check(replayBtn != null) { "Expected replay button in Boss Hall for high-budget save" }
@@ -371,7 +371,7 @@ object SeasonSmoke {
                 }
                 check(press("btn.back")) { "Expected back button on Season Guide" }
                 check(press("world.boardBtn")) { "Expected Leaderboard button on Plaza" }
-                tap(135, 278) // Row 1: Mark Zuckerberg (Meta)
+                tap(135, 315) // Row 1: Mark Zuckerberg (Meta)
                 check(press("scene.enterBoss")) { "Expected Challenge button in Meta Boss Hall" }
                 if (press("aiboss.forceFight")) check(press("ticket.confirm")) { "Expected ticket confirmation after force fight" }
                 else check(press("ticket.confirm")) { "Expected ticket confirmation for Meta" }

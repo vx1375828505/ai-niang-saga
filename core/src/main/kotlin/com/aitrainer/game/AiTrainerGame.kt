@@ -3872,8 +3872,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val ticketStr = BossBoardLogic.formatTicket(chk.ticketNano, b.worthEstimate, langCode, t("aiboss.freeTicket"), t("aiboss.estTag"))
             val capStr = BossBoardLogic.formatUsd(b.companyCapUsd, langCode)
             book.paint(book.portrait(b.foe), 38f, 127f, 58f, 48f)
-            hud.label("${t("region.${sel.id}")} (${dirLabel(sel.id)})", 68f, 187f, 184f, hud.amber, 10.2f, Align.left)
-            hud.label(t("world.bossLabel", bName, b.level) + " · ${b.company}", 68f, 171f, 184f, Color.WHITE, 9.2f, Align.left)
+            hud.label("${t("region.${sel.id}")} (${dirLabel(sel.id)})", 68f, 187f, 184f, hud.amber, 10.0f, Align.left)
+            hud.label(t("world.bossLabel", bName, b.level) + " · ${b.company}", 68f, 171f, 184f, Color.WHITE, 8.8f, Align.left)
             val statusTxt = when (chk.status) {
                 AiBosses.Status.READY -> t("world.status.READY")
                 AiBosses.Status.BEATEN -> if (world.wins(b.nodeId) > 0) t("world.wins", world.wins(b.nodeId)) else t("aiboss.held")

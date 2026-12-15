@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
  *   最大限度降低对 AiTrainerGame.kt 的改动并避开 T35/T37 区域。
  */
 object BossBoardLogic {
-    const val BOARD_PAGE_SIZE = 5
+    const val BOARD_PAGE_SIZE = 6
 
     data class RectBox(val x: Float, val y: Float, val w: Float, val h: Float)
 
@@ -181,19 +181,19 @@ object BossBoardOverlay {
     ): List<Action> {
         val out = mutableListOf<Action>()
         slice.rows.forEachIndexed { i, row ->
-            val y = 304f - i * 48f
-            out += Action(Rectangle(14f, y, 242f, 44f), "", -1) {
+            val y = 342f - i * 48f
+            out += Action(Rectangle(14f, y, 242f, 42.5f), "", -1) {
                 onSelectBoss(row.boss.nodeId)
             }
         }
         if (slice.page > 0) {
-            out += Action(Rectangle(14f, 60f, 88f, 26f), t("aiboss.pageUp", emptyArray()), 0, onPrevPage)
+            out += Action(Rectangle(16f, 58f, 84f, 24f), t("aiboss.pageUp", emptyArray()), 0, onPrevPage)
         }
         if (slice.page < slice.pageCount - 1) {
-            out += Action(Rectangle(168f, 60f, 88f, 26f), t("aiboss.pageDown", emptyArray()), 1, onNextPage)
+            out += Action(Rectangle(170f, 58f, 84f, 24f), t("aiboss.pageDown", emptyArray()), 1, onNextPage)
         }
-        out += Action(Rectangle(16f, 14f, 114f, 34f), t("world.treeBtn", emptyArray()), 1, onOpenTree)
-        out += Action(Rectangle(140f, 14f, 114f, 34f), t("btn.back", emptyArray()), 0, onClose)
+        out += Action(Rectangle(16f, 20f, 114f, 30f), t("world.treeBtn", emptyArray()), 1, onOpenTree)
+        out += Action(Rectangle(140f, 20f, 114f, 30f), t("btn.back", emptyArray()), 0, onClose)
         return out
     }
 
@@ -230,61 +230,65 @@ object BossBoardOverlay {
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        hud.pill(12f, 392f, 246f, 36f, cardRowColors.set(hud.deep).apply { a = 0.88f }, 8f)
         slice.rows.forEachIndexed { i, row ->
-            val y = 304f - i * 48f
+            val y = 342f - i * 48f
             val edge = when {
                 row.playerHolds -> hud.mint
                 row.check.status == AiBosses.Status.READY -> hud.amber
                 row.check.status == AiBosses.Status.NEED_MONEY -> hud.coral
                 else -> hud.line
             }
-            hud.plate(14f, y, 242f, 44f, edge, hud.panel)
+            if (row.playerHolds) {
+                shapes.color = cardRowColors.set(hud.mint).apply { a = 0.09f }
+                shapes.rect(54f, y + 2.5f, 198f, 37.5f)
+            }
+            shapes.color = edge
+            shapes.rect(14.5f, y + 3.5f, 2.5f, 35.5f)
         }
         shapes.end()
 
         batch.begin()
-        hud.label(t("world.boardTitle", emptyArray()), 10f, 452f, 250f, hud.amber, 15.5f, Align.center)
+        hud.label(t("world.boardTitle", emptyArray()), 16f, 443f, 174f, hud.amber, 13.5f, Align.center)
         val statsLine = t(
             "aiboss.boardStats",
             arrayOf(BossBoardLogic.formatMoney(balNano, lang), BossBoardLogic.formatUsd(assetsUsd, lang))
         )
-        hud.label(statsLine, 16f, 417f, 238f, hud.mint, 10.5f, Align.center)
+        hud.label(statsLine, 16f, 421.5f, 238f, hud.mint, 9.8f, Align.center)
         hud.label(
             t("aiboss.boardCount", arrayOf(slice.totalCount, slice.heldCount)),
             16f,
-            401f,
+            409.5f,
             238f,
             hud.muted,
-            8.6f,
+            8.2f,
             Align.center
         )
 
         slice.rows.forEachIndexed { i, row ->
-            val y = 304f - i * 48f
+            val y = 342f - i * 48f
             val b = row.boss
             val chk = row.check
-            drawPortrait(b.foe, 34f, y + 4f, 34f, 31f)
+            drawPortrait(b.foe, 35f, y + 4.5f, 33.5f, 30f)
 
             val bossName = t(b.nameKey, emptyArray())
-            val titleX = 54f
-            val titleW = 148f
+            val titleX = 56f
+            val titleW = 131f
             if (row.playerHolds) {
                 val safeOwner = playerName.ifBlank { bossName }
-                drawCustomText("${row.rank}. $safeOwner · ${b.company}", titleX, y + 38f, titleW, hud.mint, 0.72f, Align.left)
+                drawCustomText("${row.rank}. $safeOwner · ${b.company}", titleX, y + 37.5f, titleW, hud.mint, 0.72f, Align.left)
             } else {
-                hud.label("${row.rank}. $bossName · ${b.company}", titleX, y + 33f, titleW, Color.WHITE, 9.6f, Align.left)
+                hud.label("${row.rank}. $bossName · ${b.company}", titleX, y + 32f, titleW, Color.WHITE, 9.2f, Align.left)
             }
 
             val ticketStr = BossBoardLogic.formatTicketUsd(b.ticketRealUsd, b.worthEstimate, lang, freeLbl, estTag)
             val capStr = BossBoardLogic.formatUsd(b.companyCapUsd, lang)
             hud.label(
                 "${t("aiboss.ticketShort", arrayOf(ticketStr))} · ${t("aiboss.capShort", arrayOf(capStr))}",
-                54f,
-                y + 20f,
-                148f,
+                56f,
+                y + 15.5f,
+                131f,
                 hud.amber,
-                8.3f,
+                7.8f,
                 Align.left
             )
 
@@ -292,13 +296,13 @@ object BossBoardOverlay {
                 val starKey = if (star < b.stars) "ui/star-on" else "ui/star-off"
                 tex(starKey)?.let {
                     batch.color = Color.WHITE
-                    batch.draw(it, 54f + star * 9.5f, y + 4f, 8.8f, 8.8f)
+                    batch.draw(it, 56f + star * 9f, y + 3.5f, 8.2f, 8.2f)
                 }
             }
             if (!row.playerHolds && cardName(b.foe) != bossName) {
-                hud.label("Lv.${b.level}", 108f, y + 8.5f, 44f, hud.muted, 8f, Align.left)
+                hud.label("Lv.${b.level}", 104f, y + 7.5f, 83f, hud.muted, 7.8f, Align.left)
             } else if (row.playerHolds) {
-                hud.label("★ ${t("aiboss.held", emptyArray())}", 104f, y + 8.5f, 86f, hud.mint, 8f, Align.left)
+                hud.label("★ ${t("aiboss.held", emptyArray())}", 104f, y + 7.5f, 83f, hud.mint, 7.8f, Align.left)
             }
 
             val iconKey = when {
@@ -308,7 +312,7 @@ object BossBoardOverlay {
             }
             tex(iconKey)?.let {
                 batch.color = Color.WHITE
-                batch.draw(it, 218f, y + 23f, 15f, 15f)
+                batch.draw(it, 215.5f, y + 22.5f, 14f, 14f)
             }
             val (badge, col) = when (chk.status) {
                 AiBosses.Status.BEATEN -> {
@@ -319,14 +323,14 @@ object BossBoardOverlay {
                 AiBosses.Status.NEED_MONEY -> t("world.status.NEED_SPEND", arrayOf(BossBoardLogic.formatMoney(chk.gapNano, lang))) to hud.coral
                 AiBosses.Status.STORY_LOCKED -> t("world.status.STORY_LOCKED", emptyArray()) to hud.muted
             }
-            hud.label(badge, 194f, y + 10.5f, 58f, col, 8.3f, Align.center)
+            hud.label(badge, 192f, y + 11f, 61f, col, 8.0f, Align.center)
         }
 
         hud.label(
             t("aiboss.pageInfo", arrayOf(slice.page + 1, slice.pageCount)),
-            106f,
-            73f,
-            58f,
+            104f,
+            70f,
+            62f,
             hud.muted,
             10f,
             Align.center
@@ -439,7 +443,7 @@ object BossBoardOverlay {
         } else {
             t("world.interiorTitle", arrayOf(t("region.$nodeId", emptyArray())))
         }
-        hud.label(header, 12f, 444f, 246f, if (held) hud.mint else hud.amber, 13.5f, Align.center)
+        hud.label(header, 12f, 438f, 246f, if (held) hud.mint else hud.amber, 13.0f, Align.center)
 
         val bossName = t(boss.nameKey, emptyArray())
         val foeName = cardName(boss.foe)
@@ -448,7 +452,7 @@ object BossBoardOverlay {
         } else {
             "$bossName · Lv.${boss.level}"
         }
-        hud.label(sub, 16f, 424f, 238f, Color.WHITE, 10.5f, Align.center)
+        hud.label(sub, 16f, 421f, 238f, Color.WHITE, 10.5f, Align.center)
 
         val bob = kotlin.math.sin(animT * 2.4f) * 2.5f
         drawBossSprite(boss.foe, 135f, 234f + bob, 132f, 106f)
@@ -524,16 +528,16 @@ object BossBoardOverlay {
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        hud.pill(9f, topY - 16f, 124f, 14f, hud.deep, 6f)
-        hud.pill(9.8f, topY - 15.2f, 122.4f, 12.4f, hud.panel, 5.5f)
+        hud.pill(9f, topY - 17f, 134f, 15f, hud.deep, 6f)
+        hud.pill(9.8f, topY - 16.2f, 132.4f, 13.4f, hud.panel, 5.5f)
         if (capitalAlertT > 0f) {
-            hud.plate(12f, 338f + skyOffset * 0.4f, 246f, 26f, hud.amber, hud.deep)
+            hud.plate(12f, 310f + skyOffset * 0.4f, 246f, 26f, hud.amber, hud.deep)
         }
         shapes.end()
 
         batch.begin()
         val label = BossBoardLogic.battleMoneyBarText(nodeId, hp, hpMax, awakened, lang, t)
-        hud.label(label, 14f, topY - 9f, 114f, if (awakened) hud.coral else hud.amber, 8.6f, Align.center)
+        hud.label(label, 13f, topY - 9.5f, 126f, if (awakened) hud.coral else hud.amber, 8.4f, Align.center)
         if (capitalAlertT > 0f) {
             val b = AiBosses.of(nodeId)
             if (b != null) {
@@ -541,7 +545,7 @@ object BossBoardOverlay {
                 hud.label(
                     t("aiboss.capitalBanner", arrayOf(b.company, capStr)),
                     18f,
-                    351f + skyOffset * 0.4f,
+                    323f + skyOffset * 0.4f,
                     234f,
                     hud.amber,
                     9.8f,
