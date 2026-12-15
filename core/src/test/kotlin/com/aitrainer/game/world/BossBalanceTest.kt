@@ -288,9 +288,10 @@ class BossBalanceTest {
             out.append("| ${b.company}（${b.nodeId}） | ${b.stars} | ${Economy.fmtUsdZh(b.ticketRealUsd)} | ${b.level} vs ${lvAt(q)} | ${BossKits.of(b.nodeId)!!.mech} | " +
                 r.joinToString(" | ") { "%.0f%%".format(pct(it)) } + " | %.0f%%（%.1f） | %.0f%% |\n".format(pct(rev),
                     rev.revives.toDouble() / rev.games, pct(hard)))
-            // 带 3 张复活卡认真打要过得去；大老板（★4–5）随便打不能稳赢
+            // 每位都是大 Boss：带 3 张复活卡认真打要过得去；不带卡认真打不能稳赢；随便打赢不了几次
             if (pct(rev) < 35.0) bad += "${b.nodeId} smart+revive ${pct(rev)}% too hard"
-            if (b.stars >= 4 && pct(r[0]) > 70.0) bad += "${b.nodeId} random ${pct(r[0])}% too easy"
+            if (pct(r[2]) > 60.0) bad += "${b.nodeId} smart ${pct(r[2])}% too easy"
+            if (pct(r[0]) > 40.0) bad += "${b.nodeId} random ${pct(r[0])}% too easy"
         }
         report(out)
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
@@ -342,10 +343,11 @@ class BossBalanceTest {
             } }
             withCards.append("| ${b.foe}（${b.id}） | %.0f%% | %.0f%%（%.1f） | %.0f%%（%.1f） | %.0f%% |\n".format(pct(c[0]), pct(c[1]),
                 c[1].revives.toDouble() / c[1].games, pct(c[2]), c[2].revives.toDouble() / c[2].games, pct(lostFive)))
-            // 认真打不带卡要能赢一部分；带 6 张卡要明显更稳（黄仁勋：不带卡基本打不过、带卡能过）
-            if (pct(c[2]) < 50.0) bad += "${b.id} smart+6 revives ${pct(c[2])}% too hard"
-            if (b.id != "jensen2026" && pct(c[0]) < 40.0) bad += "${b.id} smart ${pct(c[0])}% too hard"
-            if (b.id == "jensen2026" && pct(c[0]) > 40.0) bad += "jensen smart without revives ${pct(c[0])}% too easy"
+            // 每位都是大 Boss：认真打不带卡只能赢一部分（新手战 GPT 除外）；带 6 张卡要明显更稳；黄仁勋最难
+            if (pct(c[2]) < 45.0) bad += "${b.id} smart+6 revives ${pct(c[2])}% too hard"
+            if (pct(c[0]) < 15.0) bad += "${b.id} smart ${pct(c[0])}% too hard"
+            if (b.id != "launch2022" && b.id != "jensen2026" && pct(c[0]) > 60.0) bad += "${b.id} smart ${pct(c[0])}% too easy"
+            if (b.id == "jensen2026" && pct(c[0]) > 35.0) bad += "jensen smart without revives ${pct(c[0])}% too easy"
         }
         out.append(withCards)
         out.append("\n## 反复挑战（剧情打完的满编队伍、认真打，每局 300 × 3 开局）\n\n| Boss | 第 1 次（等级） | 第 6 次起（等级） |\n|---|---|---|\n")
