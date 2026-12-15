@@ -1,6 +1,8 @@
 package com.aitrainer.game.battle
 
 import com.aitrainer.game.AiTrainerGame
+import com.aitrainer.game.world.WeatherState
+import com.aitrainer.game.world.WeatherSystem
 
 /** 战斗中一个单位的数值快照。skills 只用于敌方按意图出招。 */
 data class Fighter(
@@ -48,15 +50,21 @@ data class BattleState(
      */
     val bossHit: Int = 0,
     /** 开战时老板的攻击（bossHit 的基准）；0 = 不缩放 */
-    val bossAtk0: Int = 0
+    val bossAtk0: Int = 0,
+    /** 开战时的天气与昼夜（T38）。null = 不受天气影响，老调用和老存档照旧。见 [WeatherBattle]。 */
+    val weather: WeatherState? = null,
+    /** 在大厦等室内开战：天气默认不影响（weather.json 的 affectIndoorBattles）。 */
+    val indoor: Boolean = false
 )
 
-/** 不随回合变化的规则数据：属性克制表、全局伤害系数、国产标记、被指控蒸馏的角色。 */
+/** 不随回合变化的规则数据：属性克制表、全局伤害系数、国产标记、被指控蒸馏的角色、天气规则。 */
 data class BattleRules(
     val chart: Map<String, Map<String, Float>>,
     val dmgFactor: Float,
     val domestic: Set<String>,
-    val accused: Set<String>
+    val accused: Set<String>,
+    /** 天气规则（content/weather.json）；不传就用内置默认值 */
+    val weather: WeatherSystem = WeatherSystem()
 ) {
     fun typeMul(a: String, b: String) = chart[a]?.get(b) ?: 1f
 }
