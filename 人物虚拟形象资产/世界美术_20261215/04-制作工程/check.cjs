@@ -61,5 +61,18 @@ async function check(){
     assert(lit>900,"missing VFX "+i);counts.push(lit)
   }
   console.log("16 VFX cells",counts.join(", "),"OK")
+  for(let id of ["launch","hq","datacenter","valley","xhq","exchange"]){
+    const sign=await read("building/"+id+"/sign.png",768,136,true)
+    for(let y=54;y<88;y++)for(let x=182;x<586;x++){
+      const p=(y*768+x)*4
+      assert(sign[p+3]>235 && sign[p]+sign[p+1]+sign[p+2]<250,"sign writing area "+id+" "+x+","+y)
+    }
+  }
+  for(let [key,w,h] of [["rain",32,160],["splash",128,64],["wind",384,128],["lightning",256,512],
+    ["shower",272,272],["ripple",324,164],["gust",344,216],["fork",264,528]])await read("weather/"+key+".png",w,h,true)
+  for(let key of ["star-on","star-off","locked","ready","cleared"])await read("ui/"+key+".png",96,96,true)
+  for(let [key,w,h] of [["valuation",640,124],["warning",1000,104],["hp-frame",496,140],["hp-fill",424,20]])await read("ui/"+key+".png",w,h,true)
+  await read("ui/leaderboard.png",1080,1920)
+  console.log("All",seen.size,"game images unique; signs, UI and weather OK")
 }
 check().catch(e=>{console.error(e);process.exitCode=1})
