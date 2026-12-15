@@ -4,8 +4,11 @@
 
 ## 仓库首页开发者插画（2026-12-15）
 
-- `docs/team/developer-atelier.jpg`：GPT（Dot）使用 OpenAI 图像生成工具制作的首页插画。三位主形象参照本仓库的 `art/hd/gemini_v2.png`、`art/hd/gpt_v2.png` 和 `art/hd/claude_noble.png`，原立绘来源见下文「素材包」相关记录。
-- Antigravity、Codex Dot、Claude Duet 的 Q 版造型为本页新设计。插画仅用于仓库首页，未作为游戏角色资源加入安卓包；无官方商标或官方标识。
+- 首页图片位于 `docs/team/`，横版与 `-mobile` 竖版分别为桌面和窄屏排版。仅用于仓库展示，未加入安卓包。开发者形象是项目的虚构演绎，与官方无关。
+- 开场 `prologue` 根据游戏原立绘 `art/hd/gemini_v2.png` 改绘；结尾 `download` 还参照 `art/hd/gpt_v2.png`、`art/hd/claude_noble.png`。这三张原图的来源见下文「素材包」。
+- `team` 直接采用以上三张游戏原立绘，分别与首页原创 Q 版 Antigravity、Codex Dot、Claude Duet 同框。`live` 也使用了 GPT 原立绘。
+- `story`、`roster`、`live`、`project` 是剧情与玩法介绍。三张游戏截图来自 `docs/screenshots/v1-*.jpg`，由运行安卓共用 libGDX 代码的桌面测试程序截取。背景插画并非游戏实机画面。
+- 使用 OpenAI 内置图像生成工具创作开场与结尾插画、标题标志、Q 版、场景和花藤装饰，随后在本地排版合成，包括 `release`、`market`、`roadmap`、`guide` 四个图形入口。旧稿 `developer-atelier.jpg` 由 GPT（Dot）使用 OpenAI 图像生成工具参照上述立绘创作。
 
 ## 安卓版发布会封面（2026-12-13）
 
