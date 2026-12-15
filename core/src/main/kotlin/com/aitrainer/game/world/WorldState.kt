@@ -23,7 +23,21 @@ data class WorldState(
     val cleared: Set<String> = emptySet(),
     val replayWins: Map<String, Int> = emptyMap(),
     val dungeons: Set<String> = emptySet(),
-    val dungeonWins: Map<String, Int> = emptyMap()
+    val dungeonWins: Map<String, Int> = emptyMap(),
+    /** 打败过的 AI 老板（地图 id）：这栋楼归玩家，广场排行榜显示玩家名字 */
+    val beaten: Set<String> = emptySet(),
+    /** 每位老板连输几次（打赢清零），每次 +10% 血攻，最多 5 层 */
+    val bossLosses: Map<String, Int> = emptyMap(),
+    /** 背包（v1.5.0 老存档没有：读档时用老的能量饮料数补） */
+    val bag: Bag = Bag(),
+    /** 玩家总金额里已经花掉的（商店、门票），纳美元。可用余额 = Market.total() − paidNano（Economy.balance） */
+    val paidNano: Long = 0L,
+    /** 每位 AI 娘的战斗记录（数值面板用），key = AI 娘 id */
+    val records: Map<String, Record> = emptyMap(),
+    /** 免门票一次的老板（v1.5.0 老存档迁移时正站在门口的那位主线 Boss）；进场时用掉 */
+    val passes: Set<String> = emptySet(),
+    /** 市值觉醒开启后打败的老板：公司市值记为玩家资产（只显示，不能花，AiBosses.assetsUsd） */
+    val captured: Set<String> = emptySet()
 ) {
     /** 走进某张图（从广场或相邻节点），坐标交给前端放到入口 */
     fun enter(nodeId: String, x: Int = -1, y: Int = -1): WorldState =
@@ -48,6 +62,46 @@ data class WorldState(
         if (BossGates.gate(nodeId) == null) this
         else copy(replayWins = replayWins + (nodeId to (wins(nodeId) + 1).coerceAtMost(MAX_WINS)))
 
+    fun losses(nodeId: String) = bossLosses[nodeId] ?: 0
+
+    /** 挑战 AI 老板输了（全员阵亡）：下次更强 */
+    fun loseBoss(nodeId: String): WorldState =
+        if (AiBosses.of(nodeId) == null) this
+        else copy(bossLosses = bossLosses + (nodeId to (losses(nodeId) + 1).coerceAtMost(AiBosses.MAX_LOSS_STACKS)))
+
+    /** 打败 AI 老板：归玩家所有，连输记录清零；市值觉醒已开启的话，公司市值记进玩家资产 */
+    fun beatBoss(nodeId: String): WorldState =
+        if (AiBosses.of(nodeId) == null) this
+        else copy(beaten = beaten + nodeId, bossLosses = bossLosses - nodeId,
+            unlocked = if (BossGates.gate(nodeId) != null) unlocked + nodeId else unlocked,
+            captured = if (AiBosses.capitalOn(this)) captured + nodeId else captured)
+
+    fun withBag(b: Bag) = copy(bag = b)
+
+    fun record(id: String) = records[id] ?: Record()
+
+    /**
+     * 一场仗打完记一笔。fielded = 这场真正上过场的 AI 娘（换上场过的都算）；
+     * damage / kos = 每位打出的伤害、打倒的对手数。玩家本人不上场，不记。
+     */
+    fun recordFight(fielded: Collection<String>, won: Boolean, damage: Map<String, Long> = emptyMap(),
+                    kos: Map<String, Int> = emptyMap()): WorldState {
+        if (fielded.isEmpty()) return this
+        val next = records.toMutableMap()
+        for (id in fielded.toSet()) {
+            if (id.isBlank() || id.any { it == ',' || it == ':' || it == '|' }) continue
+            val r = record(id)
+            next[id] = r.copy(
+                battles = (r.battles + 1).coerceAtMost(Record.CAP),
+                wins = (r.wins + if (won) 1 else 0).coerceAtMost(Record.CAP),
+                losses = (r.losses + if (won) 0 else 1).coerceAtMost(Record.CAP),
+                damage = (r.damage + (damage[id] ?: 0L).coerceAtLeast(0L)).coerceAtMost(Long.MAX_VALUE / 2),
+                kos = (r.kos + (kos[id] ?: 0).coerceAtLeast(0)).coerceAtMost(Record.CAP)
+            )
+        }
+        return copy(records = next)
+    }
+
     /** 第一次打赢副本（收服） */
     fun clearDungeon(id: String) = if (Dungeons.of(id) == null) this else copy(dungeons = dungeons + id)
 
@@ -67,7 +121,7 @@ data class WorldState(
         val dg = Dungeons.ALL.filter { d ->
             d.id in owned || (d.mainQuest != null && Story.QUESTS.indexOfFirst { it.id == d.mainQuest } < questIdx)
         }.map { it.id }
-        return copy(unlocked = unlocked + done + current, cleared = cleared + done, dungeons = dungeons + dg)
+        return copy(unlocked = unlocked + done + current, cleared = cleared + done, dungeons = dungeons + dg, beaten = beaten + done)
     }
 
     fun encode(): String = buildString {
@@ -81,6 +135,13 @@ data class WorldState(
         append("|wins=").append(replayWins.toSortedMap().entries.joinToString(",") { "${it.key}:${it.value}" })
         append("|dg=").append(dungeons.sorted().joinToString(","))
         append("|dw=").append(dungeonWins.toSortedMap().entries.joinToString(",") { "${it.key}:${it.value}" })
+        append("|cb=").append(beaten.sorted().joinToString(","))
+        append("|bl=").append(bossLosses.toSortedMap().entries.joinToString(",") { "${it.key}:${it.value}" })
+        append("|bag=").append(bag.encode())
+        append("|paid=").append(paidNano)
+        append("|pass=").append(passes.sorted().joinToString(","))
+        append("|cap=").append(captured.sorted().joinToString(","))
+        append("|rec=").append(records.toSortedMap().entries.joinToString(",") { "${it.key}:${it.value.encode()}" })
     }
 
     companion object {
@@ -88,22 +149,25 @@ data class WorldState(
         const val MAX_WINS = 9999
 
         /** v1.5.0 老存档迁移：没有 world 字段时用 */
-        fun migrate(questIdx: Int, legacyX: Int, legacyY: Int, owned: Set<String> = emptySet()): WorldState {
+        fun migrate(questIdx: Int, legacyX: Int, legacyY: Int, owned: Set<String> = emptySet(), legacyDrinks: Int = Story.DRINKS): WorldState {
             val onMap = legacyX >= 0 && legacyY >= 0 && Story.walkable(Story.tile(legacyX, legacyY))
             val node = if (onMap) WorldTree.nodeForLegacy(legacyX, legacyY) else WorldTree.PLAZA
-            return WorldState(currentMapId = node).reconcile(questIdx, owned)
+            val current = BossGates.TABLE.filter { BossGates.questIndex(it.questId) == questIdx }.map { it.nodeId }.toSet()
+            return WorldState(currentMapId = node, bag = Bag.fromLegacy(legacyDrinks), passes = current).reconcile(questIdx, owned)
         }
 
         /**
          * 读档入口：raw 为空或不认识 → 按老存档迁移；认得 → 解析后再 reconcile。
          * legacyX/legacyY 是老 28×40 大图上的坐标（Preferences 的 px/py、.md 的 pos）。
          */
-        fun decode(raw: String?, questIdx: Int, legacyX: Int = -1, legacyY: Int = -1, owned: Set<String> = emptySet()): WorldState {
+        /** @param legacyDrinks 存档里老的能量饮料数：world 字段里还没有背包（v1.5.0 或 #47 的存档）时并进背包 */
+        fun decode(raw: String?, questIdx: Int, legacyX: Int = -1, legacyY: Int = -1, owned: Set<String> = emptySet(),
+                   legacyDrinks: Int = Story.DRINKS): WorldState {
             val text = raw?.trim().orEmpty()
-            if (!text.startsWith("v")) return migrate(questIdx, legacyX, legacyY, owned)
+            if (!text.startsWith("v")) return migrate(questIdx, legacyX, legacyY, owned, legacyDrinks)
             val parts = text.split('|')
-            val ver = parts.first().drop(1).toIntOrNull() ?: return migrate(questIdx, legacyX, legacyY, owned)
-            if (ver < 1) return migrate(questIdx, legacyX, legacyY, owned)
+            val ver = parts.first().drop(1).toIntOrNull() ?: return migrate(questIdx, legacyX, legacyY, owned, legacyDrinks)
+            if (ver < 1) return migrate(questIdx, legacyX, legacyY, owned, legacyDrinks)
             val kv = parts.drop(1).associate { it.substringBefore('=') to it.substringAfter('=', "") }
             fun ids(key: String) = kv[key].orEmpty().split(',').filter { BossGates.gate(it) != null }.toSet()
             val map = kv["map"].orEmpty().takeIf { WorldTree.has(it) } ?: WorldTree.PLAZA
@@ -119,6 +183,19 @@ data class WorldState(
                 val n = e.substringAfter(':', "").toIntOrNull() ?: return@mapNotNull null
                 if (id !in dg || n <= 0) null else id to n.coerceAtMost(MAX_WINS)
             }.toMap()
+            val cb = kv["cb"].orEmpty().split(',').filter { AiBosses.of(it) != null }.toSet()
+            val bl = kv["bl"].orEmpty().split(',').mapNotNull { e ->
+                val id = e.substringBefore(':')
+                val n = e.substringAfter(':', "").toIntOrNull() ?: return@mapNotNull null
+                if (AiBosses.of(id) == null || n <= 0) null else id to n.coerceAtMost(AiBosses.MAX_LOSS_STACKS)
+            }.toMap()
+            val bag = if ("bag" in kv) Bag.decode(kv["bag"]) else Bag.fromLegacy(legacyDrinks)
+            val paid = kv["paid"]?.toLongOrNull()?.coerceIn(0L, Long.MAX_VALUE / 2) ?: 0L
+            val rec = kv["rec"].orEmpty().split(',').mapNotNull { e ->
+                val id = e.substringBefore(':')
+                val r = Record.decode(e.substringAfter(':', "")) ?: return@mapNotNull null
+                if (id.isBlank()) null else id to r
+            }.toMap()
             return WorldState(
                 currentMapId = map,
                 inInterior = inside,
@@ -128,7 +205,14 @@ data class WorldState(
                 cleared = ids("cleared"),
                 replayWins = wins,
                 dungeons = dg,
-                dungeonWins = dw
+                dungeonWins = dw,
+                beaten = cb,
+                bossLosses = bl,
+                bag = bag,
+                paidNano = paid,
+                records = rec,
+                passes = kv["pass"].orEmpty().split(',').filter { AiBosses.of(it) != null }.toSet(),
+                captured = kv["cap"].orEmpty().split(',').filter { it in cb }.toSet()
             ).reconcile(questIdx, owned)
         }
     }

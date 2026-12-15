@@ -18,6 +18,8 @@ internal data class Spell(val crest: String, val motion: Motion, val subject: St
 internal class SpellScore(sheets: String, score: String) {
     val pages = sheets.trim().lines().map { it.trim().split(' ').also { names -> require(names.size == 16) } }
     private val spells = mutableMapOf<String,Spell>()
+    // Each actor's last ordinary move, used as the cue for a boss ult that has no art of its own.
+    private val lastMove = mutableMapOf<String,String>()
     val size get() = spells.size
 
     init {
@@ -48,12 +50,21 @@ internal class SpellScore(sheets: String, score: String) {
                     require(words.size == 1 + Market.gates.size) { "$actor $tag" }
                     for (rank in Market.gates.indices) add("$tag.$rank",words[rank+1])
                 }
-                else -> for (word in words) add(word.substringBefore('='),word.substringAfter('='))
+                else -> for (word in words) {
+                    add(word.substringBefore('='),word.substringAfter('='))
+                    lastMove[actor] = "$actor/" + word.substringBefore('=')
+                }
             }
         }
     }
 
     // Learned techniques retain their own rank even after the model levels up.
-    fun resolve(actor: String, skill: String, rank: Int): Spell =
-        spells.getValue("$actor/" + if (skill == "signature") "signature.$rank" else skill)
+    // A boss ult (BattleEngine.ULT) or a boss's own move (AI 老板借 AI 娘代打时的专属招) has no art of its own:
+    // it borrows the actor's top signature, or else its last listed move.
+    fun resolve(actor: String, skill: String, rank: Int): Spell {
+        val key = "$actor/" + if (skill == "signature") "signature.$rank" else skill
+        spells[key]?.let { return it }
+        require(skill != "signature" && actor in lastMove) { key }
+        return spells["$actor/signature.${Market.gates.lastIndex}"] ?: spells.getValue(lastMove.getValue(actor))
+    }
 }

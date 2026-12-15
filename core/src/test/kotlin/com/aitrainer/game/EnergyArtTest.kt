@@ -1,5 +1,7 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.world.BossTuning
+import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -28,6 +30,19 @@ class EnergyArtTest {
             }
         }
         assertNull(EnergyArt.ultimate("other","ult"))
+    }
+
+    @Test fun storySkillsResolveToSixArtCellsAndExistingSoundCues() {
+        val root = File("../art/vfx")
+        val score = SpellScore(root.resolve("sheets.txt").readText(),root.resolve("score.txt").readText())
+        val indices = Story.QUESTS.mapNotNull { it.boss }.map { boss ->
+            val skill = BossTuning.ult(BossTuning.table.getValue(boss.id))
+            val tile = requireNotNull(EnergyArt.ultimate(boss.foe,skill.id))
+            assertEquals("ult-"+boss.foe,EnergyArt.keys[tile])
+            assertTrue(score.resolve(boss.foe,skill.id,0).subject.isNotBlank())
+            tile
+        }
+        assertEquals((0..5).toSet(),indices.toSet())
     }
 
     @Test fun fourGradesAndContactWindow() {

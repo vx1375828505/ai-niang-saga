@@ -50,4 +50,13 @@ class SpellScoreTest {
         assertEquals(used.size,score.size)
         assertEquals(Motion.entries.toSet(),used.map { it.second }.toSet())
     }
+
+    @Test fun bossUltsBorrowACue() {
+        val assets = File("../art/vfx")
+        val score = SpellScore(assets.resolve("sheets.txt").readText(), assets.resolve("score.txt").readText())
+        for (actor in listOf("gpt","altman","liang","claude","musk","jensen"))
+            for (rank in Market.gates.indices) assertNotNull(score.resolve(actor,"ult",rank))
+        assertEquals(score.resolve("gpt","signature",Market.gates.lastIndex), score.resolve("gpt","ult",0))
+        assertEquals(score.resolve("musk","rocket",0), score.resolve("musk","ult",0))
+    }
 }

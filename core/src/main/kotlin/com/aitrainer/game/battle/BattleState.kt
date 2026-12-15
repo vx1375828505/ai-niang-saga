@@ -37,7 +37,18 @@ data class BattleState(
     val shield: Boolean = false,
     val recovery: Boolean = false,
     val lastMove: String = "",
-    val parry: ParryReady? = null
+    val parry: ParryReady? = null,
+    /** 市值觉醒强度 0..1000（AiBosses.capitalPower）；-1 = 这场没有 */
+    val capital: Int = -1,
+    /** 这场已经觉醒过（每场只一次） */
+    val capitalUsed: Boolean = false,
+    /**
+     * AI 老板的普通招按百分比打（AiBosses.hitPct）：一招 pw 50 的普通招 = 出战角色最大体力 × bossHit%，
+     * 按招式 pw 和老板攻击变化（激怒、市值觉醒等）同比例缩放；0 = 照旧按攻防算。大招不受影响。
+     */
+    val bossHit: Int = 0,
+    /** 开战时老板的攻击（bossHit 的基准）；0 = 不缩放 */
+    val bossAtk0: Int = 0
 )
 
 /** 不随回合变化的规则数据：属性克制表、全局伤害系数、国产标记、被指控蒸馏的角色。 */

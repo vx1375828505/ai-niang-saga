@@ -25,14 +25,53 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
     )
 
     /** 敌方下一招的意图（开战和每回合末各选一次）。 */
-    fun planReply(foe: Fighter, recovery: Boolean, turn: Int): Int {
+    fun planReply(foe: Fighter, recovery: Boolean, turn: Int, mech: String? = null): Int {
         val moves = foe.skills
         if (moves.isEmpty()) return 0
+        // 「变卦」型老板：大招不按 3 回合一放，每回合 35% 随机放（不会第 0 回合就放）。
+        if (mech == FICKLE) {
+            val u = moves.indexOfFirst { it.eff == ULT }
+            if (u >= 0 && turn > 0 && random.nextFloat() < 0.35f) return u
+            val sig = if (moves.last().id == "signature") moves.lastIndex else -1
+            val pool = moves.indices.filter { it != u && it != sig && (moves[it].pw > 0 || (!recovery && moves[it].eff != "miss")) }
+            return pool.randomOrNull(random) ?: 0
+        }
+        // Boss 大招（eff = ult）只在强攻回合（turn % 3 == 2）放，其余回合不进随机池。没有大招的对手和旧版完全一样。
+        val ult = moves.indexOfFirst { it.eff == ULT }
+        if (ult >= 0 && turn % 3 == 2) return ult
         val count = moves.size - if (moves.last().id == "signature") 1 else 0
         val choices = (0 until count).filter {
-            moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss")
+            it != ult && (moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss"))
         }
         return choices.randomOrNull(random) ?: 0
+    }
+
+    companion object {
+        /** Boss 大招的效果名。伤害 = 出战角色最大体力 × pw%（不看攻防和克制），防御照常减伤。 */
+        const val ULT = "ult"
+        // AI 老板专属机制（AiBosses），和主线的 viral / comeback / busy / distill / statute 并列
+        /** 回合末回 3% 血（hpMax / 33） */
+        const val REGEN = "regen"
+        /** 每隔一回合架盾（我方伤害 ×0.65，pierce 无视） */
+        const val FORTRESS = "fortress"
+        /** 血量第一次掉到一半：攻击 ×1.3 */
+        const val ENRAGE = "enrage"
+        /** 普通招打中我方后回复造成伤害的 25%（大招不回） */
+        const val DRAIN = "drain"
+        /** 我方每次打中它，反弹 10% 伤害（不会弹死） */
+        const val THORNS = "thorns"
+        /** 大招随机放（见 planReply） */
+        const val FICKLE = "fickle"
+
+        // 市值觉醒（老板 12-15）：开启后，老板血量第一次掉到 20% 以下，把公司市值换成战斗数值，每场一次。
+        // 强度 p = 0..1 来自 AiBosses.capitalPower（按市值取对数，封顶）。
+        const val CAPITAL_AT_PCT = 20
+        /** 回血 = 最大血量 × (5% + 10%·p)，最多 15% */
+        fun capitalHealPct(p: Float) = 5f + 10f * p
+        /** 攻击 × (1.05 + 0.15·p)，最多 ×1.20 */
+        fun capitalAtk(p: Float) = 1.05f + 0.15f * p
+        /** 防御 × (1 + 0.10·p)，最多 ×1.10 */
+        fun capitalDef(p: Float) = 1f + 0.10f * p
     }
 
     /** 我方出招一回合。budgetLeft = 本集还能花的钱（纳美元），扣费后 ≤ 0 即预算用尽。 */
@@ -64,6 +103,24 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
         var recovery = start.recovery
         var lastMove = start.lastMove
         var parry = start.parry
+        val capital = start.capital
+        val bossHit = start.bossHit
+        val bossAtk0 = start.bossAtk0
+        var capitalUsed = start.capitalUsed
+
+        /** 市值觉醒：血量 ≤ 20% 时触发一次（打死了就不触发）。 */
+        fun capitalCheck() {
+            if (capital < 0 || capitalUsed || foe.hp <= 0 || foe.hp * 100 > foe.hpMax * CAPITAL_AT_PCT) return
+            capitalUsed = true
+            val p = capital.coerceIn(0, 1000) / 1000f
+            val healed = min(foe.hpMax, foe.hp + (foe.hpMax * capitalHealPct(p) / 100f).roundToInt())
+            beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "capital")
+            val atk = (foe.atk * capitalAtk(p)).roundToInt()
+            val df = (foe.df * capitalDef(p)).roundToInt()
+            beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.BUFF, atk - foe.atk, healed, healed, "capital")
+            foe = foe.copy(hp = healed, atk = atk, df = df)
+            log += LogLine(-1, "capital", foe.id)
+        }
 
         val casts = mutableListOf<Cast>()
         val beats = mutableListOf<Beat>()
@@ -191,6 +248,11 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
                 setMe(me.copy(hp = healed))
             }
             strikeFoe(castId, Phase.IMPACT, id, hits, kit.segments, effect)
+            if (mech == THORNS && dmg > 0 && foe.hp > 0 && me.hp > 1) {
+                val back = min(me.hp - 1, max(1, dmg / 10))
+                beat(castId, Phase.AFTER, foe.id, Side.PLAYER, BeatKind.DAMAGE, back, me.hp, me.hp - back, "thorns")
+                setMe(me.copy(hp = me.hp - back))
+            }
             if (focused) beat(castId, Phase.IMPACT, id, Side.PLAYER, BeatKind.BUFF, 0, me.hp, me.hp, effect, "focus")
             if (guarded) beat(castId, Phase.IMPACT, id, Side.PLAYER, BeatKind.SHIELD_UP, 0, me.hp, me.hp, effect, "guard")
             if (exposed) beat(castId, Phase.IMPACT, id, Side.FOE, BeatKind.DEBUFF, 0, foe.hp, foe.hp, effect, "exposed")
@@ -221,6 +283,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
 
         /** 敌方回击：辅助沉默、Boss 忙碌、出招三选一，之后回合末。 */
         fun reply(counter: Float) {
+            capitalCheck()
             if (Support.silence(supports(), turn)) {
                 guarded = false
                 parry = null
@@ -238,7 +301,12 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             val sk = foe.skills[intent]
             recovery = sk.pw == 0
             val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && bossId != null) 1.25f else 1f)
-            var dmg = (calcDmg(sk.pw, foe, me, false) * counter * power).roundToInt()
+            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * (0.95f + random.nextFloat() * 0.1f) * counter).roundToInt()
+                else if (bossHit > 0 && sk.pw > 0) {
+                    val grow = if (bossAtk0 > 0) foe.atk.toFloat() / bossAtk0 else 1f
+                    max(1, (me.hpMax * bossHit / 100f * (sk.pw / 50f) * grow * (0.9f + random.nextFloat() * 0.16f) * counter * power).roundToInt())
+                }
+                else (calcDmg(sk.pw, foe, me, false) * counter * power).roundToInt()
             val accused = mech == "distill" && me.id in rules.accused
             if (accused) dmg = (dmg * 1.5f).roundToInt()
             val blocked = guarded
@@ -270,6 +338,11 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
                 beat(castId, Phase.IMPACT, foe.id, Side.PLAYER, BeatKind.DAMAGE, dmg, me.hp, left,
                     *(if (accused) arrayOf("hit", "distill") else arrayOf("hit")))
                 setMe(me.copy(hp = left))
+                if (mech == DRAIN && dmg > 0 && sk.eff != ULT && foe.hp < foe.hpMax) {
+                    val healed = min(foe.hpMax, foe.hp + max(1, dmg / 4))
+                    beat(castId, Phase.AFTER, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "drain")
+                    foe = foe.copy(hp = healed)
+                }
             }
             if (accused && sk.pw > 0 && me.hp > 0 && me.status == null && random.nextFloat() < 0.4f) {
                 beat(castId, Phase.AFTER, foe.id, Side.PLAYER, BeatKind.STATUS, 0, me.hp, me.hp, "ban")
@@ -323,9 +396,24 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             }
             if (healed > 0) log += LogLine(-1, "suno", "suno", healed)
             turn++
-            intent = planReply(foe, recovery, turn)
+            intent = planReply(foe, recovery, turn, mech)
             if (foe.hp <= 0) return
+            capitalCheck()
             when (mech) {
+                REGEN -> if (foe.hp < foe.hpMax) {
+                    val healed = min(foe.hpMax, foe.hp + max(1, foe.hpMax / 33))
+                    beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "regen")
+                    foe = foe.copy(hp = healed)
+                }
+                FORTRESS -> if (turn % 2 == 0 && !shield) {
+                    shield = true
+                    beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.SHIELD_UP, 0, foe.hp, foe.hp, "fortress")
+                }
+                ENRAGE -> if (foe.hp * 2 <= foe.hpMax && foe.status != "enraged") {
+                    val atk = (foe.atk * 1.3f).roundToInt()
+                    beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.BUFF, atk - foe.atk, foe.hp, foe.hp, "enrage")
+                    foe = foe.copy(atk = atk, status = "enraged")
+                }
                 "viral" -> {
                     val atk = (foe.atk * 1.04f).roundToInt()
                     beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.BUFF, atk - foe.atk, foe.hp, foe.hp, "viral")
@@ -348,7 +436,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
 
         fun done(): Settlement {
             val after = BattleState(party.toList(), active, foe, bossId, mech, bossBack, sideFight, turn, intent,
-                focused, guarded, exposed, shield, recovery, lastMove, parry)
+                focused, guarded, exposed, shield, recovery, lastMove, parry, capital, capitalUsed, bossHit, bossAtk0)
             return Settlement(BattleResult(turnAtStart, casts.toList(), beats.toList(), outcome, log.toList()), after)
         }
     }
