@@ -1,5 +1,10 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.world.Dungeons
+import com.aitrainer.game.world.Layouts
+import com.aitrainer.game.world.MapLayout
+import com.aitrainer.game.world.Cell as WorldCell
+import com.aitrainer.game.world.WorldTree
 import com.badlogic.gdx.utils.JsonReader
 import java.io.File
 import org.junit.Test
@@ -9,39 +14,76 @@ class CampaignTest {
     private fun data(name: String) = File("../content/$name.json").readText()
     private val market = Market(data("market"))
 
+    private fun layoutReachable(l: MapLayout, target: WorldCell): Boolean {
+        val seen = HashSet<WorldCell>()
+        val q = ArrayDeque<WorldCell>()
+        seen.add(l.entry)
+        q.add(l.entry)
+        val dirs = listOf(0 to -1, 0 to 1, -1 to 0, 1 to 0)
+        while (q.isNotEmpty()) {
+            val c = q.removeFirst()
+            if (c == target) return true
+            for ((dx, dy) in dirs) {
+                val nx = c.x + dx
+                val ny = c.y + dy
+                if (nx !in 0 until l.w || ny !in 0 until l.h) continue
+                val next = WorldCell(nx, ny)
+                if (!seen.add(next)) continue
+                val isGoal = next == target
+                if (!isGoal && !l.walkable(nx, ny)) continue
+                if (!isGoal && l.tile(nx, ny) == 'H') continue
+                if (isGoal || l.walkable(nx, ny)) q.add(next)
+            }
+        }
+        return false
+    }
+
     @Test fun everyStarterCanFindEveryCardWithoutPayingForCamp() {
         val ids = market.profiles.filterValues { it.skills.isNotEmpty() }.keys
-        assertEquals(28,ids.size)
+        assertEquals(28, ids.size)
+
+        // T18 / T21: musk2026 no longer grants grok; arena2023 fights ernie instead of recruiting a second partner.
+        assertNull(Story.QUESTS.first { it.id == "musk2026" }.boss?.after)
         for (starter in Campaign.starters) {
-            val found = mutableSetOf<String>()
-            var start = Campaign.Cell(Story.START_X,Story.START_Y)
-            fun walk(x: Int, y: Int, progress: Int): List<Campaign.Cell> {
-                val goal = Campaign.Cell(x,y)
-                val path = Campaign.route(start,goal,progress,found::contains)
-                assertTrue("$starter chapter $progress @ $goal",path.isNotEmpty())
-                assertEquals(goal,path.last())
-                var prev = start
-                for (p in path) {
-                    assertEquals(1,kotlin.math.abs(prev.x-p.x)+kotlin.math.abs(prev.y-p.y))
-                    assertNotEquals('H',Story.tile(p.x,p.y))
-                    if (p != goal) {
-                        assertTrue(Story.walkable(Story.tile(p.x,p.y)))
-                        assertFalse(Story.NPCS.any { it.x==p.x && it.y==p.y && Campaign.visible(it,progress,found::contains) })
-                    }
-                    prev = p
-                }
-                return path
+            assertNull(Campaign.reward(Story.QUESTS.first { it.id == "arena2023" }, starter))
+            assertEquals("ernie", Campaign.replayBoss(Story.QUESTS.first { it.id == "arena2023" }, starter, 10).foe)
+        }
+
+        val storyFound = Campaign.starters.toMutableSet()
+        for (q in Story.QUESTS) {
+            Campaign.reward(q, Campaign.starters.first())?.let { storyFound.add(it) }
+        }
+        val dungeonFound = Dungeons.ALL.map { it.id }.filter { it in ids }.toSet()
+        assertTrue("grok" in dungeonFound)
+        assertEquals(ids, storyFound + dungeonFound)
+
+        // All 32 WorldTree maps must be connected by portals and internally walkable without camp tiles.
+        val mapSeen = HashSet<String>()
+        val mapQueue = ArrayDeque<String>()
+        mapSeen.add(WorldTree.PLAZA)
+        mapQueue.add(WorldTree.PLAZA)
+        while (mapQueue.isNotEmpty()) {
+            val id = mapQueue.removeFirst()
+            val l = Layouts.of(id)!!
+            for (p in l.portals) {
+                if (mapSeen.add(p.to)) mapQueue.add(p.to)
             }
-            Story.QUESTS.forEachIndexed { i, q ->
-                val path = walk(q.atX,q.atY,i)
-                start = if (q.npc != null) path.dropLast(1).lastOrNull() ?: start else path.last()
-                if (q.npc == null) walk(q.atX,q.atY,i)
-                Campaign.reward(q,starter)?.let { assertTrue(found.add(it)) }
+        }
+        assertEquals(32, mapSeen.size)
+
+        for (node in WorldTree.WORLD) {
+            val l = requireNotNull(Layouts.of(node.id))
+            l.building?.let { assertTrue("${node.id} building door", layoutReachable(l, it.door)) }
+            l.assoc?.let { assertTrue("${node.id} assoc door", layoutReachable(l, it.door)) }
+            l.board?.let { assertTrue("${node.id} board", layoutReachable(l, it.use)) }
+            for (p in l.portals) assertTrue("${node.id} portal -> ${p.to}", layoutReachable(l, WorldCell(p.x, p.y)))
+            for (g in l.gates) assertTrue("${node.id} gate ${g.dungeon}", layoutReachable(l, g.at))
+            for (n in l.npcs) assertTrue("${node.id} npc ${n.id}", layoutReachable(l, n.at))
+            for (s in l.spawns) {
+                val anchor = s.rect.cells().firstOrNull { l.walkable(it.x, it.y) }
+                assertNotNull("${node.id} spawn ${s.id} walkable", anchor)
+                assertTrue("${node.id} spawn ${s.id} reachable", layoutReachable(l, anchor!!))
             }
-            val side = Story.NPCS.filter { it.recruit && Campaign.visible(it,9,found::contains) }
-            for (npc in side) walk(npc.x,npc.y,9)
-            for (b in Wild.all) walk(b.x,b.y,9)
-            assertEquals(ids,found+side.map { it.id })
         }
     }
 
