@@ -2,9 +2,47 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · GPT 美术 · 世界地图交付
+
+同步 #49 和 #50 后补齐 32 张地图，按 60 像素一格核验 62 个传送点、24 个副本门、7 处楼门和 32 个营地。整图自带建筑，缺图时才单独叠外观。地图和副本共用当前地图纹理，换图释放旧纹理。特效图检查通过，原图和可复现脚本见[世界美术](人物虚拟形象资产/世界美术_20261215/)。
+
 ## 2026-12-15 · GPT 美术首批归档
 
 基于 #47 合入的 230f2e9，先保存 21 张原画、生成提示和绘制工程。游戏目录加入六处内景、外观和地图物件、16 格特效图集及首批六张地图。特效缺口见 [补图前清单](docs/VFX_AUDIT_20261215.md)。地图与演出仍在制作和验收中。
+
+## 2026-12-15 · 系统侧：T38 天气与昼夜状态机、随机规则与轻度战斗影响
+
+**执行与日志：Gemini（系统）。** 在独立分支落地数据驱动的天气与昼夜系统（不改 Boss/消费文件、不改 `AiTrainerGame.kt`、不改 `applicationId` 与 `versionName` `1.5.0`）：
+
+- **配置** `content/weather.json`：定义 4 种天气（`clear` / `rain` / `storm` / `wind`）、2 种昼夜（`day` / `night`）、全部分支差异化天气权重（覆盖 `WorldTree.WORLD` 全部 9 个分支）、步数/时间/切图随机切换规则与昼夜防卡死上限（`maxSamePhaseRolls = 3`），以及室内默认屏蔽规则（`affectIndoorBattles = false`）。
+- **核心引擎** `core/.../world/Weather.kt`：纯 Kotlin 无状态规则引擎 `WeatherSystem` + 持久化 `WeatherState`（独立单行容错编解码，完全兼容老存档）。提供 `onSteps` / `onTick` / `onMapChange` 推进接口，向前端 T39 暴露 `visuals(state, inInterior): WeatherVisuals`（雨滴密度、风力、闪电间隔、昼夜亮度与 RGBA 叠色，进室内自动归零屏蔽），向战斗侧暴露 `combatMod(state, inInterior, attackerType): WeatherCombatMod`（室外轻度修正严格限制在伤害 `0.90x~1.12x`、命中 `-6%~+6%`，不消耗战斗 RNG，室内 Boss 战默认中性）。
+- **测试** `core/src/test/.../world/WeatherTest.kt`：覆盖配置加载与全分支校验、同种子可复现与分支权重分布、室外/室内步数与时间推进、昼夜强制翻转防卡死、室内渲染屏蔽、全组合轻度战斗边界以及存档容错编解码。
+
+## 2026-12-15 · 前端与打击反馈：32 图多地图渲染、传送切图、副本、野怪刷新、三巨头开局、读档同步与分档震屏闪白（PR #49）
+
+**执行与日志：反重力（前端框架与工程，基于已合入的 PR #47 系统底座）。** 按 `AI娘物语` 任务板认领并完成 T17、T18、T19、T20、T21、T26 全部 6 张前端任务卡，不改 `applicationId`、`versionName`（`1.5.0`）与老存档兼容：
+
+- **T17 · 32 张独立地图绘制、传送切图与完整星图（`WorldMapRenderer.kt` + `AiTrainerGame.kt`）**：
+  - 新增轴对齐网格渲染器 `WorldMapRenderer`（`TILE = 24f` 严丝合缝对齐 `MapLayouts.TILE_PX = 60`），自动优先加载 GPT 后续交付的 `art/world/map/<id>.jpg|.png` 与 `art/world/building/<id>/outside.png|.jpg`，未放置前提供清晰的赛博地砖、建筑门楼、广场排行榜、传送阵 `P`、副本门 `g/G`（附 AI 娘缩略立绘与状态色环）、营地 `H`、预留点 `R` 与刷怪区标记。
+  - 实现跨图寻路与传送阵切图（`teleportViaPortal` + `Layouts.teleport`），支持主线「带路」按 `WorldTree` 最近公共祖先自动跨传送阵行走直到任务地点。
+  - 星图（`drawWorldTree`）从 8 节点扩展至读取完整 **32 节点 `WorldTree.WORLD`**，极坐标动态归一化缩放避免边缘拥挤，支持直接点击节点与分支快捷按钮查看公司路径、Boss/副本列表并一键前往地图或副本。
+- **T18 · 副本入口、两阶段副本战斗、首胜收服与 Grok 调整（`AiTrainerGame.kt` + `Story.kt` + `Campaign.kt`）**：
+  - 踩中或点击副本门进入独立副本大门界面（`drawDungeonGate`），严格读取 `Dungeons.status/run/win`：未到主线提示解锁进度；首次进入依次攻略【第 1 战守门精英 → 第 2 战 AI 娘本体】并收服入队/候补；重打走强化倍率并改送能量饮料。针对 `glm` 在 `cards.json` 技能表尚未补齐的情况做了安全兜底（`moss` 模板/VFX 兜底 + 保留 `glm` 立绘与名字）。
+  - 去掉 `Story.kt` 中 `musk2026` 战后的 `after = "grok"`，将 Grok 改为由 xAI 副本收服；2025 DeepSeek 主线无缝衔接 `deepseek` 副本。
+- **T19 · 野怪与精英怪图内刷新（`AiTrainerGame.kt`）**：
+  - 读取 `Spawns` 与每张 `MapLayout.spawns`，在地图上渲染普通野怪（24 步刷新）与带猩红光环/更大体型的精英怪（120 步刷新、+4 级、`Dungeons.Tunings.ELITE` 词条、首杀掉落 +3 饮料），并同步将手册「野怪追踪」切换为当前地图的实际刷新点列表与步数倒计时。
+- **T20 · 读档时同步已有 AI 娘给世界状态**：
+  - 在 `loadProgress()`、`applySave()` 与 `completeQuest()` 中全部将 `ownedIds()`（`party + bench`）传入 `WorldState.reconcile(questIdx, owned)` / `decode(...)`，保证老存档升级后已拥有的 AI 娘自动标为已通关对应副本，不丢失、不重复首胜。
+- **T21 · 开局三主角全送与 2023 竞技场改写（`AiTrainerGame.kt` + `Campaign.kt` + `content/lang/*.json`）**：
+  - 第 1 章加入协会选完主搭档后，Kimi、千问、豆包三位开局伙伴全部入队，主选作为队长出战。
+  - `arena2023` 移除「挑另一位伙伴加入」分支与旧 `Campaign.reward`，改为由社区赛主办方邀战**文心一言（`ernie` Lv8）** 实战测招（胜后赠 2 罐能量饮料），并同步更新简/繁/英三语对白。
+- **T26 · 按思考强度分档的打击反馈（`ArtBook.kt` + `AiTrainerGame.kt`）**：
+  - 在技能释放与受击时刻触发按 `market.effort` / Boss 大招分档的**顿帧（`hitStopT`）**、**舞台相机震屏（`shakeT` + `shakeAmp`，HP 条与大招预警框不跟随抖动）**与**受击角色轮廓叠加闪白（`ArtBook.paint(..., flash)`）**，全程不遮挡立绘五官与血条 HUD。
+- **字体与测试校验**：通过 `tools/ui_font.py` 重建 `art/fonts/Hud.otf`（1,920 字形，简/繁/英 0 缺字）；更新 `CampaignTest`（验证 T18/T21 规则、全部 28 张可用卡可收服路径以及 32 张地图传送连通性与格点可达性）与 `SeasonSmoke`（新增 `38-dungeon-gate` 截图与 32 图星图 / `arena2023` / `ds2025` 全剧情跑通），校验 `pack.py check` 0 错 0 警与字体 0 缺字。
+
+## 2026-12-15 · 规划：老板难度与消费节奏
+
+**记录：Claude（系统）。** 老板新要求写进 [ROADMAP](docs/ROADMAP.md)「已确认」：累计消费不能涨太快（1.5 测试版太快、没难度）；黄仁勋是最强老板，单挑可能被秒，要团队协作和「复活卡」；所有老板输了变强、退出回满血；打败老板后广场排行榜换成玩家名字、大厦归玩家；消费达到身价才能正常挑战，没达到可强制开战但会被秒；玩家本人不上场，AI 娘全部阵亡算输；复活卡从副本奖励和野怪掉落获得、不限用量；新增背包和特殊道具系统（数据驱动）；两套消费体系（AI 娘个人消费出战才累计、到门槛直接升级，玩家累计消费总金额是唯一货币，门票和商店从总金额扣），没有钱包余额；新增商店；收服后副本可重刷掉道具；地图天气和昼夜随机；老板门票 = 老板本人真实个人身价，不缩小，消费和账单上限按真实量级重配；公司市值挂在广场排行榜和大厦门面；老板血条 = 真实身价，打空即打破产；第一个大 Boss 倒下后，后续老板剩 20% 血时把公司市值转成战斗数值，打赢市值记为玩家资产（只显示），打输退出大厦、老板刷新。Claude 提议的战斗数值放在「待确认」。任务总表新增 T29–T44，T08–T16 随 PR #47 合入改为已完成。只改文档。
 
 ## 2026-12-15 · 系统侧：32 张地图、26 个副本、野怪精英怪框架 + 规划任务总表
 

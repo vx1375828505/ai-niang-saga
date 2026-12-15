@@ -1,0 +1,367 @@
+package com.aitrainer.game.world
+
+import com.aitrainer.game.ArtBook
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.utils.Disposable
+import kotlin.math.*
+
+/**
+ * 32 张独立地图的网格渲染器（与 MapLayouts.TILE_PX = 60 一比一对齐）：
+ * - 若 GPT 已放入 `art/world/map/<id>.jpg` 或 `art/world/building/<id>/outside.png`，自动优先加载并严丝合缝贴合格子坐标；
+ * - 未放入前，用清晰赛博像素地砖、道路、传送阵、副本门楼与营地/排行榜地标兜底。
+ */
+internal class WorldMapRenderer : Disposable {
+    companion object {
+        const val TILE = 24f
+    }
+
+    private var cx = 0f
+    private var cy = 0f
+    private var paving: TextureRegion? = null
+    private val mapTextures = mutableMapOf<String, Texture?>()
+    private val exteriorTextures = mutableMapOf<String, Texture?>()
+    private val legacyLandmarks = listOf("assoc", "launch", "hq", "valley", "datacenter", "exchange")
+
+    fun center(px: Float, py: Float) {
+        cx = px
+        cy = py
+    }
+
+    fun x(col: Float): Float = 135f + (col - cx) * TILE
+    fun y(row: Float): Float = 249f - (row - cy) * TILE
+    fun at(screenX: Float, screenY: Float): Cell = Cell(
+        ((screenX - 135f) / TILE + cx).roundToInt(),
+        ((249f - screenY) / TILE + cy).roundToInt()
+    )
+
+    private fun loadOptional(cache: MutableMap<String, Texture?>, relNoExt: String): Texture? {
+        if (relNoExt in cache) return cache[relNoExt]
+        val jpg = Gdx.files.internal("$relNoExt.jpg")
+        val png = Gdx.files.internal("$relNoExt.png")
+        val handle = when {
+            png.exists() -> png
+            jpg.exists() -> jpg
+            else -> null
+        }
+        val tex = handle?.let {
+            Texture(it).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        }
+        cache[relNoExt] = tex
+        return tex
+    }
+
+    internal fun mapTexture(id: String): Texture? {
+        val jpg = "art/world/map/$id.jpg"
+        val png = "art/world/map/$id.png"
+        val key = "art/world/map/$id"
+        if (key in mapTextures) return mapTextures[key]
+        // 32 张高清地图不应常驻显存。副本预览也复用当前地图。
+        mapTextures.values.filterNotNull().forEach { it.dispose() }
+        mapTextures.clear()
+        val handle = when {
+            Gdx.files.internal(jpg).exists() -> Gdx.files.internal(jpg)
+            Gdx.files.internal(png).exists() -> Gdx.files.internal(png)
+            else -> null
+        }
+        val tex = handle?.let {
+            Texture(it).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        }
+        mapTextures[key] = tex
+        return tex
+    }
+
+    private fun branchTint(branch: String): Color = when (branch) {
+        "hub" -> Color(0.84f, 0.90f, 1.00f, 1f)
+        "openai" -> Color(0.80f, 0.94f, 0.96f, 1f)
+        "opensource" -> Color(0.76f, 0.94f, 0.84f, 1f)
+        "frontier" -> Color(0.95f, 0.88f, 0.80f, 1f)
+        "compute" -> Color(0.86f, 0.84f, 0.98f, 1f)
+        "cn_bigtech" -> Color(0.82f, 0.88f, 0.98f, 1f)
+        "cn_startup" -> Color(0.92f, 0.84f, 0.96f, 1f)
+        else -> Color(0.94f, 0.84f, 0.90f, 1f)
+    }
+
+    fun draw(
+        batch: SpriteBatch,
+        shapes: ShapeRenderer,
+        art: ArtBook,
+        layout: MapLayout,
+        node: RegionNode,
+        px: Float,
+        py: Float,
+        time: Float,
+        dungeonStatus: (String) -> Dungeons.Status,
+        hasSpawnAt: (SpawnZone) -> Boolean
+    ) {
+        center(px, py)
+        val ground = paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
+            setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        }).also { paving = it }
+        val customBg = mapTexture(layout.id)
+
+        batch.begin()
+        if (customBg != null) {
+            // 与 MapLayouts.TILE_PX=60 一比一对齐整个底图矩形
+            batch.color = Color.WHITE
+            batch.draw(customBg, x(-0.5f), y(layout.h - 0.5f), layout.w * TILE, layout.h * TILE)
+        } else {
+            val tint = branchTint(node.branch)
+            batch.setColor(tint.r * 0.72f, tint.g * 0.72f, tint.b * 0.78f, 1f)
+            val block = TILE * 9f
+            val cols = (layout.w / 9) + 1
+            val rows = (layout.h / 9) + 1
+            val x0 = x(-0.5f)
+            val yTop = y(-0.5f)
+            for (r in 0..rows) for (c in 0..cols) {
+                batch.draw(ground, x0 + c * block, yTop - (r + 1) * block, block, block)
+            }
+            batch.color = Color.WHITE
+        }
+        batch.end()
+
+        val cMin = max(0, cx.toInt() - 8)
+        val cMax = min(layout.w - 1, cx.toInt() + 8)
+        val rMin = max(0, cy.toInt() - 12)
+        val rMax = min(layout.h - 1, cy.toInt() + 12)
+
+        Gdx.gl.glEnable(GL20.GL_BLEND)
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+
+        if (customBg == null) {
+            for (row in rMin..rMax) for (col in cMin..cMax) {
+                val sx = x(col.toFloat())
+                val sy = y(row.toFloat())
+                val k = layout.tile(col, row)
+                when (k) {
+                    'o' -> {
+                        shapes.setColor(0.11f, 0.17f, 0.30f, 0.65f)
+                        shapes.rect(sx - TILE * 0.48f, sy - TILE * 0.48f, TILE * 0.96f, TILE * 0.96f)
+                        shapes.setColor(0.38f, 0.74f, 0.96f, 0.22f)
+                        shapes.rect(sx - TILE * 0.48f, sy - TILE * 0.48f, TILE * 0.96f, 1.2f)
+                    }
+                    '=' -> {
+                        val ns = layout.tile(col, row - 1) == '=' || layout.tile(col, row + 1) == '='
+                        shapes.setColor(0.04f, 0.07f, 0.15f, 0.72f)
+                        shapes.rect(sx - TILE * 0.49f, sy - TILE * 0.49f, TILE * 0.98f, TILE * 0.98f)
+                        shapes.setColor(0.98f, 0.76f, 0.42f, 0.62f)
+                        if (ns) shapes.rect(sx - 0.7f, sy - 4f, 1.4f, 8f)
+                        else shapes.rect(sx - 4f, sy - 0.7f, 8f, 1.4f)
+                        shapes.setColor(0.36f, 0.84f, 1f, 0.32f)
+                        if (ns) {
+                            shapes.rect(sx - TILE * 0.46f, sy - TILE * 0.5f, 1.1f, TILE)
+                            shapes.rect(sx + TILE * 0.46f - 1.1f, sy - TILE * 0.5f, 1.1f, TILE)
+                        } else {
+                            shapes.rect(sx - TILE * 0.5f, sy - TILE * 0.46f, TILE, 1.1f)
+                            shapes.rect(sx - TILE * 0.5f, sy + TILE * 0.46f - 1.1f, TILE, 1.1f)
+                        }
+                    }
+                    ',' -> {
+                        shapes.setColor(0.18f, 0.16f, 0.22f, 0.56f)
+                        shapes.rect(sx - TILE * 0.42f, sy - TILE * 0.42f, TILE * 0.84f, TILE * 0.84f)
+                        shapes.setColor(0.75f, 0.60f, 0.42f, 0.35f)
+                        shapes.circle(sx - 4f, sy + 2f, 1.5f, 8)
+                        shapes.circle(sx + 5f, sy - 3f, 1.2f, 8)
+                    }
+                    '~' -> {
+                        shapes.setColor(0.05f, 0.36f, 0.54f, 0.85f)
+                        shapes.rect(sx - TILE * 0.5f, sy - TILE * 0.5f, TILE, TILE)
+                        val wave = sin(time * 3f + col + row) * 2.5f
+                        shapes.setColor(0.34f, 0.86f, 1f, 0.55f)
+                        shapes.rect(sx - 6f + wave * 0.4f, sy + 1f, 12f, 1.2f)
+                    }
+                    '#' -> {
+                        shapes.setColor(0.02f, 0.03f, 0.08f, 0.55f)
+                        shapes.ellipse(sx - 10f, sy - 8f, 20f, 9f, 16)
+                    }
+                    'H' -> {
+                        shapes.setColor(0.08f, 0.28f, 0.24f, 0.55f)
+                        shapes.ellipse(sx - 11f, sy - 8f, 22f, 12f, 20)
+                    }
+                    'F' -> {
+                        shapes.setColor(0.12f, 0.55f, 0.90f, 0.28f)
+                        shapes.ellipse(sx - 12f, sy - 10f, 24f, 20f, 24)
+                    }
+                    'S' -> {
+                        shapes.setColor(0.07f, 0.14f, 0.28f, 0.95f)
+                        shapes.rect(sx - TILE * 0.48f, sy - TILE * 0.48f, TILE * 0.96f, TILE * 0.96f)
+                        shapes.setColor(0.98f, 0.78f, 0.26f, 0.85f)
+                        shapes.rect(sx - TILE * 0.44f, sy + TILE * 0.32f, TILE * 0.88f, 2.2f)
+                    }
+                    'B' -> {
+                        shapes.setColor(0.09f, 0.13f, 0.24f, 0.92f)
+                        shapes.rect(sx - TILE * 0.49f, sy - TILE * 0.49f, TILE * 0.98f, TILE * 0.98f)
+                        shapes.setColor(0.35f, 0.72f, 0.96f, 0.28f)
+                        shapes.rect(sx - 6f, sy - 4f, 12f, 8f)
+                    }
+                    'g' -> {
+                        shapes.setColor(0.10f, 0.12f, 0.25f, 0.90f)
+                        shapes.rect(sx - TILE * 0.45f, sy - TILE * 0.45f, TILE * 0.90f, TILE * 0.90f)
+                    }
+                }
+            }
+        }
+
+        // 刷怪区地标（普通浅青圈 / 精英红金光环），无论是否有底图都轻绘以便识别
+        for (z in layout.spawns) {
+            if (!hasSpawnAt(z)) continue
+            val zx = x(z.rect.x + (z.rect.w - 1) * 0.5f)
+            val zy = y(z.rect.y + (z.rect.h - 1) * 0.5f)
+            if (zx !in -40f..310f || zy !in 30f..470f) continue
+            val pulse = 0.55f + 0.35f * sin(time * 3.8f)
+            if (z.elite) {
+                shapes.setColor(0.96f, 0.28f, 0.24f, 0.26f * pulse)
+                shapes.ellipse(zx - 17f, zy - 9f, 34f, 18f, 28)
+            } else {
+                shapes.setColor(0.28f, 0.82f, 0.74f, 0.18f * pulse)
+                shapes.ellipse(zx - 12f, zy - 7f, 24f, 14f, 24)
+            }
+        }
+
+        // 预留传送台 R
+        for (pad in layout.reservedPads) {
+            val px1 = x(pad.at.x.toFloat())
+            val py1 = y(pad.at.y.toFloat())
+            if (px1 !in -30f..300f || py1 !in 30f..470f) continue
+            shapes.setColor(0.22f, 0.26f, 0.38f, 0.68f)
+            shapes.circle(px1, py1, 9f, 20)
+            shapes.setColor(0.45f, 0.52f, 0.70f, 0.35f)
+            shapes.circle(px1, py1, 6f, 16)
+        }
+
+        // 传送阵 P（始终叠加发光环，确保触控点一眼看清）
+        for (p in layout.portals) {
+            val px1 = x(p.x.toFloat())
+            val py1 = y(p.y.toFloat())
+            if (px1 !in -30f..300f || py1 !in 30f..470f) continue
+            val pulse = 0.72f + 0.28f * sin(time * 4.2f + p.x)
+            shapes.setColor(0.24f, 0.86f, 1f, 0.35f * pulse)
+            shapes.circle(px1, py1, 11.5f, 24)
+            shapes.setColor(0.98f, 0.82f, 0.32f, 0.78f * pulse)
+            shapes.circle(px1, py1, 7.5f, 20)
+            shapes.setColor(0.08f, 0.16f, 0.32f, 0.92f)
+            shapes.circle(px1, py1, 4.2f, 16)
+        }
+
+        // 大厦门口 D
+        listOfNotNull(layout.building, layout.assoc).forEach { b ->
+            val dx = x(b.door.x.toFloat())
+            val dy = y(b.door.y.toFloat())
+            if (dx in -30f..300f && dy in 30f..470f) {
+                shapes.setColor(0.98f, 0.76f, 0.24f, 0.42f)
+                shapes.ellipse(dx - 11f, dy - 6f, 22f, 12f, 24)
+            }
+        }
+
+        // 副本入口 G（按状态高亮：已通关青绿 / 可挑战琥珀 / 剧情未到灰紫）
+        for (g in layout.gates) {
+            val gx = x(g.at.x.toFloat())
+            val gy = y(g.at.y.toFloat())
+            if (gx !in -40f..310f || gy !in 30f..470f) continue
+            val st = dungeonStatus(g.dungeon)
+            val (r, gr, bCol) = when (st) {
+                Dungeons.Status.CLEARED -> Triple(0.28f, 0.92f, 0.68f)
+                Dungeons.Status.READY -> Triple(0.98f, 0.76f, 0.24f)
+                Dungeons.Status.STORY_LOCKED -> Triple(0.55f, 0.58f, 0.70f)
+            }
+            val wScale = if (g.big) 1.35f else 1f
+            shapes.setColor(r, gr, bCol, 0.34f)
+            shapes.ellipse(gx - 12f * wScale, gy - 7f, 24f * wScale, 14f, 24)
+            shapes.setColor(r, gr, bCol, 0.88f)
+            shapes.rectLine(gx - 9f * wScale, gy + 10f, gx + 9f * wScale, gy + 10f, if (g.big) 3f else 2f)
+        }
+
+        shapes.end()
+
+        batch.begin()
+        if (customBg == null) {
+            val outdoorTrees = node.branch in setOf("opensource", "frontier", "creative", "hub") ||
+                layout.id in setOf("alibaba", "ant", "xiaomi", "moonshot")
+            for (row in rMin..rMax) for (col in cMin..cMax) {
+                val sx = x(col.toFloat())
+                val sy = y(row.toFloat())
+                when (layout.tile(col, row)) {
+                    '#' -> {
+                        val sprite = if (outdoorTrees) {
+                            val k = (col * 17 + row * 23) % 5
+                            art.cell("objects", if (k == 0) 3 else 1)
+                        } else {
+                            art.cell("objects", 4)
+                        }
+                        art.paint(sprite, sx, sy - 6f, 26f, 24f)
+                    }
+                    'H' -> art.paint(art.cell("objects", 2), sx, sy - 4f, 28f, 26f)
+                    'F' -> if (layout.id != WorldTree.PLAZA && (col + row) % 3 == 0) {
+                        art.paint(art.cell("objects", 5), sx, sy - 6f, 26f, 24f)
+                    }
+                }
+            }
+            if (layout.id == WorldTree.PLAZA) {
+                // 广场中心大喷泉
+                art.paint(art.cell("objects", 0), x(14.5f), y(19.5f) - 18f, 76f, 76f)
+            }
+            layout.camp?.let { camp ->
+                if (camp.x in cMin..cMax && camp.y in rMin..rMax) {
+                    art.paint(art.cell("objects", 2), x(camp.x.toFloat()), y(camp.y.toFloat()) - 4f, 28f, 26f)
+                }
+            }
+        }
+
+        // 主线大厦 & 协会外观（优先加载 art/world/building/<id>/outside.png）
+        fun drawBuildingArt(id: String, b: Building) {
+            val dx = x(b.door.x.toFloat())
+            val dy = y(b.door.y.toFloat())
+            if (dx !in -90f..360f || dy !in -80f..560f) return
+            val customExt = loadOptional(exteriorTextures, "art/world/building/$id/outside")
+            if (customExt != null) {
+                val w = b.rect.w * TILE * 1.1f
+                val h = b.rect.h * TILE * 1.2f
+                batch.draw(customExt, x(b.rect.x.toFloat()) - TILE * 0.5f, y((b.rect.y + b.rect.h - 1).toFloat()) - 4f, w, h)
+                return
+            }
+            val legacyKey = when (id) {
+                "association" -> "assoc"
+                "xhq" -> "hq"
+                else -> id
+            }
+            val idx = legacyLandmarks.indexOf(legacyKey)
+            if (idx >= 0) {
+                val width = b.rect.w * TILE * 0.96f
+                if (id == "xhq") batch.setColor(0.86f, 0.88f, 1.0f, 1f)
+                art.paint(art.cell("landmarks", idx), dx, dy + 2f, width, width)
+                batch.color = Color.WHITE
+            }
+        }
+        // 正式底图已经按门的位置画好建筑，备用贴图只在无底图时绘制。
+        if (customBg == null) {
+            layout.assoc?.let { drawBuildingArt("association", it) }
+            layout.building?.let { drawBuildingArt(layout.id, it) }
+        }
+
+        // 副本入口站着对应 AI 娘缩略像，提示里面是谁
+        for (g in layout.gates) {
+            val gx = x(g.at.x.toFloat())
+            val gy = y(g.at.y.toFloat())
+            if (gx !in -30f..300f || gy !in 20f..470f) continue
+            val bob = sin(time * 3.2f + g.at.x) * 1.5f
+            art.paint(art.field(g.dungeon), gx, gy + 11f + bob, if (g.big) 32f else 25f, 26f)
+        }
+
+        batch.end()
+    }
+
+    override fun dispose() {
+        paving?.texture?.dispose()
+        paving = null
+        mapTextures.values.filterNotNull().forEach { it.dispose() }
+        mapTextures.clear()
+        exteriorTextures.values.filterNotNull().forEach { it.dispose() }
+        exteriorTextures.clear()
+    }
+}

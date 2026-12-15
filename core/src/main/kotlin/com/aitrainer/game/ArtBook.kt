@@ -95,7 +95,7 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
 
     fun paint(r:TextureRegion, x:Float, y:Float, h:Float, maxW:Float, flip:Boolean=false,
               level:Int=-1, tone:Color=Color.WHITE, phase:Float=0f, scale:Float=1f,
-              pose:CastPose=CastPose.READY) {
+              pose:CastPose=CastPose.READY, flash:Float=0f) {
         val unit=min(h/r.regionHeight,maxW/r.regionWidth)
         val height=r.regionHeight*unit
         val width=r.regionWidth*unit
@@ -148,6 +148,15 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
             batch.color=Color.WHITE
         }
         sprite(0f,0f)
+        if (flash > 0.01f && halo.isCompiled) {
+            batch.shader = halo
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+            batch.setColor(1f, 1f, 1f, flash.coerceIn(0f, 0.85f))
+            sprite(0f, 0f)
+            batch.shader = null
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+            batch.color = Color.WHITE
+        }
     }
     override fun dispose() {
         pages.values.forEach { it.dispose() }
