@@ -1268,5 +1268,12 @@
   "aiboss.capital": "Market Cap Awakening",
   "aiboss.capital.desc": "At 20% HP, turns the company value into HP and attack",
   "aiboss.held": "Yours now",
-  "aiboss.estimate": "estimate"
+  "aiboss.estimate": "estimate",
+  "weather.clear": "Clear",
+  "weather.rain": "Rain",
+  "weather.storm": "Storm",
+  "weather.wind": "Wind",
+  "time.day": "Day",
+  "time.night": "Night",
+  "weather.hud": "{0} · {1}"
 }

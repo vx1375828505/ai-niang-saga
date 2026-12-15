@@ -908,5 +908,12 @@
   "aiboss.capital": "市值覺醒",
   "aiboss.capital.desc": "血量掉到 20% 時，把公司市值變成血和攻擊",
   "aiboss.held": "已歸你所有",
-  "aiboss.estimate": "估算"
+  "aiboss.estimate": "估算",
+  "weather.clear": "晴",
+  "weather.rain": "雨",
+  "weather.storm": "雷暴",
+  "weather.wind": "大風",
+  "time.day": "白天",
+  "time.night": "黑夜",
+  "weather.hud": "{0} · {1}"
 }
