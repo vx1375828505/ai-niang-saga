@@ -7,7 +7,7 @@ object Campaign {
     fun rival(starter: String) = if (starter == "doubao") "qianwen" else "doubao"
     fun reward(q: Story.Quest, starter: String): String? = when (q.id) {
         "join" -> starter
-        "arena2023" -> rival(starter)
+        "arena2023" -> null
         "ds2025" -> "deepseek"
         else -> q.boss?.after
     }
@@ -53,8 +53,8 @@ object Campaign {
 
     fun replayBoss(q: Story.Quest, starter: String, teamLv: Int): Story.Boss {
         require(q.id != "join")
-        val opponent = q.boss ?: Story.Boss(q.id, requireNotNull(reward(q, starter)), 1, 0, "")
-        return opponent.copy(lv = maxOf(opponent.lv, teamLv + 4), after = null, refund = 0)
+        val foe = q.boss ?: Story.Boss(q.id, if (q.id == "arena2023") "ernie" else requireNotNull(reward(q, starter)), 1, 0, "")
+        return foe.copy(lv = maxOf(foe.lv, teamLv + 4), after = null, refund = 0)
     }
 }
 
