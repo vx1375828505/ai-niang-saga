@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "affectIndoorBattles": false,
+  "rules": {
+    "stepsPerWeatherRoll": 40,
+    "secondsPerWeatherRoll": 90.0,
+    "stepsPerPhaseRoll": 60,
+    "secondsPerPhaseRoll": 180.0,
+    "mapChangeWeatherRollChance": 0.35,
+    "mapChangePhaseRollChance": 0.25,
+    "phaseFlipChance": 0.50,
+    "maxSamePhaseRolls": 3,
+    "damageMulMin": 0.90,
+    "damageMulMax": 1.12,
+    "accuracyDeltaMin": -0.06,
+    "accuracyDeltaMax": 0.06
+  },
+  "baseWeights": {
+    "clear": 45,
+    "rain": 22,
+    "storm": 13,
+    "wind": 20
+  },
+  "branchWeights": {
+    "hub": { "clear": 55, "rain": 18, "storm": 7, "wind": 20 },
+    "opensource": { "clear": 30, "rain": 32, "storm": 20, "wind": 18 },
+    "compute": { "clear": 32, "rain": 16, "storm": 24, "wind": 28 },
+    "frontier": { "clear": 44, "rain": 22, "storm": 14, "wind": 20 },
+    "openai": { "clear": 42, "rain": 20, "storm": 16, "wind": 22 },
+    "cn_bigtech": { "clear": 46, "rain": 24, "storm": 12, "wind": 18 },
+    "cn_startup": { "clear": 40, "rain": 22, "storm": 15, "wind": 23 },
+    "devtools": { "clear": 42, "rain": 24, "storm": 14, "wind": 20 }
+  },
+  "weathers": {
+    "clear": {
+      "i18nKey": "weather.clear",
+      "rainDensity": 0.0,
+      "windStrength": 0.0,
+      "lightningMinSec": 0.0,
+      "lightningMaxSec": 0.0,
+      "brightnessMul": 1.0,
+      "tint": [1.0, 1.0, 1.0, 0.0],
+      "accuracyDelta": 0.0,
+      "typeDamageMul": {}
+    },
+    "rain": {
+      "i18nKey": "weather.rain",
+      "rainDensity": 0.65,
+      "windStrength": 0.25,
+      "lightningMinSec": 0.0,
+      "lightningMaxSec": 0.0,
+      "brightnessMul": 0.88,
+      "tint": [0.55, 0.68, 0.86, 0.14],
+      "accuracyDelta": 0.0,
+      "typeDamageMul": {
+        "长文": 1.06,
+        "搜索": 1.06,
+        "流量": 0.96
+      }
+    },
+    "storm": {
+      "i18nKey": "weather.storm",
+      "rainDensity": 1.0,
+      "windStrength": 0.55,
+      "lightningMinSec": 4.5,
+      "lightningMaxSec": 9.0,
+      "brightnessMul": 0.78,
+      "tint": [0.38, 0.46, 0.68, 0.22],
+      "accuracyDelta": -0.04,
+      "typeDamageMul": {
+        "代码": 1.08,
+        "多模态": 1.08
+      }
+    },
+    "wind": {
+      "i18nKey": "weather.wind",
+      "rainDensity": 0.0,
+      "windStrength": 1.0,
+      "lightningMinSec": 0.0,
+      "lightningMaxSec": 0.0,
+      "brightnessMul": 0.95,
+      "tint": [0.82, 0.88, 0.94, 0.08],
+      "accuracyDelta": -0.03,
+      "typeDamageMul": {
+        "流量": 1.06,
+        "搜索": 1.06
+      }
+    }
+  },
+  "phases": {
+    "day": {
+      "i18nKey": "time.day",
+      "brightness": 1.0,
+      "tint": [1.0, 0.98, 0.94, 0.0],
+      "accuracyDelta": 0.0,
+      "typeDamageMul": {}
+    },
+    "night": {
+      "i18nKey": "time.night",
+      "brightness": 0.68,
+      "tint": [0.10, 0.16, 0.34, 0.34],
+      "accuracyDelta": 0.0,
+      "typeDamageMul": {
+        "代码": 1.04,
+        "长文": 1.04
+      }
+    }
+  }
+}
