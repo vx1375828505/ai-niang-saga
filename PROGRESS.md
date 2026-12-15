@@ -2,6 +2,21 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · 前端：T39 天气粒子（雨/雷/风）与昼夜明暗切换渲染（草稿 PR）
+
+**执行与日志：反重力（前端框架，消费 `main` 上已合入的 T38 `WeatherSystem` 接口）。** 不碰 Boss/经济（PR #46 待合入）、背包/商店（T35/T37），不改 `applicationId` 与 `versionName`（`1.5.0`）：
+
+- **天气渲染层** `core/.../world/WeatherOverlay.kt`：
+  - 消费 T38 `WeatherSystem.visuals(state, inInterior)`，平滑插值昼夜亮度与 `ambientTint`（清晰度友好的夜色与阴雨遮罩，不盖住主 UI 栏与按钮）。
+  - 实现斜风细雨与水花涟漪（随风力偏斜）、风缕与漂浮尘粒、雷暴高空闪电链与可控闪屏；严格尊重设置页 `motion`（关动效时禁闪屏强光）与 `soft` 开关（减半粒子数、压柔闪光）。
+  - 预埋 `art/world/weather/{rain,wind,lightning}.png` 自动检测加载接口：GPT 后续提交 T40 美术素材即自动替换程绘效果，未放置前无缝使用高清程绘粒子。
+  - 在大地图左上角绘制轻量天气昼夜角标（太阳/弯月图标 + 三语「白天·晴 / 黑夜·雷暴」）。
+- **主循环、室内屏蔽与存档兼容** `AiTrainerGame.kt` + `SaveFile.kt` + `content/lang/*.json`：
+  - 在 `movePlayer`（步数）、`renderFrame`（时间）与 `travelToNode` / `teleportViaPortal` / `travelToDungeon`（切图）同步推进 `WeatherSystem`，不消耗战斗 `battleRandom`。
+  - 室内大厦、星图、排行榜、副本门与 Boss 室内战均传 `inInterior = true`（或 `boss != null`），完全屏蔽室外风雨与暗色；室外遇敌/切磋在战斗背景天幕渲染轻度天气。
+  - `SaveFile` 与本地 `Preferences` 新增可选 `"weather"` 字段；读取 1.5.0 老存档缺该字段时安全默认白天晴。补充简/繁/英三语词条并同步更新 `art/fonts/Hud.otf`。
+- **测试** `WeatherOverlayTest.kt` + `SeasonSmoke.kt`：覆盖昼夜/雷暴色罩与动效减半约束、室内立即清屏，并在冒烟渲染新增 `39-weather-night-storm` 截图与风/夜雨 0 GL 报错校验。
+
 ## 2026-12-16 · GPT 美术 · 同步主线 Boss 接口
 
 合入 #46 的主线数据到美术分支，保留系统侧和美术侧全部进度记录。新增测试逐一读取六位主线 Boss 的技能，核对大招图块和音效路径。桌面通关截图使用系统侧预设的普通战斗，专属大招单独测试。
