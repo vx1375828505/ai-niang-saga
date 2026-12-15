@@ -2,6 +2,17 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · 系统侧：天气接进战斗计算（草稿）
+
+**执行：Claude（系统）。** 把 Gemini 的天气系统（T38，PR #50）接进战斗结算。规则只在 `battle/`，`AiTrainerGame.kt` 只接两行；不改老板数值、`applicationId`、`versionName`（`1.5.0`）。
+
+- **规则** `battle/WeatherBattle.kt`：每次出手的伤害 × 天气倍率 = 属性伤害修正 × (1 + 命中偏移)，钳在 `weather.json` 的 0.90x–1.12x。按出手一方的属性算，敌我都受影响。例：风天 ×0.97，雷雨夜里「代码」出手 ×1.075。
+- **命中**：引擎没有命中骰。加一颗骰会改变随机数顺序，同种子的老结果就变了，所以命中偏移按期望值折进伤害，不掷骰、不多用战斗随机数。
+- **不受影响**：室内（大厦里）、所有老板战、没有天气的老调用和老存档。这些情况结果和以前逐位一致。
+- **接口** `BattleState` 新增 `weather: WeatherState?`（默认 null）和 `indoor`；`BattleRules` 新增 `weather: WeatherSystem`（默认内置配置）。界面要显示倍率可调 `WeatherBattle.mul(rules, state, 属性)`。
+- **游戏里接上**（`AiTrainerGame.kt` 只改两行，用 PR #52 已有的 `weatherSys`、`weatherState`、`isBattleSheltered()`）：`engine()` 传入天气规则，`battleState()` 带上当前天气和是否室内。
+- **测试** `WeatherBattleTest`：没天气 / 晴天白天与旧结果一致，室内和老板战不变，室外雷雨敌我伤害都在钳制范围内，不多用随机数，同种子可复现，全部天气×昼夜×属性组合不越界。
+
 ## 2026-12-15 · 前端：T39 天气粒子（雨/雷/风）与昼夜明暗切换渲染（草稿 PR）
 
 **执行与日志：反重力（前端框架，消费 `main` 上已合入的 T38 `WeatherSystem` 接口）。** 不碰 Boss/经济（PR #46 待合入）、背包/商店（T35/T37），不改 `applicationId` 与 `versionName`（`1.5.0`）：

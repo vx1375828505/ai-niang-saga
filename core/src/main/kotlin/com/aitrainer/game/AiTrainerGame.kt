@@ -1437,10 +1437,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     // ---------- 战斗：先结算，后演出。规则在 battle/BattleEngine.kt，这里只负责扣费、存档和按结果播放 ----------
-    private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED), battleRandom)
+    private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED, weatherSys), battleRandom)
     private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
     private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id, boss?.mech,
-        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove, parry)
+        bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery, lastMove, parry,
+        weather = weatherState, indoor = isBattleSheltered())
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
