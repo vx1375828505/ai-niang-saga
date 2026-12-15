@@ -1,0 +1,103 @@
+<!doctype html><meta charset=utf-8><canvas></canvas><script>
+let c=document.querySelector('canvas'),g=c.getContext('2d'),W,H,m,sky,q,portraits;
+const white='#fffdf5',gold='#ffda99',ink='#13173e',pi=Math.PI;
+const s=()=>g.save(),r=()=>g.restore();
+function grad(x,y,X,Y,...colors){let a=g.createLinearGradient(x,y,X,Y);colors.forEach((k,i)=>a.addColorStop(i/(colors.length-1),k));return a}
+function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
+function line(d,k=gold,w=1,f){let p=new Path2D(d);if(f){g.fillStyle=f;g.fill(p)}if(w){g.lineWidth=w;g.strokeStyle=k;g.stroke(p)}return p}
+function star(x,y,t,k=gold){s();g.translate(x,y);g.scale(t/10,t/10);line('M0 -14 Q1 -2 10 0 Q1 2 0 14 Q-1 2 -10 0 Q-1 -2 0 -14',k,0,k);r()}
+function font(t,x,y,z,f=white,family='SimSun',spacing=0,weight=400,stroke=0){
+g.font=weight+' '+z+'px '+family;g.letterSpacing=spacing+'px';g.textAlign='center';g.fillStyle=f;g.lineJoin='round';if(stroke){g.lineWidth=stroke;g.strokeStyle=f;g.strokeText(t,x+spacing/2,y)}g.fillText(t,x+spacing/2,y)}
+function glow(k,b,y=0){g.shadowColor=k;g.shadowBlur=b;g.shadowOffsetY=y}
+function rule(x,y,w,k=gold){s();g.translate(x,y);for(let i of [-1,1]){s();g.scale(i,1);line('M26 0 H'+w,k,1.6);star(26,0,4,k);star(w,0,5,k);r()}star(0,0,11,k);r()}
+function girl(i,x,y,h,a=0){
+s();g.translate(x,y);g.rotate(a);let im=portraits[i],w=im.width*h/im.height;
+glow('#30144595',20,8);g.drawImage(im,-w/2,0,w,h);r()}
+function dots(n){
+let seed=71;let rand=()=>((seed=seed*16807%2147483647)/2147483647);
+s();for(let i=0;i<n;i++){let x=rand()*W,y=rand()*H;g.globalAlpha=rand()*.8+.2;glow('#ffc584',8);star(x,y,rand()**5*9+1,white)}r()}
+function hero(){
+if(m){
+g.drawImage(sky,520,0,1152,941,-330,0,1175,960);
+girl(0,442,24,1630,-.06);
+box(0,350,W,H-350,grad(0,350,0,1060,'#10103c00','#10103cb0','#10103ef5','#090e32'));
+}else{
+g.drawImage(sky,0,0,W,H);
+girl(0,1106,40,1950,-.077);
+box(0,0,W,H,grad(0,0,965,0,'#080e35ab','#090c3f55','#080e3200'));
+}
+dots(95);
+s();g.strokeStyle='#ffe2ac9f';g.lineWidth=1.5;g.strokeRect(22,22,W-44,H-44);
+for(let x of [22,W-22])for(let y of [22,H-22]){s();g.translate(x,y);g.scale(x==22?1:-1,y==22?1:-1);
+line('M0 98 Q0 6 98 0 M10 64 Q26 27 64 10',gold,2);star(11,11,10);star(0,98,5);star(98,0,5);r()}
+r();
+s();g.translate(m?400:409,m?717:421);if(m)g.scale(.96,.96);
+glow('#171443',14,4);
+font('第 一 季    /    单 人 离 线  R P G',0,-174,26,gold,'Microsoft YaHei',1);
+let f=grad(0,-125,0,25,'#ffe3a9','#ffffff','#fff4d5');
+font('AI',-232,18,153,f,'Times New Roman',-10,400,2);
+font('娘',-62,14,161,f,'SimSun',0,400,4);
+font('物',87,8,133,f,'SimSun',0,400,3);
+font('语',222,8,133,f,'SimSun',0,400,3);
+star(-151,-109,13);star(278,-116,7);
+font('AI NIANG SAGA',0,76,28,gold,'Georgia',10);
+for(let a of [-1,1]){s();g.scale(a,1);line('M204 65 H290',gold,1.6);star(204,65,6);r()}
+font('「 你愿意做我的搭档吗？ 」',0,163,38,white,'SimSun',1,400,1.1);
+g.translate(0,273);glow('#ffca7838',18);
+let path='M-232 0 L-207 -29 L-207 -46 H207 V-29 L232 0 L207 29 V46 H-207 V29 Z';
+line(path,'#fff2bc',2,grad(0,-46,0,46,'#fff7d5','#ffd898','#edb667'));
+g.scale(.965,.86);line(path,'#a46a36',1.5);g.scale(1/.965,1/.86);glow('transparent',0);
+font('安卓下载',16,14,37,ink,'Microsoft YaHei',7,700);
+line('M-117 -19 V6 M-129 -5 L-117 8 L-105 -5 M-135 8 V17 H-99 V8',ink,4);
+star(175,0,7,'#a37543');star(-175,0,7,'#a37543');r()}
+function chibi(i,x,y,h){
+s();g.translate(x,y);g.scale(h/830,h/830);glow('#200d3c99',16,10);
+let x0=[0,500,1014][i],w=[541,514,522][i];
+g.translate(-w/2-x0,-100);
+let shape=['M0 0 H540 V550 L490 700 V1024 H0Z','M540 0 H1014 V1024 H490 V700 L540 550Z','M1014 0H1536V1024H1014Z'][i];
+g.clip(new Path2D(shape));g.drawImage(q,0,0);r()}
+function team(){
+box(0,0,W,H,'#fcf7ee');
+let brown='#835c36',dark='#28203e';
+font('开发者图鉴',W/2,86,65,dark,'SimSun',8,400,2);
+for(let d of [-1,1]){s();g.translate(W/2,63);g.scale(d,1);line('M210 0 H344',brown,1.6);star(210,0,10,brown);star(344,0,5,brown);r()}
+font('THE CREATORS',W/2,138,26,brown,'Georgia',9);
+for(let i=0;i<3;i++){
+s();let w=m?748:560,h=m?416:922;
+g.translate(m?26:36+584*i,m?177+i*432:180);
+let name=['Gemini','GPT','Claude'][i],comp=['Antigravity','Codex Dot','Claude Duet'][i],studio=['星轨观测室','银白画室','琥珀档案馆'][i];
+let color=['#2a154e','#0b254b','#501e27'][i],light=['#e1bdff','#b5eaff','#ffe09f'][i];
+let p=m?'M0 0H748V416H0Z':'M0 922 V176 Q0 50 280 0 Q560 50 560 176 V922Z';
+g.clip(new Path2D(p));box(0,0,w,h,color);
+s();g.filter=['hue-rotate(29deg)','hue-rotate(-15deg)','sepia(.65) saturate(1.6)'][i];
+g.drawImage(sky,[420,810,1130][i],0,540,900,m?-8:0,m?-120:0,m?760:560,m?840:898);r();
+box(0,0,w,h,grad(0,0,0,h,color+'66',color+'11',color+'de'));
+s();g.translate(m?198:280,m?195:339);
+for(let rad of [218,232,270]){g.beginPath();g.arc(0,0,rad,0,pi*2);g.strokeStyle='#ffe4a79e';g.lineWidth=1.6;g.stroke()}
+for(let j=0;j<48;j++){g.rotate(pi/24);if(j%6===0)star(0,232,14);else line('M0 225 V232',gold,1.6)}r();
+if(m){
+girl(i,151,23,955,[.05,.03,.01][i]);box(0,0,w,h,grad(160,0,555,0,color+'00',color+'55',color+'f9'));
+chibi(i,307,118,273);
+}else{
+girl(i,[219,228,200][i],55,1310,[-.055,-.025,-.02][i]);
+box(0,350,w,572,grad(0,350,0,820,color+'00',color+'44',color,color));
+chibi(i,[407,414,420][i],260,389);
+}
+s();g.translate(m?552:280,m?114:696);
+glow(color,6);font(studio,0,0,m?33:31,light,'SimSun',5,400,1);
+font(name,0,m?85:78,m?74:70,white,'Georgia',0);
+rule(0,m?122:108,142);
+font(comp,0,m?191:172,m?48:51,white,'Georgia',0);r();
+line(p,'#ae7844',5);
+s();g.translate(11,11);g.scale((w-22)/w,(h-22)/h);line(p,'#ffde9bd9',2);r();
+for(let x of [12,w-12]){star(x,h-12,9);star(x,m?12:178,10)}
+if(!m)star(280,26,13);r()
+}}
+async function draw(name){
+m=name.includes('mobile');let t=name.includes('team');
+W=c.width=m?800:t?1800:1672;H=c.height=t?(m?1490:1140):m?1090:941;
+g.imageSmoothingQuality='high';
+let files=['sky','q',...['gemini_v2','gpt_v2','claude_noble'].map(x=>'ai-niang-saga/art/hd/'+x)];
+[sky,q,...portraits]=await Promise.all(files.map(async x=>{let i=new Image;i.src=x+'.png';await i.decode();return i}));
+if(t)team();else hero();return true}
+</script>
