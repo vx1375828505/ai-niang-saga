@@ -91,7 +91,7 @@ check_health() {
   echo "=== [$label] Focus: $final_focus ==="
 
   local crash_log
-  crash_log=$(adb logcat -d -v time | grep -E "FATAL EXCEPTION|AndroidRuntime|SIGSEGV|SIGABRT|tombstone|Force finishing activity $PKG|WIN DEATH.*$PKG|Process $PKG .* has died" || true)
+  crash_log=$(adb logcat -d -v time | grep -E "FATAL EXCEPTION|E/AndroidRuntime|SIGSEGV|SIGABRT|tombstone|Force finishing activity $PKG|WIN DEATH.*$PKG|Process $PKG .* has died" || true)
 
   if [ -z "$pid" ] || ! echo "$final_focus" | grep -q "AndroidLauncher" || echo "$error_log" | grep -qE '\] (闪退|报错)'; then
     echo "=== [$label] Filtered logcat diagnostics ==="
