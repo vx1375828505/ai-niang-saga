@@ -39,7 +39,15 @@ import com.aitrainer.game.battle.ParryReady
 import com.aitrainer.game.battle.Phase
 import com.aitrainer.game.battle.Side
 import com.aitrainer.game.battle.SkillSheet
+import com.aitrainer.game.world.BagShopLogic
+import com.aitrainer.game.world.BagShopMode
+import com.aitrainer.game.world.BagShopOverlay
+import com.aitrainer.game.world.BattleItems
 import com.aitrainer.game.world.BossGates
+import com.aitrainer.game.world.Economy
+import com.aitrainer.game.world.Items
+import com.aitrainer.game.world.Loot
+import com.aitrainer.game.world.TicketConfirmSpec
 import com.aitrainer.game.world.BossTuning
 import com.aitrainer.game.world.Dungeons
 import com.aitrainer.game.world.Layouts
@@ -190,6 +198,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private val stepDuration=.185f
     private enum class WorldView { TREE, BOARD }
     private var worldView: WorldView? = null
+    private var bagShopMode: BagShopMode? = null
+    private var bagShopMsg: String = ""
+    private var panelAiId: String? = null
+    private var ticketConfirm: TicketConfirmSpec? = null
+    private val battleItemsUsed = mutableMapOf<String, Int>()
+    private val battleFielded = mutableSetOf<String>()
     private var treeSel: String = WorldTree.PLAZA
     private var activeDungeonId: String? = null
     private var autoQuestId: String? = null
@@ -1300,6 +1314,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val alive = party.indexOfFirst { it.hp > 0 }
             activeIdx = if (alive >= 0) alive else 0
         }
+        battleItemsUsed.clear()
+        battleFielded.clear()
+        party.getOrNull(activeIdx)?.let { battleFielded += it.def.id }
         feedback.readings.clear()
         scene = "BATTLE"
         battleMenu = "MAIN"
@@ -1651,21 +1668,38 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
     }
 
-    /** 能量饮料：当前出战的回 40% 体力，$5 一罐，喝完对手出招 */
-    private fun drink() {
-        val me = party.getOrNull(activeIdx) ?: return
-        if (drinks <= 0) { message = t("drink.out"); return }
-        drinks--
-        totalSpend += 5
-        spentInFight += 5 * Market.USD
-        val heal = min(me.hpMax - me.hp, (me.hpMax * 0.4f).roundToInt())
-        me.hp += heal
-        message = t("drink.ok", name(me), heal)
-        saveProgress()
-        if (totalSpend >= budgetCap) {
-            triggerEnd(t("end.cardDeclined", playerName, totalSpend))
+    /** 战斗中使用道具（T35：统一走 BattleItems.use 与 WorldState.bag，支持能量饮料与无限次复活卡） */
+    private fun drink() = useBattleItem(Items.DRINK, activeIdx)
+
+    private fun useBattleItem(itemId: String, targetIdx: Int) {
+        val def = Items.def(itemId) ?: return
+        val targetMon = party.getOrNull(targetIdx) ?: return
+        val res = BattleItems.use(itemId, party.map(::fighter), targetIdx, world.bag, battleItemsUsed)
+        if (res.fail != null) {
+            message = when (res.fail) {
+                BattleItems.Fail.NONE_LEFT -> t("bag.out", t(def.nameKey))
+                BattleItems.Fail.FULL_HP -> t("bag.fullHp", name(targetMon))
+                BattleItems.Fail.NO_TARGET -> t("bag.noFallen")
+                else -> t("bag.out", t(def.nameKey))
+            }
             return
         }
+        res.party.forEachIndexed { i, f ->
+            party.getOrNull(i)?.let { m ->
+                m.hp = f.hp
+                m.status = f.status
+                m.statusTurn = f.statusTurn
+            }
+        }
+        world = world.withBag(res.bag)
+        drinks = world.bag.count(Items.DRINK)
+        battleItemsUsed.clear()
+        battleItemsUsed.putAll(res.used)
+        message = when (def.effect) {
+            is Items.Effect.Revive -> t("bag.reviveOk", name(targetMon), res.healed)
+            else -> t("drink.ok", name(targetMon), res.healed)
+        }
+        saveProgress()
         val (r, after) = engine().settleReply(battleState())
         playReply(r, after)
     }
@@ -1682,6 +1716,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val shownTitle = foeTitleOverride ?: name(target)
         val artId = foeDisplayId.ifBlank { target.def.art }
         record.win(medal)
+        if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = true)
         saveProgress()
         leaveBattle()
         val beast = Wild.byId[target.def.id]
@@ -1691,11 +1726,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 spawnPicks[zoneId] = (spawnPicks[zoneId] ?: 0) + 1
             }
             if (beast != null) field.defeat(beast)
-            val loot = min(99 - drinks, if (wasElite) 3 else if ((beast?.strength ?: 0) == 3) 2 else 1)
-            drinks += loot
+            val drops = Loot.roll(if (wasElite) Loot.Source.ELITE else Loot.Source.WILD, battleRandom)
+            val (newBag, gotDrops) = world.bag.addAll(drops)
+            world = world.withBag(newBag)
+            val loot = gotDrops.firstOrNull { it.item == Items.DRINK }?.count ?: 0
+            drinks = world.bag.count(Items.DRINK)
             val rank = rankOf("suno")
-            message = if (wasElite) t("world.eliteWin", cardName(target.def.id), loot)
-                else t("wild.win", shownTitle, loot, field.wins, rank)
+            val dropSummary = gotDrops.joinToString("、") { d ->
+                val nm = Items.def(d.item)?.let { t(it.nameKey) } ?: d.item
+                "$nm×${d.count}"
+            }
+            message = (if (wasElite) t("world.eliteWin", cardName(target.def.id), loot)
+                else t("wild.win", shownTitle, loot, field.wins, rank)) +
+                if (dropSummary.isNotBlank()) t("bag.dropSuffix", dropSummary) else ""
             news?.let { message += "\n"+it }
             saveProgress()
             nextStep()
@@ -1717,6 +1760,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 输了或者撤退：这段主线不算过，回地图，体力恢复到六成，准备好了再去发光的地方 */
     private fun storyLose(msg: String) {
+        if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = false)
         party.forEach { if (it.hp < it.hpMax * 0.6f) it.hp = max(1, (it.hpMax * 0.6f).roundToInt()) }
         script.clear()
         talk = null
@@ -1830,7 +1874,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val rawX = prefs.getInteger("px", -1)
         val rawY = prefs.getInteger("py", -1)
         val rawWorld = prefs.getString("world", "")
-        world = WorldState.decode(rawWorld, questIdx, rawX, rawY, ownedIds())
+        world = WorldState.decode(rawWorld, questIdx, rawX, rawY, ownedIds(), legacyDrinks = drinks)
+        drinks = world.bag.count(Items.DRINK)
         syncPositionFromWorld(rawWorld, rawX, rawY)
         weatherState = WeatherState.decode(prefs.getString("weather", ""))
         weatherOverlay.snap(currentWeatherVisuals())
@@ -1952,7 +1997,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         teamLv = st?.teamLv?.coerceIn(1, 999) ?: Story.START_LV
         starter = st?.starter ?: ""
         drinks = st?.drinks?.coerceIn(0, 99) ?: Story.DRINKS
-        world = WorldState.decode(d.world, q, d.px, d.py, ownedIds())
+        world = WorldState.decode(d.world, q, d.px, d.py, ownedIds(), legacyDrinks = drinks)
+        drinks = world.bag.count(Items.DRINK)
         syncPositionFromWorld(d.world, d.px, d.py)
         weatherState = WeatherState.decode(d.weather)
         weatherOverlay.snap(currentWeatherVisuals())
@@ -2025,6 +2071,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         worldView?.let {
             if (it == WorldView.TREE) worldTreeButtons() else plazaBoardButtons()
+            return
+        }
+        bagShopMode?.let {
+            bagShopButtons(it)
             return
         }
         if (scene == "MAP" && !premiere && world.inInterior && !storyBusy() && !teamView && guide == null && archive.isEmpty()) {
@@ -2113,6 +2163,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     if (questIdx>1) action(76,359+topPad.toInt(),48,29,t("live.archive"),0) { openArchive() }
                     action(130,359+topPad.toInt(),58,29,t("world.boardBtn"),1) { openWorldView(WorldView.BOARD) }
                     action(192,359+topPad.toInt(),66,29,t("world.treeBtn"),2) { openWorldView(WorldView.TREE) }
+                    action(130,326+topPad.toInt(),58,26,t("bag.title"),0) { openBagShop(BagShopMode.BAG) }
+                    action(192,326+topPad.toInt(),66,26,t("shop.title"),1) { openBagShop(BagShopMode.SHOP) }
                     fun dock(i: Int,label: String,press: ()->Unit) =
                         action(3+53*i,6-topPad.toInt(),52,50,label,10+i,press)
                     dock(0,t("nav.cards")) { openGuide(Guide.CARDS) }
@@ -2208,10 +2260,45 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                         rebuildButtons()
                     }
                 } else if (battleMenu == "BAG") {
-                    buttons.add(Btn(Rectangle(16f, 104f, 238f, 36f), t("btn.drink", drinks)) {
-                        battleMenu = "MAIN"; drink(); if (scene == "BATTLE") rebuildButtons()
-                    })
-                    buttons.add(Btn(Rectangle(16f, 62f, 238f, 36f), t("btn.back")) { battleMenu = "MAIN"; rebuildButtons() })
+                    val battleDefs = Items.DEFS.filter { it.kind == Items.Kind.BATTLE }
+                    battleDefs.take(2).forEachIndexed { idx, def ->
+                        val cnt = world.bag.count(def.id)
+                        val y = 104f - idx * 40f
+                        buttons.add(Btn(Rectangle(16f, y, 238f, 34f), "${t(def.nameKey)} ×$cnt", if (cnt > 0) 2 else 0) {
+                            when (def.effect) {
+                                is Items.Effect.Revive -> {
+                                    if (cnt <= 0) {
+                                        message = t("bag.out", t(def.nameKey))
+                                    } else if (BattleItems.targets(def.id, party.map(::fighter), activeIdx).isEmpty()) {
+                                        message = t("bag.noFallen")
+                                    } else {
+                                        battleMenu = "BAG_TARGET"
+                                        message = t("bag.pickRevive")
+                                    }
+                                    rebuildButtons()
+                                }
+                                else -> {
+                                    battleMenu = "MAIN"
+                                    useBattleItem(def.id, activeIdx)
+                                    if (scene == "BATTLE") rebuildButtons()
+                                }
+                            }
+                        })
+                    }
+                    buttons.add(Btn(Rectangle(16f, 22f, 238f, 32f), t("btn.back"), 0) { battleMenu = "MAIN"; rebuildButtons() })
+                } else if (battleMenu == "BAG_TARGET") {
+                    val fallen = BattleItems.targets(Items.REVIVE, party.map(::fighter), activeIdx)
+                    fallen.take(4).forEachIndexed { idx, pIdx ->
+                        val m = party[pIdx]
+                        val x = 16f + (idx % 2) * 122f
+                        val y = 104f - (idx / 2) * 38f
+                        buttons.add(Btn(Rectangle(x, y, 116f, 32f), name(m), 2) {
+                            battleMenu = "MAIN"
+                            useBattleItem(Items.REVIVE, pIdx)
+                            if (scene == "BATTLE") rebuildButtons()
+                        })
+                    }
+                    buttons.add(Btn(Rectangle(16f, 22f, 238f, 32f), t("btn.back"), 0) { battleMenu = "BAG"; rebuildButtons() })
                 }
             }
             "END" -> {
@@ -2240,7 +2327,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val id = m.def.id
         if (id in Support.ids) return t("local") + " T" + rankOf(id) + "  HP ${m.hp}/${m.hpMax}\n" + t("support.$id")
         val q = market.quote(id, "signature")
-        return "${q.model} · T${q.tier}\nHP ${m.hp}/${m.hpMax}   $" + Market.money(market.spent(id))
+        val spentStr = BagShopLogic.formatMoney(market.spent(id), I18n.lang.code)
+        return "${q.model} · T${q.tier}\nHP ${m.hp}/${m.hpMax}   $spentStr"
     }
 
     private fun addTeamButtons() {
@@ -2302,7 +2390,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
             rebuildButtons()
         })
-        buttons.add(Btn(Rectangle(16f, 70f, 238f, 32f), t("team.done"), 2) {
+        buttons.add(Btn(Rectangle(16f, 70f, 108f, 32f), t("panel.btn"), 1) {
+            val target = party.getOrNull(teamSel) ?: party.firstOrNull()
+            if (target != null) openBagShop(BagShopMode.PANEL, target.def.id)
+        })
+        buttons.add(Btn(Rectangle(128f, 70f, 126f, 32f), t("team.done"), 2) {
             teamView = false
             teamSel = -1
             saveProgress()
@@ -2423,6 +2515,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         when {
             worldView == WorldView.TREE -> drawWorldTree()
             worldView == WorldView.BOARD -> drawPlazaBoard()
+            bagShopMode != null -> drawBagShop(bagShopMode!!)
             scene == "MAP" && !premiere && world.inInterior && !storyBusy() && !teamView && guide == null && archive.isEmpty() -> drawBuildingInterior()
             scene == "MAP" && !premiere && activeDungeonId != null && !storyBusy() && !teamView && guide == null && archive.isEmpty() -> drawDungeonGate(activeDungeonId!!)
             guide != null && !preview -> drawGuide(requireNotNull(guide))
@@ -3037,6 +3130,131 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     // ==================== 中央广场、无根径向系统发育树多图（32图）、传送与副本入口 ====================
+
+    // ==================== T35 / T37 背包、商店、AI 娘消费面板与门票确认弹窗 ====================
+
+    internal fun openBagShop(mode: BagShopMode, aiId: String? = null) {
+        bagShopMode = mode
+        bagShopMsg = ""
+        if (aiId != null) panelAiId = aiId
+        rebuildButtons()
+    }
+
+    /** 供 T33 老板进门调用的买门票确认弹窗入口：玩家确认后通过 Economy.enterBoss 扣票并回调。 */
+    internal fun openTicketConfirm(nodeId: String, onConfirm: (WorldState) -> Unit) {
+        ticketConfirm = TicketConfirmSpec(nodeId, onConfirm)
+        bagShopMode = BagShopMode.TICKET
+        bagShopMsg = ""
+        rebuildButtons()
+    }
+
+    private fun closeBagShop() {
+        bagShopMode = null
+        bagShopMsg = ""
+        ticketConfirm = null
+        rebuildButtons()
+    }
+
+    private fun bagShopButtons(mode: BagShopMode) {
+        val lang = I18n.lang.code
+        val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+        val acts = when (mode) {
+            BagShopMode.BAG -> BagShopOverlay.bagButtons(
+                onOpenShop = { openBagShop(BagShopMode.SHOP) },
+                onClose = { closeBagShop() },
+                t = tr
+            )
+            BagShopMode.SHOP -> BagShopOverlay.shopButtons(
+                market = market,
+                world = world,
+                lang = lang,
+                onBuy = { itemId, count ->
+                    val res = Economy.buy(itemId, count, market.total(), world)
+                    if (res.fail == null) {
+                        world = res.world
+                        drinks = world.bag.count(Items.DRINK)
+                        val itemName = Items.def(itemId)?.let { t(it.nameKey) } ?: itemId
+                        bagShopMsg = t("shop.buyOk", itemName, res.bought, BagShopLogic.formatMoney(res.costNano, lang))
+                        saveProgress()
+                    } else {
+                        bagShopMsg = when (res.fail) {
+                            Economy.BuyFail.NO_MONEY -> t("shop.noMoney")
+                            Economy.BuyFail.BAG_FULL -> t("shop.bagFull")
+                            else -> t("shop.noMoney")
+                        }
+                    }
+                    rebuildButtons()
+                },
+                onOpenBag = { openBagShop(BagShopMode.BAG) },
+                onClose = { closeBagShop() },
+                t = tr
+            )
+            BagShopMode.PANEL -> {
+                val allIds = (party + bench).map { it.def.id }.distinct()
+                val curId = panelAiId?.takeIf { it in allIds } ?: allIds.firstOrNull()
+                val idx = allIds.indexOf(curId).coerceAtLeast(0)
+                BagShopOverlay.panelButtons(
+                    canCycle = allIds.size > 1,
+                    onPrev = {
+                        panelAiId = allIds[(idx + allIds.size - 1) % allIds.size]
+                        rebuildButtons()
+                    },
+                    onNext = {
+                        panelAiId = allIds[(idx + 1) % allIds.size]
+                        rebuildButtons()
+                    },
+                    onClose = { closeBagShop() },
+                    t = tr
+                )
+            }
+            BagShopMode.TICKET -> {
+                val spec = ticketConfirm
+                val preview = spec?.let { BagShopLogic.ticketPreview(it.nodeId, questIdx, market.total(), world, lang) }
+                if (spec == null || preview == null) {
+                    closeBagShop()
+                    return
+                }
+                BagShopOverlay.ticketConfirmButtons(
+                    preview = preview,
+                    onConfirm = {
+                        val nextW = Economy.enterBoss(spec.nodeId, questIdx, market.total(), world)
+                        if (nextW != null) {
+                            world = nextW
+                            saveProgress()
+                            val cb = spec.onConfirm
+                            closeBagShop()
+                            cb(nextW)
+                        } else {
+                            bagShopMsg = t("shop.noMoney")
+                            rebuildButtons()
+                        }
+                    },
+                    onCancel = { closeBagShop() },
+                    t = tr
+                )
+            }
+        }
+        acts.forEach { a -> buttons.add(Btn(a.rect, a.label, a.style, onClick = a.onClick)) }
+    }
+
+    private fun drawBagShop(mode: BagShopMode) {
+        studioLights()
+        val lang = I18n.lang.code
+        val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+        when (mode) {
+            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
+            BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
+            BagShopMode.PANEL -> {
+                val id = panelAiId ?: party.firstOrNull()?.def?.id ?: return
+                BagShopOverlay.drawPanel(shapes, batch, hud, market, world, id, cardName(id), lang, tr)
+            }
+            BagShopMode.TICKET -> {
+                val spec = ticketConfirm ?: return
+                val preview = BagShopLogic.ticketPreview(spec.nodeId, questIdx, market.total(), world, lang) ?: return
+                BagShopOverlay.drawTicketConfirm(shapes, batch, hud, preview, tr)
+            }
+        }
+    }
 
     private fun openWorldView(view: WorldView) {
         heldDir = null
