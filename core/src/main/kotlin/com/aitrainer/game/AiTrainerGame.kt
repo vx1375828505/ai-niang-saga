@@ -40,6 +40,7 @@ import com.aitrainer.game.battle.Phase
 import com.aitrainer.game.battle.Side
 import com.aitrainer.game.battle.SkillSheet
 import com.aitrainer.game.world.BossGates
+import com.aitrainer.game.world.BossTuning
 import com.aitrainer.game.world.Dungeons
 import com.aitrainer.game.world.Layouts
 import com.aitrainer.game.world.MapLayout
@@ -1246,7 +1247,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         foeTitleOverride = s.foeNameOverride ?: if (s.foe !in cards) cardName(s.foe) else null
         foeElite = s.elite
         activeSpawnZoneId = s.spawnZoneId
-        foe = mkUnit(s.foe, s.lv, vfxFallback, s.tuning)
+        foe = BossTuning.mon(mkUnit(s.foe, s.lv, vfxFallback, s.tuning), s.boss?.id) // 主线 / 反复挑战的 Boss：加血、加攻、带大招
         boss = s.boss
         sideFight = s.side
         moment = MarketMoment.forQuest(s.event, starter)
@@ -1387,6 +1388,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         Support.silence(supports(),turn) -> t("combat.silence")
         sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
         sk.pw == 0 -> t("combat.guard")
+        sk.eff == BattleEngine.ULT -> t("combat.ult")
         dangerous() -> t("combat.heavy")
         else -> t("combat.normal")
     }
@@ -1587,6 +1589,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 "sue","letter","oss","keynote" -> "pages"
                 "crush","launch","grok" -> "mesh"
                 "butch","rocket" -> "cut"
+                "ult" -> "burst"
                 else -> "seal"
             }, "", sk.id.hashCode().ushr(1))
         val fxCast = if (c.actorId == actorKey) c else c.copy(actorId = actorKey)

@@ -55,19 +55,55 @@ class WorldTest {
 
     // ---------- 2 门槛 ----------
 
-    @Test fun thresholdsRiseWithStoryAndStayFarBelowCardLimit() {
+    @Test fun ticketsFollowValuationAndFitTheCardLimit() {
         assertEquals(bossQuests.size, BossGates.TABLE.size)
-        BossGates.TABLE.zipWithNext().forEach { (a, b) ->
-            assertTrue(BossGates.questIndex(a.questId) < BossGates.questIndex(b.questId))
-            assertTrue(a.thresholdUsd < b.thresholdUsd)
-            assertTrue(a.stars <= b.stars)
-        }
+        BossGates.TABLE.zipWithNext().forEach { (a, b) -> assertTrue(BossGates.questIndex(a.questId) < BossGates.questIndex(b.questId)) }
         assertEquals(0L, BossGates.TABLE.first().thresholdUsd)
         BossGates.TABLE.forEach {
             assertTrue(it.stars in 1..5)
-            assertTrue(it.thresholdUsd * 10 <= 1_200_000)
             assertEquals(Story.QUESTS.first { q -> q.id == it.questId }.boss!!.lv, it.recommendedLv)
         }
+        // 门票 = 老板个人身价（真实量级）；马斯克最贵，五星（老板：比黄仁勋贵「可以无所谓」）
+        val top = AiBosses.ALL.maxBy { it.thresholdNano }
+        assertEquals("xhq", top.nodeId)
+        assertEquals(5, top.stars)
+        assertEquals("exchange", BossGates.TABLE.last().nodeId)
+        // 战斗上黄仁勋仍最强：血量倍数、大招都是全场最高
+        val jensen = AiBosses.of("exchange")!!.base
+        AiBosses.ALL.filter { it.nodeId != "exchange" }.forEach {
+            assertTrue(it.nodeId, it.base.ultPct <= jensen.ultPct)
+        }
+        // 真实量级换算：门票内部值 = 身价 ÷ SCALE，显示换回来不丢精度（到 1 美元）
+        AiBosses.ALL.forEach { assertEquals(it.nodeId, it.ticketRealUsd / Economy.SCALE * Economy.SCALE,
+            Economy.realUsd(it.thresholdNano) / Economy.SCALE * Economy.SCALE) }
+        assertEquals(Math.round(916.3e9), AiBosses.of("xhq")!!.ticketRealUsd)
+        assertEquals("$916.3B", Economy.fmtReal(AiBosses.of("xhq")!!.thresholdNano))
+        assertEquals("$9163 亿", Economy.fmtRealZh(AiBosses.of("xhq")!!.thresholdNano))
+        // 全部老板第一次门票加起来 ≤ 信用卡上限（$1.2M 游戏金额 = $3 万亿真实）的一半，留出重打和商店的钱
+        assertTrue(AiBosses.ALL.sumOf { it.thresholdNano } * 2 <= 1_200_000L * Market.USD)
+        // 身价越高门票越贵
+        AiBosses.ALL.sortedBy { it.worthB }.zipWithNext().forEach { (a, b) ->
+            if ("launch2022" !in listOf(a.storyQuest, b.storyQuest)) assertTrue("${a.nodeId} ${b.nodeId}", a.thresholdNano <= b.thresholdNano)
+        }
+        // 每位老板都有公司市值和来源日期
+        AiBosses.ALL.forEach { assertTrue(it.nodeId, it.companyCapB > 0 && it.capAsOf.isNotBlank() && it.worthAsOf.isNotBlank()) }
+    }
+
+    @Test fun capitalAwakeningOpensAfterAltmanAndCapturesAssets() {
+        val w = WorldState()
+        assertEquals(-1, AiBosses.capitalPower("google", w))
+        val open = w.beatBoss("hq")
+        assertTrue("hq" !in open.captured) // 开启那一位本身不算
+        assertTrue(AiBosses.capitalPower("google", open) in 900..1000)
+        assertEquals(0, AiBosses.capitalPower("stability", open)) // 市值不到 10 亿：只有底数
+        val won = open.beatBoss("google").beatBoss("exchange")
+        assertEquals(setOf("google", "exchange"), won.captured)
+        assertEquals(AiBosses.of("google")!!.companyCapUsd + AiBosses.of("exchange")!!.companyCapUsd, AiBosses.assetsUsd(won))
+        // 存档往返
+        val back = WorldState.decode(won.encode(), 5)
+        assertEquals(won.captured, back.captured)
+        // 资产不能花：余额不变
+        assertEquals(Economy.balance(1000L, w), Economy.balance(1000L, won.copy(paidNano = 0)))
     }
 
     @Test fun checkReportsStatusAndGap() {
@@ -89,18 +125,20 @@ class WorldTest {
         assertEquals(0L, ready.gapNano)
         assertFalse(ready.isReplay)
 
-        // 达标后写进 unlocked：退款让总消费掉下去也不再锁
-        val sticky = BossGates.check("hq", idx, 0L, w.unlock("hq"))!!
-        assertEquals(BossGates.Status.READY, sticky.status)
+        // 门票每次都扣：花掉的钱不算余额，「到过门口」也不免票
+        val spentAll = w.unlock("hq").copy(paidNano = hq.thresholdNano)
+        assertEquals(BossGates.Status.NEED_SPEND, BossGates.check("hq", idx, hq.thresholdNano, spentAll)!!.status)
 
+        // 打败后重刷 20%
         val done = BossGates.check("hq", idx + 1, 0L, w)!!
         assertEquals(BossGates.Status.CLEARED, done.status)
-        assertTrue(done.canChallenge && done.isReplay)
+        assertTrue(done.isReplay && !done.canChallenge)
+        assertEquals(hq.thresholdNano / 5, done.thresholdNano)
+        assertTrue(BossGates.check("hq", idx + 1, hq.thresholdNano / 5, w)!!.canChallenge)
 
         assertNull(BossGates.check("jungle", 0, 0L, w))
         val board = BossGates.board(idx, 0L, w)
         assertEquals(BossGates.TABLE.size, board.size)
-        assertEquals(board.map { it.thresholdNano }.sorted(), board.map { it.thresholdNano })
     }
 
     // ---------- 3 反复挑战 ----------
