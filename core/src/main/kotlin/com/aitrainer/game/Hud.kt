@@ -9,7 +9,9 @@ import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Disposable
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 
 /** High-density type for fixed UI copy. Free-form player names keep the full original font. */
 class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : Disposable {
@@ -82,11 +84,39 @@ class Hud(private val shapes: ShapeRenderer, private val batch: SpriteBatch) : D
     /** 半透明玻璃板，压在二次元插画背景上仍保证文字可读。 */
     fun glassPlate(x: Float, y: Float, w: Float, h: Float, edge: Color,
                    tint: Color = glass, alpha: Float = .76f, radius: Float = 11f) {
-        pill(x+.8f,y-2.8f,w,h,Color(.02f,.01f,.12f,.42f),radius)
-        pill(x-1f,y-1f,w+2f,h+2f,edge,radius+1f)
+        pill(x+.8f,y-2.8f,w,h,Color(.02f,.01f,.12f,.36f),radius)
         pill(x,y,w,h,Color(tint.r,tint.g,tint.b,alpha.coerceIn(0f,1f)),radius)
-        pill(x+radius*.72f,y+h-2.2f,w-radius*1.44f,1f,
-            Color(1f,.96f,.86f,.46f),.45f)
+        outlinePill(x-.4f,y-.4f,w+.8f,h+.8f,edge,radius+.4f,1.7f)
+        shapes.color = Color(1f,.96f,.86f,.52f)
+        shapes.rectLine(x+radius*.72f,y+h-2.0f,x+w-radius*.72f,y+h-2.0f,.75f)
+    }
+
+    /** 只画圆角描边，避免实心边框透过半透明底板把插画染成灰金色。 */
+    private fun outlinePill(x: Float, y: Float, w: Float, h: Float, color: Color,
+                            radius: Float, thick: Float) {
+        val r = min(radius, min(w,h) * .5f)
+        shapes.color = color
+        shapes.rectLine(x+r,y,x+w-r,y,thick)
+        shapes.rectLine(x+r,y+h,x+w-r,y+h,thick)
+        shapes.rectLine(x,y+r,x,y+h-r,thick)
+        shapes.rectLine(x+w,y+r,x+w,y+h-r,thick)
+        arcStroke(x+w-r,y+r,r,-1.5707964f,0f,thick)
+        arcStroke(x+w-r,y+h-r,r,0f,1.5707964f,thick)
+        arcStroke(x+r,y+h-r,r,1.5707964f,3.1415927f,thick)
+        arcStroke(x+r,y+r,r,3.1415927f,4.712389f,thick)
+    }
+
+    private fun arcStroke(cx: Float, cy: Float, r: Float, from: Float, to: Float, thick: Float) {
+        var px = cx + cos(from) * r
+        var py = cy + sin(from) * r
+        for (i in 1..5) {
+            val a = from + (to - from) * i / 5f
+            val nx = cx + cos(a) * r
+            val ny = cy + sin(a) * r
+            shapes.rectLine(px,py,nx,ny,thick)
+            px = nx
+            py = ny
+        }
     }
 
     private val buttonLight=Color()

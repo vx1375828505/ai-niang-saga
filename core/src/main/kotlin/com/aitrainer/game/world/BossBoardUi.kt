@@ -236,7 +236,7 @@ object BossBoardOverlay {
         val ice = Color.valueOf("8FD9FF")
         val glass = Color.valueOf("1B1450")
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        if (illustrated) hud.glassPlate(12f, 397f, 246f, 70f, gold, glass, .82f, 14f)
+        if (illustrated) hud.glassPlate(12f, 397f, 246f, 70f, gold, glass, .78f, 14f)
         slice.rows.forEachIndexed { i, row ->
             val y = 342f - i * 48f
             val edge = when {
@@ -247,7 +247,7 @@ object BossBoardOverlay {
             }
             if (illustrated) {
                 hud.glassPlate(14f, y - 2f, 242f, 46.5f, edge, glass,
-                    if (row.playerHolds) .88f else .82f, 10f)
+                    if (row.playerHolds) .86f else .78f, 10f)
                 hud.pill(31f, y + 2.5f, 42f, 36f, gold, 8f)
                 hud.pill(32.3f, y + 3.8f, 39.4f, 33.4f, Color.valueOf("1A1B4D"), 7f)
             }
@@ -260,7 +260,7 @@ object BossBoardOverlay {
                 shapes.rect(14.5f, y + 3.5f, 2.5f, 35.5f)
             }
         }
-        if (illustrated) hud.glassPlate(98f, 62f, 74f, 18f, ice, glass, .82f, 9f)
+        if (illustrated) hud.glassPlate(98f, 62f, 74f, 18f, ice, glass, .78f, 9f)
         shapes.end()
 
         batch.begin()
@@ -450,8 +450,8 @@ object BossBoardOverlay {
             chk.canChallenge -> hud.amber
             else -> hud.coral
         }
-        hud.glassPlate(22f, 419f, 226f, 48f, Color.valueOf("FFD48C"), Color.valueOf("1B1450"), .82f, 14f)
-        hud.glassPlate(12f, 134f, 246f, 84f, plateRim, Color.valueOf("1B1450"), .84f, 12f)
+        hud.glassPlate(22f, 419f, 226f, 48f, Color.valueOf("FFD48C"), Color.valueOf("1B1450"), .78f, 14f)
+        hud.glassPlate(12f, 134f, 246f, 84f, plateRim, Color.valueOf("1B1450"), .80f, 12f)
         shapes.end()
 
         batch.begin()

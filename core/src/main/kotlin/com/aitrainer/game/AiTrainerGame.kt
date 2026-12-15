@@ -3807,8 +3807,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val ice = Color.valueOf("9EDBFF")
         val glass = Color.valueOf("1B1450")
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        hud.glassPlate(22f, 419f, 226f, 48f, gold, glass, .82f, 14f)
-        hud.glassPlate(10f, 204f, 250f, 216f, gold, glass, .80f, 13f)
+        hud.glassPlate(22f, 419f, 226f, 48f, gold, glass, .76f, 14f)
+        hud.glassPlate(10f, 204f, 250f, 216f, gold, glass, .68f, 13f)
         val (hx, hy) = treeNodeCenter(WorldTree.PLAZA)
         shapes.setColor(0.35f, 0.68f, 1f, 0.14f)
         shapes.ellipse(hx - 98f, hy - 88f, 196f, 176f, 64)
@@ -3862,8 +3862,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             shapes.setColor(1f, .96f, .9f, .34f)
             shapes.circle(cx - r * .28f, cy + r * .28f, r * .32f, 12)
         }
-        hud.glassPlate(33f, 130f, 68f, 58f, gold, Color.valueOf("21174F"), .88f, 10f)
-        hud.glassPlate(10f, 122f, 250f, 76f, ice, glass, .84f, 12f)
+        hud.glassPlate(33f, 130f, 68f, 58f, gold, Color.valueOf("21174F"), .82f, 10f)
+        hud.glassPlate(10f, 122f, 250f, 76f, ice, glass, .80f, 12f)
         shapes.end()
 
         batch.begin()
@@ -3959,8 +3959,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             Dungeons.Status.CLEARED -> hud.mint
             Dungeons.Status.STORY_LOCKED -> hud.coral
         }
-        hud.glassPlate(22f, 419f, 226f, 48f, Color.valueOf("FFD48C"), Color.valueOf("1B1450"), .82f, 14f)
-        hud.glassPlate(12f, 120f, 246f, 96f, rim, Color.valueOf("1B1450"), .84f, 12f)
+        hud.glassPlate(22f, 419f, 226f, 48f, Color.valueOf("FFD48C"), Color.valueOf("1B1450"), .78f, 14f)
+        hud.glassPlate(12f, 120f, 246f, 96f, rim, Color.valueOf("1B1450"), .80f, 12f)
         shapes.end()
 
         batch.begin()
