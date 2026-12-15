@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify that built Android APK(s) contain all required runtime assets and native libs."""
 
+import hashlib
 import json
 import struct
 import sys
@@ -8,6 +9,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
+OPENING_SHA256 = "cd9d90567452babfa084bcff0c474014389e05d9b94e8d4202a2366d01d88ba9"
 
 
 def verify_elf64_16kb_aligned(apk_path: Path, lib_name: str, data: bytes) -> None:
@@ -49,7 +51,6 @@ def collect_expected_assets() -> set[str]:
         "assets/art/audio/theme.mp3",
         "assets/art/audio/cue_tap.ogg",
         "assets/art/audio/cue_win.ogg",
-        "res/raw/opening.mp4",
     }
 
     # Packed edition actors, frames, and HD portraits
@@ -95,6 +96,11 @@ def verify_apk(apk_path: Path, expected: set[str], startup_font_bytes: bytes) ->
         if names.count(font_key) != 1 or bundle.read(font_key) != startup_font_bytes:
             raise SystemExit(f"{apk_path}: missing, duplicate, or mismatched startup font ({font_key})")
 
+        # Opening video check (supports AGP release resource-path shortening, e.g. res/X.mp4)
+        mp4_entries = [n for n in name_set if n.startswith("res/") and n.endswith(".mp4")]
+        if not any(hashlib.sha256(bundle.read(n)).hexdigest() == OPENING_SHA256 for n in mp4_entries):
+            raise SystemExit(f"{apk_path}: missing or corrupted opening.mp4 under res/ (candidates: {mp4_entries})")
+
         # Native libraries check (arm64-v8a always required, 16KB ELF aligned)
         required_libs = {
             "lib/arm64-v8a/libgdx.so",
@@ -119,7 +125,7 @@ def verify_apk(apk_path: Path, expected: set[str], startup_font_bytes: bytes) ->
             )
 
     print(
-        f"OK: {apk_path} verified ({len(expected)} required entries + {len(move_wavs)} move wavs + 16KB-aligned arm64-v8a natives)"
+        f"OK: {apk_path} verified ({len(expected)} required entries + opening.mp4 + {len(move_wavs)} move wavs + 16KB-aligned arm64-v8a natives)"
     )
 
 
