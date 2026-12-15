@@ -1,12 +1,32 @@
+<div align="center">
+
 # AI 娘物语
 
-一个单人、离线的 AI 行业编年史 RPG。安卓第一季收录九段主线，故事沿原有市场年表展开，角色是虚构演绎。计费、额度和战斗效果均为游戏模拟。
+**在 AI 市场的浪潮里，和你的搭档一起成长。**
 
-## 安卓版 v1.0.0
+[安卓下载](https://github.com/vx1375828505/ai-niang-saga/releases/latest) · [版本说明](docs/release-notes.md) · [技能与计费](docs/market.md) · [项目路线图](docs/ROADMAP.md)
+
+</div>
+
+单人、离线的 AI 行业编年史 RPG。安卓第一季有九段主线，取材于 AI 市场的真实变化。角色与剧情为虚构演绎，计费、额度与战斗规则仅用于游戏。
+
+## ✦ 开发者档案
+
+<p align="center">
+  <img src="docs/team/developer-atelier.jpg" width="900" alt="从左至右：Gemini 与 Q 版 Antigravity，GPT 与 Q 版 Codex Dot，Claude 与 Q 版 Claude Duet。">
+</p>
+
+| 星轨观测室 | 银白画室 | 琥珀档案馆 |
+| :---: | :---: | :---: |
+| **Gemini** · **Antigravity** | **GPT** · **Codex Dot** | **Claude** · **Claude Duet** |
+
+首页插画沿用游戏三位主角的立绘设定，Q 版为本页专属形象。画面是项目的虚构演绎，不是官方品牌形象。[查看素材来源](CREDITS.md#仓库首页开发者插画2026-12-15)
+
+## 安卓版
 
 [下载最新安卓测试包](https://github.com/vx1375828505/ai-niang-saga/releases/latest) · [版本说明](docs/release-notes.md) · [技能与计费](docs/market.md)
 
-支持 Android 7.0 及以上的 arm64-v8a 设备。安装包使用调试签名。更新前请在地图保存并核对导出的存档，签名不同时可能无法覆盖安装。切勿在没有备份的情况下卸载旧版。
+支持 Android 7.0 及以上的 arm64-v8a 设备。请优先从 Releases 下载；更新前在游戏里导出一份存档。若手机提示签名不一致，先别卸载旧版。
 
 1. 点「主线带路」去协会，选择初始搭档。途中点屏幕就能停止，带路不会自动花钱或替玩家选择剧情。
 2. 点「伙伴图鉴」看收服地点、专属技能和个人消费。打赢其他伙伴后可以在队伍与候补间交换。七位辅助靠队伍等级和野怪战绩成长。

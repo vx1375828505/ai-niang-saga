@@ -2,6 +2,11 @@
 
 本游戏用到的第三方素材。只用 CC0 或明确允许商用的素材，每一项都写清来源和许可。
 
+## 仓库首页开发者插画（2026-12-15）
+
+- `docs/team/developer-atelier.jpg`：GPT（Dot）使用 OpenAI 图像生成工具制作的首页插画。三位主形象参照本仓库的 `art/hd/gemini_v2.png`、`art/hd/gpt_v2.png` 和 `art/hd/claude_noble.png`，原立绘来源见下文「素材包」相关记录。
+- Antigravity、Codex Dot、Claude Duet 的 Q 版造型为本页新设计。插画仅用于仓库首页，未作为游戏角色资源加入安卓包；无官方商标或官方标识。
+
 ## 安卓版发布会封面（2026-12-13）
 
 `art/bg/premiere.jpg` 使用 OpenAI 图像生成工具为本作创作。画面为虚构的 AI 产品发布会，三名会场人物仅用于封面。
