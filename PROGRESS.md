@@ -15,6 +15,14 @@
 - **存档**新增 `bag`、`paid`、`rec`、`cap` 等字段，读老存档自动补默认值。
 - **等前端接**（反重力/Gemini）：门票和身价显示、背包和商店界面、每个 AI 娘的消费面板、身价血条、20% 觉醒提示、资产显示（T33、T35、T37、T41、T44）。
 
+## 2026-12-15 · 系统侧：T38 天气与昼夜状态机、随机规则与轻度战斗影响
+
+**执行与日志：Gemini（系统）。** 在独立分支落地数据驱动的天气与昼夜系统（不改 Boss/消费文件、不改 `AiTrainerGame.kt`、不改 `applicationId` 与 `versionName` `1.5.0`）：
+
+- **配置** `content/weather.json`：定义 4 种天气（`clear` / `rain` / `storm` / `wind`）、2 种昼夜（`day` / `night`）、全部分支差异化天气权重（覆盖 `WorldTree.WORLD` 全部 9 个分支）、步数/时间/切图随机切换规则与昼夜防卡死上限（`maxSamePhaseRolls = 3`），以及室内默认屏蔽规则（`affectIndoorBattles = false`）。
+- **核心引擎** `core/.../world/Weather.kt`：纯 Kotlin 无状态规则引擎 `WeatherSystem` + 持久化 `WeatherState`（独立单行容错编解码，完全兼容老存档）。提供 `onSteps` / `onTick` / `onMapChange` 推进接口，向前端 T39 暴露 `visuals(state, inInterior): WeatherVisuals`（雨滴密度、风力、闪电间隔、昼夜亮度与 RGBA 叠色，进室内自动归零屏蔽），向战斗侧暴露 `combatMod(state, inInterior, attackerType): WeatherCombatMod`（室外轻度修正严格限制在伤害 `0.90x~1.12x`、命中 `-6%~+6%`，不消耗战斗 RNG，室内 Boss 战默认中性）。
+- **测试** `core/src/test/.../world/WeatherTest.kt`：覆盖配置加载与全分支校验、同种子可复现与分支权重分布、室外/室内步数与时间推进、昼夜强制翻转防卡死、室内渲染屏蔽、全组合轻度战斗边界以及存档容错编解码。
+
 ## 2026-12-15 · 前端与打击反馈：32 图多地图渲染、传送切图、副本、野怪刷新、三巨头开局、读档同步与分档震屏闪白（PR #49）
 
 **执行与日志：反重力（前端框架与工程，基于已合入的 PR #47 系统底座）。** 按 `AI娘物语` 任务板认领并完成 T17、T18、T19、T20、T21、T26 全部 6 张前端任务卡，不改 `applicationId`、`versionName`（`1.5.0`）与老存档兼容：
