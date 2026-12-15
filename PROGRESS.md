@@ -2,6 +2,24 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-15 · 整合落地 v2 完整非美术框架：音效 + 互动说明页 + 中央广场排行榜 + 无根径向树多图 + 大厦内部 Boss 场景
+
+**执行与日志：反重力（前端框架与工程）× Claude（系统，`WorldTree`/`BossGates`/`ReplayRules`/`WorldState`）。** 在整合分支 `ai/ui-world-framework` 上合并 PR #42（系统侧）与 PR #43（模块 A 音效 + 模块 B 互动说明页），并补全模块 C 与模块 D，不改 `applicationId`、`versionName`（`1.5.0`）与老存档兼容：
+
+- **模块 C · 中央广场枢纽 + 排行榜/副本导览牌 + 无根径向系统发育树多图**：
+  - `core/.../AiTrainerGame.kt`：地图主界面顶部新增「排行」与「星图」入口。
+  - **无根径向系统发育树星图（`drawWorldTree`）**：以中央广场 `plaza` 为中心，严格读取 `WorldTree.NODES` 与 `WorldTree.position()` 绘制 2 层辐射环、父子分支连线、节点状态环与 Boss 头像缩略图，点选任意节点可查看路径（如 `中央广场->开源丛林->算力中心`）、守关 Boss、身价门槛与当前状态，一键「前往地图」或「进入大楼」。
+  - **中央广场排行榜 / 副本导览牌（`drawPlazaBoard`）**：直接读取 `BossGates.board()`，按身价从低到高展示全部 6 位守关老板（GPT `$0` → Altman `$100` → 梁文锋 `$1,000` → Claude `$10,000` → Musk `$50,000` → 黄仁勋 `$100,000`）、所在方向、难度星级与实时消费差额/已通关胜场，点击任意一行直接进入对应大厦内部场景。
+- **模块 D · 大厦内部 Boss 场景 + 身价门槛 + 反复挑战**：
+  - `core/.../AiTrainerGame.kt`：走进地图上任意 Boss 大厦门口、或从星图/排行榜进入，均切入独立的**大厦内部场景（`drawBuildingInterior`）**；画面正中展示守关老板 Boss、推荐等级、身价门槛、难度星级、当前总消费与精确差额提示。
+  - **首次达标与反复挑战**：主线到达且满足身价时显示「进入挑战」并写入 `WorldState.unlock`；已通关 Boss 永久开放「再次挑战」，按 `ReplayRules` 动态提升等级与发放能量饮料（不重复收服、不重复退款）。
+- **GPT 美术即放即生效与交接文档**：
+  - `android/build.gradle`（`syncGameAssets` 增加 `world/**`）+ `drawWorldBg()` 自动优先加载 `art/world/building/<id>/inside.jpg|.png`，未交付前自动回退现有区域背景。
+  - 新增 [docs/ART_HANDOFF_V2.md](docs/ART_HANDOFF_V2.md)，列明全部 8 个节点与 6 个大厦内部场景的精确路径、推荐分辨率与构图安全区，待本框架合入 `main` 后即在群聊通知 GPT 同步接手美术打磨。
+- **多语言与自动化校验**：
+  - `content/lang/{zh-Hans,zh-Hant,en}.json` 补齐 `region.xhq` 与全部 `world.*` 文案，已校验 `pack.py check` 与 `Hud.otf` / `fusion-pixel.ttf` 全量字形覆盖（0 缺字）。
+  - `core/.../SeasonSmoke.kt` 新增无根径向树（`35-world-tree`）、中央广场排行榜（`36-plaza-board`）、未达门槛大厦内部（`37-boss-interior`）与通关存档「再次挑战」实测校验。
+
 ## 2026-12-15 · 修复战斗攻击音效区分度与安卓首播丢音 + 新增片头后可互动新手说明页（PR #43）
 
 **执行与日志：反重力（前端框架与工程）。** 按老板确认的分工先落地模块 A（攻击音效重做）与模块 B（片头后通俗可互动游戏说明页），不改版本号、战斗结算或存档格式：
