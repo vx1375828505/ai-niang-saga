@@ -917,7 +917,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (ch == 'D') {
             val b = Story.BUILDINGS.firstOrNull { it.doorX == px && it.doorY == py }
             if (b != null) {
-                if (WorldTree.interiorOf(b.id) != null) {
+                if (path.isEmpty() && WorldTree.interiorOf(b.id) != null) {
                     heldDir = null
                     enterBuildingInterior(b.id)
                     return
@@ -2757,7 +2757,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         return sb.toString()
     }
 
-    private fun starsText(stars: Int): String = "*".repeat(stars.coerceIn(1, 5)) + "-".repeat((5 - stars).coerceAtLeast(0))
+    private fun starsText(stars: Int): String = "★".repeat(stars.coerceIn(1, 5)) + "☆".repeat((5 - stars).coerceAtLeast(0))
 
     private fun dirLabel(nodeId: String): String {
         val code = WorldTree.direction(nodeId)
@@ -2866,12 +2866,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             } else {
                 drawIntroText(if (n.id == WorldTree.PLAZA) "HUB" else "WILD", cx - 18f, cy + 5f, 36f, hud.amber, 0.65f, Align.center)
             }
-            val label = t("region.${n.id}").take(4)
+            val label = t("region.${n.id}").take(5)
             val col = if (n.id == treeSel) hud.amber else if (n.id == world.currentMapId) hud.mint else Color.WHITE
-            drawIntroText(label, cx - 28f, cy - r - 3f, 56f, col, 0.70f, Align.center)
+            drawIntroText(label, cx - 32f, cy - r - 3f, 64f, col, 0.70f, Align.center)
         }
         val sel = WorldTree.node(treeSel) ?: WorldTree.node(WorldTree.PLAZA)!!
-        val pathStr = WorldTree.pathFromPlaza(sel.id).joinToString("->") { t("region.$it").take(4) }
+        val pathStr = WorldTree.pathFromPlaza(sel.id).joinToString(" → ") { t("region.$it").take(5) }
         val chk = BossGates.check(sel.id, questIdx, spent, world)
         if (chk != null) {
             book.paint(book.portrait(chk.gate.foe), 42f, 98f, 64f, 52f)
