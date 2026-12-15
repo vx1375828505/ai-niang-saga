@@ -29,7 +29,8 @@
     "openai": { "clear": 42, "rain": 20, "storm": 16, "wind": 22 },
     "cn_bigtech": { "clear": 46, "rain": 24, "storm": 12, "wind": 18 },
     "cn_startup": { "clear": 40, "rain": 22, "storm": 15, "wind": 23 },
-    "devtools": { "clear": 42, "rain": 24, "storm": 14, "wind": 20 }
+    "devtools": { "clear": 42, "rain": 24, "storm": 14, "wind": 20 },
+    "creative": { "clear": 48, "rain": 20, "storm": 10, "wind": 22 }
   },
   "weathers": {
     "clear": {
