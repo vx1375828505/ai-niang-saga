@@ -10,7 +10,7 @@ chibi2pixel.py —— Q版 → 像素 的降采样流水线
 
 用法：
   python3 tools/chibi2pixel.py <输入图> [--size 96] [--colors 12] [--outline] [--bg white]
-输出：
+输出到 art/pixel-exports/ 下的 sprites、previews 和 palettes：
   <name>_px<size>.png        目标尺寸像素图（最近邻，可直接进图集）
   <name>_preview.png         4 倍放大预览（肉眼看像素对不对）
   <name>_palette.txt         量化后的调色板（HEX，一行一个）
@@ -162,13 +162,18 @@ def main():
     out = add_outline(q, a.size) if a.outline else q.convert('RGBA')
 
     base = os.path.splitext(os.path.basename(a.src))[0]
-    p1 = f'{base}_px{a.size}.png'
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art', 'pixel-exports')
+    for folder in ('sprites', 'previews', 'palettes'):
+        os.makedirs(os.path.join(root, folder), exist_ok=True)
+    p1 = os.path.join(root, 'sprites', f'{base}_px{a.size}.png')
+    preview = os.path.join(root, 'previews', f'{base}_preview.png')
+    palette_file = os.path.join(root, 'palettes', f'{base}_palette.txt')
     out.save(p1)
     prev = out.resize((a.size*4, a.size*4), Image.NEAREST)
-    prev.save(f'{base}_preview.png')
-    with open(f'{base}_palette.txt','w') as f:
+    prev.save(preview)
+    with open(palette_file,'w') as f:
         f.write('\n'.join('#%02x%02x%02x' % c for c in palette))
     print('输入 %dx%d → 像素 %dx%d，%d 色%s' % (w,h,a.size,a.size,a.colors,'＋描边' if a.outline else ''))
-    print('输出:', p1, '/', f'{base}_preview.png', '/', f'{base}_palette.txt')
+    print('输出:', p1, '/', preview, '/', palette_file)
 
 main()

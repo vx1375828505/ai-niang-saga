@@ -1,0 +1,256 @@
+<!doctype html><meta charset=utf-8><canvas></canvas><script>
+let c=document.querySelector('canvas'),g=c.getContext('2d'),W,H,m,sky,q,portraits;
+const white='#fffdf5',gold='#ffda99',ink='#13173e',pi=Math.PI;
+const s=()=>g.save(),r=()=>g.restore();
+function grad(x,y,X,Y,...colors){let a=g.createLinearGradient(x,y,X,Y);colors.forEach((k,i)=>a.addColorStop(i/(colors.length-1),k));return a}
+function box(x,y,w,h,f){g.fillStyle=f;g.fillRect(x,y,w,h)}
+function line(d,k=gold,w=1,f){let p=new Path2D(d);if(f){g.fillStyle=f;g.fill(p)}if(w){g.lineWidth=w;g.strokeStyle=k;g.stroke(p)}return p}
+function star(x,y,t,k=gold){s();g.translate(x,y);g.scale(t/10,t/10);line('M0 -14 Q1 -2 10 0 Q1 2 0 14 Q-1 2 -10 0 Q-1 -2 0 -14',k,0,k);r()}
+function font(t,x,y,z,f=white,family='SimSun',spacing=0,weight=400,stroke=0){
+g.font=weight+' '+z+'px '+family;g.letterSpacing=spacing+'px';g.textAlign='center';g.fillStyle=f;g.lineJoin='round';if(stroke){g.lineWidth=stroke;g.strokeStyle=f;g.strokeText(t,x+spacing/2,y)}g.fillText(t,x+spacing/2,y)}
+function glow(k,b,y=0){g.shadowColor=k;g.shadowBlur=b;g.shadowOffsetY=y}
+function rule(x,y,w,k=gold){s();g.translate(x,y);for(let i of [-1,1]){s();g.scale(i,1);line('M26 0 H'+w,k,1.6);star(26,0,4,k);star(w,0,5,k);r()}star(0,0,11,k);r()}
+function girl(i,x,y,h,a=0){
+s();g.translate(x,y);g.rotate(a);let im=portraits[i],w=im.width*h/im.height;
+glow('#30144595',20,8);g.drawImage(im,-w/2,0,w,h);r()}
+function dots(n){
+let seed=71;let rand=()=>((seed=seed*16807%2147483647)/2147483647);
+s();for(let i=0;i<n;i++){let x=rand()*W,y=rand()*H;g.globalAlpha=rand()*.8+.2;glow('#ffc584',8);star(x,y,rand()**5*9+1,white)}r()}
+function chibi(i,x,y,h){
+s();g.translate(x,y);g.scale(h/830,h/830);glow('#200d3c99',16,10);
+let x0=[0,500,1014][i],w=[541,514,522][i];
+g.translate(-w/2-x0,-100);
+let shape=['M0 0 H540 V550 L490 700 V1024 H0Z','M540 0 H1014 V1024 H490 V700 L540 550Z','M1014 0H1536V1024H1014Z'][i];
+g.clip(new Path2D(shape));g.drawImage(q,0,0);r()}
+
+let night,vine,cg,mcg,logo,trip,stage,shots;
+const navy='#18275d', azure='#266bb0', berry='#ab3378',ink2='#1e2d5c',ms='Microsoft YaHei',song='SimSun',kai='KaiTi',roman='Times New Roman';
+function type(t,x,y,z,k=navy,space=0,a='center',face=ms,b=400,stroke=0,it=false){
+ s();g.font=(it?'italic ':'')+b+' '+z+'px "'+face+'"';g.letterSpacing=space+'px';g.textAlign=a;g.fillStyle=k;g.lineJoin='round';
+ let pos=x+(a==='center'?space/2:0);
+ if(stroke){g.strokeStyle=k;g.lineWidth=stroke;g.strokeText(t,pos,y)}g.fillText(t,pos,y);r()
+}
+function flourish(x,y,w,k){s();g.translate(x,y);
+for(let a of [-1,1]){s();g.scale(a,1);line('M0 0 Q'+w/2+' 0 '+w+' 0',grad(0,0,w,0,k,k+'00'),2);star(3,0,5,k);r()}r()}
+function label(t,x,y,half,color=navy,k='#b07a42'){
+s();g.translate(x,y);type(t,0,0,28,color,5,'center',roman,700);
+for(let a of [-1,1]){s();g.scale(a,1);star(half,-10,7,k);line('M'+half+' -10 h90',grad(half,0,half+90,0,k,k+'00'),1.8);r()}r()}
+function cta(x,y,sc,txt='安卓下载'){
+s();g.translate(x,y);g.scale(sc,sc);
+let p='M-224 0 Q-199 -13 -191 -46 H191 Q199 -13 224 0 Q199 13 191 46 H-191 Q-199 13 -224 0Z';
+glow('#19368c66',19,9);line(p,'#fff',8,grad(-160,-45,180,40,'#135cb9','#2246ae','#6735ae'));glow('#0000',0);
+line(p,'#ba8a4e',2.4);s();g.scale(.957,.86);line(p,'#ffeba8',1.6);r();
+for(let d of [-1,1]){star(210*d,0,15,'#ffe6a0');star(210*d,0,6,'#fff');star(166*d,0,4,'#ffeda5')}
+line('M-122 -18 V7 M-134 -5 L-122 8 L-110 -5 M-140 6 V18 H-104 V6',white,4.2);
+type(txt,22,15,41,'#fff',6,'center',ms,700);r()}
+function hero(){
+ g.drawImage(m?mcg:cg,0,0,W,H);
+ let x=m?512:374;
+ s();glow('#fff',14);
+ let w=m?902:694;
+ g.drawImage(logo,x-w/2,m?838:164,w,w*768/2046);
+ label('AI NIANG SAGA',x,m?1190:444,167);
+ type('「 训练师，和我一起出发吧！ 」',x,m?1267:526,m?52:41,navy,0,'center',kai,400,1.6);
+ r();
+ if(!m) {s();glow('#fff',13);type('第 一 季   /   单 人 离 线  R P G',x,155,26,navy,1,'center',ms,400,.6);r()}
+ cta(x,m?1374:626,m?1.34:1);
+}
+
+
+function chapterTitle(title,tag,y,latin){
+ s();g.translate(W/2,y);
+ for(let j of [-1,1]){s();g.scale(j,1);let start=255;
+ line('M253 -22 H'+(W/2-30),grad(250,0,W/2-30,0,'#c69347','#c6934700'),1.8);
+ star(251,-22,10,'#c69347');star(275,-22,4,'#c69347');r()}
+ type(title,0,0,76,grad(0,-70,0,10,'#0d1a50','#334a86'),9,'center',song,400,3);
+ type(tag,0,49,28,'#426589',6,'center',roman,700);r()
+}
+function team(){
+ box(0,0,W,H,'#ffffff');
+ if(m){
+ for(let i=0;i<3;i++){
+ s();g.translate(0,209+500*i);
+ let cut='M0 50 L960 0 V490 L0 540Z';g.clip(new Path2D(cut));
+ let hue=['#583798','#1a628d','#9b422e'][i];
+ g.drawImage(trip,i*512+3,112,506,475,0,-30,625,595);
+ box(0,0,W,550,grad(239,0,620,0,'#ffffff00','#ffffff79','#ffffff'));
+ girl(i,[152,147,193][i],58,1250,[-.081,.02,.045][i]);
+ chibi(i,410,99,386);
+ let x=742;
+ type(['星轨观测室','银白画室','琥珀档案馆'][i],x,154,39,hue,5,'center',song,400,1.8);
+ type(['Gemini','GPT','Claude'][i],x,256,89,hue,0,'center',roman,700,0,true);
+ rule(x,306,160,'#b58642');
+ type(['Antigravity','Codex Dot','Claude Duet'][i],x,394,63,navy,0,'center',roman,400,.8,true);
+ line('M0 60L960 10M0 530L960 480','#edc382',2);r()}
+ }else{
+ for(let i=0;i<3;i++){
+ s();g.translate(600*i,200);
+ let shape='M'+(i?65:0)+' 0H'+(i==2?600:654)+'L'+(i==2?600:535)+' 970H'+(i?-54:0)+'Z';
+ g.clip(new Path2D(shape));
+ g.drawImage(trip,512*i+3,68,506,735,-60,-82,720,1046);
+ box(-60,0,720,940,grad(0,0,0,670,'#fff6','#fff0','#fff0'));
+ let x=[273,272,290][i];girl(i,x,32,[1530,1510,1610][i],[.07,-.018,.104][i]);
+ let color=['#572daa','#1059a0','#963622'][i];
+ box(-60,480,720,492,grad(0,480,0,742,'#ffffff00','#ffffff88','#fffffff2'));
+ box(-60,810,720,166,grad(0,810,0,910,'#ffffff00','#ffffff'));
+ s();g.translate(282,751);g.rotate(-.071);
+ type(['Gemini','GPT','Claude'][i],-8,42,109,color,0,'center',roman,700,0,true);
+ type(['Antigravity','Codex Dot','Claude Duet'][i],-2,116,63,navy,0,'center',roman,400,1,true);
+ r();
+ chibi(i,[446,447,462][i],209,403);
+ line('M0 5H669',gold,3);
+ r()
+ }
+ for(let i=0;i<3;i++){
+ let x=i*600+278;
+ for(let j of [-1,1]){s();g.translate(x,868);g.scale(j,1);star(146,0,6,'#bb8c41');line('M146 0H222','#bb8c41',2);r()}
+ type(['星轨观测室','银白画室','琥珀档案馆'][i],x,882,38,'#774725',6,'center',song,400,1.35);
+ }
+ }
+ chapterTitle('开发者图鉴','C R E A T O R S',m?102:98);
+}
+
+
+function screen(i,x,y,w,a){
+s();g.translate(x,y);g.rotate(a);let h=w*960/540;
+glow('#06132d7d',30,10);
+g.beginPath();g.roundRect(-w/2-9,-h/2-9,w+18,h+18,22);g.fillStyle='#fff';g.fill();
+glow('transparent',0);g.beginPath();g.roundRect(-w/2,-h/2,w,h,13);g.clip();g.drawImage(shots[i],-w/2,-h/2,w,h);r()
+}
+function chapter(i){
+ const night=i===1,base=night?'#151747':'#ffffff',body=night?'#ffffff':'#202955',color=['#125ca5','#ffd9ac','#9f4328'][i];
+ const title=['第一位搭档，选谁？','上线第一夜','这一招，值多少钱？'][i],
+ tag=['训练师协会','发布会现场','项目报价单'][i],
+ lines=[
+ ['Kimi、千问、豆包，三选一。','点「主线带路」去协会报到。','翻开伙伴图鉴，找下一位队友。'],
+ ['一封辞职信，两个用户。','写加薪申请，还是劝两人聊聊？','选对战术，能让对手无法反击。'],
+ ['豆包写一次口播脚本，花 0.32 美元。','执行 3,125 次，正好用掉 1,000 美元。','每集额度 120 万美元，游戏内模拟。']][i];
+ box(0,0,W,H,base);
+ s();let start=[2,420,839][i];
+ if(m){
+ g.drawImage(stage,0,start,night?1060:799,411,0,0,W,night?560:530);
+ box(0,305,W,263,grad(0,305,0,526,base+'00',base+'4f',base));
+ if(night)girl(1,225,24,1150,.034);
+ box(0,369,W,H-369,grad(0,369,0,613,base+'00',base+'77',base));
+ screen(i,680,326,316,.064);
+ }else{
+ g.drawImage(stage,0,start,night?1250:1180,411,night?-340:0,0,night?2110:2150,H);
+ if(night){
+ box(0,0,W,H,grad(0,0,W,0,base+'1a',base+'ee',base+'ff',base+'cc',base+'00'));
+ girl(1,1517,48,1730,.078)
+ }else{
+ box(0,0,W,H,grad(170,0,W,0,base+'00',base+'cf',base+'ff',base+'f0',base+'33'));
+ }
+ screen(i,night?272:1416,377,366,night?-.053:.053);
+ }
+ r();
+ let x=m?460:night?850:816,y=m?720:170;
+ s();g.translate(x,y);if(!night)glow('#fff',13);
+ let k=night?'#ffda91':'#ba7d35';
+ type('0'+(i+1),-157,0,64,color,0,'center',roman,400,1,true);
+ line('M-95 -50L-115 6',k,2);
+ type(tag,46,-6,m?43:36,color,4,'center',song,400,1.5);
+ type(title,0,m?111:122,m?81:76,body,1,'center',song,400,3.7);
+ rule(0,m?160:179,224,k);
+ lines.forEach((l,j)=>type(l,0,(m?242:268)+j*(m?65:66),m?41:38,body,0,'center',ms,400,.32));
+ type('查看游戏截图   ↗',0,m?446:508,m?35:32,color,3,'center',ms,700);
+ r();
+}
+
+
+function download(){
+ let x=m?460:448;
+ if(m){
+ box(0,0,W,H,'#0d1644');
+ g.drawImage(night,800,0,974,887,0,0,920,838);
+ box(0,478,W,842,grad(0,478,0,868,'#0d164400','#0d1644ba','#0d1644'))
+ }else{
+ g.drawImage(night,0,0,W,H);
+ box(0,0,980,H,grad(0,0,981,0,'#040e4180','#0a104555','#0a104500'))
+ }
+ s();g.translate(x,m?789:224);glow('#0e103d',18);
+ label('AI NIANG SAGA',0,-51,170,gold,gold);
+ type('下一站，等你。',16,76,m?92:90,white,2,'center',song,400,3.4);
+ rule(0,131,224,gold);
+ cta(0,252,1.26);
+ type('Android 7.0+    /    arm64-v8a',0,392,m?39:37,white,1,'center',ms,400,.4);
+ type('更新前先导出存档。签名不符，别卸载。',0,460,m?40:37,'#ffedc0',0,'center',ms,400,.4);r()
+}
+function nav(i){
+ let name=['版本说明','技能计费','路线图','游戏手册'][i],t=['RELEASE NOTES','SKILLS & COSTS','ROADMAP','GUIDE & DOCS'][i];
+ let hue=['#254187','#623085','#994132','#16577b'][i];
+ box(0,0,W,H,'white');
+ if(i===0)g.drawImage(cg,0,0,765,452,0,0,570,345);
+ if(i===1)g.drawImage(stage,0,423,630,350,0,0,490,273);
+ if(i===2)g.drawImage(stage,315,0,684,402,0,0,459,270);
+ if(i===3)g.drawImage(stage,0,904,464,335,0,-30,450,320);
+ box(0,0,W,H,grad(30,0,391,0,'#ffffff00','#ffffff66','#ffffff'));
+ if(i!==2)chibi([1,0,0,2][i],143,0,277);
+ type(name,464,121,75,hue,5,'center',song,400,3.2);
+ type(t,467,181,29,hue,4,'center',roman,400,.6);
+ line('M686 100 L705 119 L686 138',hue,5)
+}
+function story(){
+ g.drawImage(stage,0,2,1254,411,0,0,W,H);
+ box(0,0,W,H,grad(0,0,W,0,'#10255ea8','#0e2263ed','#0e2263ee','#10255ea8'));
+ s();g.translate(W/2,m?116:95);
+ type('第 一 季    ✦    单 人 离 线  R P G',0,0,m?35:30,gold,2,'center',ms,400,.5);
+ type('从聊天框到发布会',0,m?126:112,m?77:80,white,5,'center',song,400,3);
+ rule(0,m?186:166,205,gold);
+ type('你是训练师，和搭档走过九段 AI 行业故事。',0,m?278:245,m?39:41,white,0);
+ type('通关后重战主线，集齐八枚金章。',0,m?353:312,m?39:41,white,0);r();
+}
+function border(part){
+ let navItem=['release','market','roadmap','guide'].includes(part),op=part==='prologue',ed=part==='download',short=part==='story';
+ let old=document.createElement('canvas');old.width=W;old.height=H;
+ old.getContext('2d').drawImage(c,0,0);
+ const bw=Math.round(W*(navItem?.057:m?.036:.027)),bh=navItem?17:m?21:29;
+ let ow=W,oh=H;W=c.width=ow+2*bw;H=c.height=oh+2*bh;
+ g.imageSmoothingQuality='high';
+ box(0,0,W,H,'#fffdf6');g.drawImage(old,bw,bh);
+ let metal=grad(0,0,0,H,'#bb9142','#f7d690','#bf8646','#eec681','#bc8943');
+ g.lineWidth=3;g.strokeStyle=metal;g.strokeRect(bw-1,bh-1,ow+2,oh+2);
+ let outer=navItem?6:m?8:11;
+ for(let d of [outer,outer+5]){
+ box(d,0,2,H,'#c29c54');box(W-d-2,0,2,H,'#c29c54')
+ }
+ let vsize=navItem?145:m?202:239;
+ for(let j of [1,-1]){
+  s();g.translate(j===1?0:W,0);g.scale(j,1);
+  let n=Math.max(1,Math.round((H-1.13*vsize)/(m?200:248)));
+  let len=(H-1.13*vsize)/n;
+  if(!navItem)for(let k=0;k<n;k++){
+   s();g.translate(1,vsize*.565+len*k);if(k%2){g.translate(bw,0);g.scale(-1,1)}
+   g.drawImage(vine,0,525,152,703,0,0,bw,len+8);r()
+  }
+  for(let d of [1,-1]){
+    s();g.translate(0,d===1?0:H);g.scale(1,d);
+    let sz=(op&&d===1||ed&&d===-1)?(m?297:418):vsize;
+    if(navItem&&j===1||!navItem){
+     let p=navItem?1:4;
+     glow('#6e50252e',3,2);
+     g.drawImage(vine,p,1,sz,sz);
+    }
+    if(navItem&&j===-1)g.drawImage(vine,1,1,137,137);
+    r()
+  }
+  r()
+ }
+ if(!navItem)for(let d of [1,-1]){
+ s();g.translate(W/2,d===1?bh:H-bh);g.scale(1,d);
+ for(let j of [1,-1]){s();g.scale(j,1);
+ line('M0 -3 Q52 -36 127 -2 Q70 -22 23 4Z','#c78e3b',1,'#edd498');
+ star(108,0,6,'#c99142');r()}
+ star(0,0,18,'#ad782a');star(0,0,12,'#ffe8a2');r()}
+}
+
+async function draw(name){
+m=name.includes('-mobile');let part=name.split('-')[0];
+let sizes={prologue:[1672,941,1024,1536],team:[1800,1168,960,1755],roster:[1680,760,920,1225],live:[1680,760,920,1225],project:[1680,760,920,1225],download:[1774,887,920,1320],story:[1680,506,920,570],release:[800,232],market:[800,232],roadmap:[800,232],guide:[800,232]};
+let dims=sizes[part];W=c.width=dims[m?2:0];H=c.height=dims[m?3:1];
+g.imageSmoothingQuality='high';
+let files=['night2','vine2','sky','q','cg2','mcg2','logo2','trip2','stage2',...['gemini_v2','gpt_v2','claude_noble'].map(x=>'ai-niang-saga/art/hd/'+x),...['roster','live','project'].map(x=>'ai-niang-saga/docs/screenshots/v1-'+x+'.jpg')];
+[night,vine,sky,q,cg,mcg,logo,trip,stage,...portraits]=await Promise.all(files.map(async x=>{let i=new Image;i.src=x.endsWith('.jpg')?x:x+'.png';await i.decode();return i}));
+shots=portraits.splice(3);
+if(part==='story')story();else if(part==='prologue')hero();else if(part==='team')team();else if(part==='download')download();else if(['roster','live','project'].includes(part))chapter(['roster','live','project'].indexOf(part));else nav(['release','market','roadmap','guide'].indexOf(part));border(part);return true}
+</script>
