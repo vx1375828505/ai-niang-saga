@@ -182,37 +182,37 @@ object AiBosses {
 
     /**
      * 打法校准（BossBalanceTest 模拟定的，见 docs/BOSS_TABLE.md）：
-     * hp = 血量再乘多少（目标：刚够门票的满编三人队，每位都是大 Boss：大多数 6–10 回合、不带卡胜率三四成，黄仁勋最难，达里奥第二）；
+     * hp = 血量再乘多少（目标：刚够门票的满编三人队，按身价分大小老板：不带卡胜率 ★1 约 65% 到 ★5 约 30%，黄仁勋最难约 20%）；
      * hit = 普通招按出战角色最大体力的百分比打（BattleState.bossHit），决定难度。
      */
     data class Fit(val hp: Float, val hit: Int)
     val FIT: Map<String, Fit> = mapOf(
         "launch" to Fit(0.409f, 20),
-        "hq" to Fit(0.298f, 92),
-        "datacenter" to Fit(0.451f, 150),
-        "valley" to Fit(0.376f, 83),
-        "xhq" to Fit(0.329f, 99),
+        "hq" to Fit(0.298f, 75),
+        "datacenter" to Fit(0.451f, 153),
+        "valley" to Fit(0.302f, 124),
+        "xhq" to Fit(0.262f, 400),
         "exchange" to Fit(0.257f, 104),
-        "google" to Fit(0.226f, 38),
-        "meta" to Fit(0.377f, 75),
-        "tencent" to Fit(0.219f, 77),
-        "bytedance" to Fit(0.821f, 49),
-        "alibaba" to Fit(0.974f, 3),
-        "huawei" to Fit(0.481f, 33),
-        "xiaomi" to Fit(0.443f, 58),
-        "ant" to Fit(0.488f, 115),
-        "meituan" to Fit(0.496f, 65),
-        "cursor" to Fit(0.636f, 35),
-        "baidu" to Fit(0.230f, 60),
-        "minimax" to Fit(0.387f, 36),
-        "zhipu" to Fit(0.419f, 47),
-        "moonshot" to Fit(0.600f, 4),
-        "mistral" to Fit(0.667f, 27),
-        "cohere" to Fit(0.550f, 61),
-        "stepfun" to Fit(0.628f, 155),
-        "suno" to Fit(0.820f, 65),
-        "unisound" to Fit(0.746f, 52),
-        "stability" to Fit(0.439f, 34)
+        "google" to Fit(0.202f, 43),
+        "meta" to Fit(0.390f, 71),
+        "tencent" to Fit(0.219f, 80),
+        "bytedance" to Fit(0.670f, 60),
+        "alibaba" to Fit(0.631f, 19),
+        "huawei" to Fit(0.416f, 37),
+        "xiaomi" to Fit(0.443f, 55),
+        "ant" to Fit(0.415f, 123),
+        "meituan" to Fit(0.497f, 63),
+        "cursor" to Fit(0.547f, 35),
+        "baidu" to Fit(0.230f, 52),
+        "minimax" to Fit(0.324f, 41),
+        "zhipu" to Fit(0.345f, 68),
+        "moonshot" to Fit(0.600f, 3),
+        "mistral" to Fit(0.576f, 32),
+        "cohere" to Fit(0.446f, 68),
+        "stepfun" to Fit(0.628f, 100),
+        "suno" to Fit(0.540f, 98),
+        "unisound" to Fit(0.404f, 95),
+        "stability" to Fit(0.323f, 31)
     )
 
     fun fit(nodeId: String) = FIT[nodeId] ?: Fit(1f, 0)
