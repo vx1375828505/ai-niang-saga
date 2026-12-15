@@ -121,7 +121,7 @@ object AiBosses {
             co("alibaba", "吴泳铭", 0.5, "估算", "阿里巴巴", 222.1, "2026-12 港股市值", true, "qianwen", "双十一洪流", worthEst = true),
             co("huawei", "任正非", 1.6, "估算（约 0.7% 股份）", "华为", 160.0, "未上市，估算", false, "ascend", "备胎转正", worthEst = true),
             co("xiaomi", "雷军", 23.7, "$HURUN 推算（1690 亿元）", "小米", 81.23, "2026-12 港股市值", true, "mimo", "性价比屠夫", worthEst = true),
-            co("ant", "井贤栋", 0.3, "估算", "蚂蚁集团", 78.54, "2023 回购估值", false, "ling", "花呗账单", worthEst = true),
+            co("ant", "井贤栋", 0.3, "估算", "蚂蚁集团", 78.54, "2023 回购估值", false, "ling", "分期账单", worthEst = true),
             co("meituan", "王兴", 5.0, "估算（约 8% 股份）", "美团", 55.51, "2026-12 港股市值", true, "longcat", "外卖狂潮", worthEst = true),
             co("cursor", "迈克尔·特鲁尔", 1.3, "估算（约 4.5% 股份）", "Anysphere（Cursor）", 29.3, "2025-11 D 轮", false, "cursor", "自动补全", worthEst = true),
             co("baidu", "李彦宏", 4.5, "估算（约 16% 股份）", "百度", 27.9, "2026-09 市值（1982 亿元）", true, "ernie", "竞价排名", worthEst = true),
