@@ -48,10 +48,17 @@ android {
             assets.srcDirs = ['assets']
         }
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
 }
 
 dependencies {
     implementation project(':core')
+    implementation 'androidx.core:core:1.13.1'
     implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
 

@@ -2,17 +2,21 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
-## 2026-12-15 · 前端启动减负、全量 APK 资产校验与双系统模拟器冒烟（分支 ai/ui-crashfix，草稿排查中）
+## 2026-12-15 · 前端排查真机跳过闪退：升级 libGDX 1.13.1（16KB 页对齐）、关 MSAA 与片头闪退诊断（分支 ai/ui-crashfix，草稿排查中）
 
-**执行与日志：反重力（前端，接手 Gemini 交接）。** 在 `ai/ui-crashfix`（基于 `7a413bd`）继续排查安卓点「跳过」进游戏闪退与启动隐患，不改 `main`、`applicationId`、`versionName`（`1.5.0`）、战斗结算、音频内容或存档格式。
+**执行与日志：反重力（前端，接手 Gemini 交接）。** 针对真机点「跳过」仍闪退（模拟器无法复现），新增根因修复与零门槛真机日志抓取；不改 `main`、`applicationId`、`versionName`（`1.5.0`）、战斗结算、音频内容或存档格式。
 
-- **启动路径修复与加固**：
-  - `core/.../BattleAudio.kt`：将 `create()` 启动时在 GL 线程一口气同步向 Android `SoundPool` 载入 155 个 WAV（约 3.6 MB 未压缩 PCM）改为**按需懒加载 + LRU 缓存（上限 24 个）**，避免真机 `SoundPool` 内存/解码器上限与首屏卡顿，出招时按需载入并缓存复用，播放内容与混音不变。
-  - `core/.../SpellStage.kt`：将 7 张 1254×1254 特效图集（约 44 MB 显存，此前启动连报 7 次 `JNI critical lock held`）改为首次绘制用到对应图集页时按需加载。
-  - `android/.../OpeningActivity.kt` & `ErrorLog.kt`：片头 Activity 也接入幂等 `ErrorLog.install("片头")`，并对 `VideoView` 的 `start/pause/stopPlayback/currentPosition` 做状态异常保护，防止切屏瞬间异常无日志或阻断切换。
-- **CI 资产校验与双系统模拟器实测**：
-  - 新增 `tools/check_apk_assets.py`：构建成品 APK 后全量校验 `fusion-pixel.ttf`（字节一致）、`Hud.otf`、`content/`、`art/edition/packed/`、`art/hd/`、`art/vfx/`、`art/audio/`（含 112 个 `body_*.wav` + 43 个 `move_*.wav`）、`art/trainer/`、`res/raw/opening.mp4` 及 `arm64-v8a` 原生库。
-  - 更新 `tools/emulator_smoke.sh` 与 `.github/workflows/android-build.yml`：修正 `error.log` 将正常启动行误判为失败的问题（精确检测 `闪退|报错`）；改为在 **Android 13 (API 33) + Android 15 (API 35)** 双版本模拟器上连续跑 **简体中文全新启动（CREATE）** 与 **预置老存档直进地图（MAP）** 两组真包冒烟测试。
+- **第二轮真机兼容修复与片头诊断（针对 Android 15/16 16KB 页大小、GPU MSAA 及真机不可见闪退）**：
+  - `build.gradle` & `android/build.gradle`：将 `gdxVersion` 从 `1.12.1`（其 `arm64-v8a` 的 `libgdx.so` / `libgdx-freetype.so` 仅 4KB `PT_LOAD` 对齐，在 16KB 页大小的 Android 15/16 手机上加载 `libgdx.so` 会直接闪退）升级至 `1.13.1`（16KB 对齐），并补齐 `1.13.x` 运行时所需的 `androidx.core:core:1.13.1` 与 `jniLibs.useLegacyPackaging = false`。
+  - `tools/check_apk_assets.py`：新增 ELF64 `PT_LOAD` 对齐检查，CI 强制校验成品 APK 中 `lib/arm64-v8a/libgdx.so` 与 `libgdx-freetype.so` 满足 ≥16KB 页对齐。
+  - `android/.../AndroidLauncher.kt`：关闭硬件 MSAA（`numSamples = 2` → `0`），避免部分安卓 GPU/驱动 EGL 初始化失败；并在启动各节点记录阶段标记。
+  - `core/.../AiTrainerGame.kt`：对已保存的形象下标（`hairStyle`/`hairColor`/`clothColor`）做越界保护；`updateMusic()` 加异常保护避免片头切屏时 `MediaPlayer` 抛错；补充启动阶段埋点（首帧绘制完成后记为 `ok`）。
+  - `android/.../ErrorLog.kt` & `OpeningActivity.kt`：新增启动阶段检查点（`boot_state.txt`）、最近一次闪退摘要（`last_crash.txt`）、Android 11+ 系统进程退出原因采集（`ActivityManager.getHistoricalProcessExitReasons`）及页大小/ABI 信息；若上次进游戏闪退（含原生崩溃/强杀），下次进入片头页自动弹出中文报错窗口，支持一键「复制报错」与「导出日志」，片头左上角常驻「日志」按钮。
+- **第一轮启动路径减负与双系统冒烟**：
+  - `core/.../BattleAudio.kt`：将 `create()` 启动时在 GL 线程一口气同步向 Android `SoundPool` 载入 155 个 WAV（约 3.6 MB 未压缩 PCM）改为**按需懒加载 + LRU 缓存（上限 24 个）**，出招时按需载入并缓存复用，播放内容与混音不变。
+  - `core/.../SpellStage.kt`：将 7 张 1254×1254 特效图集（约 44 MB 显存）改为首次绘制用到对应图集页时按需加载。
+  - `android/.../OpeningActivity.kt` & `ErrorLog.kt`：片头 Activity 接入幂等 `ErrorLog.install("片头")`，并对 `VideoView` 状态调用加保护。
+  - `tools/check_apk_assets.py`、`tools/emulator_smoke.sh` & `.github/workflows/android-build.yml`：全量资产校验 + Android 13 (API 33) / Android 15 (API 35) 双系统模拟器全新（CREATE）+ 老存档（MAP）真包冒烟测试。
 
 ## 2026-12-14 · 前端闪退排查阶段交接（分支 ai/ui-crashfix，未开 PR、未合入 main）
 

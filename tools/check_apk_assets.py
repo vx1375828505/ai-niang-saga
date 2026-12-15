@@ -2,11 +2,32 @@
 """Verify that built Android APK(s) contain all required runtime assets and native libs."""
 
 import json
+import struct
 import sys
 from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def verify_elf64_16kb_aligned(apk_path: Path, lib_name: str, data: bytes) -> None:
+    if len(data) < 64 or data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+        raise SystemExit(f"{apk_path}: {lib_name} is not a valid 64-bit little-endian ELF")
+    e_phoff = struct.unpack_from("<Q", data, 32)[0]
+    e_phentsize, e_phnum = struct.unpack_from("<HH", data, 54)
+    load_checked = 0
+    for i in range(e_phnum):
+        off = e_phoff + i * e_phentsize
+        p_type = struct.unpack_from("<I", data, off)[0]
+        if p_type == 1:  # PT_LOAD
+            p_align = struct.unpack_from("<Q", data, off + 48)[0]
+            load_checked += 1
+            if p_align < 16384 or (p_align % 16384) != 0:
+                raise SystemExit(
+                    f"{apk_path}: {lib_name} PT_LOAD #{load_checked} alignment is {p_align} (< 16384; Android 15+ 16KB page incompatible)"
+                )
+    if load_checked == 0:
+        raise SystemExit(f"{apk_path}: {lib_name} has no PT_LOAD segments")
 
 
 def collect_expected_assets() -> set[str]:
@@ -74,7 +95,7 @@ def verify_apk(apk_path: Path, expected: set[str], startup_font_bytes: bytes) ->
         if names.count(font_key) != 1 or bundle.read(font_key) != startup_font_bytes:
             raise SystemExit(f"{apk_path}: missing, duplicate, or mismatched startup font ({font_key})")
 
-        # Native libraries check (arm64-v8a always required)
+        # Native libraries check (arm64-v8a always required, 16KB ELF aligned)
         required_libs = {
             "lib/arm64-v8a/libgdx.so",
             "lib/arm64-v8a/libgdx-freetype.so",
@@ -82,6 +103,8 @@ def verify_apk(apk_path: Path, expected: set[str], startup_font_bytes: bytes) ->
         missing_libs = sorted(required_libs - name_set)
         if missing_libs:
             raise SystemExit(f"{apk_path}: missing native libs: {missing_libs}")
+        for lib in sorted(required_libs):
+            verify_elf64_16kb_aligned(apk_path, lib, bundle.read(lib))
 
         # Battle move_*.wav count check (43 gestures)
         move_wavs = [n for n in name_set if n.startswith("assets/art/audio/battle/move_") and n.endswith(".wav")]
@@ -96,7 +119,7 @@ def verify_apk(apk_path: Path, expected: set[str], startup_font_bytes: bytes) ->
             )
 
     print(
-        f"OK: {apk_path} verified ({len(expected)} required entries + {len(move_wavs)} move wavs + arm64-v8a natives)"
+        f"OK: {apk_path} verified ({len(expected)} required entries + {len(move_wavs)} move wavs + 16KB-aligned arm64-v8a natives)"
     )
 
 
