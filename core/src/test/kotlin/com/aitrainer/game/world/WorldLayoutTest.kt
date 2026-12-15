@@ -85,7 +85,7 @@ class WorldLayoutTest {
                 assertNotNull("${d.id} 没有入口", gate)
                 assertEquals('G', l.tile(gate!!.at))
                 assertEquals(d.kind == Dungeons.Kind.BOSS, gate.big)
-                assertEquals(d.id, Layouts.gateOf(d.id)!!.first.id)
+                assertEquals(d.id, d.nodeId, Layouts.gateOf(d.id)!!.first.id)
             }
             assertTrue(d.id, d.unlockQuest in Story.QUESTS.indices)
             assertTrue(d.id, d.lv >= Story.START_LV)
