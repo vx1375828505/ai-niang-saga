@@ -1,0 +1,16 @@
+google-search-rank
+google-ad-bid
+google-android-suite
+meta-llama-open
+meta-vr-headset
+meta-poach-talent
+tencent-wechat-bomb
+tencent-topup-heal
+tencent-honor-squad
+bytedance-endless-scroll
+bytedance-trending-hit
+bytedance-brute-force
+alibaba-cloud-press
+alibaba-flash-sale
+alibaba-qwen-shield
+huawei-ascend-compute

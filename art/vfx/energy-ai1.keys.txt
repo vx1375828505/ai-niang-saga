@@ -1,0 +1,16 @@
+00 ult-kimi
+01 ult-doubao
+02 ult-qianwen
+03 ult-deepseek
+04 ult-gemini
+05 ult-grok
+06 ult-glm
+07 ult-minimax
+08 ult-stepfun
+09 ult-ernie
+10 ult-hunyuan
+11 ult-ling
+12 ult-llama
+13 ult-longcat
+14 ult-unisound
+15 ult-cohere
