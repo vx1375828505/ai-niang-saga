@@ -17,4 +17,4 @@
 ## 提示词与校验
 
 - 三条生成提示词见 [prompts.md](prompts.md)。
-- 原画校验值见 [images.sha256](../images.sha256)，游戏资源校验值见 [art/images.sha256](../../../art/images.sha256)。
+- 原画校验值见 [images.sha256](../../制作工程/世界美术/images.sha256)，游戏资源校验值见 [art/images.sha256](../../../art/images.sha256)。

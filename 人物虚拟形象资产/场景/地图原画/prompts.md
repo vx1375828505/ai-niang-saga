@@ -1,4 +1,4 @@
-# OpenAI 内置 image_gen · 05-地图原画
+# OpenAI 内置 image_gen · 场景/地图原画
 
 ## gardens.png
 

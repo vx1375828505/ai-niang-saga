@@ -1,10 +1,10 @@
 // 透明原画按各自的间隔切分，输出项目方可直接加载的独立 PNG。
-const {base,world,dest,clean,png}=require("./assets.cjs")
+const {base,dirs,world,dest,clean,png}=require("./assets.cjs")
 const sharp=require("sharp")
 const path=require("node:path")
 const fs=require("node:fs")
 async function main(){
-  const source=name=>path.join(base,"07-天气与招牌",name+".png")
+  const source=name=>path.join(base,name==="signs"?dirs.signs:dirs.weather,name+".png")
   const sheet=[]
   async function write(name,part,file,width,height,x,y){
     const buf=await sharp(source(name)).extract(part).png().toBuffer()
@@ -25,6 +25,6 @@ async function main(){
     await write("weather",{left,top,width:627,height:627},"weather/"+id,w,h,x,y)
   }
   await sharp({create:{width:1480,height:924,channels:3,background:"#081936"}}).composite(sheet)
-    .jpeg({quality:92,chromaSubsampling:"4:4:4",mozjpeg:true}).toFile(dest(path.join(base,"06-审图","extras.jpg")))
+    .jpeg({quality:92,chromaSubsampling:"4:4:4",mozjpeg:true}).toFile(dest(path.join(base,dirs.review,"extras.jpg")))
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

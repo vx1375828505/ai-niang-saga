@@ -1,4 +1,4 @@
-# OpenAI 内置 image_gen · 02-地图物件
+# OpenAI 内置 image_gen · 场景/地图物件
 
 ## halls.png
 

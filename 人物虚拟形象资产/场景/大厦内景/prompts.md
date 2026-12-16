@@ -1,4 +1,4 @@
-# OpenAI 内置 image_gen · 01-大厦内景
+# OpenAI 内置 image_gen · 场景/大厦内景
 
 ## launch.png
 

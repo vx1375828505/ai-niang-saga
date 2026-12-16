@@ -1,4 +1,4 @@
-# OpenAI 内置 image_gen · 03-战斗特效
+# OpenAI 内置 image_gen · 特效/战斗特效
 
 ## ult-a.png
 

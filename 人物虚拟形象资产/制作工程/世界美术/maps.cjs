@@ -3,8 +3,8 @@
 const {createCanvas,loadImage}=require("@napi-rs/canvas")
 const sharp=require("sharp")
 const fs=require("node:fs"), path=require("node:path"), check=require("node:assert/strict")
-const {base,repo,world,dest}=require("./assets.cjs")
-const source=path.join(base,"05-地图原画")
+const {base,dirs,repo,world,dest}=require("./assets.cjs")
+const source=path.join(base,dirs.maps)
 const layout=fs.readFileSync(path.join(repo,"core/src/main/kotlin/com/aitrainer/game/world/MapLayouts.kt"),"utf8")
 const specs=fs.readFileSync(path.join(repo,"docs/WORLD_MAP_SPEC.md"),"utf8").replace(/\r/g,"")
 const T=+layout.match(/TILE_PX = (\d+)/)[1]

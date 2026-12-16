@@ -1,5 +1,5 @@
 // 审图页只使用本仓库中的图像，不进入 APK。
-const {world,base,repo,dest}=require("./assets.cjs")
+const {world,base,dirs,repo,dest}=require("./assets.cjs")
 const {maps}=require("./maps.cjs")
 const {createCanvas,loadImage}=require("@napi-rs/canvas")
 const path=require("node:path"),sharp=require("sharp"),fs=require("node:fs")
@@ -13,7 +13,7 @@ function make(w,h){
   }
   async function save(name){
     await sharp(canvas.toBuffer("image/png")).jpeg({quality:91,chromaSubsampling:"4:4:4",mozjpeg:true})
-      .toFile(dest(path.join(base,"06-审图",name+".jpg")))
+      .toFile(dest(path.join(base,dirs.review,name+".jpg")))
   }
   return {c,label,save}
 }
