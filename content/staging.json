@@ -1,0 +1,1419 @@
+{
+ "_note": "1.6 技能演出数据（系统维护，前端只读）。设计见 docs/SKILL_STAGING.md。没写的角色和技能按现在的方式播。只管表现，不改伤害、命中和结算时机。",
+ "forms": {
+  "midRank": 4,
+  "fullRank": 8,
+  "_note": "按这位 AI 娘自己的累计消费档位（Market.tier，0–11）选形态：0–3 Q 版，4–7 中形态，8–11 完整体。图名对应 art/hd/<名>.png；null = 还没画，先用现在的战斗形象。"
+ },
+ "ultBeats": {
+  "windup": 0.6,
+  "charge": 0.8,
+  "cutin": 0.6,
+  "release": 0.8,
+  "recover": 0.5
+ },
+ "actors": {
+  "kimi": {
+   "prop": "比人高的书",
+   "forms": {
+    "q": "kimi",
+    "mid": "kimi_v4",
+    "full": "kimi_v3"
+   },
+   "skills": {
+    "long": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "page",
+     "end": "moon",
+     "particles": [
+      "runeRing",
+      "glyphStream"
+     ]
+    },
+    "cite": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "quill",
+     "end": "stars",
+     "particles": [
+      "fallDown",
+      "shockRing"
+     ]
+    },
+    "write": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "scroll",
+     "end": "bloom",
+     "particles": [
+      "glyphStream",
+      "trail"
+     ]
+    },
+    "hall": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "ghost",
+     "end": "mirror",
+     "particles": [
+      "motes"
+     ]
+    }
+   },
+   "ult": {
+    "name": "百卷精读"
+   }
+  },
+  "doubao": {
+   "prop": "挂绳手机",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "doubao_v2"
+   },
+   "skills": {
+    "vid": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "reel",
+     "end": "lens",
+     "particles": [
+      "converge",
+      "shards"
+     ]
+    },
+    "sweet": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "voice",
+     "end": "bloom",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "push": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "news",
+     "end": "flare",
+     "particles": [
+      "glyphStream"
+     ]
+    },
+    "free": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "infinity",
+     "end": "coin",
+     "particles": [
+      "shockRing",
+      "shards",
+      "embers"
+     ]
+    }
+   },
+   "ult": {
+    "name": "长片制片"
+   }
+  },
+  "qianwen": {
+   "prop": "开源折扇",
+   "forms": {
+    "q": "qianwen",
+    "mid": "qianwen_v3",
+    "full": "qianwen_v2"
+   },
+   "skills": {
+    "ctx": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "bamboo",
+     "end": "lotus",
+     "particles": [
+      "runeRing",
+      "converge",
+      "glyphStream"
+     ]
+    },
+    "web": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "radar",
+     "end": "world",
+     "particles": [
+      "converge"
+     ]
+    },
+    "oss": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "chain",
+     "end": "crane",
+     "particles": [
+      "motes",
+      "runeRing"
+     ],
+     "target": "foe"
+    },
+    "price": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "coin",
+     "end": "ink",
+     "particles": [
+      "glyphStream",
+      "trail"
+     ]
+    }
+   },
+   "ult": {
+    "name": "万卷归档"
+   }
+  },
+  "gpt": {
+   "prop": "空白对话框光板",
+   "forms": {
+    "q": "gpt",
+    "mid": "gpt_v2",
+    "full": "gpt_v3"
+   },
+   "skills": {
+    "all": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "cards",
+     "end": "pixel",
+     "particles": [
+      "converge",
+      "shards"
+     ]
+    },
+    "guard": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "paint",
+     "end": "butterfly",
+     "particles": [
+      "motes"
+     ]
+    },
+    "voice": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "voice",
+     "end": "echo",
+     "particles": [
+      "glyphStream"
+     ]
+    },
+    "hall": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "web",
+     "end": "prism",
+     "particles": [
+      "runeRing",
+      "glyphStream"
+     ]
+    }
+   },
+   "ult": {
+    "name": "3D建模"
+   }
+  },
+  "claude": {
+   "prop": "金边法典",
+   "forms": {
+    "q": "claude",
+    "mid": "claude_maid",
+    "full": "claude_noble"
+   },
+   "skills": {
+    "think": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "web",
+     "end": "gear",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    },
+    "write": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "grid",
+     "end": "scroll",
+     "particles": [
+      "glyphStream"
+     ]
+    },
+    "align": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "file",
+     "end": "scale",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "ban": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "bug",
+     "end": "heal",
+     "particles": [
+      "shockRing",
+      "shards"
+     ]
+    }
+   },
+   "ult": {
+    "name": "超长项目管理"
+   }
+  },
+  "deepseek": {
+   "prop": "小蓝鲸浮游灵",
+   "forms": {
+    "q": "deepseek",
+    "mid": null,
+    "full": "deepseek_v2"
+   },
+   "skills": {
+    "dist": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "drop",
+     "end": "ice",
+     "particles": [
+      "converge",
+      "runeRing"
+     ]
+    },
+    "gpu": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "chip",
+     "end": "flame",
+     "particles": [
+      "shockRing",
+      "embers"
+     ]
+    },
+    "butch": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "coin",
+     "end": "claw",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    },
+    "busy": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "clock",
+     "end": "smoke",
+     "particles": [
+      "motes"
+     ]
+    }
+   },
+   "ult": {
+    "name": "形式化证明"
+   }
+  },
+  "gemini": {
+   "prop": "双子棱镜",
+   "forms": {
+    "q": "gemini",
+    "mid": null,
+    "full": "gemini_v2"
+   },
+   "skills": {
+    "mm": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "prism",
+     "end": "galaxy",
+     "particles": [
+      "runeRing",
+      "motes"
+     ]
+    },
+    "flatter": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "mirror",
+     "end": "twins",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "wsap": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "cards",
+     "end": "nova",
+     "particles": [
+      "shards",
+      "shockRing"
+     ]
+    },
+    "ban": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "lock",
+     "end": "rift",
+     "particles": [
+      "converge"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全模态融合"
+   }
+  },
+  "grok": {
+   "prop": "黑金战斧",
+   "forms": {
+    "q": "grok",
+    "mid": "grok_v3",
+    "full": "grok_v2"
+   },
+   "skills": {
+    "live": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "news",
+     "end": "world",
+     "particles": [
+      "converge"
+     ]
+    },
+    "axe": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "claw",
+     "end": "sunburst",
+     "particles": [
+      "shockRing",
+      "shards"
+     ]
+    },
+    "slogan": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "eye",
+     "end": "bolt",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "burn": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "flame",
+     "end": "smoke",
+     "particles": [
+      "glyphStream",
+      "embers"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全球快讯"
+   }
+  },
+  "glm": {
+   "prop": "困困抱枕书",
+   "forms": {
+    "q": "glm",
+    "mid": "glm_v3",
+    "full": "glm_v2"
+   },
+   "skills": {
+    "tsinghua": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "book",
+     "end": "stars",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    },
+    "nap": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "moon",
+     "end": "cloud",
+     "particles": [
+      "motes"
+     ]
+    },
+    "autoglm": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "key",
+     "end": "spark",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全域智能体"
+   }
+  },
+  "minimax": {
+   "prop": "场记板",
+   "forms": {
+    "q": "minimax_tech_q",
+    "mid": "minimax_tech_m",
+    "full": "minimax_tech_l"
+   },
+   "skills": {
+    "voice": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "voice",
+     "end": "note",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "hailuo": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "shell",
+     "end": "tide",
+     "particles": [
+      "converge",
+      "shards"
+     ]
+    },
+    "overseas": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "coin",
+     "end": "world",
+     "particles": [
+      "motes"
+     ]
+    },
+    "cut": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "film",
+     "end": "flare",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    }
+   },
+   "ult": {
+    "name": "虚拟剧场"
+   }
+  },
+  "stepfun": {
+   "prop": "星辰提灯",
+   "forms": {
+    "q": "stepfun_q",
+    "mid": "stepfun",
+    "full": "stepfun_v2"
+   },
+   "skills": {
+    "step": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "stars",
+     "end": "gate",
+     "particles": [
+      "trail",
+      "shockRing"
+     ]
+    },
+    "voice": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "voice",
+     "end": "echo",
+     "particles": [
+      "glyphStream"
+     ]
+    },
+    "star": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "galaxy",
+     "end": "nova",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全程代理"
+   }
+  },
+  "ernie": {
+   "prop": "大毛笔",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "ernie"
+   },
+   "skills": {
+    "couplet": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "scroll",
+     "end": "seal",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "baidu": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "paw",
+     "end": "lens",
+     "particles": [
+      "converge",
+      "shards"
+     ]
+    },
+    "launch": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "stage",
+     "end": "lantern",
+     "particles": [
+      "runeRing",
+      "motes"
+     ]
+    }
+   },
+   "ult": {
+    "name": "万典通鉴"
+   }
+  },
+  "hunyuan": {
+   "prop": "金算盘",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "hunyuan"
+   },
+   "skills": {
+    "abacus": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "coin",
+     "end": "gear",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "bundle": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "cards",
+     "end": "web",
+     "particles": [
+      "converge"
+     ]
+    },
+    "make3d": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "sketch",
+     "end": "cube",
+     "particles": [
+      "shockRing",
+      "shards"
+     ]
+    }
+   },
+   "ult": {
+    "name": "数字孪生"
+   }
+  },
+  "ling": {
+   "prop": "肩上的百灵鸟",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "ling"
+   },
+   "skills": {
+    "pay": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "coin",
+     "end": "flare",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    },
+    "trillion": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "matrix",
+     "end": "coin",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    },
+    "song": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "note",
+     "end": "crane",
+     "particles": [
+      "glyphStream"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全链审计"
+   }
+  },
+  "llama": {
+   "prop": "羊驼抱枕",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "llama"
+   },
+   "skills": {
+    "weights": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "cube",
+     "end": "leaf",
+     "particles": [
+      "shockRing",
+      "shards"
+     ]
+    },
+    "spit": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "drop",
+     "end": "plume",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    },
+    "tune": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "gear",
+     "end": "wool",
+     "particles": [
+      "motes",
+      "runeRing"
+     ]
+    }
+   },
+   "ult": {
+    "name": "万端分发"
+   }
+  },
+  "longcat": {
+   "prop": "黄色外卖保温箱",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "longcat"
+   },
+   "skills": {
+    "deliver": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "box",
+     "end": "speed",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    },
+    "flash": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "bolt",
+     "end": "flare",
+     "particles": [
+      "converge",
+      "shards"
+     ]
+    },
+    "paw": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "paw",
+     "end": "claw",
+     "particles": [
+      "fallDown"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全域配送"
+   }
+  },
+  "unisound": {
+   "prop": "银色音叉",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "unisound"
+   },
+   "skills": {
+    "fork": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "fork",
+     "end": "echo",
+     "particles": [
+      "glyphStream"
+     ]
+    },
+    "hear": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "echo",
+     "end": "radar",
+     "particles": [
+      "fallDown",
+      "shockRing"
+     ]
+    },
+    "bell": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "bell",
+     "end": "coin",
+     "particles": [
+      "shockRing",
+      "embers"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全景听觉"
+   }
+  },
+  "cohere": {
+   "prop": "合同夹板",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "cohere"
+   },
+   "skills": {
+    "rerank": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "cards",
+     "end": "gear",
+     "particles": [
+      "converge"
+     ]
+    },
+    "rag": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "file",
+     "end": "quill",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    },
+    "b2b": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "grid",
+     "end": "lock",
+     "particles": [
+      "fallDown"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全库检索"
+   }
+  },
+  "mistral": {
+   "prop": "风之扫帚",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "mistral"
+   },
+   "skills": {
+    "wind": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "wind",
+     "end": "gale",
+     "particles": [
+      "glyphStream",
+      "trail"
+     ]
+    },
+    "magnet": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "chain",
+     "end": "bolt",
+     "particles": [
+      "converge"
+     ]
+    },
+    "moe": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "storm",
+     "end": "rift",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    }
+   },
+   "ult": {
+    "name": "风暴集群"
+   }
+  },
+  "mimo": {
+   "prop": "兔耳遥控器",
+   "forms": {
+    "q": "mimo_tech_s",
+    "mid": "mimo_tech_m",
+    "full": "mimo_tech_l"
+   },
+   "skills": {
+    "small": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "rabbit",
+     "end": "bolt",
+     "particles": [
+      "shockRing",
+      "shards"
+     ]
+    },
+    "eco": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "car",
+     "end": "web",
+     "particles": [
+      "converge"
+     ]
+    },
+    "dash": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "rabbit",
+     "end": "speed",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    }
+   },
+   "ult": {
+    "name": "人车家协同"
+   }
+  },
+  "cursor": {
+   "prop": "闪烁的光标长杖",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "cursor"
+   },
+   "skills": {
+    "tab": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "code",
+     "end": "speed",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    },
+    "agent": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "cursor",
+     "end": "chip",
+     "particles": [
+      "runeRing",
+      "glyphStream"
+     ]
+    },
+    "diff": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "split",
+     "end": "crack",
+     "particles": [
+      "glyphStream",
+      "shards"
+     ]
+    }
+   },
+   "ult": {
+    "name": "仓库重构"
+   }
+  },
+  "nemotron": {
+   "prop": "绿光显卡护臂",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "nemotron"
+   },
+   "skills": {
+    "synth": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "matrix",
+     "end": "web",
+     "particles": [
+      "motes",
+      "runeRing"
+     ]
+    },
+    "cuda": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "sun",
+     "end": "circuit",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    },
+    "reward": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "crown",
+     "end": "coin",
+     "particles": [
+      "fallDown"
+     ]
+    }
+   },
+   "ult": {
+    "name": "仿真工厂"
+   }
+  },
+  "rwkv": {
+   "prop": "肩上的渡鸦",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "rwkv"
+   },
+   "skills": {
+    "rnn": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "snake",
+     "end": "infinity",
+     "particles": [
+      "runeRing",
+      "motes"
+     ]
+    },
+    "linear": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "feather",
+     "end": "speed",
+     "particles": [
+      "trail"
+     ]
+    },
+    "feather": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "feather",
+     "end": "smoke",
+     "particles": [
+      "glyphStream",
+      "embers"
+     ]
+    }
+   },
+   "ult": {
+    "name": "无限递归"
+   }
+  },
+  "comfyui": {
+   "prop": "彩色连线线轴",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "comfyui"
+   },
+   "skills": {
+    "node": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "web",
+     "end": "circuit",
+     "particles": [
+      "converge",
+      "glyphStream"
+     ]
+    },
+    "wires": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "cable",
+     "end": "bolt",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "render": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "paint",
+     "end": "butterfly",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全图工作流"
+   }
+  },
+  "ollama": {
+   "prop": "便携服务器背箱",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "ollama"
+   },
+   "skills": {
+    "pull": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "box",
+     "end": "cloud",
+     "particles": [
+      "converge"
+     ]
+    },
+    "local": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "chip",
+     "end": "lock",
+     "particles": [
+      "motes",
+      "runeRing"
+     ]
+    },
+    "offline": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "cloud",
+     "end": "bolt",
+     "particles": [
+      "shockRing",
+      "shards"
+     ]
+    }
+   },
+   "ult": {
+    "name": "离线集群"
+   }
+  },
+  "moss": {
+   "prop": "悬浮的红色光眼核心",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "moss"
+   },
+   "skills": {
+    "paper": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "page",
+     "end": "quill",
+     "particles": [
+      "runeRing",
+      "glyphStream"
+     ]
+    },
+    "crowd": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "crowd",
+     "end": "crack",
+     "particles": [
+      "motes"
+     ]
+    },
+    "earth": {
+     "motion": "slam",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "earth",
+     "end": "meteor",
+     "particles": [
+      "shockRing",
+      "embers"
+     ]
+    }
+   },
+   "ult": {
+    "name": "全景声场"
+   }
+  },
+  "suno": {
+   "prop": "黑胶唱片",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "suno"
+   },
+   "skills": {
+    "song": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "piano",
+     "end": "note",
+     "particles": [
+      "runeRing",
+      "motes"
+     ]
+    },
+    "hook": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "record",
+     "end": "echo",
+     "particles": [
+      "fallDown"
+     ]
+    },
+    "chart": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "note",
+     "end": "crown",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    }
+   },
+   "ult": {
+    "name": "交响终章"
+   }
+  },
+  "stability": {
+   "prop": "噪点调色盘",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "stability"
+   },
+   "skills": {
+    "diffuse": {
+     "motion": "chant",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "dust",
+     "end": "butterfly",
+     "particles": [
+      "runeRing",
+      "converge"
+     ]
+    },
+    "brush": {
+     "motion": "sweep",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "brush",
+     "end": "paint",
+     "particles": [
+      "glyphStream",
+      "trail"
+     ]
+    },
+    "fingers": {
+     "motion": "hex",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "paint",
+     "end": "crack",
+     "particles": [
+      "fallDown"
+     ]
+    }
+   },
+   "ult": {
+    "name": "超清成片"
+   }
+  },
+  "ascend": {
+   "prop": "昇腾芯片盾",
+   "forms": {
+    "q": null,
+    "mid": null,
+    "full": "ascend"
+   },
+   "skills": {
+    "chip": {
+     "motion": "dash",
+     "pose": "strike",
+     "propAction": "swing",
+     "fx": "chip",
+     "end": "phoenix",
+     "particles": [
+      "trail",
+      "burst"
+     ]
+    },
+    "cluster": {
+     "motion": "summon",
+     "pose": "cast",
+     "propAction": "point",
+     "fx": "chip",
+     "end": "web",
+     "particles": [
+      "converge",
+      "shards"
+     ]
+    },
+    "cann": {
+     "motion": "ward",
+     "pose": "cast",
+     "propAction": "glow",
+     "fx": "code",
+     "end": "bolt",
+     "particles": [
+      "motes",
+      "runeRing"
+     ]
+    }
+   },
+   "ult": {
+    "name": "超节点"
+   }
+  }
+ }
+}

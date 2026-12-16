@@ -1503,6 +1503,51 @@
         }
       ],
       "_added": "2026-12-11 安卓版第二批角色（图包 19 个），路边切磋后加入，见 PROGRESS.md"
+    },
+    {
+      "id": "glm",
+      "name": "GLM",
+      "ship": "困困",
+      "ref": "智谱 GLM",
+      "nick": "困困",
+      "faction": "newco",
+      "type": "搜索",
+      "art": "glm",
+      "stats": {
+        "hp": 500,
+        "atk": 128,
+        "df": 92,
+        "spd": 58
+      },
+      "skills": [
+        {
+          "id": "tsinghua",
+          "name": "清华学霸",
+          "pw": 60,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "acc",
+          "line": "GLM 翻开 课本 背了 一遍"
+        },
+        {
+          "id": "nap",
+          "name": "困困打盹",
+          "pw": 48,
+          "cost": 0,
+          "acc": 1.0,
+          "eff": "heal",
+          "line": "困困 抱着 枕头 眯了 一会儿"
+        },
+        {
+          "id": "autoglm",
+          "name": "AutoGLM 代办",
+          "pw": 74,
+          "cost": 4,
+          "acc": 0.9,
+          "line": "AutoGLM 替你 把 手机 点完了"
+        }
+      ],
+      "_added": "2026-12-16 1.6 主人定「GLM 上场」，打赢智谱副本后加入，见 docs/SKILL_STAGING.md"
     }
   ],
   "items": [

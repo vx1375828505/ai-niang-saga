@@ -40,7 +40,7 @@ class CampaignTest {
 
     @Test fun everyStarterCanFindEveryCardWithoutPayingForCamp() {
         val ids = market.profiles.filterValues { it.skills.isNotEmpty() }.keys
-        assertEquals(28, ids.size)
+        assertEquals(29, ids.size)
 
         // T18 / T21: musk2026 no longer grants grok; arena2023 fights ernie instead of recruiting a second partner.
         assertNull(Story.QUESTS.first { it.id == "musk2026" }.boss?.after)

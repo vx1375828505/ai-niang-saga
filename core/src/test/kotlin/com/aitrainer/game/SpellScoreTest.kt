@@ -46,7 +46,7 @@ class SpellScoreTest {
         }
         for (boss in Story.PEOPLE) for (skill in boss.skills) verify(boss.id,skill.id)
         for (beast in Wild.all) for (skill in listOf("pulse","surge")) verify(beast.id,skill)
-        assertEquals(795,used.size)
+        assertEquals(822,used.size)
         assertEquals(used.size,score.size)
         assertEquals(Motion.entries.toSet(),used.map { it.second }.toSet())
     }
