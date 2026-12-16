@@ -1,0 +1,16 @@
+baidu-search-ping
+minimax-hailuo-wave
+minimax-xingye-dream
+minimax-voice-clone
+zhipu-glm-open
+zhipu-autoglm-chain
+zhipu-ipo-gong
+moonshot-hundred-books
+moonshot-k2-open
+moonshot-2m-context
+mistral-open-weights
+mistral-sovereign-ai
+mistral-le-chat
+cohere-rag-fetch
+cohere-transformer
+cohere-enterprise-shield

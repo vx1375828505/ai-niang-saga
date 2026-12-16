@@ -1,0 +1,12 @@
+stepfun-multimodal
+stepfun-leap-strike
+stepfun-deep-reason
+suno-one-click-song
+suno-remix-mash
+suno-loop-heal
+unisound-voice-rec
+unisound-med-consult
+unisound-shanhai
+stability-sd-gen
+stability-open-model
+stability-hollywood

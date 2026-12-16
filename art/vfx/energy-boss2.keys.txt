@@ -1,0 +1,16 @@
+huawei-wolf-spirit
+huawei-harmony-guard
+xiaomi-value-strike
+xiaomi-fan-heal
+xiaomi-ev-drift
+ant-qr-scan
+ant-credit-seal
+ant-yuebao-heal
+meituan-rider-charge
+meituan-coupon-slice
+meituan-longcat-pounce
+cursor-tab-complete
+cursor-agent-refactor
+cursor-one-diff
+baidu-ernie-scroll
+baidu-apollo-rush

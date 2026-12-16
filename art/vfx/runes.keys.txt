@@ -1,0 +1,16 @@
+circle-m1-dash
+circle-m2-chant
+circle-m3-summon
+circle-m4-slam
+circle-m5-sweep
+circle-m6-hex
+circle-m7-ward
+plaque-arcane-cyan
+plaque-arcane-gold
+plaque-arcane-violet
+plaque-arcane-pink
+plaque-code-cyan
+plaque-sound-coral
+plaque-scroll-blue
+plaque-circuit-green
+plaque-crimson-seal

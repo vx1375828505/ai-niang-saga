@@ -1,0 +1,16 @@
+spark-dot
+spark-star
+particle-trail
+photon-stream
+circle-rune
+circle-geo
+glyph-ring
+data-glyph
+hit-spark-burst
+hit-spark-stars
+down-impact
+land-ring
+heal
+revive-pillar
+shield-bubble
+awaken-aura
