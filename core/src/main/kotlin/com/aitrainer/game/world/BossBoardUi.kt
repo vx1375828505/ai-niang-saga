@@ -219,32 +219,48 @@ object BossBoardOverlay {
         val assetsUsd = AiBosses.assetsUsd(world)
         val freeLbl = t("aiboss.freeTicket", emptyArray())
         val estTag = t("aiboss.estTag", emptyArray())
+        val illustrated = tex("ui/plaza-board-bg") != null
 
-        batch.begin()
-        tex("ui/leaderboard")?.let {
-            batch.color = Color.WHITE
-            batch.draw(it, 0f, 0f, 270f, 480f)
+        if (!illustrated) {
+            batch.begin()
+            tex("ui/leaderboard")?.let {
+                batch.color = Color.WHITE
+                batch.draw(it, 0f, 0f, 270f, 480f)
+            }
+            batch.end()
         }
-        batch.end()
 
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        val gold = Color.valueOf("FFD48C")
+        val ice = Color.valueOf("8FD9FF")
+        val glass = Color.valueOf("1B1450")
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        if (illustrated) hud.glassPlate(12f, 397f, 246f, 70f, gold, glass, .78f, 14f)
         slice.rows.forEachIndexed { i, row ->
             val y = 342f - i * 48f
             val edge = when {
                 row.playerHolds -> hud.mint
                 row.check.status == AiBosses.Status.READY -> hud.amber
                 row.check.status == AiBosses.Status.NEED_MONEY -> hud.coral
-                else -> hud.line
+                else -> if (illustrated) ice else hud.line
+            }
+            if (illustrated) {
+                hud.glassPlate(14f, y - 2f, 242f, 46.5f, edge, glass,
+                    if (row.playerHolds) .86f else .78f, 10f)
+                hud.pill(31f, y + 2.5f, 42f, 36f, gold, 8f)
+                hud.pill(32.3f, y + 3.8f, 39.4f, 33.4f, Color.valueOf("1A1B4D"), 7f)
             }
             if (row.playerHolds) {
                 shapes.color = cardRowColors.set(hud.mint).apply { a = 0.09f }
                 shapes.rect(54f, y + 2.5f, 198f, 37.5f)
             }
-            shapes.color = edge
-            shapes.rect(14.5f, y + 3.5f, 2.5f, 35.5f)
+            if (!illustrated) {
+                shapes.color = edge
+                shapes.rect(14.5f, y + 3.5f, 2.5f, 35.5f)
+            }
         }
+        if (illustrated) hud.glassPlate(98f, 62f, 74f, 18f, ice, glass, .78f, 9f)
         shapes.end()
 
         batch.begin()
@@ -425,7 +441,7 @@ object BossBoardOverlay {
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        shapes.setColor(0.03f, 0.05f, 0.12f, 0.56f)
+        shapes.setColor(0.03f, 0.05f, 0.12f, 0.08f)
         shapes.rect(12f, 224f, 246f, 186f)
         shapes.setColor(0.42f, 0.78f, 0.88f, 0.22f)
         shapes.ellipse(52f, 234f, 166f, 34f, 48)
@@ -434,7 +450,8 @@ object BossBoardOverlay {
             chk.canChallenge -> hud.amber
             else -> hud.coral
         }
-        hud.plate(12f, 134f, 246f, 84f, plateRim, hud.deep)
+        hud.glassPlate(22f, 419f, 226f, 48f, Color.valueOf("FFD48C"), Color.valueOf("1B1450"), .78f, 14f)
+        hud.glassPlate(12f, 134f, 246f, 84f, plateRim, Color.valueOf("1B1450"), .80f, 12f)
         shapes.end()
 
         batch.begin()
