@@ -14,15 +14,15 @@
 |---|---|---|
 | AI 娘 · Q 版 | `art/hd/kimi.png`、`art/hd/qianwen.png`、`art/hd/minimax_tech_q.png` | 2.5–3 头身，大眼高光，细线稿，柔和赛璐璐上色，透明底 |
 | AI 娘 · 中形态 / 完整体 | `art/hd/mimo_tech_s.png` → `mimo_tech_m.png` → `mimo_tech_l.png`；`art/hd/claude_noble.png`、`art/hd/gpt_v2.png` | 同一角色三档：脸、发色、标志配色不变，身形和服装华丽度逐档升级 |
-| 三档设定原稿 | `人物虚拟形象资产/ai娘图包_20261211/MiMo娘 · 科技侧 · 小/中/大形态立绘.png`、`MiniMax娘 · 科技侧 · Q版.png` 及各「三视图」 | 三档怎么拉开差距、三视图怎么排 |
+| 三档设定原稿 | `人物虚拟形象资产/AI娘/MiMo/MiMo娘 · 科技侧 · 小/中/大形态立绘.png`、`人物虚拟形象资产/AI娘/MiniMax/MiniMax娘 · 科技侧 · Q版.png` 及各角色文件夹里的 `三视图.jpg` | 三档怎么拉开差距、三视图怎么排 |
 | 真人老板立绘 | `art/hd/boss_jensen.png`、`boss_musk.png`、`boss_pichai.png` | 半写实插画（不是照片），干净线条，轻度赛璐璐，全身透明底 |
 | 战斗光效 | `art/vfx/energy.png`（16 格，GPT 出的 6 个大招就在前两行）、`art/vfx/sheet0.png`–`sheet6.png` | 纯黑底，白热小核心 + 高饱和边缘 + 动态笔触火花，64 像素缩略也能认出 |
-| 光效提示词范例 | `人物虚拟形象资产/世界美术_20261215/03-战斗特效/prompts.md` | 已验收过的光效出图写法，可以直接照这个结构写 |
-| 界面底图 | `art/world/ui/world-hall-bg.jpg`、`plaza-board-bg.jpg`、`world-tree-bg.jpg`；提示词见 `人物虚拟形象资产/世界美术_20261215/08-二次元界面/prompts.md` | 四周樱花、金藤、水晶灯做天然画框，中间大片低对比留白给界面 |
-| 界面组件 | `art/world/ui/leaderboard.png`、`hp-frame.png`、`valuation.png`、`warning.png`、`cleared.png`；校样 `人物虚拟形象资产/世界美术_20261215/06-审图/interface.jpg` | 深蓝玻璃板、细金边、青色菱形宝石、红色只用于危险 |
+| 光效提示词范例 | `人物虚拟形象资产/世界美术/03-战斗特效/prompts.md` | 已验收过的光效出图写法，可以直接照这个结构写 |
+| 界面底图 | `art/world/ui/world-hall-bg.jpg`、`plaza-board-bg.jpg`、`world-tree-bg.jpg`；提示词见 `人物虚拟形象资产/世界美术/08-二次元界面/prompts.md` | 四周樱花、金藤、水晶灯做天然画框，中间大片低对比留白给界面 |
+| 界面组件 | `art/world/ui/leaderboard.png`、`hp-frame.png`、`valuation.png`、`warning.png`、`cleared.png`；校样 `人物虚拟形象资产/世界美术/06-审图/interface.jpg` | 深蓝玻璃板、细金边、青色菱形宝石、红色只用于危险 |
 | 场景 / 大厦 | `art/world/building/exchange/inside.jpg`、`art/world/building/hq/outside.png`、`art/world/map/plaza.jpg`；站位校样 `06-审图/stage.jpg` | 室内中下方留发光站台，外观是 2.5D 微俯视透明底 |
 | 天气 | `art/world/weather/fork.png` 等 | 透明底、边缘干净、无脏边 |
-| 首页主视觉（只作气质参考） | `人物虚拟形象资产/首页图包_20261215/02-主视觉/cg2.png` | 明亮通透的二次元主视觉质感 |
+| 首页主视觉（只作气质参考） | `人物虚拟形象资产/首页网站/02-主视觉/cg2.png` | 明亮通透的二次元主视觉质感 |
 
 > 例外：豆包第一套 `art/hd/doubao.png` 是 3D 风，是老板亲自选的，保留不动；**新图一律不要画 3D 风**。
 
@@ -112,10 +112,10 @@
 
 ## 10. 文件、目录与归档
 
-照 GPT 已有的做法（`人物虚拟形象资产/世界美术_20261215/`）：
+照 GPT 已有的做法（`人物虚拟形象资产/世界美术/`）：
 
 1. **游戏资源**放卡上写的路径（`art/vfx/`、`art/world/ui/` 等），文件名用小写英文、数字、连字符。
-2. **原画归档**：每张卡一个文件夹 `人物虚拟形象资产/美术_Gemini_<YYYYMMDD>/<两位序号>-<主题>/`，放：
+2. **原画归档**（按 [人物虚拟形象资产/README.md](../人物虚拟形象资产/README.md) 的分法，不再建按日期的大包）：某个角色的图放 `人物虚拟形象资产/AI娘/<角色名>/` 或 `AI老板/<名字>/`；不属于某个角色的图放对应分类文件夹（光效 `世界美术/03-战斗特效/`、界面 `世界美术/08-二次元界面/` 等）。同一张卡的一批图在里面再建子文件夹 `<YYYYMMDD>-<主题>/`，放：
    - 生成出来的原始大图（未裁切、未压缩）；
    - `prompts.md`：每张图的完整提示词、所用生成工具和模型名、生成日期、后期处理步骤（抠图、拼页、缩放、压缩用了什么）。
 3. **校验值**：新加或替换的游戏资源，在 `art/images.sha256` 里加或改对应行（格式同现有：`<sha256>  <仓库内路径>`，按路径排序）；归档原画写进归档文件夹里的 `images.sha256`。
