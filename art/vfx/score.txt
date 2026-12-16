@@ -111,6 +111,10 @@ art arc/quill split/dust veil/paint dance/paint link/brush slice/sketch swarm/pa
 chip=rise/chip/phoenix cluster=swarm/chip/web cann=link/code/bolt
 signature roll/code scan/gear twin/chip pull/box link/circuit slice/cube rush/speed step/chip split/cube tether/cable fuse/grid model/phoenix/sunburst
 art pulse/sun scan/radar veil/chip arc/bolt spiral/box stamp/pixel prism/chip orbit/scale beam/chain forge/chip warp/gear burst/phoenix/flame
+@glm moon
+tsinghua=library/book/stars nap=veil/moon/cloud autoglm=rush/key/spark
+signature scan/book step/moon link/key orbit/stars veil/cloud twin/moon pull/web tether/key swarm/eye spiral/clock prism/radar celestial/moon/galaxy
+art pulse/moon scan/web seal/book arc/key rise/stars stamp/page bloom/cloud warp/lantern beam/radar rain/scroll split/eye project/moon/sunburst
 @altman crown
 launch=rise/cube/rays raise=rain/coin/sunburst vision=bloom/cloud/butterfly letter=swarm/page/seal
 @jensen core

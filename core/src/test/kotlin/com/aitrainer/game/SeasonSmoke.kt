@@ -115,7 +115,7 @@ object SeasonSmoke {
                 capture("23-art")
                 val roster = Market(Gdx.files.internal("content/market.json").readString())
                     .profiles.filterValues { it.skills.isNotEmpty() }.keys.sortedBy { if (it=="gpt") "" else it }
-                check(roster.size == 28)
+                check(roster.size == 29)
                 val featured = setOf("gpt","doubao","qianwen","deepseek","kimi","claude","gemini","suno","grok")
                 for (i in 1..roster.size) {
                     tap(236,152)

@@ -12,7 +12,7 @@ class MarketTest {
     @Test fun versionBook() {
         val strings = JsonReader().parse(content("lang/zh-Hans"))
         val roster = market.profiles.filterValues { it.skills.isNotEmpty() }
-        assertEquals(28,roster.size)
+        assertEquals(29,roster.size)
         for ((id,p) in roster) {
             assertEquals(12,(0..11).map { strings.getString("art.$id.$it") }.distinct().size)
             val moves = (0..11).map { market.quote(id,"art.$it",it).move }
@@ -82,7 +82,7 @@ class MarketTest {
                 }
             }
         }
-        assertEquals(93, count)
+        assertEquals(96, count)
     }
 
     @Test fun supportIsFreeAndScalesWithTeam() {
