@@ -67,15 +67,11 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
     private val available = mutableMapOf<String, Boolean>()
 
     fun stance(id: String, tier: Int, skill: String?, frame: CastPose, hurt: Boolean, alternate: Boolean): TextureRegion? {
-        val form = staging.image(id, tier, "")
-        if (form.isEmpty()) return null
         val key = staging.stance(id, skill, frame, hurt, alternate) ?: return null
-        fun lookup(name: String): TextureRegion? {
-            val path = "art/edition/stances/$form/$name.png"
-            if (!available.getOrPut(path) { Gdx.files.internal(path).exists() }) return null
-            return regions.getOrPut(path) { TextureRegion(page(path)) }
-        }
-        return lookup(key) ?: if (key == "m02") lookup("m01") else null
+        val path = staging.stancePath(id, tier, key) { file ->
+            available.getOrPut(file) { Gdx.files.internal(file).exists() }
+        } ?: return null
+        return regions.getOrPut(path) { TextureRegion(page(path)) }
     }
     fun portrait(id:String):TextureRegion {
         val key=if(boss(id)) "boss_$id" else actors.get(id).getString("image")

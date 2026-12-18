@@ -9,6 +9,20 @@ class StagingTest {
     private fun content(name: String) = File("../content/$name.json").readText()
     private val staging = Staging(content("staging"))
 
+    @Test fun partialStanceSetsKeepLegacyAttacksAndHits() {
+        val dir = "art/edition/stances/minimax_tech_"
+        val idle = "${dir}q/m01.png"
+        for ((rank, form) in listOf(3 to "q", 4 to "m", 7 to "m", 8 to "l")) {
+            assertEquals("$dir$form/c06.png", staging.stancePath("minimax", rank, "c06") { true })
+        }
+        assertNull(staging.stancePath("minimax", 0, "m02") { false })
+        assertEquals(idle, staging.stancePath("minimax", 0, "m02") { it == idle })
+        for (key in listOf("m04", "m08", "c01", "c09")) {
+            assertNull(staging.stancePath("minimax", 0, key) { it == idle })
+        }
+        assertNull(staging.stancePath("unknown", 0, "m01") { true })
+    }
+
     @Test fun stanceKeysFollowBattleState() {
         val ready = CastPose.READY
         fun key(skill: String?, pose: CastPose, hurt: Boolean = false, alt: Boolean = false) =

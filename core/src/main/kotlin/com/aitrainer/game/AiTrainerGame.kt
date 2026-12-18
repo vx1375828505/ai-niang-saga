@@ -4812,7 +4812,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (attack) spells.charge(x,y,h,if (preview) market.effort else castEffort,t,soft)
         batch.begin()
         val stance = if (bossForm) null else book.stance(artId,
-            if (attack && fx != null) fx.rank else rankOf(id),
+            if (preview && !enemy) previewRank else rankOf(artId),
             if (attack) fx?.skill else null,
             if (attack && t >= .86f) CastPose.READY else frame, hurt, motion && sin(phase) < 0f)
         val sample = stance ?: if (artId == "kimi" && attack) book.kimiTransition(frame) else null
