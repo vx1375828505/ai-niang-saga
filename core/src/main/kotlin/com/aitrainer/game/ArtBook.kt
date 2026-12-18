@@ -63,6 +63,20 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
         TextureRegion(page(base+file+".png"),a[0],a[1],a[2],a[3])
     }
     fun field(id:String)=cell("field",actors.get(id).getInt("pixel"))
+    private val staging by lazy { Staging(Gdx.files.internal("content/staging.json").readString("UTF-8")) }
+    private val available = mutableMapOf<String, Boolean>()
+
+    fun stance(id: String, tier: Int, skill: String?, frame: CastPose, hurt: Boolean, alternate: Boolean): TextureRegion? {
+        val form = staging.image(id, tier, "")
+        if (form.isEmpty()) return null
+        val key = staging.stance(id, skill, frame, hurt, alternate) ?: return null
+        fun lookup(name: String): TextureRegion? {
+            val path = "art/edition/stances/$form/$name.png"
+            if (!available.getOrPut(path) { Gdx.files.internal(path).exists() }) return null
+            return regions.getOrPut(path) { TextureRegion(page(path)) }
+        }
+        return lookup(key) ?: if (key == "m02") lookup("m01") else null
+    }
     fun portrait(id:String):TextureRegion {
         val key=if(boss(id)) "boss_$id" else actors.get(id).getString("image")
         return regions.getOrPut(key) { TextureRegion(page("art/hd/$key.png")) }
