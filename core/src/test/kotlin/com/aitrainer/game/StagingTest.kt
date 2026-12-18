@@ -8,6 +8,37 @@ import org.junit.Assert.*
 class StagingTest {
     private fun content(name: String) = File("../content/$name.json").readText()
     private val staging = Staging(content("staging"))
+
+    @Test fun partialStanceSetsKeepLegacyAttacksAndHits() {
+        val dir = "art/edition/stances/minimax_tech_"
+        val idle = "${dir}q/m01.png"
+        for ((rank, form) in listOf(3 to "q", 4 to "m", 7 to "m", 8 to "l")) {
+            assertEquals("$dir$form/c06.png", staging.stancePath("minimax", rank, "c06") { true })
+        }
+        assertNull(staging.stancePath("minimax", 0, "m02") { false })
+        assertEquals(idle, staging.stancePath("minimax", 0, "m02") { it == idle })
+        for (key in listOf("m04", "m08", "c01", "c09")) {
+            assertNull(staging.stancePath("minimax", 0, key) { it == idle })
+        }
+        assertNull(staging.stancePath("unknown", 0, "m01") { true })
+    }
+
+    @Test fun stanceKeysFollowBattleState() {
+        val ready = CastPose.READY
+        fun key(skill: String?, pose: CastPose, hurt: Boolean = false, alt: Boolean = false) =
+            staging.stance("minimax", skill, pose, hurt, alt)
+        assertEquals("m01", key(null, ready))
+        assertEquals("m02", key(null, ready, alt = true))
+        assertEquals("m08", key(null, ready, hurt = true, alt = true))
+        assertEquals("c08", key("signature", CastPose.LIFT))
+        assertEquals("c09", key("signature", CastPose.at(SkillFx.CONTACT)))
+        assertEquals("m01", key("signature", CastPose.RECOVER))
+        assertNull(key("absent", CastPose.RELEASE))
+        val keys = staging.actors.flatMap { (id, actor) ->
+            actor.skills.keys.map { staging.stance(id, it, CastPose.RELEASE, false, false) }
+        }
+        assertEquals((1..7).map { "c0$it" }.toSet(), keys.toSet())
+    }
     private val sprites = File("../art/vfx/sheets.txt").readText().split(Regex("\\s+")).filter { it.isNotEmpty() }.toSet()
 
     @Test fun everyCardSkillIsStaged() {
