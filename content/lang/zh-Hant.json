@@ -988,5 +988,9 @@
   "aiboss.fightIntro": "直面 {0}（{1} · Lv.{2}）！全員倒下才算輸，注意防大招！",
   "aiboss.winClaimed": "擊潰 {0}！{1} 大廈已歸 {2} 所有，排行榜已改名！",
   "aiboss.assetGained": "收錄公司市值 {0}（累計資產 {1}）",
-  "aiboss.loseStronger": "全員倒下退回門口！{0} 已回滿血並變強 10%（當前 +{1}%）"
+  "aiboss.loseStronger": "全員倒下退回門口！{0} 已回滿血並變強 10%（當前 +{1}%）",
+  "result.banner.victory": "戰鬥勝利",
+  "result.banner.defeat": "挑戰失敗",
+  "result.banner.recruit": "收服成功",
+  "result.banner.conquer": "大廈佔領"
 }
