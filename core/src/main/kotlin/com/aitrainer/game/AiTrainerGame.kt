@@ -47,6 +47,9 @@ import com.aitrainer.game.world.BattleItems
 import com.aitrainer.game.world.BossBoardLogic
 import com.aitrainer.game.world.BossBoardOverlay
 import com.aitrainer.game.world.BossGates
+import com.aitrainer.game.world.BossKits
+import com.aitrainer.game.world.BossStatusIcons
+import com.aitrainer.game.world.BossStatusRenderer
 import com.aitrainer.game.world.Economy
 import com.aitrainer.game.world.Items
 import com.aitrainer.game.world.Loot
@@ -341,6 +344,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var activeBossCapital: Int = -1
     private var activeCapitalUsed: Boolean = false
     private var capitalAlertT: Float = 0f
+    private val bossStatusIcons = BossStatusRenderer()
+    private var mechFlashT = 0f
+    private var mechFlashId: String? = null
+    private var statusTipMech: String? = null
+    private var statusTipT = 0f
+    private var bossEnrageFlashed = false
     private var turn = 0
     private var battleRegion = "plaza"
     private val bgs = mutableMapOf<String, Texture>()
@@ -497,6 +506,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                         }
                         b.onClick()
                         if (b.hold == null && cast == null) cue("tap",.16f)
+                        return true
+                    }
+                }
+                if (scene == "BATTLE" && !preview && !settings) {
+                    val barTopY = 374f + topPad * .62f
+                    val bossMechShown = activeBossMech ?: boss?.mech
+                    val hitMech = BossStatusIcons.hitTest(
+                        bossMechShown, activeCapitalUsed, barTopY, touchVec.x, touchVec.y
+                    )
+                    if (hitMech != null) {
+                        if (statusTipMech == hitMech && statusTipT > 0f) {
+                            statusTipMech = null
+                            statusTipT = 0f
+                        } else {
+                            statusTipMech = hitMech
+                            statusTipT = BossStatusIcons.TIP_DURATION
+                        }
+                        cue("tap", .16f)
                         return true
                     }
                 }
@@ -1326,6 +1353,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         activeBossMech = if (abDef != null) (s.boss?.mech ?: AiBosses.mech(abDef.nodeId)) else s.boss?.mech
         activeCapitalUsed = false
         capitalAlertT = 0f
+        mechFlashT = 0f
+        mechFlashId = null
+        statusTipMech = null
+        statusTipT = 0f
+        bossEnrageFlashed = false
         if (abDef != null && BossTuning.enabled) {
             foe = AiBosses.mon(baseFoe, abDef.nodeId, world)
             activeBossHit = AiBosses.hitPct(abDef.nodeId, world)
@@ -1361,6 +1393,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hitStopT = 0f
         foeFlashT = 0f
         allyFlashT = 0f
+        mechFlashT = 0f
+        mechFlashId = null
+        statusTipMech = null
+        statusTipT = 0f
+        bossEnrageFlashed = false
         planReply()
         val venueQuest = Story.QUESTS.firstOrNull { it.id == s.event }
         battleRegion = venueQuest?.let { questLocation(it).first } ?: abDef?.nodeId ?: world.currentMapId
@@ -1555,11 +1592,36 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
     }
 
+    private fun triggerMechFlash(mech: String?) {
+        if (mech != null && mech in BossStatusIcons.ICON_ASSETS) {
+            mechFlashId = mech
+            mechFlashT = BossStatusIcons.FLASH_DURATION
+        }
+    }
+
+    private fun bossMechTooltip(mech: String): String {
+        if (mech == BossStatusIcons.CAPITAL) {
+            val bDef = activeBossNodeId?.let { AiBosses.of(it) }
+            return if (bDef != null) {
+                val capStr = BossBoardLogic.formatUsd(bDef.companyCapUsd, I18n.lang.code)
+                t("aiboss.capitalBanner", bDef.company, capStr)
+            } else t("aiboss.worthAwakened", "")
+        }
+        val nodeId = activeBossNodeId
+        val kit = nodeId?.let { BossKits.of(it) }
+        if (nodeId != null && kit != null) {
+            val title = I18n.opt("aiboss.$nodeId.mech") ?: kit.mechName
+            return "$title：${kit.mechDesc}"
+        }
+        return boss?.let { t("boss.${it.id}.mech") } ?: mech
+    }
+
     /** 显示一拍：血量直接设成 hpAfter（幂等），护盾和禁招状态跟着变。 */
     private fun show(b: Beat, strike: Int = 1) {
         if ("capital" in b.tags) {
             activeCapitalUsed = true
             capitalAlertT = 3.2f
+            triggerMechFlash(BossStatusIcons.CAPITAL)
             foeFlashT = max(foeFlashT, 0.9f)
             if (motion) {
                 shakeT = max(shakeT, 0.35f)
@@ -1576,12 +1638,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         when (b.kind) {
             BeatKind.DAMAGE -> {
                 unit?.hp = b.hpAfter
+                if (b.targetSide == Side.PLAYER && (activeBossMech ?: boss?.mech) == BattleEngine.THORNS && "thorns" in b.tags) {
+                    triggerMechFlash(BattleEngine.THORNS)
+                }
                 if (b.amount > 0 && scene == "BATTLE" && !preview) {
                     triggerHitFeedback(foeHit = (b.targetSide == Side.FOE), effort = castEffort, isUlt = castIsUlt)
                 }
             }
-            BeatKind.HEAL, BeatKind.REVIVE -> unit?.hp = b.hpAfter
-            BeatKind.SHIELD_UP -> if (b.targetSide == Side.FOE) shield = true
+            BeatKind.HEAL, BeatKind.REVIVE -> {
+                unit?.hp = b.hpAfter
+                if (b.kind == BeatKind.HEAL && b.targetSide == Side.FOE) {
+                    val m = activeBossMech ?: boss?.mech
+                    if (m == BattleEngine.REGEN || m == BattleEngine.DRAIN) triggerMechFlash(m)
+                }
+            }
+            BeatKind.SHIELD_UP -> if (b.targetSide == Side.FOE) {
+                shield = true
+                if ((activeBossMech ?: boss?.mech) == BattleEngine.FORTRESS) triggerMechFlash(BattleEngine.FORTRESS)
+            }
             BeatKind.SHIELD_BREAK -> if (b.targetSide == Side.FOE) shield = false
             BeatKind.STATUS -> unit?.status = if ("ban" in b.tags) "ban" else null
             else -> {}
@@ -1676,13 +1750,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 } else {
                     when {
                         r.has("comeback") -> {
+                            triggerMechFlash("comeback")
                             val b = requireNotNull(boss)
                             message = t("boss.${b.id}.leave") + "\n" + t("boss.${b.id}.back")
                         }
                         r.has("paused") -> message += "\n" + t("live.paused")
                         r.has("silenced") -> message += "\n" + t("support.silent")
-                        r.has("busy") -> message += "\n" + t("mech.busy", name(target))
-                        r.has("distill") -> message += "\n" + t("mech.distill", name(me))
+                        r.has("busy") -> {
+                            triggerMechFlash("busy")
+                            message += "\n" + t("mech.busy", name(target))
+                        }
+                        r.has("distill") -> {
+                            triggerMechFlash("distill")
+                            message += "\n" + t("mech.distill", name(me))
+                        }
                     }
                     closeTurn(r, after, if (r.foeCast != null) me else null)
                 }
@@ -1722,17 +1803,28 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         adopt(after)
         foe?.let { f ->
             for (line in r.log) when (line.key) {
-                "viral" -> message = "$message\n" + t("mech.viral", foeTitleOverride ?: name(f))
-                "statute" -> message = "$message\n" + t("mech.statute", foeTitleOverride ?: name(f))
+                "viral" -> {
+                    triggerMechFlash("viral")
+                    message = "$message\n" + t("mech.viral", foeTitleOverride ?: name(f))
+                }
+                "statute" -> {
+                    triggerMechFlash("statute")
+                    message = "$message\n" + t("mech.statute", foeTitleOverride ?: name(f))
+                }
                 "capital" -> {
                     activeCapitalUsed = true
                     capitalAlertT = max(capitalAlertT, 3.2f)
+                    triggerMechFlash(BossStatusIcons.CAPITAL)
                     val bDef = activeBossNodeId?.let { AiBosses.of(it) }
                     if (bDef != null) {
                         val capStr = BossBoardLogic.formatUsd(bDef.companyCapUsd, I18n.lang.code)
                         message = "$message\n" + t("aiboss.capitalLog", t(bDef.nameKey), bDef.company, capStr)
                     }
                 }
+            }
+            if (!bossEnrageFlashed && (activeBossMech ?: boss?.mech) == BattleEngine.ENRAGE && f.hp * 2 <= f.hpMax) {
+                bossEnrageFlashed = true
+                triggerMechFlash(BattleEngine.ENRAGE)
             }
         }
         val me = down ?: return
@@ -1910,6 +2002,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         activeBossCapital = -1
         activeCapitalUsed = false
         capitalAlertT = 0f
+        mechFlashT = 0f
+        mechFlashId = null
+        statusTipMech = null
+        statusTipT = 0f
+        bossEnrageFlashed = false
         party.forEach { it.atk = it.atk0 }
         sideFight = false
         activeSpawnZoneId = null
@@ -2604,6 +2701,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (foeFlashT > 0f) foeFlashT = max(0f, foeFlashT - dt)
         if (allyFlashT > 0f) allyFlashT = max(0f, allyFlashT - dt)
         if (capitalAlertT > 0f) capitalAlertT = max(0f, capitalAlertT - dt)
+        if (mechFlashT > 0f) mechFlashT = max(0f, mechFlashT - dt)
+        if (statusTipT > 0f) {
+            statusTipT = max(0f, statusTipT - dt)
+            if (statusTipT <= 0f) statusTipMech = null
+        }
         val castDt = if (hitStopT > 0f) {
             hitStopT = max(0f, hitStopT - dt)
             0f
@@ -4987,6 +5089,23 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 )
             }
         }
+        val shownBossMech = activeBossMech ?: boss?.mech
+        if (shownBossMech != null || activeCapitalUsed) {
+            bossStatusIcons.draw(
+                shapes = shapes,
+                batch = batch,
+                hud = hud,
+                bossMech = shownBossMech,
+                capitalAwakened = activeCapitalUsed,
+                barTopY = top,
+                flashMech = mechFlashId,
+                flashT = mechFlashT,
+                tipMech = statusTipMech,
+                tipT = statusTipT,
+                tipText = statusTipMech?.let(::bossMechTooltip),
+                motion = motion
+            )
+        }
         drawCast()
     }
 
@@ -5098,6 +5217,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     override fun dispose() {
         worldMap.dispose()
         weatherOverlay.dispose()
+        bossStatusIcons.dispose()
         book.dispose()
         spells.dispose()
         batch.dispose()
