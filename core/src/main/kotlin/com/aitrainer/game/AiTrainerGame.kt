@@ -1883,7 +1883,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** 输了或者撤退：这段主线不算过，回地图；Boss 战加 10% 并全队满血 */
-    private fun storyLose(msg: String) {
+    private fun storyLose(msg: String, showBanner: Boolean = true) {
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = false)
         val lostBossNode = activeBossNodeId
         if (lostBossNode != null) {
@@ -1907,9 +1907,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             } else msg
         } else msg
         message = loseMsg
-        talk = Step.Talk(::narrator, party.getOrNull(activeIdx)?.def?.id, banner = ResultBanner.Kind.DEFEAT) { loseMsg }
-        talkT = 0f
-        rebuildButtons()
+        if (showBanner) {
+            talk = Step.Talk(::narrator, party.getOrNull(activeIdx)?.def?.id, banner = ResultBanner.Kind.DEFEAT) { loseMsg }
+            talkT = 0f
+            rebuildButtons()
+        }
         saveProgress()
     }
 
@@ -2373,7 +2375,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                         rebuildButtons()
                     }
                     buttons.add(Btn(Rectangle(138f, 62f, 116f, 36f), t("btn.run")) {
-                        storyLose(t("battle.giveUp", playerName))
+                        storyLose(t("battle.giveUp", playerName), showBanner = false)
                     })
                 } else if (battleMenu == "FIGHT" || battleMenu == "ARTS") {
                     val def = party[activeIdx].def
