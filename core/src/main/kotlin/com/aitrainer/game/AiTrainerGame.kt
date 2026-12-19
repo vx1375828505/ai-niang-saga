@@ -312,7 +312,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 剧本：一段主线 = 一串对话 / 选择 / 战斗，按顺序走 */
     private sealed class Step {
-        class Talk(val who: () -> String, val art: String?, val text: () -> String) : Step()
+        class Talk(val who: () -> String, val art: String?,
+                   val banner: ResultBanner.Kind? = null, val bannerName: String? = null,
+                   val text: () -> String) : Step()
         class Choose(val who: () -> String, val art: String?, val text: () -> String, val options: List<() -> String>, val pick: (Int) -> Unit) : Step()
         class Fight(
             val foe: String,
@@ -351,6 +353,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var foeTitleOverride: String? = null
 
     private var talk: Step.Talk? = null
+    private var talkT = 0f
+    private val resultBanner = ResultBannerRenderer()
     private var choice: Step.Choose? = null
     private var questRunning = false
 
@@ -1191,7 +1195,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
             when (s) {
                 is Step.Do -> s.fn()
-                is Step.Talk -> { talk = s; rebuildButtons(); return }
+                is Step.Talk -> { talk = s; talkT = 0f; rebuildButtons(); return }
                 is Step.Choose -> { choice = s; rebuildButtons(); return }
                 is Step.Fight -> { startStoryFight(s); return }
             }
@@ -1201,8 +1205,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun chief() = t("npc.chief")
     private fun narrator() = t("npc.narrator")
     private fun say(who: () -> String, art: String?, key: String, vararg args: Any?) =
-        Step.Talk(who, art, { t(key, *args) })
-    private fun aiSays(id: String, key: String) = Step.Talk({ cardName(id) }, id, { t(key) })
+        Step.Talk(who, art) { t(key, *args) }
+    private fun aiSays(id: String, key: String) = Step.Talk({ cardName(id) }, id) { t(key) }
 
     private fun startQuest(q: Story.Quest) {
         val steps = mutableListOf<Step>()
@@ -1297,11 +1301,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (!cards.containsKey(id) || recruited(id)) return
         if (party.size >= 6) {
             bench.add(mkUnit(id, teamLv))
-            pushFront(listOf(Step.Talk(::narrator, id) { t("story.joinedBench", cardName(id)) }))
+            pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+                t("story.joinedBench", cardName(id))
+            }))
             return
         }
         party.add(mkUnit(id, teamLv))
-        pushFront(listOf(Step.Talk(::narrator, id) { t("story.joined", cardName(id)) }))
+        pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+            t("story.joined", cardName(id))
+        }))
     }
 
     // ==================== 战斗（剧情战：不能抓，赢了接着走剧本） ====================
@@ -1861,10 +1869,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             nextStep()
             return
         }
+        val winBanner = if (wonBossNode != null && bossClaimLine != null) ResultBanner.Kind.CONQUER else ResultBanner.Kind.VICTORY
         val result = if (beat?.selected != null) aiSays(beat.speaker, "live.${beat.id}.end${beat.selected}")
-            else Step.Talk(::narrator, artId) { listOfNotNull(t("battle.won", shownTitle), bossClaimLine).joinToString("\n") }
+            else Step.Talk(::narrator, artId, banner = winBanner) {
+                listOfNotNull(t("battle.won", shownTitle), bossClaimLine).joinToString("\n")
+            }
         val note = news
-        val summary = Step.Talk(::narrator,party[activeIdx].def.id) {
+        val summary = Step.Talk(::narrator, party[activeIdx].def.id, banner = winBanner) {
             listOfNotNull(report, bossAssetLine, note, medal?.let { t("guide.won", record.medals.size) }).joinToString("\n")
         }
         pushFront(listOf(summary,result))
@@ -1888,13 +1899,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val l = currentLayout()
         if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null) py += 1
         leaveBattle()
-        message = if (lostBossNode != null) {
+        val loseMsg = if (lostBossNode != null) {
             val bDef = AiBosses.of(lostBossNode)
             if (bDef != null) {
                 val losses = world.bossLosses[lostBossNode] ?: 1
                 t("aiboss.loseStronger", t(bDef.nameKey), losses * 10)
             } else msg
         } else msg
+        message = loseMsg
+        talk = Step.Talk(::narrator, party.getOrNull(activeIdx)?.def?.id, banner = ResultBanner.Kind.DEFEAT) { loseMsg }
+        talkT = 0f
+        rebuildButtons()
         saveProgress()
     }
 
@@ -2620,6 +2635,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         if (shakeT > 0f) shakeT = max(0f, shakeT - dt)
         if (stepBob > 0f) stepBob = max(0f, stepBob - dt)
+        if (talk != null) talkT += dt
         tickWalk(dt)
         if (scene == "MAP" && !premiere && worldView == null && activeDungeonId == null && guide == null && archive.isEmpty() && !storyBusy()) {
             weatherState = weatherSys.onTick(weatherState, dt, world.currentMapId, world.inInterior || bossHallNodeId != null, weatherRandom)
@@ -4444,7 +4460,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (!mapOpen) {
             when {
                 sceneCard != null -> drawSceneCard(requireNotNull(sceneCard))
-                talk != null -> requireNotNull(talk).let { drawTalk(it.who(), it.art, it.text()) }
+                talk != null -> requireNotNull(talk).let { drawTalk(it.who(), it.art, it.text(), it.banner, it.bannerName) }
                 choice != null -> requireNotNull(choice).let { drawTalk(it.who(), it.art, it.text()) }
             }
             return
@@ -4648,7 +4664,40 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** Fixed dialogue uses the HUD font. Keep the full font for custom trainer names. */
-    private fun drawTalk(who: String, art: String?, text: String) {
+    private fun drawTalk(who: String, art: String?, text: String,
+                         banner: ResultBanner.Kind? = null, bannerName: String? = null) {
+        if (banner != null) {
+            resultBanner.draw(
+                kind = banner,
+                title = t(banner.titleKey),
+                nameplateText = bannerName ?: art?.let { id -> if (cards.containsKey(id)) cardName(id) else who },
+                elapsed = talkT,
+                motion = motion,
+                vw = VW,
+                vh = VH,
+                topPad = topPad,
+                batch = batch,
+                shapes = shapes,
+                hud = hud,
+                drawBodyText = { x, top, w, h ->
+                    if (playerName.isNotBlank() && text.contains(playerName)) {
+                        font.color = Color.WHITE
+                        font.draw(batch, text, x, top, w, Align.left, true)
+                    } else {
+                        hud.paragraph(text, x, top, w, h, 11.5f)
+                    }
+                },
+                drawPortrait = { cx, bottomY, h, maxW ->
+                    val key = if (art == "qwen") "qianwen" else art
+                    if (key != null && banner == ResultBanner.Kind.RECRUIT && key in market.profiles) {
+                        book.paint(book.portrait(key), cx, bottomY, h, maxW)
+                    } else if (key != null) {
+                        display(key, cx, bottomY, h, maxW)
+                    }
+                }
+            )
+            return
+        }
         batch.begin()
         drawBg(world.currentMapId,0f,185f,VW,263f+topPad)
         if(art!=null) display(art,160f,283f,156f,157f)
@@ -5099,6 +5148,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         worldMap.dispose()
         weatherOverlay.dispose()
         book.dispose()
+        resultBanner.dispose()
         spells.dispose()
         batch.dispose()
         shapes.dispose()
