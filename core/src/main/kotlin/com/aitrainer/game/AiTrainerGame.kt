@@ -312,8 +312,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 剧本：一段主线 = 一串对话 / 选择 / 战斗，按顺序走 */
     private sealed class Step {
-        class Talk(val who: () -> String, val art: String?, val text: () -> String,
-                   val banner: ResultBanner.Kind? = null, val bannerName: String? = null) : Step()
+        class Talk(val who: () -> String, val art: String?,
+                   val banner: ResultBanner.Kind? = null, val bannerName: String? = null,
+                   val text: () -> String) : Step()
         class Choose(val who: () -> String, val art: String?, val text: () -> String, val options: List<() -> String>, val pick: (Int) -> Unit) : Step()
         class Fight(
             val foe: String,
@@ -1204,8 +1205,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun chief() = t("npc.chief")
     private fun narrator() = t("npc.narrator")
     private fun say(who: () -> String, art: String?, key: String, vararg args: Any?) =
-        Step.Talk(who, art, { t(key, *args) })
-    private fun aiSays(id: String, key: String) = Step.Talk({ cardName(id) }, id, { t(key) })
+        Step.Talk(who, art) { t(key, *args) }
+    private fun aiSays(id: String, key: String) = Step.Talk({ cardName(id) }, id) { t(key) }
 
     private fun startQuest(q: Story.Quest) {
         val steps = mutableListOf<Step>()
@@ -1300,13 +1301,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (!cards.containsKey(id) || recruited(id)) return
         if (party.size >= 6) {
             bench.add(mkUnit(id, teamLv))
-            pushFront(listOf(Step.Talk(::narrator, id, { t("story.joinedBench", cardName(id)) },
-                ResultBanner.Kind.RECRUIT, cardName(id))))
+            pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+                t("story.joinedBench", cardName(id))
+            }))
             return
         }
         party.add(mkUnit(id, teamLv))
-        pushFront(listOf(Step.Talk(::narrator, id, { t("story.joined", cardName(id)) },
-            ResultBanner.Kind.RECRUIT, cardName(id))))
+        pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+            t("story.joined", cardName(id))
+        }))
     }
 
     // ==================== 战斗（剧情战：不能抓，赢了接着走剧本） ====================
@@ -1868,11 +1871,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         val winBanner = if (wonBossNode != null && bossClaimLine != null) ResultBanner.Kind.CONQUER else ResultBanner.Kind.VICTORY
         val result = if (beat?.selected != null) aiSays(beat.speaker, "live.${beat.id}.end${beat.selected}")
-            else Step.Talk(::narrator, artId, { listOfNotNull(t("battle.won", shownTitle), bossClaimLine).joinToString("\n") }, winBanner)
+            else Step.Talk(::narrator, artId, banner = winBanner) {
+                listOfNotNull(t("battle.won", shownTitle), bossClaimLine).joinToString("\n")
+            }
         val note = news
-        val summary = Step.Talk(::narrator, party[activeIdx].def.id, {
+        val summary = Step.Talk(::narrator, party[activeIdx].def.id, banner = winBanner) {
             listOfNotNull(report, bossAssetLine, note, medal?.let { t("guide.won", record.medals.size) }).joinToString("\n")
-        }, winBanner)
+        }
         pushFront(listOf(summary,result))
         nextStep()
     }
@@ -1902,7 +1907,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             } else msg
         } else msg
         message = loseMsg
-        talk = Step.Talk(::narrator, party.getOrNull(activeIdx)?.def?.id, { loseMsg }, ResultBanner.Kind.DEFEAT)
+        talk = Step.Talk(::narrator, party.getOrNull(activeIdx)?.def?.id, banner = ResultBanner.Kind.DEFEAT) { loseMsg }
         talkT = 0f
         rebuildButtons()
         saveProgress()
