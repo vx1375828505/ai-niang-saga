@@ -4564,6 +4564,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.end()
         val weatherVis = currentWeatherVisuals(world.inInterior || bossHallNodeId != null)
         weatherOverlay.drawAtmosphere(batch, shapes, weatherVis, 0f, low, VW, top - low, motion, soft)
+        weatherOverlay.drawNightLights(
+            batch, weatherVis, l,
+            { worldMap.x(it) }, { worldMap.y(it) }, WorldMapRenderer.TILE,
+            0f, low, VW, top, motion, soft
+        )
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.setColor(.04f, .08f, .19f, .96f)
         shapes.rect(0f, top, VW, VH + pad - top)

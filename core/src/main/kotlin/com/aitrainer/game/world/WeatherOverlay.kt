@@ -48,6 +48,7 @@ class WeatherOverlay(private val random: Random = Random.Default) : Disposable {
     private var rainTex: Texture? = null
     private var windTex: Texture? = null
     private var lightningTex: Texture? = null
+    private val nightTextures = mutableMapOf<NightLights.Kind, Texture?>()
 
     private var curBrightness = 1f
     private var curTintR = 0f
@@ -92,6 +93,9 @@ class WeatherOverlay(private val random: Random = Random.Default) : Disposable {
         rainTex = loadOptionalTexture("art/world/weather/rain.png")
         windTex = loadOptionalTexture("art/world/weather/wind.png")
         lightningTex = loadOptionalTexture("art/world/weather/lightning.png")
+        for (kind in NightLights.Kind.entries) {
+            nightTextures[kind] = loadOptionalTexture(kind.assetPath)
+        }
     }
 
     private fun loadOptionalTexture(path: String): Texture? {
@@ -444,6 +448,54 @@ class WeatherOverlay(private val random: Random = Random.Default) : Disposable {
         batch.end()
     }
 
+    /**
+     * T67 夜景灯光层：仅在室外夜晚将柔光晕加色叠在路灯、窗户与招牌位置；
+     * 白天、室内或缺图时直接跳过，不刺眼、无硬边。
+     */
+    fun drawNightLights(
+        batch: SpriteBatch,
+        visuals: WeatherVisuals,
+        layout: MapLayout,
+        screenX: (Float) -> Float,
+        screenY: (Float) -> Float,
+        tileSize: Float,
+        viewLeft: Float,
+        viewBottom: Float,
+        viewRight: Float,
+        viewTop: Float,
+        motion: Boolean = true,
+        soft: Boolean = false
+    ) {
+        val intensity = NightLights.nightIntensity(visuals, curBrightness)
+        if (intensity <= 0.005f) return
+        ensureTextures()
+        if (nightTextures.values.all { it == null }) return
+
+        val lights = NightLights.lightsFor(layout)
+        if (lights.isEmpty()) return
+
+        batch.begin()
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE)
+        for (light in lights) {
+            val tex = nightTextures[light.kind] ?: continue
+            val lw = light.widthTiles * tileSize
+            val lh = light.heightTiles * tileSize
+            val sx = screenX(light.col)
+            val sy = screenY(light.row)
+            val left = sx - lw * 0.5f
+            val bottom = sy - lh * 0.5f
+            if (left > viewRight || left + lw < viewLeft || bottom > viewTop || bottom + lh < viewBottom) continue
+            val alpha = NightLights.pulseAlpha(light.kind, intensity, animClock, light.phase, motion, soft, light.alphaScale)
+            if (alpha <= 0.005f) continue
+            batch.setColor(1f, 1f, 1f, alpha)
+            batch.draw(tex, left, bottom, lw, lh)
+        }
+        batch.flush()
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        batch.setColor(Color.WHITE)
+        batch.end()
+    }
+
     private fun wrap(v: Float, span: Float): Float {
         if (span <= 0f) return 0f
         val m = v % span
@@ -454,6 +506,8 @@ class WeatherOverlay(private val random: Random = Random.Default) : Disposable {
         rainTex?.dispose()
         windTex?.dispose()
         lightningTex?.dispose()
+        nightTextures.values.filterNotNull().forEach { it.dispose() }
+        nightTextures.clear()
         rainTex = null
         windTex = null
         lightningTex = null
