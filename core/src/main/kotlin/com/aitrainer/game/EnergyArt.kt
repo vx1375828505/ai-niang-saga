@@ -23,6 +23,150 @@ internal object EnergyArt {
 
     fun aura(level: Int) = 8 + level.coerceIn(0,3)
     fun strength(level: Int) = .34f + .21f * level.coerceIn(0,3)
+
+    // ---------- T60 multi-atlas index & 20 company boss ultimates ----------
+
+    const val LEGACY_ATLAS = "energy"
+    val BOSS_ATLASES = listOf("energy", "energy2", "energy3")
+    val KNOWN_ATLASES = listOf(
+        "energy", "energy2", "energy3", "energy4",
+        "energy-ai1", "energy-ai2",
+        "energy-boss1", "energy-boss2", "energy-boss3", "energy-boss4"
+    )
+
+    private val INDEX_PREFIX = Regex("""^\d+\s+""")
+
+    data class Entry(val atlas: String, val index: Int, val key: String)
+
+    data class AtlasIndex(
+        val pages: Map<String, List<String?>>,
+        val byAtlas: Map<String, Map<String, Entry>>,
+        val entries: Map<String, Entry>
+    ) {
+        /** Look up a key across atlases (default order: legacy first), or constrain to one atlas. */
+        fun lookup(key: String?, atlas: String? = null): Entry? {
+            if (key.isNullOrBlank()) return null
+            return if (atlas != null) byAtlas[atlas]?.get(key) else entries[key]
+        }
+
+        /** Look up a key across an ordered list of preferred atlases (avoids boss vs AI key collisions). */
+        fun lookupIn(key: String?, atlases: List<String>): Entry? {
+            if (key.isNullOrBlank()) return null
+            for (a in atlases) {
+                byAtlas[a]?.get(key)?.let { return it }
+            }
+            return null
+        }
+
+        fun allOf(key: String?): List<Entry> {
+            if (key.isNullOrBlank()) return emptyList()
+            return byAtlas.values.mapNotNull { it[key] }
+        }
+
+        fun atlasOf(key: String?, preferred: List<String> = emptyList()): String? =
+            (if (preferred.isNotEmpty()) lookupIn(key, preferred) else lookup(key))?.atlas
+
+        fun cellOf(key: String?, preferred: List<String> = emptyList()): Int? =
+            (if (preferred.isNotEmpty()) lookupIn(key, preferred) else lookup(key))?.index
+    }
+
+    /**
+     * Parse a .keys.txt file into positional grid cells.
+     * Supports:
+     * - main legacy format with numeric prefixes ("00 ult-kimi") and "(empty)" placeholders
+     * - cleaned PR #66 format without prefixes ("ult-kimi") and "empty" placeholders
+     * Blank lines and "#" comments are skipped; placeholder slots stay null to preserve cell indices.
+     */
+    fun parseKeys(text: String): List<String?> =
+        text.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+            .map { line ->
+                val cleaned = line.replaceFirst(INDEX_PREFIX, "").trim()
+                if (cleaned.isEmpty() ||
+                    cleaned.equals("empty", ignoreCase = true) ||
+                    cleaned.equals("(empty)", ignoreCase = true)
+                ) null else cleaned
+            }
+            .toList()
+
+    /** Build a multi-atlas index from atlasName -> keys.txt text. Always includes legacy "energy". */
+    fun buildIndex(atlasTexts: Map<String, String>): AtlasIndex {
+        val pages = linkedMapOf<String, List<String?>>()
+        pages[LEGACY_ATLAS] = atlasTexts[LEGACY_ATLAS]?.let(::parseKeys) ?: keys
+        for ((atlas, text) in atlasTexts) {
+            if (atlas == LEGACY_ATLAS) continue
+            pages[atlas] = parseKeys(text)
+        }
+        val byAtlas = linkedMapOf<String, Map<String, Entry>>()
+        val entries = linkedMapOf<String, Entry>()
+        for ((atlas, cells) in pages) {
+            val map = linkedMapOf<String, Entry>()
+            cells.forEachIndexed { idx, k ->
+                if (k != null) {
+                    val e = Entry(atlas, idx, k)
+                    if (k !in map) map[k] = e
+                    if (k !in entries) entries[k] = e
+                }
+            }
+            byAtlas[atlas] = map
+        }
+        return AtlasIndex(pages, byAtlas, entries)
+    }
+
+    /** Load known .keys.txt files via reader(fileName); missing files fall back cleanly. */
+    fun loadIndex(readText: (String) -> String?, atlases: List<String> = KNOWN_ATLASES): AtlasIndex {
+        val texts = linkedMapOf<String, String>()
+        for (atlas in atlases) {
+            if (atlas == LEGACY_ATLAS) continue
+            readText("$atlas.keys.txt")?.let { texts[atlas] = it }
+        }
+        return buildIndex(texts)
+    }
+
+    /** Static mapping for all 20 company boss ultimates in energy2 (0..15) and energy3 (0..3). */
+    val bossUltEntries: Map<String, Entry> = linkedMapOf(
+        "google" to Entry("energy2", 0, "ult-google"),
+        "meta" to Entry("energy2", 1, "ult-meta"),
+        "tencent" to Entry("energy2", 2, "ult-tencent"),
+        "bytedance" to Entry("energy2", 3, "ult-bytedance"),
+        "alibaba" to Entry("energy2", 4, "ult-alibaba"),
+        "huawei" to Entry("energy2", 5, "ult-huawei"),
+        "xiaomi" to Entry("energy2", 6, "ult-xiaomi"),
+        "ant" to Entry("energy2", 7, "ult-ant"),
+        "meituan" to Entry("energy2", 8, "ult-meituan"),
+        "cursor" to Entry("energy2", 9, "ult-cursor"),
+        "baidu" to Entry("energy2", 10, "ult-baidu"),
+        "minimax" to Entry("energy2", 11, "ult-minimax"),
+        "zhipu" to Entry("energy2", 12, "ult-zhipu"),
+        "moonshot" to Entry("energy2", 13, "ult-moonshot"),
+        "mistral" to Entry("energy2", 14, "ult-mistral"),
+        "cohere" to Entry("energy2", 15, "ult-cohere"),
+        "stepfun" to Entry("energy3", 0, "ult-stepfun"),
+        "suno" to Entry("energy3", 1, "ult-suno"),
+        "unisound" to Entry("energy3", 2, "ult-unisound"),
+        "stability" to Entry("energy3", 3, "ult-stability")
+    )
+
+    val bossUltimates: Map<String, String> = bossUltEntries.mapValues { it.value.key }
+
+    /** Resolve boss ultimate art key for all 20 company bosses (nodeId) and 6 story bosses (foe id). */
+    fun bossUltimateKey(actorOrNodeId: String?, skill: String): String? {
+        if (skill != "ult" || actorOrNodeId.isNullOrBlank()) return null
+        bossUltimates[actorOrNodeId]?.let { return it }
+        return ultimate(actorOrNodeId, skill)?.let { keys[it] }
+    }
+
+    /** Resolve boss ultimate Entry using index (preferring boss atlases), falling back to static tables. */
+    fun bossUltimate(actorOrNodeId: String?, skill: String, index: AtlasIndex? = null): Entry? {
+        if (skill != "ult" || actorOrNodeId.isNullOrBlank()) return null
+        val key = bossUltimateKey(actorOrNodeId, skill) ?: return null
+        if (index != null) {
+            index.lookupIn(key, BOSS_ATLASES)?.let { return it }
+        }
+        bossUltEntries[actorOrNodeId]?.let { return it }
+        return ultimate(actorOrNodeId, skill)?.let { Entry(LEGACY_ATLAS, it, keys[it]) }
+    }
 }
 
 // The existing light shader masks faces and the HUD. All timing is read-only.
