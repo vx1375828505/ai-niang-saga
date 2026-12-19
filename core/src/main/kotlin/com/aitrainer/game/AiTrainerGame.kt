@@ -193,6 +193,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var motion = true
     private lateinit var book: ArtBook
     private lateinit var spells: SpellStage
+    private val staging by lazy { Staging(Gdx.files.internal("content/staging.json").readString("UTF-8")) }
     private val worldMap = WorldMapRenderer()
     private var pad=0f
     private var fromX=0
@@ -1577,7 +1578,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             BeatKind.DAMAGE -> {
                 unit?.hp = b.hpAfter
                 if (b.amount > 0 && scene == "BATTLE" && !preview) {
-                    triggerHitFeedback(foeHit = (b.targetSide == Side.FOE), effort = castEffort, isUlt = castIsUlt)
+                    val foeHit = b.targetSide == Side.FOE
+                    triggerHitFeedback(foeHit = foeHit, effort = castEffort, isUlt = castIsUlt)
+                    val hx = if (foeHit) 196f else 74f
+                    val hy = if (foeHit) 328f else 284f
+                    val tone = if (foeHit) hud.amber else hud.coral
+                    spells.pool.emitHitBurst(hx, hy, tone.r, tone.g, tone.b, soft)
+                    val act = cast?.actor
+                    val sk = cast?.skill
+                    if (act != null && sk != null && staging.cast(act, sk)?.motion == Staging.Motion.slam) {
+                        spells.pool.emitSlamLand(hx, if (foeHit) 284f else 220f, soft)
+                    }
+                    if (b.hpAfter <= 0) {
+                        spells.pool.emitDownImpact(hx, if (foeHit) 284f else 220f, soft)
+                    }
                 }
             }
             BeatKind.HEAL, BeatKind.REVIVE -> unit?.hp = b.hpAfter
@@ -1923,6 +1937,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shakeT = 0f
         party.forEach { it.status = null }
         introT = 0f
+        spells.clearVfx()
         rebuildButtons()
         updateMusic()
     }
@@ -2601,6 +2616,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         feedback.tick(dt)
+        spells.tickVfx(dt)
         if (foeFlashT > 0f) foeFlashT = max(0f, foeFlashT - dt)
         if (allyFlashT > 0f) allyFlashT = max(0f, allyFlashT - dt)
         if (capitalAlertT > 0f) capitalAlertT = max(0f, capitalAlertT - dt)
@@ -4809,7 +4825,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val power=if(attack) sin(t*3.14159f) else 0f
         val level=if(enemy) -1 else market.effort
         if(!enemy) aura(x,y,h,tone,level,phase,power)
-        if (attack) spells.charge(x,y,h,if (preview) market.effort else castEffort,t,soft)
+        val castMotion = if (attack && fx != null) staging.cast(artId, fx.skill)?.motion else null
+        if (attack) spells.charge(x,y,h,if (preview) market.effort else castEffort,t,soft, castMotion)
+        if (enemy && activeCapitalUsed && capitalAlertT > 0f && !preview) {
+            spells.drawAwaken(x, y, h, animT, soft)
+        }
+        if (attack && castMotion == Staging.Motion.dash && t in 0.14f..0.28f && (animT * 18f).toInt() % 3 == 0) {
+            spells.pool.emitDashDust(x, y, if (enemy) -1f else 1f, soft)
+        }
         batch.begin()
         val sample = if (artId == "kimi" && attack) book.kimiTransition(frame) else null
         val r = sample ?: book.action(artId,pose)
@@ -4824,7 +4847,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun drawCast() {
         val fx = cast
         val readings = if (preview) emptyList() else feedback.readings
-        if (fx==null && readings.isEmpty()) return
+        if (fx==null && readings.isEmpty() && spells.pool.activeCount == 0) return
         spells.draw(fx,soft,preview,readings,if (preview) market.effort else castEffort)
         batch.begin()
         if (preview && fx!=null && fx.hit>0f && fx.damage>0) {
