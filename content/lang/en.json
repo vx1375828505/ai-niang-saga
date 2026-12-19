@@ -1360,5 +1360,9 @@
   "aiboss.fightIntro": "Facing {0} ({1} · Lv.{2})! Guard ults and rotate your squad!",
   "aiboss.winClaimed": "Defeated {0}! {1} now belongs to {2} on the board!",
   "aiboss.assetGained": "Captured {0} cap (Total Assets {1})",
-  "aiboss.loseStronger": "Squad wiped outside! {0} reset to full HP and +10% stronger (+{1}%)"
+  "aiboss.loseStronger": "Squad wiped outside! {0} reset to full HP and +10% stronger (+{1}%)",
+  "result.banner.victory": "VICTORY",
+  "result.banner.defeat": "DEFEAT",
+  "result.banner.recruit": "RECRUITED",
+  "result.banner.conquer": "CONQUERED"
 }
