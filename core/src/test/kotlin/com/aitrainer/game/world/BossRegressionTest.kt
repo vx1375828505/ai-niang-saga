@@ -190,8 +190,11 @@ class BossRegressionTest {
         assertFalse(hqRow.capturedCap)
         assertEquals(BossGates.Status.CLEARED, BossGates.check("hq", 0, 0L, afterHq)!!.status)
 
-        // 重复调用保持幂等
-        assertEquals(afterHq, afterHq.beatBoss("hq"))
+        // 首胜开启市值觉醒，再战才计入市值。之后重复获胜不能重复入账。
+        val replay = afterHq.beatBoss("hq")
+        assertEquals(afterHq.captured + "hq", replay.captured)
+        assertEquals(afterHq.beaten, replay.beaten)
+        assertEquals(replay, replay.beatBoss("hq"))
 
         // 开启市值觉醒后击败公司老板：清零连输、记入 captured、排行榜双标记为真
         val afterGoogle = afterHq.loseBoss("google").loseBoss("google").beatBoss("google")
