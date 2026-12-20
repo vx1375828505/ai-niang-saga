@@ -15,6 +15,11 @@ import kotlin.math.*
 internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLayers {
     private fun asset(name: String) = Gdx.files.internal("art/vfx/$name")
     val score = SpellScore(asset("sheets.txt").readString(), asset("score.txt").readString())
+    val vfx = VfxEmitter()
+    val pool = VfxParticlePool()
+    fun tickVfx(dt: Float) = pool.update(dt)
+    fun clearVfx() = pool.clear()
+    fun drawAwaken(x: Float, y: Float, h: Float, t: Float, soft: Boolean) = vfx.drawAwakenAura(batch, x, y, h, t, soft)
     private val images = mutableMapOf<String, TextureRegion>()
     private val textures = mutableMapOf<Int, Texture>()
     private val nameToPage: Map<String, Int> = buildMap {
@@ -104,6 +109,7 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     override fun dispose() {
         light.dispose()
         sparks.dispose()
+        vfx.dispose()
         textures.values.forEach { it.dispose() }
         textures.clear()
         images.clear()
@@ -149,8 +155,9 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     }
 
     // Behind the active portrait, before labels and gauges. Black is transparent under addition.
-    fun charge(x: Float, y: Float, h: Float, level: Int, t: Float, soft: Boolean) {
+    fun charge(x: Float, y: Float, h: Float, level: Int, t: Float, soft: Boolean, motion: Staging.Motion? = null) {
         if (t <= 0f || t >= .8f) return
+        if (motion != null) vfx.drawRune(batch, motion, x, y, h, t, soft)
         val power = EnergyArt.strength(level)
         val pulse = sin(t/.8f*3.14159f)
         val opacity = power*pulse*(if (soft) .68f else 1f)
@@ -212,9 +219,14 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
             reach = 0f
             lift = 0f
             val size = if (mark=="shield") 90f else if (mark=="spark") 43f else 58f
-            show(mark,0f,0f,size*(.68f+.42f*ease(t*4f)),r.opacity*.76f)
+            val cx = origin + direction * 0f
+            val cy = start
+            if (!vfx.drawMark(batch, mark, cx, cy, size * (.68f + .42f * ease(t * 4f)), r.opacity * .86f)) {
+                show(mark, 0f, 0f, size * (.68f + .42f * ease(t * 4f)), r.opacity * .76f)
+            }
         }
         batch.end()
+        vfx.drawPool(batch, pool)
         batch.packedColor = color
         batch.shader = previous
         batch.setBlendFunctionSeparate(src,dst,srcAlpha,dstAlpha)
