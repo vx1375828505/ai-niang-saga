@@ -396,6 +396,52 @@ object SeasonSmoke {
                 }
                 check(game.smokeCapitalAwakened) { "Expected 20% capital awakening banner during company boss battle" }
                 capture("41-boss-capital-battle")
+                // T72 wrap-up: verify retreat from Boss battle heals injured party to full,
+                // increments bossLosses separately, and re-entering Boss starts fresh (not awakened).
+                var waitRun = 0
+                while (game.availableControls().isEmpty() && waitRun++ < 120) draw()
+                if (game.availableControls().none { it.label == t("btn.run") }) press("btn.back")
+                check(press("btn.run")) { "Expected retreat button in Meta battle" }
+                draw()
+                val fullHpById = prefs.getString("party", "").split('|')
+                    .map { it.split(':') }
+                    .filter { it.size == 3 }
+                    .associate { it[0] to it[2].toInt() }
+                check(fullHpById.isNotEmpty() && fullHpById.values.all { it > 1 }) { "Expected full HP after first Meta retreat: $fullHpById" }
+                val worldAfterFirst = com.aitrainer.game.world.WorldState.decode(prefs.getString("world", ""), prefs.getInteger("q", 0))
+                check(worldAfterFirst.losses("meta") == 1) { "Expected meta losses=1 after first retreat, got ${worldAfterFirst.losses("meta")}" }
+                val savedBeaten = worldAfterFirst.beaten
+                val savedLedger = prefs.getString("ledger", "")
+                // Reload with every party member injured to hp=1 while keeping existing save data.
+                val injuredParty = fullHpById.entries.joinToString("|") { "${it.key}:${prefs.getInteger("teamLv", 24)}:1" }
+                game.dispose()
+                prefs.putString("party", injuredParty).flush()
+                game = AiTrainerGame(battleRandom = kotlin.random.Random(20261213))
+                game.create()
+                game.resize(540, 960)
+                draw()
+                tap(130, 85)
+                check(press("world.boardBtn")) { "Expected Leaderboard button after injured reload" }
+                tap(135, 315) // Row 1: Mark Zuckerberg (Meta)
+                check(press("scene.enterBoss")) { "Expected Challenge button in Meta Boss Hall on re-entry" }
+                if (press("aiboss.forceFight")) check(press("ticket.confirm")) { "Expected ticket confirmation after force fight on re-entry" }
+                else check(press("ticket.confirm")) { "Expected ticket confirmation for Meta on re-entry" }
+                var waitReentry = 0
+                while (game.availableControls().isEmpty() && waitReentry++ < 60) draw()
+                check(!game.smokeCapitalAwakened) { "Expected Meta re-entry to reset awakening/HP state" }
+                check(press("btn.run")) { "Expected retreat button on Meta re-entry" }
+                draw()
+                val healedHpById = prefs.getString("party", "").split('|')
+                    .map { it.split(':') }
+                    .filter { it.size == 3 }
+                    .associate { it[0] to it[2].toInt() }
+                check(healedHpById == fullHpById) { "Expected injured party healed to full $fullHpById, got $healedHpById" }
+                val worldAfterSecond = com.aitrainer.game.world.WorldState.decode(prefs.getString("world", ""), prefs.getInteger("q", 0))
+                check(worldAfterSecond.losses("meta") == 2) { "Expected meta losses=2 after second retreat, got ${worldAfterSecond.losses("meta")}" }
+                check(worldAfterSecond.beaten.containsAll(savedBeaten)) { "Expected beaten buildings preserved across reload" }
+                check(prefs.getString("ledger", "") == savedLedger && savedLedger.startsWith("doubao:")) { "Expected personal ledger preserved across reload" }
+                capture("42-t72-retreat-healed")
+                println("T72 PASS: injured party healed to full on Boss retreat, Boss re-entry reset, meta losses=2, beaten & ledger preserved")
                 Gdx.app.exit()
             }
             override fun dispose() = game.dispose()
