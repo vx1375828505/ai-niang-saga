@@ -834,7 +834,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         action(139,68,113,31,t("prefs.motion")+" · "+toggleLabel(motion),if (motion) 1 else 0) {
             motion = !motion
-            if (!motion) spells.skipBossShow()
+            if (!motion) {
+                spells.skipBossShow()
+                resultBanner.clearTeamLevelUp()
+            }
             saveMix()
             rebuildButtons()
         }
@@ -985,6 +988,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherState = WeatherState()
         weatherOverlay.snap(currentWeatherVisuals())
         prefs.flush()
+        resultBanner.clearTeamLevelUp()
         scene = "MAP"
         facingUp = false
         message = t("msg.mapHint", playerName)
@@ -1302,7 +1306,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     /** 过了一段主线：全队升 2 级、体力回满、饮料补满，进入下一段 */
     private fun completeQuest() {
         val oldEra = era()
+        val prevTeamLv = teamLv
         teamLv += Story.LV_PER_QUEST
+        resultBanner.triggerTeamLevelUp(prevTeamLv, teamLv, motion = motion, soft = soft)
         val old = party.toList()
         party.clear()
         old.forEach { party.add(mkUnit(it.def.id, teamLv)) }
@@ -2161,6 +2167,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val rem = e.substringAfter(':', "").toIntOrNull()
             if (zId.isNotBlank() && rem != null && rem > 0) spawnCooldowns[zId] = rem
         }
+        resultBanner.clearTeamLevelUp()
     }
 
     // ==================== 存档文件（需求 #18） ====================
@@ -2300,6 +2307,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         prefs.flush()
         saveProgress()
 
+        resultBanner.clearTeamLevelUp()
         scene = if (totalSpend >= budgetCap) "END" else "MAP"
         message = if (scene == "END") t("end.cardDeclined", playerName, bill()) else t("load.ok", playerName, episode, d.saveCode) + (if (st == null) "\n" + t("load.oldSave") else "")
         rebuildButtons()
@@ -2825,6 +2833,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
         }
         drawButtons()
+        // 顶层叠加：batch 此时已结束，tickAndDraw 自行 begin/end，避免嵌套。
+        resultBanner.tickAndDrawTeamLevelUp(dt, VW, VH, batch)
         if (!booted) {
             booted = true
             platform?.markBoot("ok")
@@ -4832,7 +4842,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     } else if (key != null) {
                         display(key, cx, bottomY, h, maxW)
                     }
-                }
+                },
+                hasCoinReward = false,
+                teamLeveledUp = false
             )
             return
         }
@@ -5296,6 +5308,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (settings) saveMix()
         dragPointer = -1
         if (scene != "CREATE") saveProgress()
+        resultBanner.clearTeamLevelUp()
     }
 
     override fun resize(width: Int, height: Int) {

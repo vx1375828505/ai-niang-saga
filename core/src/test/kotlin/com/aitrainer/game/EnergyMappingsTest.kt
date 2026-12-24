@@ -364,16 +364,14 @@ class EnergyMappingsTest {
         assertTrue("missing archived energy4.png", archivedEnergy4.exists())
         assertEquals(expectedEnergy4Sha, sha256Hex(archivedEnergy4))
 
-        // 若本地已复制到 art/vfx/energy4.png，强制校验图本体 SHA256 与 art/images.sha256 登记行一致
         val runtimeEnergy4 = vfxRoot.resolve("energy4.png")
-        if (runtimeEnergy4.exists()) {
-            assertEquals(expectedEnergy4Sha, sha256Hex(runtimeEnergy4))
-            val manifest = File("../art/images.sha256").readLines()
-            assertTrue(
-                "art/images.sha256 missing energy4.png entry",
-                manifest.any { it.trim() == "$expectedEnergy4Sha  art/vfx/energy4.png" }
-            )
-        }
+        assertTrue("missing runtime art/vfx/energy4.png", runtimeEnergy4.exists())
+        assertEquals(expectedEnergy4Sha, sha256Hex(runtimeEnergy4))
+        val manifest = File("../art/images.sha256").readLines()
+        assertTrue(
+            "art/images.sha256 missing energy4.png entry",
+            manifest.any { it.trim() == "$expectedEnergy4Sha  art/vfx/energy4.png" }
+        )
 
         // 缺图 / 缺键表兜底：不抛异常、不返回无效条目
         val emptyIndex = EnergyArt.buildIndex(emptyMap())
@@ -443,6 +441,57 @@ class EnergyMappingsTest {
         lvShow.tick(0.45f)
         assertTrue(lvShow.alpha() in 0.001f..normalAlpha)
         lvShow.clear()
+        assertNull(lvShow.active)
+    }
+
+    @Test fun mainlineLevelUpWiringTriggersOnlyOnRealQuestLevelUp() {
+        val game = File("src/main/kotlin/com/aitrainer/game/AiTrainerGame.kt").readText()
+        val completeQuest = game.substringAfter("private fun completeQuest()").substringBefore("private fun addPartner")
+        assertTrue(completeQuest.contains("val prevTeamLv = teamLv"))
+        assertTrue(completeQuest.contains("teamLv += Story.LV_PER_QUEST"))
+        assertTrue(completeQuest.indexOf("val prevTeamLv = teamLv") < completeQuest.indexOf("teamLv += Story.LV_PER_QUEST"))
+        assertTrue(completeQuest.contains("resultBanner.triggerTeamLevelUp(prevTeamLv, teamLv, motion = motion, soft = soft)"))
+        assertTrue(!completeQuest.contains("hasCoinReward"))
+
+        val storyWin = game.substringAfter("private fun storyWin(target: Mon)").substringBefore("private fun storyLose")
+        assertTrue("ordinary victory must not trigger team level-up", !storyWin.contains("triggerTeamLevelUp"))
+
+        val renderFrame = game.substringAfter("internal fun renderFrame(dt: Float)").substringBefore("private var archivePick")
+        assertTrue(renderFrame.contains("resultBanner.tickAndDrawTeamLevelUp(dt, VW, VH, batch)"))
+        assertTrue(renderFrame.indexOf("drawButtons()") < renderFrame.indexOf("tickAndDrawTeamLevelUp"))
+
+        val loadProgress = game.substringAfter("private fun loadProgress()").substringBefore("private fun saveToFile")
+        val applySave = game.substringAfter("private fun applySave(d: SaveFile.Data)").substringBefore("private fun rebuildButtons")
+        val finishCreate = game.substringAfter("private fun finishCreate()").substringBefore("private fun curQuest")
+        val pause = game.substringAfter("override fun pause()").substringBefore("override fun resize")
+        assertTrue(loadProgress.contains("resultBanner.clearTeamLevelUp()"))
+        assertTrue(applySave.contains("resultBanner.clearTeamLevelUp()"))
+        assertTrue(finishCreate.contains("resultBanner.clearTeamLevelUp()"))
+        assertTrue(pause.contains("resultBanner.clearTeamLevelUp()"))
+
+        val motionToggle = game.substringAfter("action(139,68,113,31,t(\"prefs.motion\")").substringBefore("action(")
+        assertTrue(motionToggle.contains("if (!motion)"))
+        assertTrue(motionToggle.contains("resultBanner.clearTeamLevelUp()"))
+
+        val drawCall = game.substringAfter("resultBanner.draw(").substringBefore("return")
+        assertTrue(drawCall.contains("hasCoinReward = false"))
+        assertTrue(drawCall.contains("teamLeveledUp = false"))
+        assertTrue(!game.contains("hasCoinReward = true"))
+
+        val banner = File("src/main/kotlin/com/aitrainer/game/ResultBanner.kt").readText()
+        val tickDraw = banner.substringAfter("fun tickAndDrawTeamLevelUp").substringBefore("override fun dispose")
+        assertTrue(tickDraw.contains("if (fade <= 0.01f || !ensureEnergy4()) return"))
+        assertTrue(tickDraw.contains("batch.begin()"))
+        assertTrue(tickDraw.contains("batch.end()"))
+        assertTrue(banner.contains("teamLevelUpShow.clear()"))
+
+        val lvShow = TeamLevelUpShow()
+        assertTrue(!lvShow.onLevelChanged(prevLv = 8, newLv = 8, motion = true, soft = false))
+        assertTrue(lvShow.onLevelChanged(prevLv = 8, newLv = 10, motion = true, soft = true))
+        assertTrue(!lvShow.onLevelChanged(prevLv = 10, newLv = 10, motion = true, soft = true))
+        lvShow.clear()
+        assertNull(lvShow.active)
+        assertTrue(!lvShow.onLevelChanged(prevLv = 10, newLv = 12, motion = false, soft = false))
         assertNull(lvShow.active)
     }
 }
