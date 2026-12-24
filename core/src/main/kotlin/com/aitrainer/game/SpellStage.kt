@@ -36,15 +36,27 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         h: Float = 116f,
         soft: Boolean = false,
         motion: Boolean = true
-    ): Boolean = bossShow.trigger(
-        kind = EnergyMappings.BossShowKind.INTRO,
-        x = x,
-        y = y,
-        h = h,
-        soft = soft,
-        motion = motion,
-        bossNodeId = bossNodeId
-    )
+    ): Boolean {
+        val started = bossShow.trigger(
+            kind = EnergyMappings.BossShowKind.INTRO,
+            x = x,
+            y = y,
+            h = h,
+            soft = soft,
+            motion = motion,
+            bossNodeId = bossNodeId
+        )
+        // 可选 energy4 名牌扫光：独立轻叠层，不覆盖 INTRO；缺图时 drawBossEvent 静默跳过
+        bossShow.scheduleNameSweep(
+            bossNodeId = bossNodeId,
+            x = 135f,
+            y = y + h * 0.42f,
+            h = h * 0.72f,
+            soft = soft,
+            motion = motion
+        )
+        return started
+    }
 
     fun triggerBossDefeat(
         storyBoss: Boolean,
@@ -382,6 +394,12 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
             val p = show.progress()
             if (p != null) {
                 drawBossEvent(show.kind, show.x, show.y, show.h, p, soft || show.soft, show.bossNodeId)
+            }
+        }
+        bossShow.sweepActive?.let { sweep ->
+            val p = sweep.progress()
+            if (p != null) {
+                drawBossEvent(sweep.kind, sweep.x, sweep.y, sweep.h, p, soft || sweep.soft, sweep.bossNodeId)
             }
         }
         batch.packedColor = color

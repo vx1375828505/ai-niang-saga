@@ -158,6 +158,9 @@ internal class ResultBannerRenderer : Disposable {
     private var energy3Tex: Texture? = null
     private var energy3Failed = false
     private val energy3Regions = mutableMapOf<String, TextureRegion>()
+    private var energy4Tex: Texture? = null
+    private var energy4Failed = false
+    private val energy4Regions = mutableMapOf<String, TextureRegion>()
     private val energyIndex: EnergyArt.AtlasIndex by lazy {
         EnergyArt.loadIndex({ name ->
             Gdx.files?.internal("art/vfx/$name")?.takeIf { it.exists() }?.readString("UTF-8")
@@ -185,24 +188,47 @@ internal class ResultBannerRenderer : Disposable {
         return true
     }
 
+    private fun ensureEnergy4(): Boolean {
+        if (energy4Tex != null) return true
+        if (energy4Failed) return false
+        val png = Gdx.files?.internal("art/vfx/energy4.png")
+        if (png == null || !png.exists()) {
+            energy4Failed = true
+            return false
+        }
+        val t = Texture(png).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        energy4Tex = t
+        val cw = t.width / 4
+        val ch = t.height / 4
+        val cells = energyIndex.pages["energy4"] ?: emptyList()
+        cells.forEachIndexed { idx, key ->
+            if (key != null && idx in 0 until 16) {
+                energy4Regions[key] = TextureRegion(t, (idx % 4) * cw, (idx / 4) * ch, cw, ch)
+            }
+        }
+        return true
+    }
+
     private fun drawSettlementEvent(
         kind: ResultBanner.Kind,
         elapsed: Float,
         motion: Boolean,
         soft: Boolean,
+        hasCoinReward: Boolean,
+        teamLeveledUp: Boolean,
         cx: Float,
         bottomY: Float,
         h: Float,
         batch: SpriteBatch
     ) {
-        val showKind = ResultBannerShow.showKindFor(kind) ?: return
-        val progress = ResultBannerShow.progressAt(kind, elapsed, motion) ?: return
-        if (!ensureEnergy3()) return
-        val entries = EnergyMappings.bossShowEntries(showKind, index = energyIndex)
-            .mapNotNull { energy3Regions[it.key] }
-        if (entries.isEmpty()) return
-        val fade = ResultBannerShow.alphaAt(kind, elapsed, motion, soft)
-        if (fade <= 0.01f) return
+        val showKind = ResultBannerShow.showKindFor(kind)
+        val progress = if (showKind != null) ResultBannerShow.progressAt(kind, elapsed, motion) else null
+        val extras = if (motion && elapsed > 0f && elapsed < ResultBannerShow.DURATION) {
+            ResultBannerShow.extraEventsFor(kind, hasCoinReward, teamLeveledUp)
+        } else emptyList()
+        val hasMain = showKind != null && progress != null && ensureEnergy3()
+        val hasExtras = extras.isNotEmpty() && ensureEnergy4()
+        if (!hasMain && !hasExtras) return
         val oldColor = batch.packedColor
         val src = batch.blendSrcFunc
         val dst = batch.blendDstFunc
@@ -210,11 +236,33 @@ internal class ResultBannerRenderer : Disposable {
         val da = batch.blendDstFuncAlpha
         batch.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA)
         batch.begin()
-        entries.forEachIndexed { idx, reg ->
-            val scale = if (idx == 0) (0.85f + 0.35f * progress) else (0.65f + 0.58f * progress)
-            val size = h * scale * ResultBannerShow.scaleFactor(soft)
-            batch.setColor(1f, 1f, 1f, (fade * if (idx == 0) 1f else 0.80f).coerceIn(0f, 1f))
-            batch.draw(reg, cx - size * 0.5f, bottomY - size * 0.14f, size, size)
+        if (hasMain && showKind != null && progress != null) {
+            val entries = EnergyMappings.bossShowEntries(showKind, index = energyIndex)
+                .mapNotNull { energy3Regions[it.key] }
+            val fade = ResultBannerShow.alphaAt(kind, elapsed, motion, soft)
+            if (fade > 0.01f) {
+                entries.forEachIndexed { idx, reg ->
+                    val scale = if (idx == 0) (0.85f + 0.35f * progress) else (0.65f + 0.58f * progress)
+                    val size = h * scale * ResultBannerShow.scaleFactor(soft)
+                    batch.setColor(1f, 1f, 1f, (fade * if (idx == 0) 1f else 0.80f).coerceIn(0f, 1f))
+                    batch.draw(reg, cx - size * 0.5f, bottomY - size * 0.14f, size, size)
+                }
+            }
+        }
+        if (hasExtras) {
+            val p = (elapsed / ResultBannerShow.DURATION).coerceIn(0f, 1f)
+            val fade = ResultBannerShow.extraAlphaAt(elapsed, motion, soft)
+            if (fade > 0.01f) {
+                for (ek in extras) {
+                    val entries = EnergyMappings.bossShowEntries(ek, index = energyIndex)
+                        .mapNotNull { energy4Regions[it.key] }
+                    entries.forEach { reg ->
+                        val size = h * (0.90f + 0.32f * p) * ResultBannerShow.scaleFactor(soft)
+                        batch.setColor(1f, 1f, 1f, fade)
+                        batch.draw(reg, cx - size * 0.5f, bottomY - size * 0.10f, size, size)
+                    }
+                }
+            }
         }
         batch.end()
         batch.packedColor = oldColor
@@ -242,7 +290,9 @@ internal class ResultBannerRenderer : Disposable {
         shapes: ShapeRenderer,
         hud: Hud,
         drawBodyText: (x: Float, top: Float, w: Float, h: Float) -> Unit,
-        drawPortrait: (cx: Float, bottomY: Float, h: Float, maxW: Float) -> Unit
+        drawPortrait: (cx: Float, bottomY: Float, h: Float, maxW: Float) -> Unit,
+        hasCoinReward: Boolean = false,
+        teamLeveledUp: Boolean = false
     ) {
         val lay = ResultBanner.layout(vw, vh, topPad, kind.hasCardFrame)
         val accent = when (kind) {
@@ -303,8 +353,8 @@ internal class ResultBannerRenderer : Disposable {
         }
         shapes.end()
 
-        // 3. 中央展示区：收服/占领光柱演出 + 收服卡框 + 立绘，或结算立绘
-        drawSettlementEvent(kind, elapsed, motion, soft, lay.portrait.cx, lay.portrait.y, lay.portrait.h, batch)
+        // 3. 中央展示区：收服/占领光柱演出 + 可选金币雨/升级光环 + 收服卡框 + 立绘，或结算立绘
+        drawSettlementEvent(kind, elapsed, motion, soft, hasCoinReward, teamLeveledUp, lay.portrait.cx, lay.portrait.y, lay.portrait.h, batch)
         val card = lay.cardFrame
         if (card != null) {
             shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -401,5 +451,9 @@ internal class ResultBannerRenderer : Disposable {
         energy3Tex = null
         energy3Regions.clear()
         energy3Failed = false
+        energy4Tex?.dispose()
+        energy4Tex = null
+        energy4Regions.clear()
+        energy4Failed = false
     }
 }

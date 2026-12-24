@@ -339,4 +339,53 @@ class EnergyMappingsTest {
         assertNull(ResultBannerShow.progressAt(ResultBanner.Kind.CONQUER, 0.35f, motion = false))
         assertNull(ResultBannerShow.progressAt(ResultBanner.Kind.VICTORY, 0.35f, motion = true))
     }
+
+    @Test fun optionalEnergy4KeysAndThreeEventTriggersBehaveSafely() {
+        val index = loadRealIndex()
+        // 1. 键表规范化：16 行，energy4 前三格命中、其余为 null
+        assertEquals(16, index.pages["energy-ai1"]?.size)
+        assertEquals(16, index.pages["energy-ai2"]?.size)
+        assertEquals(16, index.pages["energy-boss4"]?.size)
+        assertEquals(16, index.pages["energy4"]?.size)
+        assertEquals("boss-name-sweep", index.pages["energy4"]?.get(0))
+        assertEquals("boss-coin-rain", index.pages["energy4"]?.get(1))
+        assertEquals("team-levelup", index.pages["energy4"]?.get(2))
+        assertTrue((3..15).all { index.pages["energy4"]?.get(it) == null })
+
+        // 2. NAME_SWEEP 独立轻叠层：仅真 Boss 调度、不覆盖 INTRO、关闭动效抑制、跳过/退场清理
+        val ctrl = BossShowController()
+        assertTrue(!ctrl.scheduleNameSweep(null, 135f, 360f, 80f, soft = false, motion = true))
+        assertNull(ctrl.sweepActive)
+        assertTrue(ctrl.trigger(EnergyMappings.BossShowKind.INTRO, 196f, 328f, 116f, soft = false, motion = true, bossNodeId = "meta"))
+        assertTrue(ctrl.scheduleNameSweep("meta", 135f, 360f, 80f, soft = false, motion = true, delay = 0.25f))
+        assertEquals(EnergyMappings.BossShowKind.INTRO, ctrl.active?.kind)
+        assertEquals(EnergyMappings.BossShowKind.NAME_SWEEP, ctrl.sweepActive?.kind)
+        // 延迟期 progress 为 null，不抢开场
+        assertNull(ctrl.sweepActive?.progress())
+        ctrl.tick(0.30f)
+        assertNotNull(ctrl.sweepActive?.progress())
+        assertTrue(ctrl.shouldDraw(false, false, 0))
+        ctrl.skip()
+        assertNull(ctrl.active)
+        assertNull(ctrl.sweepActive)
+        assertTrue(ctrl.hasFired(EnergyMappings.BossShowKind.NAME_SWEEP))
+        ctrl.clear()
+        assertTrue(!ctrl.hasFired(EnergyMappings.BossShowKind.NAME_SWEEP))
+        assertTrue(!ctrl.scheduleNameSweep("meta", 135f, 360f, 80f, soft = false, motion = false))
+        assertNull(ctrl.sweepActive)
+
+        // 3. COIN_RAIN / TEAM_LEVELUP：仅对应布尔为真且非失败结算时返回；关闭动效为 0；温和模式低于标准档
+        assertTrue(ResultBannerShow.extraEventsFor(ResultBanner.Kind.DEFEAT, true, true).isEmpty())
+        assertTrue(ResultBannerShow.extraEventsFor(ResultBanner.Kind.VICTORY, false, false).isEmpty())
+        assertEquals(
+            listOf(EnergyMappings.BossShowKind.COIN_RAIN),
+            ResultBannerShow.extraEventsFor(ResultBanner.Kind.VICTORY, true, false)
+        )
+        assertEquals(
+            listOf(EnergyMappings.BossShowKind.COIN_RAIN, EnergyMappings.BossShowKind.TEAM_LEVELUP),
+            ResultBannerShow.extraEventsFor(ResultBanner.Kind.CONQUER, true, true)
+        )
+        assertEquals(0f, ResultBannerShow.extraAlphaAt(0.4f, motion = false, soft = false), 0f)
+        assertTrue(ResultBannerShow.extraAlphaAt(0.4f, motion = true, soft = true) < ResultBannerShow.extraAlphaAt(0.4f, motion = true, soft = false))
+    }
 }
