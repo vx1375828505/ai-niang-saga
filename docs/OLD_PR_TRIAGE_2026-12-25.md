@@ -13,7 +13,7 @@
 | #36 | 修复安卓点「跳过」后闪退 | `ai/system-crashfix` @ `e9e58e7e39` | `main` @ `cc04114cb5`（旧） | 关闭或重做（先在新 main 复现） |
 | #63 | 文档：美术十倍量排产规格（T53–T71） | `ai/system-art-10x` @ `daae5bf810` | `main` @ `61fcd72345`（旧） | 暂留草稿，待用户定美术范围后再议 |
 | #64 | art: AI 美术扩充批次 01 试画（未完成 10 倍全量，勿合） | `ai/art-expansion-20261217` @ `8907b03b35` | `main` @ `61fcd72345`（旧） | 关闭（标题已注明勿合） |
-| #65 | 战斗演出：按形态和技能选取动作，缺图回退旧帧 | `ai/staging-runtime` @ `ffed864abe` | `main` @ `61fcd72345`（旧） | 重做（在新 main 上重新接入） |
+| #65 | 战斗演出：按形态和技能选取动作，缺图回退旧帧 | `ai/staging-runtime` @ `ffed864abe` | `main` @ `61fcd72345`（旧） | 重做（在新 main 上重新接入；与 T65 无关） |
 | #66 | T59 · 补名牌扫光、金币雨、队伍升级特效及索引规范化 | `ai/t59-energy4` @ `b4e7993b0c` | `main` @ `61fcd72345`（旧） | 关闭（已被 #82/#88 取代） |
 | #68 | 素材归档：MiniMax 场记板与五张分角色待审图 | `ai/character-archive-review` @ `98602e97f2` | `main` @ `61fcd72345`（旧） | 审图通过后可合并（仅归档） |
 | #71 | T74 · 七种野怪待机候选按 Wild ID 归档 | `ai/wild-idle-candidates` @ `bdc5b00258` | `main` @ `61fcd72345`（旧） | 审图通过后可合并（仅归档） |
@@ -22,7 +22,7 @@
 | #77 | T63: 接入 particles/dust/runes 对象池粒子、法阵与状态新图 | `ai/ui-fx-particles` @ `97ca8c5f52` | `main` @ `61fcd72345`（旧） | 重做（与 #88 同域，先比对差异） |
 | #82 | T59（草稿）：规范特效索引并补齐老板战原图归档元数据 | `ai/t59-missing-energy4-and-keys` @ `e056a7c048` | `main` @ `7f849483d1` | 关闭（已被 #88 吸收） |
 | #83 | T75 竖屏战斗和结算设计初稿 | `ai/codex/ui-design-support` @ `04695b9d20` | `main` @ `7f849483d1` | 暂留草稿，Dot 审核后合并文档 |
-| #85 | T61（草稿）：SpellStage 接入 60 个公司老板普通招与核对清单 | `ai/ui-boss-move-art` @ `e8ef373dab` | `ai/ui-boss-ult-art` @ `f7e9ffeaa4`（#84，已关闭） | 重做（改基到新 main 重新核对） |
+| #85 | T61（草稿）：SpellStage 接入 60 个公司老板普通招与核对清单 | `ai/ui-boss-move-art` @ `e8ef373dab` | `ai/ui-boss-ult-art` @ `f7e9ffeaa4`（#84，已关闭） | 关闭（已被 main 吸收，仅逐项核对缺失部分再补） |
 
 全部 14 个均为 Draft。已不在开放列表：#84、#86、#87、#88（#88 已合并至 `98483643`）。
 
@@ -49,10 +49,10 @@
 - 与 main 无文件重叠（全在 `art/expansions/20261217/` 新目录），但体积巨大且为试画，合入会污染仓库历史。
 - 建议：关闭；试画结论（MiniMax 样板）走 T53 验收流程，需要留档的图按归档规范小批量进 `人物虚拟形象资产/`，不要整包合并。
 
-### #65 战斗演出：按形态和技能选取动作 — 重做
+### #65 战斗演出：按形态和技能选取动作 — 重做（与 T65 无关）
 - 2026-12-18 创建，base 旧 main `61fcd72345`。6 个文件 +87/−2：改 `AiTrainerGame.kt`、`ArtBook.kt`、`Staging.kt`、`StagingTest.kt`、`PROGRESS.md`，及 `android/build.gradle`（+3，涉及构建配置，需单独核对是否触及版本/签名）。
 - 与 #88 重叠：同改 `AiTrainerGame.kt`（#88 +31/−5）；演出选取与 #88 的 BossShow/SpellStage 改动同域，旧 base 直接合并冲突与行为回归风险高。正文亦写「暂勿合并，待正式透明素材回归」。
-- 建议：在新 main 上重做接入，逐项核对 `android/build.gradle` 改动，真机验证后再提 PR。
+- 建议：在新 main 上重做接入，逐项核对 `android/build.gradle` 改动，真机验证后再提 PR。注：本 PR 与 T65（胜利/失败/收服/占领横幅、结算底图、收服卡框，PR #67 已合并）无关，不占用 T65 编号。
 
 ### #66 T59 旧分支 — 关闭
 - 2026-12-19 创建，base 旧 main `61fcd72345`。11 个文件：`energy4.png`/`energy4.keys.txt`、三张原图归档（旧路径 `人物虚拟形象资产/特效/老板战与升级/`）、索引规范化。
@@ -94,14 +94,14 @@
 - 与 main 无重叠，低风险；正文注明待 Dot 审核。
 - 建议：Dot 审核通过后合并文档（rebase 到新 main 即可）；实现与真机布局验收另开任务。
 
-### #85 T61 60 个公司老板普通招接入 — 重做
+### #85 T61 60 个公司老板普通招接入 — 关闭（已被吸收）
 - 2026-12-24 创建，base 不是 main 而是 `ai/ui-boss-ult-art` @ `f7e9ffeaa4`（草稿 PR #84，现已关闭）。4 个文件 +103/−3：改 `EnergyArt.kt`、`SpellStage.kt`、`EnergyMappingsTest.kt`，新增 `docs/T61_SELECTION_CHECKLIST.md`。
-- 与 #88 重叠：#88 已改 `EnergyArt.kt`（+98）、`SpellStage.kt`（+230/−15）、`EnergyMappingsTest.kt`（+417），且 `docs/T61_SELECTION_CHECKLIST.md` 已随 #88 进入 main。60 招 `bossMoveArt` 接线是否已部分进入 main 无法用本次搜索确认，需在新 main 代码上逐项核对。
-- 建议：改基到新 main 重新核对差异，只补缺失接线后重提 PR；不要基于已关闭的 #84 继续叠加。
+- 已核实被 main 吸收：`SpellStage.kt:361-363` 分发 Ultimate/BossMove/Generic，`503-521` 先解 AI/老板大招、敌方非 ult 时解 `EnergyMappings.bossMove`；`EnergyMappingsTest.kt:40-51、92-126` 覆盖 60 招全集、逐招解析与空槽。`docs/T61_SELECTION_CHECKLIST.md` 亦已随 #88 进入 main。
+- 建议：关闭（已被吸收）；仅逐项核对缺失部分，如有缺失再在新 main 上小步补，不要基于已关闭的 #84 继续叠加。任务板 T61 卡仍 claimed 属陈旧认领，待 Dot 结卡/释放。
 
 ## 处置顺序建议（供用户/Dot 决策，本次不执行）
 
-1. 先关已被取代的：#66、#82（及标题注明勿合的 #64）。
+1. 先关已被取代的：#66、#82、#85（及标题注明勿合的 #64）。
 2. 审图后可合的归档类：#68、#71；文档类 #83 待 Dot 审核。
-3. 需在新 main 重做的功能类：#85、#77、#74、#72、#65，按与 #88 重叠深度从深到浅逐个做，不要并行乱合。
+3. 需在新 main 核对/重做的功能类：#77、#74、#72、#65（其中 T63/T66/T67 卡已结，#77/#74/#72 待核对差异后决定关闭/移植），按与 #88 重叠深度从深到浅逐个做，不要并行乱合。
 4. 待用户定范围：#63（美术十倍量规格）；#9、#36 先确认需求/复现再决定关闭或重做。
