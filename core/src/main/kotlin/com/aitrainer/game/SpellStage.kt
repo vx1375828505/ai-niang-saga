@@ -235,8 +235,14 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         if (fx != null) {
             align(fx,preview)
             val ult = EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, fx.enemy, energyIndex)
-            if (ult != null && hasEnergyArt(ult)) ultimateArt(ult, fx.time, soft)
-            else animate(score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank),fx.time,fx.signature != null,soft,direction)
+            val bossMove = if (ult == null && fx.enemy && fx.skill != "ult") {
+                EnergyMappings.bossMove(fx.skill, energyIndex)
+            } else null
+            when {
+                ult != null && hasEnergyArt(ult) -> ultimateArt(ult, fx.time, soft)
+                bossMove != null && hasEnergyArt(bossMove) -> bossMoveArt(bossMove, fx.time, soft, fx.selfDirected)
+                else -> animate(score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank),fx.time,fx.signature != null,soft,direction)
+            }
             if (fx.damage > 0 && !fx.selfDirected) {
                 for (i in (fx.contacts-1) downTo 0) {
                     val age = (fx.time-fx.contactAt(i))/.26f
@@ -301,7 +307,9 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
 
     /** Added particles are behind performers and below the HUD. Original SpellStage is unchanged. */
     fun drawParticles(fx: SkillFx?, soft: Boolean, preview: Boolean, bossNodeId: String? = null) {
-        if (fx == null || fx.time < .16f || fx.time >= 1f || EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, fx.enemy, energyIndex) != null) return
+        if (fx == null || fx.time < .16f || fx.time >= 1f) return
+        if (EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, fx.enemy, energyIndex) != null) return
+        if (fx.enemy && fx.skill != "ult" && EnergyMappings.bossMove(fx.skill, energyIndex) != null) return
         val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
         val t=fx.time
         align(fx,preview)

@@ -77,4 +77,51 @@ class EnergyMappingsTest {
         assertNotNull(EnergyMappings.event("boss-name-sweep"))
         assertTrue(EnergyMappings.eventEntries.size == 15)
     }
+
+    @Test fun allSixtyBossNormalMovesResolveAndRenderWithSafeFallback() {
+        val index = loadRealIndex()
+        for (atlas in EnergyMappings.BOSS_MOVE_ATLASES) {
+            assertTrue("missing atlas png: $atlas.png", vfxRoot.resolve("$atlas.png").exists())
+        }
+        val selfDirectedIds = BossKits.KITS.values
+            .flatMap { it.moves }
+            .filter { it.pw == 0 }
+            .map { it.id }
+            .toSet()
+        assertEquals(10, selfDirectedIds.size)
+
+        val tokens = mutableSetOf<String>()
+        for ((moveId, expected) in EnergyMappings.bossMoveEntries) {
+            val resolved = EnergyMappings.bossMove(moveId, index)
+            assertEquals(expected, resolved)
+            // Never use empty slots 12..15 in energy-boss4
+            if (resolved!!.atlas == "energy-boss4") {
+                assertTrue("empty energy-boss4 slot used by $moveId", resolved.index in 0..11)
+            }
+            val expectedToken = EnergyArt.atlasToken(resolved)
+            tokens += expectedToken
+
+            val isSelf = moveId in selfDirectedIds
+            for (soft in listOf(false, true)) {
+                val seen = mutableListOf<String>()
+                val probe = object : SpellLayers {
+                    override fun show(
+                        id: String, u: Float, dy: Float, width: Float, opacity: Float,
+                        turn: Float, height: Float, flip: Boolean
+                    ) {
+                        assertEquals(expectedToken, id)
+                        if (isSelf) assertEquals(0f, u, 0f)
+                        assertTrue(u in 0f..1f && opacity in 0f..1f)
+                        assertTrue(width > 0f && height > 0f && dy.isFinite() && turn.isFinite())
+                        if (opacity > 0f) seen += id
+                    }
+                }
+                for (step in 0..100) probe.bossMoveArt(resolved, step / 100f, soft, isSelf)
+                assertTrue("no visible frames for $moveId (soft=$soft)", seen.isNotEmpty())
+            }
+        }
+        assertEquals(60, tokens.size)
+        assertNull(EnergyMappings.bossMove("", index))
+        assertNull(EnergyMappings.bossMove("unknown_boss_move", index))
+    }
 }
