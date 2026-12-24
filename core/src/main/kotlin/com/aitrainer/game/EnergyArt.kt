@@ -260,6 +260,32 @@ internal fun SpellLayers.ultimateArt(entry: EnergyArt.Entry, t: Float, soft: Boo
     }
 }
 
+/**
+ * T61 company boss normal move art (energy-boss1..4).
+ * Self-directed shield/heal moves stay anchored on the boss (u = 0f);
+ * offensive moves travel across the same timing window and light shader as ultimates.
+ */
+internal fun SpellLayers.bossMoveArt(entry: EnergyArt.Entry, t: Float, soft: Boolean, selfDirected: Boolean) {
+    val p = ((t - .06f) / (SkillFx.CONTACT - .06f)).coerceIn(0f, 1f)
+    val fade = ((1f - t) / .34f).coerceIn(0f, 1f)
+    val u = p * p * (3f - 2f * p)
+    val alpha = (p * 3.2f).coerceAtMost(1f) * fade
+    val token = EnergyArt.atlasToken(entry)
+    if (selfDirected) {
+        val pulse = sin(p * 3.14159f)
+        val size = (if (soft) 72f else 86f) * (.72f + .28f * pulse)
+        show(token, 0f, 4f * pulse, size, alpha * (if (soft) .78f else .92f))
+        return
+    }
+    val arch = sin(p * 3.14159f)
+    val size = (if (soft) 76f else 92f) * (.58f + .42f * p + .16f * (1f - fade))
+    when (entry.index % 3) {
+        0 -> show(token, u, 14f * arch, size, alpha)
+        1 -> show(token, p, 6f * arch, size * 1.12f, alpha, (1f - u) * 18f, size * .94f)
+        else -> show(token, u, 18f * (1f - p), size * 1.06f, alpha, p * 16f)
+    }
+}
+
 internal fun SpellLayers.contactArt(level: Int, age: Float, soft: Boolean) {
     if (age < 0f || age >= 1f) return
     val s = EnergyArt.strength(level)
