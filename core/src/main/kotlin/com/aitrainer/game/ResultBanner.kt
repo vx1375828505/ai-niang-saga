@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
+import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Disposable
@@ -154,6 +155,70 @@ internal object ResultBanner {
 internal class ResultBannerRenderer : Disposable {
     private val textures = mutableMapOf<String, Texture?>()
     private val tintColor = Color()
+    private var energy3Tex: Texture? = null
+    private var energy3Failed = false
+    private val energy3Regions = mutableMapOf<String, TextureRegion>()
+    private val energyIndex: EnergyArt.AtlasIndex by lazy {
+        EnergyArt.loadIndex({ name ->
+            Gdx.files?.internal("art/vfx/$name")?.takeIf { it.exists() }?.readString("UTF-8")
+        })
+    }
+
+    private fun ensureEnergy3(): Boolean {
+        if (energy3Tex != null) return true
+        if (energy3Failed) return false
+        val png = Gdx.files?.internal("art/vfx/energy3.png")
+        if (png == null || !png.exists()) {
+            energy3Failed = true
+            return false
+        }
+        val t = Texture(png).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        energy3Tex = t
+        val cw = t.width / 4
+        val ch = t.height / 4
+        val cells = energyIndex.pages["energy3"] ?: emptyList()
+        cells.forEachIndexed { idx, key ->
+            if (key != null && idx in 0 until 16) {
+                energy3Regions[key] = TextureRegion(t, (idx % 4) * cw, (idx / 4) * ch, cw, ch)
+            }
+        }
+        return true
+    }
+
+    private fun drawSettlementEvent(
+        kind: ResultBanner.Kind,
+        elapsed: Float,
+        motion: Boolean,
+        cx: Float,
+        bottomY: Float,
+        h: Float,
+        batch: SpriteBatch
+    ) {
+        val showKind = ResultBannerShow.showKindFor(kind) ?: return
+        val progress = ResultBannerShow.progressAt(kind, elapsed, motion) ?: return
+        if (!ensureEnergy3()) return
+        val entries = EnergyMappings.bossShowEntries(showKind, index = energyIndex)
+            .mapNotNull { energy3Regions[it.key] }
+        if (entries.isEmpty()) return
+        val fade = sin(progress * PI.toFloat()).coerceIn(0f, 1f) * 0.86f
+        if (fade <= 0.01f) return
+        val oldColor = batch.packedColor
+        val src = batch.blendSrcFunc
+        val dst = batch.blendDstFunc
+        val sa = batch.blendSrcFuncAlpha
+        val da = batch.blendDstFuncAlpha
+        batch.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        batch.begin()
+        entries.forEachIndexed { idx, reg ->
+            val scale = if (idx == 0) (0.85f + 0.35f * progress) else (0.65f + 0.58f * progress)
+            val size = h * scale
+            batch.setColor(1f, 1f, 1f, (fade * if (idx == 0) 1f else 0.80f).coerceIn(0f, 1f))
+            batch.draw(reg, cx - size * 0.5f, bottomY - size * 0.14f, size, size)
+        }
+        batch.end()
+        batch.packedColor = oldColor
+        batch.setBlendFunctionSeparate(src, dst, sa, da)
+    }
 
     private fun tex(path: String): Texture? = textures.getOrPut(path) {
         val fh = Gdx.files.internal(path)
@@ -236,7 +301,8 @@ internal class ResultBannerRenderer : Disposable {
         }
         shapes.end()
 
-        // 3. 中央展示区：收服卡框 + 立绘，或结算立绘
+        // 3. 中央展示区：收服/占领光柱演出 + 收服卡框 + 立绘，或结算立绘
+        drawSettlementEvent(kind, elapsed, motion, lay.portrait.cx, lay.portrait.y, lay.portrait.h, batch)
         val card = lay.cardFrame
         if (card != null) {
             shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -329,5 +395,9 @@ internal class ResultBannerRenderer : Disposable {
     override fun dispose() {
         textures.values.filterNotNull().forEach { it.dispose() }
         textures.clear()
+        energy3Tex?.dispose()
+        energy3Tex = null
+        energy3Regions.clear()
+        energy3Failed = false
     }
 }

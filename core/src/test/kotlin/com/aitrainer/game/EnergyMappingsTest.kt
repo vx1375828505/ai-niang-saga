@@ -232,4 +232,112 @@ class EnergyMappingsTest {
             EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.TEAM_LEVELUP, index = withE4).map { it.key }
         )
     }
+
+    @Test fun drawAndDrawParticlesPreserveGenericParticlesWhenKeysExistButPngOrSlotMissing() {
+        val index = loadRealIndex()
+
+        // 1. 键表与纹理均存在时：统一接管绘制并抑制通用粒子
+        assertTrue(
+            SpellStage.resolveActiveEnergyArt(
+                enemy = true, actor = "google", skill = "ult", bossNodeId = "google",
+                index = index, hasArt = { true }
+            ) is SpellStage.ActiveArt.Ultimate
+        )
+        assertTrue(
+            SpellStage.shouldSuppressGenericParticles(
+                enemy = true, actor = "google", skill = "ult", bossNodeId = "google",
+                index = index, hasArt = { true }
+            )
+        )
+        assertTrue(
+            SpellStage.shouldSuppressGenericParticles(
+                enemy = false, actor = "kimi", skill = "ult", bossNodeId = null,
+                index = index, hasArt = { true }
+            )
+        )
+        assertTrue(
+            SpellStage.shouldSuppressGenericParticles(
+                enemy = true, actor = "google", skill = "google_rank", bossNodeId = "google",
+                index = index, hasArt = { true }
+            )
+        )
+
+        // 2. 键表存在但 PNG 或槽位缺失（hasArt=false）：统一回退 Generic 且保留通用粒子
+        for ((enemy, actor, skill, bossNode) in listOf(
+            listOf(true, "google", "ult", "google"),
+            listOf(false, "kimi", "ult", null),
+            listOf(true, "google", "google_rank", "google")
+        )) {
+            val resolved = SpellStage.resolveActiveEnergyArt(
+                enemy = enemy as Boolean,
+                actor = actor as String?,
+                skill = skill as String,
+                bossNodeId = bossNode as String?,
+                index = index,
+                hasArt = { false }
+            )
+            assertEquals(SpellStage.ActiveArt.Generic, resolved)
+            assertTrue(
+                "Generic particles must be preserved when PNG/slot is missing for $actor/$skill",
+                !SpellStage.shouldSuppressGenericParticles(
+                    enemy = enemy,
+                    actor = actor,
+                    skill = skill,
+                    bossNodeId = bossNode,
+                    index = index,
+                    hasArt = { false }
+                )
+            )
+        }
+    }
+
+    @Test fun bossShowControllerAndCallChainVerifyFireOnceSkipCleanupAndMotionModes() {
+        val controller = BossShowController()
+        val pool = VfxParticlePool()
+        pool.onDownImpact = { x, y, soft ->
+            if (x > 135f) {
+                controller.trigger(
+                    kind = EnergyMappings.BossShowKind.DEFEAT_COMPANY,
+                    x = x, y = y, h = 112f, soft = soft
+                )
+            }
+        }
+
+        // 1. 真实调用链：VfxParticlePool.emitDownImpact -> 敌方侧触发一次，己方侧不触发
+        pool.emitDownImpact(x = 74f, y = 289f, soft = false)
+        assertNull(controller.active)
+        pool.emitDownImpact(x = 196f, y = 328f, soft = true)
+        assertNotNull(controller.active)
+        assertEquals(EnergyMappings.BossShowKind.DEFEAT_COMPANY, controller.active!!.kind)
+        assertTrue(controller.active!!.soft)
+        assertNotNull(controller.active!!.progress())
+        // 再次触发同一类型不会覆盖或重复触发
+        assertTrue(!controller.trigger(EnergyMappings.BossShowKind.DEFEAT_COMPANY, 196f, 328f, 112f, soft = false))
+
+        // 2. 点击跳过立刻停止且同场不复发；clear() 后下场可重新触发
+        controller.skip()
+        assertNull(controller.active)
+        assertTrue(controller.hasFired(EnergyMappings.BossShowKind.DEFEAT_COMPANY))
+        assertTrue(!controller.trigger(EnergyMappings.BossShowKind.DEFEAT_COMPANY, 196f, 328f, 112f, soft = false))
+        controller.clear()
+        assertTrue(!controller.hasFired(EnergyMappings.BossShowKind.DEFEAT_COMPANY))
+
+        // 3. INTRO / PHASE2：正常播完自动结束；关闭动效（motion=false）不播动画
+        assertTrue(controller.trigger(EnergyMappings.BossShowKind.INTRO, 196f, 328f, 116f, soft = false, motion = true))
+        controller.tick(0.5f)
+        assertNotNull(controller.active?.progress())
+        controller.tick(0.6f)
+        assertNull(controller.active)
+
+        assertTrue(!controller.trigger(EnergyMappings.BossShowKind.PHASE2, 196f, 328f, 116f, soft = false, motion = false, bossNodeId = "hq"))
+        assertNull(controller.active)
+        assertTrue(controller.hasFired(EnergyMappings.BossShowKind.PHASE2))
+
+        // 4. ResultBanner 结算收服/占领时序：仅在 (0, 1.15s) 播一次，关闭动效返回 null
+        assertNotNull(ResultBannerShow.progressAt(ResultBanner.Kind.RECRUIT, 0.35f, motion = true))
+        assertNotNull(ResultBannerShow.progressAt(ResultBanner.Kind.CONQUER, 0.55f, motion = true))
+        assertNull(ResultBannerShow.progressAt(ResultBanner.Kind.RECRUIT, 1.20f, motion = true))
+        assertNull(ResultBannerShow.progressAt(ResultBanner.Kind.CONQUER, 0.35f, motion = false))
+        assertNull(ResultBannerShow.progressAt(ResultBanner.Kind.VICTORY, 0.35f, motion = true))
+    }
 }

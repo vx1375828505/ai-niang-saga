@@ -17,9 +17,88 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     val score = SpellScore(asset("sheets.txt").readString(), asset("score.txt").readString())
     val vfx = VfxEmitter()
     val pool = VfxParticlePool()
-    fun tickVfx(dt: Float) = pool.update(dt)
-    fun clearVfx() = pool.clear()
-    fun drawAwaken(x: Float, y: Float, h: Float, t: Float, soft: Boolean) = vfx.drawAwakenAura(batch, x, y, h, t, soft)
+    val bossShow = BossShowController()
+
+    init {
+        pool.onDownImpact = { x, y, soft ->
+            // 敌方侧（x > 135）倒下时自动触发 T64 老板倒下演出（每场一次，退场自动清理）
+            if (x > 135f) {
+                bossShow.trigger(
+                    kind = EnergyMappings.BossShowKind.DEFEAT_COMPANY,
+                    x = x,
+                    y = y,
+                    h = 112f,
+                    soft = soft
+                )
+            }
+        }
+    }
+
+    fun tickVfx(dt: Float) {
+        pool.update(dt)
+        bossShow.tick(dt)
+    }
+
+    fun clearVfx() {
+        pool.clear()
+        bossShow.clear()
+    }
+
+    fun triggerBossIntro(
+        bossNodeId: String?,
+        x: Float = 196f,
+        y: Float = 328f,
+        h: Float = 116f,
+        soft: Boolean = false,
+        motion: Boolean = true
+    ): Boolean = bossShow.trigger(
+        kind = EnergyMappings.BossShowKind.INTRO,
+        x = x,
+        y = y,
+        h = h,
+        soft = soft,
+        motion = motion,
+        bossNodeId = bossNodeId
+    )
+
+    fun triggerBossDefeat(
+        storyBoss: Boolean,
+        x: Float = 196f,
+        y: Float = 328f,
+        h: Float = 112f,
+        soft: Boolean = false,
+        motion: Boolean = true
+    ): Boolean = bossShow.trigger(
+        kind = if (storyBoss) EnergyMappings.BossShowKind.DEFEAT_STORY else EnergyMappings.BossShowKind.DEFEAT_COMPANY,
+        x = x,
+        y = y,
+        h = h,
+        soft = soft,
+        motion = motion
+    )
+
+    fun skipBossShow() = bossShow.skip()
+
+    fun drawAwaken(
+        x: Float,
+        y: Float,
+        h: Float,
+        t: Float,
+        soft: Boolean,
+        bossNodeId: String? = null,
+        motion: Boolean = true
+    ) {
+        vfx.drawAwakenAura(batch, x, y, h, t, soft)
+        bossShow.trigger(
+            kind = EnergyMappings.BossShowKind.PHASE2,
+            x = x,
+            y = y,
+            h = h,
+            soft = soft,
+            motion = motion,
+            bossNodeId = bossNodeId
+        )
+    }
 
     /**
      * T64 boss staging / settlement event renderer (intro, phase-2, defeat, recruit, conquer,
@@ -279,18 +358,10 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         if (ready) light.setUniformf("u_preview",if (preview) 1f else 0f)
         if (fx != null) {
             align(fx,preview)
-            val ult = if (fx.enemy) {
-                EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, enemy = true, index = energyIndex)
-            } else {
-                EnergyMappings.aiUltimate(fx.actor, fx.skill, energyIndex)
-            }
-            val bossMove = if (ult == null && fx.enemy && fx.skill != "ult") {
-                EnergyMappings.bossMove(fx.skill, energyIndex)
-            } else null
-            when {
-                ult != null && hasEnergyArt(ult) -> ultimateArt(ult, fx.time, soft)
-                bossMove != null && hasEnergyArt(bossMove) -> bossMoveArt(bossMove, fx.time, soft, fx.selfDirected)
-                else -> animate(score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank),fx.time,fx.signature != null,soft,direction)
+            when (val activeArt = resolveActiveEnergyArt(fx.enemy, fx.actor, fx.skill, bossNodeId, energyIndex, ::hasEnergyArt)) {
+                is ActiveArt.Ultimate -> ultimateArt(activeArt.entry, fx.time, soft)
+                is ActiveArt.BossMove -> bossMoveArt(activeArt.entry, fx.time, soft, fx.selfDirected)
+                ActiveArt.Generic -> animate(score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank),fx.time,fx.signature != null,soft,direction)
             }
             if (fx.damage > 0 && !fx.selfDirected) {
                 for (i in (fx.contacts-1) downTo 0) {
@@ -319,6 +390,12 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         }
         batch.end()
         vfx.drawPool(batch, pool)
+        bossShow.active?.let { show ->
+            val p = show.progress()
+            if (p != null) {
+                drawBossEvent(show.kind, show.x, show.y, show.h, p, soft || show.soft, show.bossNodeId)
+            }
+        }
         batch.packedColor = color
         batch.shader = previous
         batch.setBlendFunctionSeparate(src,dst,srcAlpha,dstAlpha)
@@ -357,13 +434,7 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     /** Added particles are behind performers and below the HUD. Original SpellStage is unchanged. */
     fun drawParticles(fx: SkillFx?, soft: Boolean, preview: Boolean, bossNodeId: String? = null) {
         if (fx == null || fx.time < .16f || fx.time >= 1f) return
-        val hasUlt = if (fx.enemy) {
-            EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, enemy = true, index = energyIndex) != null
-        } else {
-            EnergyMappings.aiUltimate(fx.actor, fx.skill, energyIndex) != null
-        }
-        if (hasUlt) return
-        if (fx.enemy && fx.skill != "ult" && EnergyMappings.bossMove(fx.skill, energyIndex) != null) return
+        if (shouldSuppressGenericParticles(fx.enemy, fx.actor, fx.skill, bossNodeId, energyIndex, ::hasEnergyArt)) return
         val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
         val t=fx.time
         align(fx,preview)
@@ -413,6 +484,45 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         batch.end()
         batch.packedColor=oldColor
         batch.setBlendFunctionSeparate(src,dst,srcAlpha,dstAlpha)
+    }
+
+    sealed class ActiveArt {
+        data class Ultimate(val entry: EnergyArt.Entry) : ActiveArt()
+        data class BossMove(val entry: EnergyArt.Entry) : ActiveArt()
+        object Generic : ActiveArt()
+    }
+
+    companion object {
+        /** 统一 draw 与 drawParticles 的多图集可用性判断：映射非空且实际纹理/槽位存在才接管绘制。 */
+        fun resolveActiveEnergyArt(
+            enemy: Boolean,
+            actor: String?,
+            skill: String,
+            bossNodeId: String?,
+            index: EnergyArt.AtlasIndex,
+            hasArt: (EnergyArt.Entry) -> Boolean
+        ): ActiveArt {
+            val ult = if (enemy) {
+                EnergyArt.resolveUltimate(actor, skill, bossNodeId, enemy = true, index = index)
+            } else {
+                EnergyMappings.aiUltimate(actor, skill, index)
+            }
+            if (ult != null && hasArt(ult)) return ActiveArt.Ultimate(ult)
+            val bossMove = if (ult == null && enemy && skill != "ult") {
+                EnergyMappings.bossMove(skill, index)
+            } else null
+            if (bossMove != null && hasArt(bossMove)) return ActiveArt.BossMove(bossMove)
+            return ActiveArt.Generic
+        }
+
+        fun shouldSuppressGenericParticles(
+            enemy: Boolean,
+            actor: String?,
+            skill: String,
+            bossNodeId: String?,
+            index: EnergyArt.AtlasIndex,
+            hasArt: (EnergyArt.Entry) -> Boolean
+        ): Boolean = resolveActiveEnergyArt(enemy, actor, skill, bossNodeId, index, hasArt) != ActiveArt.Generic
     }
 
 }

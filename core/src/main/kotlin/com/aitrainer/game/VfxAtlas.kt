@@ -79,6 +79,7 @@ internal class VfxParticlePool(val capacity: Int = 96) {
 
     val items: Array<Particle> = Array(capacity) { Particle() }
     private var cursor = 0
+    var onDownImpact: ((x: Float, y: Float, soft: Boolean) -> Unit)? = null
 
     val activeCount: Int get() = items.count { it.active }
 
@@ -198,6 +199,7 @@ internal class VfxParticlePool(val capacity: Int = 96) {
             emit(VfxAtlas.Sheet.DUST, "smoke-fade", x - 10f, y + 18f, vx = -10f, vy = 20f, size0 = 26f, size1 = 56f, life = 0.64f, alpha = 0.52f)
             emit(VfxAtlas.Sheet.DUST, "smoke-fade", x + 10f, y + 16f, vx = 10f, vy = 22f, size0 = 26f, size1 = 58f, life = 0.68f, alpha = 0.50f)
         }
+        onDownImpact?.invoke(x, y, soft)
     }
 
     fun clear() {
