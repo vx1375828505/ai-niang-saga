@@ -234,7 +234,11 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         if (ready) light.setUniformf("u_preview",if (preview) 1f else 0f)
         if (fx != null) {
             align(fx,preview)
-            val ult = EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, fx.enemy, energyIndex)
+            val ult = if (fx.enemy) {
+                EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, enemy = true, index = energyIndex)
+            } else {
+                EnergyMappings.aiUltimate(fx.actor, fx.skill, energyIndex)
+            }
             val bossMove = if (ult == null && fx.enemy && fx.skill != "ult") {
                 EnergyMappings.bossMove(fx.skill, energyIndex)
             } else null
@@ -308,7 +312,12 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     /** Added particles are behind performers and below the HUD. Original SpellStage is unchanged. */
     fun drawParticles(fx: SkillFx?, soft: Boolean, preview: Boolean, bossNodeId: String? = null) {
         if (fx == null || fx.time < .16f || fx.time >= 1f) return
-        if (EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, fx.enemy, energyIndex) != null) return
+        val hasUlt = if (fx.enemy) {
+            EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, enemy = true, index = energyIndex) != null
+        } else {
+            EnergyMappings.aiUltimate(fx.actor, fx.skill, energyIndex) != null
+        }
+        if (hasUlt) return
         if (fx.enemy && fx.skill != "ult" && EnergyMappings.bossMove(fx.skill, energyIndex) != null) return
         val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
         val t=fx.time

@@ -124,4 +124,50 @@ class EnergyMappingsTest {
         assertNull(EnergyMappings.bossMove("", index))
         assertNull(EnergyMappings.bossMove("unknown_boss_move", index))
     }
+
+    @Test fun allTwentyNineCharactersResolveAndRenderThroughMultiAtlasUltimateArt() {
+        val index = loadRealIndex()
+        for (atlas in listOf(EnergyArt.LEGACY_ATLAS) + EnergyMappings.AI_ATLASES) {
+            assertTrue("missing atlas png: $atlas.png", vfxRoot.resolve("$atlas.png").exists())
+        }
+        // MiMo uses ult-mimo regardless of form/rank; empty slots 11..15 in energy-ai2 stay unused
+        assertEquals(EnergyArt.Entry("energy-ai2", 1, "ult-mimo"), EnergyMappings.aiUltimate("mimo", "ult", index))
+        // Overlapping IDs stay in AI atlases on player side (not boss energy2/energy3)
+        for (overlap in listOf("minimax", "stepfun", "suno", "cohere")) {
+            val e = EnergyMappings.aiUltimate(overlap, "ult", index)
+            assertNotNull("missing player ult for $overlap", e)
+            assertTrue("wrong atlas for player $overlap: ${e!!.atlas}", e.atlas in EnergyMappings.AI_ATLASES)
+        }
+
+        val cards = JsonReader().parse(File("../content/cards.json").readText()).get("cards")
+        val cardIds = cards.map { it.getString("id") }.toSet()
+        assertEquals(29, cardIds.size)
+
+        val renderedTokens = mutableSetOf<String>()
+        for (id in cardIds) {
+            val entry = EnergyMappings.aiUltimate(id, "ult", index)
+            assertNotNull("AI girl ultimate fell back to generic: $id", entry)
+            val expectedToken = EnergyArt.atlasToken(entry!!)
+            renderedTokens += expectedToken
+            for (soft in listOf(false, true)) {
+                val seen = mutableListOf<String>()
+                val probe = object : SpellLayers {
+                    override fun show(
+                        key: String, u: Float, dy: Float, width: Float, opacity: Float,
+                        turn: Float, height: Float, flip: Boolean
+                    ) {
+                        assertEquals(expectedToken, key)
+                        assertTrue(u in 0f..1f && opacity in 0f..1f)
+                        assertTrue(width > 0f && height > 0f && dy.isFinite() && turn.isFinite())
+                        if (opacity > 0f) seen += key
+                    }
+                }
+                for (step in 0..100) probe.ultimateArt(entry, step / 100f, soft)
+                assertTrue("no visible frames for $id (soft=$soft)", seen.isNotEmpty())
+            }
+        }
+        assertEquals(29, renderedTokens.size)
+        assertNull(EnergyMappings.aiUltimate("", "ult", index))
+        assertNull(EnergyMappings.aiUltimate("missing_ai_girl", "ult", index))
+    }
 }
