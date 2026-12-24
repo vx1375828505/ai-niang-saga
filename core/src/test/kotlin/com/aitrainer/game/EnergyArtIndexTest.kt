@@ -94,4 +94,56 @@ class EnergyArtIndexTest {
         assertNull(EnergyArt.bossUltimate("unknown", "ult"))
         assertNull(EnergyArt.bossUltimate("google", "signature"))
     }
+
+    @Test fun allTwentySixBossesResolveAndRenderThroughMultiAtlasUltimateArt() {
+        val root = File("../art/vfx")
+        val index = EnergyArt.loadIndex({ name -> root.resolve(name).takeIf { it.exists() }?.readText() })
+
+        // Stand-in foe -> nodeId table matches AiBosses.ALL exactly
+        val companyBosses = AiBosses.ALL.filter { it.storyQuest == null }
+        assertEquals(companyBosses.associate { it.foe to it.nodeId }, EnergyArt.bossNodeByFoe)
+
+        // Referenced atlas PNGs for all 26 boss ultimates exist in art/vfx
+        for (atlas in EnergyArt.BOSS_ATLASES) {
+            assertTrue("missing atlas png: $atlas.png", root.resolve("$atlas.png").exists())
+        }
+
+        // All 26 bosses (6 story + 20 company) resolve cleanly even with bossNodeId = null (runtime foe id path)
+        assertEquals(26, AiBosses.ALL.size)
+        val renderedTokens = mutableSetOf<String>()
+        for (boss in AiBosses.ALL) {
+            val viaFoe = EnergyArt.resolveUltimate(boss.foe, "ult", bossNodeId = null, enemy = true, index = index)
+            val viaNode = EnergyArt.resolveUltimate(boss.foe, "ult", bossNodeId = boss.nodeId, enemy = true, index = index)
+            assertNotNull("boss ultimate fell back to generic: ${boss.nodeId} (foe=${boss.foe})", viaFoe)
+            assertEquals(viaNode, viaFoe)
+            val expectedToken = EnergyArt.atlasToken(viaFoe!!)
+            renderedTokens += expectedToken
+
+            for (soft in listOf(false, true)) {
+                val seen = mutableListOf<String>()
+                val probe = object : SpellLayers {
+                    override fun show(
+                        id: String, u: Float, dy: Float, width: Float, opacity: Float,
+                        turn: Float, height: Float, flip: Boolean
+                    ) {
+                        assertEquals(expectedToken, id)
+                        assertTrue(u in 0f..1f && opacity in 0f..1f)
+                        assertTrue(width > 0f && height > 0f && dy.isFinite() && turn.isFinite())
+                        if (opacity > 0f) seen += id
+                    }
+                }
+                for (step in 0..100) probe.ultimateArt(viaFoe, step / 100f, soft)
+                assertTrue("no visible frames for ${boss.nodeId} (soft=$soft)", seen.isNotEmpty())
+            }
+        }
+        assertEquals(26, renderedTokens.size)
+
+        // Player-side overlapping AI girl IDs do not accidentally trigger boss ultimates in T60
+        assertNull(EnergyArt.resolveUltimate("minimax", "ult", bossNodeId = "minimax", enemy = false, index = index))
+        assertNull(EnergyArt.resolveUltimate("stepfun", "ult", bossNodeId = "stepfun", enemy = false, index = index))
+        assertEquals(
+            EnergyArt.Entry("energy", 0, "ult-gpt"),
+            EnergyArt.resolveUltimate("gpt", "ult", bossNodeId = "google", enemy = false, index = index)
+        )
+    }
 }

@@ -20,23 +20,57 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     fun tickVfx(dt: Float) = pool.update(dt)
     fun clearVfx() = pool.clear()
     fun drawAwaken(x: Float, y: Float, h: Float, t: Float, soft: Boolean) = vfx.drawAwakenAura(batch, x, y, h, t, soft)
+    val energyIndex: EnergyArt.AtlasIndex = EnergyArt.loadIndex({ name ->
+        asset(name).takeIf { it.exists() }?.readString("UTF-8")
+    })
     private val images = mutableMapOf<String, TextureRegion>()
     private val textures = mutableMapOf<Int, Texture>()
+    private val energyTextures = mutableMapOf<String, Texture>()
+    private val failedEnergyAtlases = mutableSetOf<String>()
     private val nameToPage: Map<String, Int> = buildMap {
         score.pages.forEachIndexed { page, names ->
             names.forEach { name -> put(name, page) }
         }
     }
 
+    private fun ensureEnergyAtlas(atlas: String): Boolean {
+        if (atlas in energyTextures) return true
+        if (atlas in failedEnergyAtlases) return false
+        val png = asset("$atlas.png")
+        if (!png.exists()) {
+            failedEnergyAtlases += atlas
+            return false
+        }
+        val tex = Texture(png)
+        tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        energyTextures[atlas] = tex
+        val cw = tex.width / 4
+        val ch = tex.height / 4
+        val cells = energyIndex.pages[atlas]
+            ?: if (atlas == EnergyArt.LEGACY_ATLAS) EnergyArt.keys else emptyList()
+        cells.forEachIndexed { i, name ->
+            if (name != null && i in 0 until 16) {
+                val reg = TextureRegion(tex, (i % 4) * cw, (i / 4) * ch, cw, ch)
+                images["$atlas:$name"] = reg
+                if (atlas == EnergyArt.LEGACY_ATLAS) images[name] = reg
+            }
+        }
+        return true
+    }
+
+    private fun hasEnergyArt(entry: EnergyArt.Entry): Boolean =
+        ensureEnergyAtlas(entry.atlas) && EnergyArt.atlasToken(entry) in images
+
     private fun imageFor(id: String): TextureRegion {
         images[id]?.let { return it }
-        if (id in EnergyArt.keys) {
-            val tex = Texture(asset("energy.png"))
-            tex.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
-            textures[-1] = tex
-            EnergyArt.keys.forEachIndexed { i, name ->
-                images[name] = TextureRegion(tex, (i % 4)*256, (i / 4)*256, 256, 256)
+        val sep = id.indexOf(':')
+        if (sep > 0) {
+            val atlas = id.substring(0, sep)
+            if (ensureEnergyAtlas(atlas)) {
+                images[id]?.let { return it }
             }
+        }
+        if (id in EnergyArt.keys && ensureEnergyAtlas(EnergyArt.LEGACY_ATLAS)) {
             return images.getValue(id)
         }
         val page = nameToPage.getValue(id)
@@ -112,6 +146,9 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         vfx.dispose()
         textures.values.forEach { it.dispose() }
         textures.clear()
+        energyTextures.values.forEach { it.dispose() }
+        energyTextures.clear()
+        failedEnergyAtlases.clear()
         images.clear()
     }
 
@@ -181,7 +218,7 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         batch.setBlendFunctionSeparate(src,dst,a,b)
     }
 
-    fun draw(fx: SkillFx?, soft: Boolean, preview: Boolean, readings: List<BattleFeedback.Reading>, effort: Int) {
+    fun draw(fx: SkillFx?, soft: Boolean, preview: Boolean, readings: List<BattleFeedback.Reading>, effort: Int, bossNodeId: String? = null) {
         intensity = if (soft) .85f else 1f
         val previous = batch.shader
         val src = batch.blendSrcFunc
@@ -197,8 +234,8 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         if (ready) light.setUniformf("u_preview",if (preview) 1f else 0f)
         if (fx != null) {
             align(fx,preview)
-            val ult = EnergyArt.ultimate(fx.actor,fx.skill)
-            if (ult != null) ultimateArt(ult,fx.time,soft)
+            val ult = EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, fx.enemy, energyIndex)
+            if (ult != null && hasEnergyArt(ult)) ultimateArt(ult, fx.time, soft)
             else animate(score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank),fx.time,fx.signature != null,soft,direction)
             if (fx.damage > 0 && !fx.selfDirected) {
                 for (i in (fx.contacts-1) downTo 0) {
@@ -263,8 +300,8 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     }
 
     /** Added particles are behind performers and below the HUD. Original SpellStage is unchanged. */
-    fun drawParticles(fx: SkillFx?, soft: Boolean, preview: Boolean) {
-        if (fx == null || fx.time < .16f || fx.time >= 1f || EnergyArt.ultimate(fx.actor,fx.skill) != null) return
+    fun drawParticles(fx: SkillFx?, soft: Boolean, preview: Boolean, bossNodeId: String? = null) {
+        if (fx == null || fx.time < .16f || fx.time >= 1f || EnergyArt.resolveUltimate(fx.actor, fx.skill, bossNodeId, fx.enemy, energyIndex) != null) return
         val spell = score.resolve(requireNotNull(fx.actor),fx.skill,fx.rank)
         val t=fx.time
         align(fx,preview)

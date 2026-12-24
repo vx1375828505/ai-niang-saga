@@ -167,6 +167,56 @@ internal object EnergyArt {
         bossUltEntries[actorOrNodeId]?.let { return it }
         return ultimate(actorOrNodeId, skill)?.let { Entry(LEGACY_ATLAS, it, keys[it]) }
     }
+    /** Stand-in foe id -> company boss nodeId (matches AiBosses.ALL; tested in EnergyArtIndexTest). */
+    val bossNodeByFoe: Map<String, String> = linkedMapOf(
+        "gemini" to "google",
+        "llama" to "meta",
+        "hunyuan" to "tencent",
+        "doubao" to "bytedance",
+        "qianwen" to "alibaba",
+        "ascend" to "huawei",
+        "mimo" to "xiaomi",
+        "ling" to "ant",
+        "longcat" to "meituan",
+        "cursor" to "cursor",
+        "ernie" to "baidu",
+        "minimax" to "minimax",
+        "moss" to "zhipu",
+        "kimi" to "moonshot",
+        "mistral" to "mistral",
+        "cohere" to "cohere",
+        "stepfun" to "stepfun",
+        "suno" to "suno",
+        "unisound" to "unisound",
+        "stability" to "stability"
+    )
+
+    /** Encode an atlas-qualified token so SpellStage distinguishes same-named keys across atlases. */
+    fun atlasToken(entry: Entry): String =
+        if (entry.atlas == LEGACY_ATLAS) entry.key else "${entry.atlas}:${entry.key}"
+
+    /**
+     * Resolve the ultimate art entry for runtime rendering:
+     * - Enemy side (bosses): check explicit bossNodeId first, then actor directly (story bosses and
+     *   same-named company bosses), then stand-in foe -> boss nodeId mapping (all 20 company bosses).
+     * - Player side: keep legacy gpt/claude mapping (27 AI-girl ultimates are wired in T62).
+     */
+    fun resolveUltimate(
+        actor: String?,
+        skill: String,
+        bossNodeId: String? = null,
+        enemy: Boolean = true,
+        index: AtlasIndex? = null
+    ): Entry? {
+        if (skill != "ult") return null
+        if (enemy) {
+            bossUltimate(bossNodeId, skill, index)?.let { return it }
+            bossUltimate(actor, skill, index)?.let { return it }
+            bossNodeByFoe[actor]?.let { bossUltimate(it, skill, index)?.let { e -> return e } }
+            return null
+        }
+        return ultimate(actor, skill)?.let { Entry(LEGACY_ATLAS, it, keys[it]) }
+    }
 }
 
 // The existing light shader masks faces and the HUD. All timing is read-only.
@@ -185,6 +235,28 @@ internal fun SpellLayers.ultimateArt(index: Int, t: Float, soft: Boolean) {
         3 -> show(key,u,18f*arch,size,alpha)
         4 -> show(key,p*p,18f*(1f-p),size,alpha)
         5 -> show(key,u,5f*arch,size*1.13f,alpha,height=size)
+    }
+}
+
+internal fun SpellLayers.ultimateArt(entry: EnergyArt.Entry, t: Float, soft: Boolean) {
+    if (entry.atlas == EnergyArt.LEGACY_ATLAS && entry.index in 0..5) {
+        ultimateArt(entry.index, t, soft)
+        return
+    }
+    val p = ((t-.08f)/(SkillFx.CONTACT-.08f)).coerceIn(0f,1f)
+    val fade = ((1f-t)/.38f).coerceIn(0f,1f)
+    val u = p*p*(3f-2f*p)
+    val size = (if (soft) 91f else 108f) * (.57f+.43f*p+.22f*(1f-fade))
+    val alpha = (p*3f).coerceAtMost(1f)*fade
+    val arch = sin(p*3.14159f)
+    val token = EnergyArt.atlasToken(entry)
+    when (entry.index % 6) {
+        0 -> show(token,u,13f*arch,size*1.2f,alpha,height=size)
+        1 -> show(token,u,27f*arch,size,alpha,(1f-u)*32f)
+        2 -> show(token,p,4f*arch,size*1.33f,alpha,p*23f,size*.89f)
+        3 -> show(token,u,18f*arch,size,alpha)
+        4 -> show(token,p*p,18f*(1f-p),size,alpha)
+        else -> show(token,u,5f*arch,size*1.13f,alpha,height=size)
     }
 }
 
