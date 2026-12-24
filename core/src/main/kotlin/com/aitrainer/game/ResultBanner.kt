@@ -189,6 +189,7 @@ internal class ResultBannerRenderer : Disposable {
         kind: ResultBanner.Kind,
         elapsed: Float,
         motion: Boolean,
+        soft: Boolean,
         cx: Float,
         bottomY: Float,
         h: Float,
@@ -200,7 +201,7 @@ internal class ResultBannerRenderer : Disposable {
         val entries = EnergyMappings.bossShowEntries(showKind, index = energyIndex)
             .mapNotNull { energy3Regions[it.key] }
         if (entries.isEmpty()) return
-        val fade = sin(progress * PI.toFloat()).coerceIn(0f, 1f) * 0.86f
+        val fade = ResultBannerShow.alphaAt(kind, elapsed, motion, soft)
         if (fade <= 0.01f) return
         val oldColor = batch.packedColor
         val src = batch.blendSrcFunc
@@ -211,7 +212,7 @@ internal class ResultBannerRenderer : Disposable {
         batch.begin()
         entries.forEachIndexed { idx, reg ->
             val scale = if (idx == 0) (0.85f + 0.35f * progress) else (0.65f + 0.58f * progress)
-            val size = h * scale
+            val size = h * scale * ResultBannerShow.scaleFactor(soft)
             batch.setColor(1f, 1f, 1f, (fade * if (idx == 0) 1f else 0.80f).coerceIn(0f, 1f))
             batch.draw(reg, cx - size * 0.5f, bottomY - size * 0.14f, size, size)
         }
@@ -233,6 +234,7 @@ internal class ResultBannerRenderer : Disposable {
         nameplateText: String?,
         elapsed: Float,
         motion: Boolean,
+        soft: Boolean,
         vw: Float,
         vh: Float,
         topPad: Float,
@@ -302,7 +304,7 @@ internal class ResultBannerRenderer : Disposable {
         shapes.end()
 
         // 3. 中央展示区：收服/占领光柱演出 + 收服卡框 + 立绘，或结算立绘
-        drawSettlementEvent(kind, elapsed, motion, lay.portrait.cx, lay.portrait.y, lay.portrait.h, batch)
+        drawSettlementEvent(kind, elapsed, motion, soft, lay.portrait.cx, lay.portrait.y, lay.portrait.h, batch)
         val card = lay.cardFrame
         if (card != null) {
             shapes.begin(ShapeRenderer.ShapeType.Filled)

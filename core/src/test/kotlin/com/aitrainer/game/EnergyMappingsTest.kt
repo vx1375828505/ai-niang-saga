@@ -293,20 +293,19 @@ class EnergyMappingsTest {
 
     @Test fun bossShowControllerAndCallChainVerifyFireOnceSkipCleanupAndMotionModes() {
         val controller = BossShowController()
-        val pool = VfxParticlePool()
-        pool.onDownImpact = { x, y, soft ->
-            if (x > 135f) {
-                controller.trigger(
-                    kind = EnergyMappings.BossShowKind.DEFEAT_COMPANY,
-                    x = x, y = y, h = 112f, soft = soft
-                )
-            }
-        }
 
-        // 1. 真实调用链：VfxParticlePool.emitDownImpact -> 敌方侧触发一次，己方侧不触发
-        pool.emitDownImpact(x = 74f, y = 289f, soft = false)
-        assertNull(controller.active)
-        pool.emitDownImpact(x = 196f, y = 328f, soft = true)
+        assertTrue(!BossShowController.isBossDown(true, null))
+        assertTrue(!BossShowController.isBossDown(false, "meta"))
+        assertTrue(BossShowController.isBossDown(true, "meta"))
+        assertTrue(!controller.shouldDraw(false, false, 0))
+        controller.trigger(EnergyMappings.BossShowKind.DEFEAT_COMPANY, 196f, 328f, 112f,
+            soft = true, bossNodeId = "meta")
+        assertTrue(controller.shouldDraw(false, false, 0))
+        assertEquals("meta", controller.active?.bossNodeId)
+        val kind = ResultBanner.Kind.RECRUIT
+        assertEquals(0f, ResultBannerShow.alphaAt(kind, .5f, false, false), 0f)
+        assertTrue(ResultBannerShow.alphaAt(kind, .5f, true, true) < ResultBannerShow.alphaAt(kind, .5f, true, false))
+        assertTrue(ResultBannerShow.scaleFactor(true) < ResultBannerShow.scaleFactor(false))
         assertNotNull(controller.active)
         assertEquals(EnergyMappings.BossShowKind.DEFEAT_COMPANY, controller.active!!.kind)
         assertTrue(controller.active!!.soft)

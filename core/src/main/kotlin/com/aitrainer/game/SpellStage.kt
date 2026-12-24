@@ -19,21 +19,6 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     val pool = VfxParticlePool()
     val bossShow = BossShowController()
 
-    init {
-        pool.onDownImpact = { x, y, soft ->
-            // 敌方侧（x > 135）倒下时自动触发 T64 老板倒下演出（每场一次，退场自动清理）
-            if (x > 135f) {
-                bossShow.trigger(
-                    kind = EnergyMappings.BossShowKind.DEFEAT_COMPANY,
-                    x = x,
-                    y = y,
-                    h = 112f,
-                    soft = soft
-                )
-            }
-        }
-    }
-
     fun tickVfx(dt: Float) {
         pool.update(dt)
         bossShow.tick(dt)
@@ -63,12 +48,14 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
 
     fun triggerBossDefeat(
         storyBoss: Boolean,
+        bossNodeId: String? = null,
         x: Float = 196f,
         y: Float = 328f,
         h: Float = 112f,
         soft: Boolean = false,
         motion: Boolean = true
     ): Boolean = bossShow.trigger(
+        bossNodeId = bossNodeId,
         kind = if (storyBoss) EnergyMappings.BossShowKind.DEFEAT_STORY else EnergyMappings.BossShowKind.DEFEAT_COMPANY,
         x = x,
         y = y,
@@ -88,6 +75,7 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
         bossNodeId: String? = null,
         motion: Boolean = true
     ) {
+        if (!motion) return
         vfx.drawAwakenAura(batch, x, y, h, t, soft)
         bossShow.trigger(
             kind = EnergyMappings.BossShowKind.PHASE2,

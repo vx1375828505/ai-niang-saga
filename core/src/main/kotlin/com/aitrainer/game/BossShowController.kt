@@ -82,7 +82,12 @@ internal class BossShowController {
         fired.clear()
     }
 
+    fun shouldDraw(cast: Boolean, readings: Boolean, particles: Int) =
+        cast || readings || particles > 0 || active != null
+
     companion object {
+        fun isBossDown(foeHit: Boolean, node: String?) = foeHit && node != null
+
         fun defaultDuration(kind: EnergyMappings.BossShowKind): Float = when (kind) {
             EnergyMappings.BossShowKind.INTRO -> 1.0f
             EnergyMappings.BossShowKind.PHASE2 -> 1.1f
@@ -106,6 +111,14 @@ internal object ResultBannerShow {
         ResultBanner.Kind.RECRUIT -> EnergyMappings.BossShowKind.RECRUIT
         ResultBanner.Kind.CONQUER -> EnergyMappings.BossShowKind.CONQUER
         else -> null
+    }
+
+    fun scaleFactor(soft: Boolean) = if (soft) 0.82f else 1f
+
+    fun alphaAt(kind: ResultBanner.Kind, elapsed: Float, motion: Boolean, soft: Boolean): Float {
+        val progress = progressAt(kind, elapsed, motion) ?: return 0f
+        return kotlin.math.sin(progress * kotlin.math.PI.toFloat()).coerceIn(0f, 1f) *
+            (if (soft) 0.48f else 0.86f)
     }
 
     fun progressAt(kind: ResultBanner.Kind, elapsed: Float, motion: Boolean): Float? {
