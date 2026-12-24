@@ -215,3 +215,63 @@ internal object ResultBannerShow {
         return (elapsed / DURATION).coerceIn(0f, 1f)
     }
 }
+
+/**
+ * 队伍真实升档（completeQuest 导致 teamLv 递增）的单次 UI 光环控制器（纯逻辑，无 GL 依赖）：
+ * - 仅在 newLv > prevLv 时触发一次，绝不把战斗胜利（storyWin）误当升级
+ * - 遵守关闭动效（motion=false 静默跳过）与温和模式（soft=true 降透明/缩尺）
+ * - 自动播完清零，支持读档/重置时 clear()
+ */
+internal class TeamLevelUpShow {
+    data class Active(
+        val fromLv: Int,
+        val toLv: Int,
+        val duration: Float,
+        val soft: Boolean,
+        var elapsed: Float = 0.001f
+    )
+
+    var active: Active? = null
+        private set
+
+    fun onLevelChanged(
+        prevLv: Int,
+        newLv: Int,
+        motion: Boolean,
+        soft: Boolean,
+        duration: Float = BossShowController.defaultDuration(EnergyMappings.BossShowKind.TEAM_LEVELUP)
+    ): Boolean {
+        if (newLv <= prevLv) return false
+        if (!motion || duration <= 0f) {
+            active = null
+            return false
+        }
+        active = Active(fromLv = prevLv, toLv = newLv, duration = duration, soft = soft, elapsed = 0.001f)
+        return true
+    }
+
+    fun tick(dt: Float) {
+        if (dt <= 0f) return
+        val cur = active ?: return
+        cur.elapsed += dt
+        if (cur.elapsed >= cur.duration) {
+            active = null
+        }
+    }
+
+    fun progress(): Float? {
+        val cur = active ?: return null
+        if (cur.duration <= 0f) return null
+        val p = cur.elapsed / cur.duration
+        return if (p > 0f && p < 1f) p else null
+    }
+
+    fun alpha(): Float {
+        val cur = active ?: return 0f
+        return ResultBannerShow.extraAlphaAt(cur.elapsed, motion = true, soft = cur.soft)
+    }
+
+    fun clear() {
+        active = null
+    }
+}

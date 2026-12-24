@@ -161,6 +161,7 @@ internal class ResultBannerRenderer : Disposable {
     private var energy4Tex: Texture? = null
     private var energy4Failed = false
     private val energy4Regions = mutableMapOf<String, TextureRegion>()
+    private val teamLevelUpShow = TeamLevelUpShow()
     private val energyIndex: EnergyArt.AtlasIndex by lazy {
         EnergyArt.loadIndex({ name ->
             Gdx.files?.internal("art/vfx/$name")?.takeIf { it.exists() }?.readString("UTF-8")
@@ -444,6 +445,43 @@ internal class ResultBannerRenderer : Disposable {
         batch.end()
     }
 
+    /** 在 completeQuest() 真实提升 teamLv 后调用：仅 newLv > prevLv 且开启 motion 时触发一次升级光环。 */
+    fun triggerTeamLevelUp(prevLv: Int, newLv: Int, motion: Boolean, soft: Boolean): Boolean =
+        teamLevelUpShow.onLevelChanged(prevLv, newLv, motion, soft)
+
+    fun clearTeamLevelUp() {
+        teamLevelUpShow.clear()
+    }
+
+    /** 顶层叠加渲染单次队伍升级光环（energy4 team-levelup）；未激活、关闭动效或缺少 energy4.png 时安全静默跳过。 */
+    fun tickAndDrawTeamLevelUp(dt: Float, vw: Float, vh: Float, batch: SpriteBatch) {
+        teamLevelUpShow.tick(dt)
+        val cur = teamLevelUpShow.active ?: return
+        val progress = teamLevelUpShow.progress() ?: return
+        val fade = teamLevelUpShow.alpha()
+        if (fade <= 0.01f || !ensureEnergy4()) return
+        val entries = EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.TEAM_LEVELUP, index = energyIndex)
+            .mapNotNull { energy4Regions[it.key] }
+        if (entries.isEmpty()) return
+        val oldColor = batch.packedColor
+        val src = batch.blendSrcFunc
+        val dst = batch.blendDstFunc
+        val sa = batch.blendSrcFuncAlpha
+        val da = batch.blendDstFuncAlpha
+        batch.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        batch.begin()
+        val size = min(vw, vh) * (0.58f + 0.22f * progress) * ResultBannerShow.scaleFactor(cur.soft)
+        val cx = vw * 0.5f
+        val cy = vh * 0.52f
+        entries.forEach { reg ->
+            batch.setColor(1f, 1f, 1f, fade)
+            batch.draw(reg, cx - size * 0.5f, cy - size * 0.5f, size, size)
+        }
+        batch.end()
+        batch.packedColor = oldColor
+        batch.setBlendFunctionSeparate(src, dst, sa, da)
+    }
+
     override fun dispose() {
         textures.values.filterNotNull().forEach { it.dispose() }
         textures.clear()
@@ -455,5 +493,6 @@ internal class ResultBannerRenderer : Disposable {
         energy4Tex = null
         energy4Regions.clear()
         energy4Failed = false
+        teamLevelUpShow.clear()
     }
 }

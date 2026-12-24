@@ -3,6 +3,7 @@ package com.aitrainer.game
 import com.aitrainer.game.world.BossKits
 import com.badlogic.gdx.utils.JsonReader
 import java.io.File
+import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -340,9 +341,16 @@ class EnergyMappingsTest {
         assertNull(ResultBannerShow.progressAt(ResultBanner.Kind.VICTORY, 0.35f, motion = true))
     }
 
+    private fun sha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
     @Test fun optionalEnergy4KeysAndThreeEventTriggersBehaveSafely() {
         val index = loadRealIndex()
-        // 1. 键表规范化：16 行，energy4 前三格命中、其余为 null
+        val expectedEnergy4Sha = "5a2d177c59185f9826fab0453096436b6904c7d75e6f73b14470c5edc9724045"
+
+        // 1. 键表规范化：16 行，energy4 前三格命中、其余为 null；归档原图 SHA256 实盘核对
         assertEquals(16, index.pages["energy-ai1"]?.size)
         assertEquals(16, index.pages["energy-ai2"]?.size)
         assertEquals(16, index.pages["energy-boss4"]?.size)
@@ -351,6 +359,27 @@ class EnergyMappingsTest {
         assertEquals("boss-coin-rain", index.pages["energy4"]?.get(1))
         assertEquals("team-levelup", index.pages["energy4"]?.get(2))
         assertTrue((3..15).all { index.pages["energy4"]?.get(it) == null })
+
+        val archivedEnergy4 = File("../人物虚拟形象资产/特效/原图归档/老板战与升级/packed/energy4.png")
+        assertTrue("missing archived energy4.png", archivedEnergy4.exists())
+        assertEquals(expectedEnergy4Sha, sha256Hex(archivedEnergy4))
+
+        // 若本地已复制到 art/vfx/energy4.png，强制校验图本体 SHA256 与 art/images.sha256 登记行一致
+        val runtimeEnergy4 = vfxRoot.resolve("energy4.png")
+        if (runtimeEnergy4.exists()) {
+            assertEquals(expectedEnergy4Sha, sha256Hex(runtimeEnergy4))
+            val manifest = File("../art/images.sha256").readLines()
+            assertTrue(
+                "art/images.sha256 missing energy4.png entry",
+                manifest.any { it.trim() == "$expectedEnergy4Sha  art/vfx/energy4.png" }
+            )
+        }
+
+        // 缺图 / 缺键表兜底：不抛异常、不返回无效条目
+        val emptyIndex = EnergyArt.buildIndex(emptyMap())
+        assertTrue(EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.NAME_SWEEP, index = emptyIndex).isEmpty())
+        assertTrue(EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.COIN_RAIN, index = emptyIndex).isEmpty())
+        assertTrue(EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.TEAM_LEVELUP, index = emptyIndex).isEmpty())
 
         // 2. NAME_SWEEP 独立轻叠层：仅真 Boss 调度、不覆盖 INTRO、关闭动效抑制、跳过/退场清理
         val ctrl = BossShowController()
@@ -374,9 +403,10 @@ class EnergyMappingsTest {
         assertTrue(!ctrl.scheduleNameSweep("meta", 135f, 360f, 80f, soft = false, motion = false))
         assertNull(ctrl.sweepActive)
 
-        // 3. COIN_RAIN / TEAM_LEVELUP：仅对应布尔为真且非失败结算时返回；关闭动效为 0；温和模式低于标准档
+        // 3. COIN_RAIN（有奖/无奖）与结算附加演出：无金币奖励时严禁触发；失败结算永不触发；关闭动效为 0
         assertTrue(ResultBannerShow.extraEventsFor(ResultBanner.Kind.DEFEAT, true, true).isEmpty())
         assertTrue(ResultBannerShow.extraEventsFor(ResultBanner.Kind.VICTORY, false, false).isEmpty())
+        assertTrue(ResultBannerShow.extraEventsFor(ResultBanner.Kind.CONQUER, false, false).isEmpty())
         assertEquals(
             listOf(EnergyMappings.BossShowKind.COIN_RAIN),
             ResultBannerShow.extraEventsFor(ResultBanner.Kind.VICTORY, true, false)
@@ -387,5 +417,32 @@ class EnergyMappingsTest {
         )
         assertEquals(0f, ResultBannerShow.extraAlphaAt(0.4f, motion = false, soft = false), 0f)
         assertTrue(ResultBannerShow.extraAlphaAt(0.4f, motion = true, soft = true) < ResultBannerShow.extraAlphaAt(0.4f, motion = true, soft = false))
+
+        // 4. TEAM_LEVELUP 真实升档链（completeQuest 改变 teamLv）：未升级/降级/关闭动效均不触发；真实升档单次播完清零
+        val lvShow = TeamLevelUpShow()
+        assertTrue(!lvShow.onLevelChanged(prevLv = 5, newLv = 5, motion = true, soft = false))
+        assertTrue(!lvShow.onLevelChanged(prevLv = 5, newLv = 4, motion = true, soft = false))
+        assertNull(lvShow.active)
+        assertTrue(!lvShow.onLevelChanged(prevLv = 5, newLv = 6, motion = false, soft = false))
+        assertNull(lvShow.active)
+        assertEquals(0f, lvShow.alpha(), 0f)
+
+        assertTrue(lvShow.onLevelChanged(prevLv = 5, newLv = 6, motion = true, soft = false))
+        assertNotNull(lvShow.active)
+        assertEquals(5, lvShow.active!!.fromLv)
+        assertEquals(6, lvShow.active!!.toLv)
+        lvShow.tick(0.45f)
+        val normalAlpha = lvShow.alpha()
+        assertNotNull(lvShow.progress())
+        assertTrue(normalAlpha > 0f)
+        lvShow.tick(0.80f)
+        assertNull(lvShow.active)
+        assertEquals(0f, lvShow.alpha(), 0f)
+
+        assertTrue(lvShow.onLevelChanged(prevLv = 6, newLv = 7, motion = true, soft = true))
+        lvShow.tick(0.45f)
+        assertTrue(lvShow.alpha() in 0.001f..normalAlpha)
+        lvShow.clear()
+        assertNull(lvShow.active)
     }
 }
