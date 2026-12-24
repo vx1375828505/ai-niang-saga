@@ -20,6 +20,51 @@ internal class SpellStage(private val batch: SpriteBatch) : Disposable, SpellLay
     fun tickVfx(dt: Float) = pool.update(dt)
     fun clearVfx() = pool.clear()
     fun drawAwaken(x: Float, y: Float, h: Float, t: Float, soft: Boolean) = vfx.drawAwakenAura(batch, x, y, h, t, soft)
+
+    /**
+     * T64 boss staging / settlement event renderer (intro, phase-2, defeat, recruit, conquer,
+     * and optional energy4 sweep/coin-rain/team-levelup). Returns false safely if atlas is absent
+     * so callers keep portraits, soft/motion settings, and ResultBanner intact.
+     */
+    fun drawBossEvent(
+        kind: EnergyMappings.BossShowKind,
+        x: Float,
+        y: Float,
+        h: Float,
+        progress: Float,
+        soft: Boolean,
+        bossNodeId: String? = null
+    ): Boolean {
+        val t = progress.coerceIn(0f, 1f)
+        if (t <= 0f || t >= 1f) return false
+        val entries = EnergyMappings.bossShowEntries(kind, bossNodeId, energyIndex)
+            .filter { hasEnergyArt(it) }
+        if (entries.isEmpty()) return false
+        val fade = sin(t * 3.14159f) * (if (soft) .72f else .94f)
+        if (fade <= .01f) return false
+        val oldShader = batch.shader
+        val oldColor = batch.packedColor
+        val src = batch.blendSrcFunc
+        val dst = batch.blendDstFunc
+        val sa = batch.blendSrcFuncAlpha
+        val da = batch.blendDstFuncAlpha
+        batch.shader = null
+        batch.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA)
+        batch.begin()
+        entries.forEachIndexed { idx, entry ->
+            val reg = imageFor(EnergyArt.atlasToken(entry))
+            val scale = if (idx == 0) (.82f + .36f * t) else (.65f + .62f * t)
+            val size = h * scale * (if (soft) .88f else 1f)
+            val a = fade * (if (idx == 0) 1f else .82f)
+            batch.setColor(1f, 1f, 1f, a.coerceIn(0f, 1f))
+            batch.draw(reg, x - size * .5f, y - size * .18f, size, size)
+        }
+        batch.end()
+        batch.packedColor = oldColor
+        batch.shader = oldShader
+        batch.setBlendFunctionSeparate(src, dst, sa, da)
+        return true
+    }
     val energyIndex: EnergyArt.AtlasIndex = EnergyArt.loadIndex({ name ->
         asset(name).takeIf { it.exists() }?.readString("UTF-8")
     })

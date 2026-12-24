@@ -170,4 +170,66 @@ class EnergyMappingsTest {
         assertNull(EnergyMappings.aiUltimate("", "ult", index))
         assertNull(EnergyMappings.aiUltimate("missing_ai_girl", "ult", index))
     }
+
+    @Test fun bossShowEventsResolveEnergy3AndSafelySkipMissingEnergy4() {
+        val index = loadRealIndex()
+        assertTrue("missing energy3.png", vfxRoot.resolve("energy3.png").exists())
+
+        assertEquals(
+            listOf("boss-intro-beam", "boss-intro-ring"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.INTRO, index = index).map { it.key }
+        )
+        assertEquals(
+            listOf("phase2-altman"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.PHASE2, "hq", index).map { it.key }
+        )
+        assertEquals(
+            listOf("phase2-jensen"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.PHASE2, "exchange", index).map { it.key }
+        )
+        assertEquals(
+            listOf("phase2-baidu"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.PHASE2, "baidu", index).map { it.key }
+        )
+        assertEquals(
+            listOf("phase2-burst"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.PHASE2, "google", index).map { it.key }
+        )
+        assertEquals(
+            listOf("boss-defeat-shatter"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.DEFEAT_STORY, index = index).map { it.key }
+        )
+        assertEquals(
+            listOf("boss-defeat-dissolve"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.DEFEAT_COMPANY, index = index).map { it.key }
+        )
+        assertEquals(
+            listOf("recruit-pillar", "recruit-burst"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.RECRUIT, index = index).map { it.key }
+        )
+        assertEquals(
+            listOf("conquer-pillar", "conquer-crown"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.CONQUER, index = index).map { it.key }
+        )
+
+        // Optional energy4 events resolve cleanly when energy4.keys.txt is present, else empty safely
+        val withoutE4 = EnergyArt.buildIndex(emptyMap())
+        assertTrue(EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.NAME_SWEEP, index = withoutE4).isEmpty())
+        assertTrue(EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.COIN_RAIN, index = withoutE4).isEmpty())
+        assertTrue(EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.TEAM_LEVELUP, index = withoutE4).isEmpty())
+
+        val withE4 = EnergyArt.buildIndex(mapOf("energy4" to "boss-name-sweep\nboss-coin-rain\nteam-levelup\nempty\n"))
+        assertEquals(
+            listOf("boss-name-sweep"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.NAME_SWEEP, index = withE4).map { it.key }
+        )
+        assertEquals(
+            listOf("boss-coin-rain"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.COIN_RAIN, index = withE4).map { it.key }
+        )
+        assertEquals(
+            listOf("team-levelup"),
+            EnergyMappings.bossShowEntries(EnergyMappings.BossShowKind.TEAM_LEVELUP, index = withE4).map { it.key }
+        )
+    }
 }
