@@ -306,6 +306,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     internal fun smokeSetFoeHpPct(pct: Int) {
         foe?.let { it.hp = max(1, (it.hpMax * pct / 100f).roundToInt()) }
     }
+    internal fun smokeShowFired(kind: EnergyMappings.BossShowKind) = spells.bossShow.hasFired(kind)
     internal val smokeCapitalAwakened: Boolean get() = activeCapitalUsed && capitalAlertT > 0f
     private var drinks = Story.DRINKS  // 能量饮料（战斗里回血，每过一段主线补满）
     private var lastRegion = ""
@@ -833,6 +834,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         action(139,68,113,31,t("prefs.motion")+" · "+toggleLabel(motion),if (motion) 1 else 0) {
             motion = !motion
+            if (!motion) {
+                spells.skipBossShow()
+                resultBanner.clearTeamLevelUp()
+            }
             saveMix()
             rebuildButtons()
         }
@@ -983,6 +988,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherState = WeatherState()
         weatherOverlay.snap(currentWeatherVisuals())
         prefs.flush()
+        resultBanner.clearTeamLevelUp()
         scene = "MAP"
         facingUp = false
         message = t("msg.mapHint", playerName)
@@ -1300,7 +1306,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     /** 过了一段主线：全队升 2 级、体力回满、饮料补满，进入下一段 */
     private fun completeQuest() {
         val oldEra = era()
+        val prevTeamLv = teamLv
         teamLv += Story.LV_PER_QUEST
+        resultBanner.triggerTeamLevelUp(prevTeamLv, teamLv, motion = motion, soft = soft)
         val old = party.toList()
         party.clear()
         old.forEach { party.add(mkUnit(it.def.id, teamLv)) }
@@ -1422,6 +1430,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         scene = "BATTLE"
         battleMenu = "MAIN"
         introT = 1.6f
+        spells.clearVfx()
+        if (boss != null || activeBossNodeId != null) {
+            spells.triggerBossIntro(activeBossNodeId ?: boss?.id, soft = soft, motion = motion)
+        }
         party.getOrNull(activeIdx)?.let { preloadActorAudio(it.def.id) }
         preloadActorAudio(foeVfxActor)
         message = s.intro()
@@ -1431,6 +1443,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun endIntro() {
         if (introT <= 0f) return
+        spells.skipBossShow()
         introT = 0f
         val me = party.getOrNull(activeIdx) ?: return
         message = t("battle.go", playerName, name(me))
@@ -1664,6 +1677,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     }
                     if (b.hpAfter <= 0) {
                         spells.pool.emitDownImpact(hx, if (foeHit) 284f else 220f, soft)
+                        val node = activeBossNodeId ?: boss?.id
+                        if (BossShowController.isBossDown(foeHit, node)) {
+                            spells.triggerBossDefeat(storyBoss = boss != null, x = hx, y = hy,
+                                bossNodeId = node, soft = soft, motion = motion)
+                        }
                     }
                 }
             }
@@ -2149,6 +2167,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val rem = e.substringAfter(':', "").toIntOrNull()
             if (zId.isNotBlank() && rem != null && rem > 0) spawnCooldowns[zId] = rem
         }
+        resultBanner.clearTeamLevelUp()
     }
 
     // ==================== 存档文件（需求 #18） ====================
@@ -2288,6 +2307,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         prefs.flush()
         saveProgress()
 
+        resultBanner.clearTeamLevelUp()
         scene = if (totalSpend >= budgetCap) "END" else "MAP"
         message = if (scene == "END") t("end.cardDeclined", playerName, bill()) else t("load.ok", playerName, episode, d.saveCode) + (if (st == null) "\n" + t("load.oldSave") else "")
         rebuildButtons()
@@ -2813,6 +2833,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
         }
         drawButtons()
+        // 顶层叠加：batch 此时已结束，tickAndDraw 自行 begin/end，避免嵌套。
+        resultBanner.tickAndDrawTeamLevelUp(dt, VW, VH, batch)
         if (!booted) {
             booted = true
             platform?.markBoot("ok")
@@ -4797,6 +4819,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 title = t(banner.titleKey),
                 nameplateText = bannerName ?: art?.let { id -> if (cards.containsKey(id)) cardName(id) else who },
                 elapsed = talkT,
+                soft = soft,
                 motion = motion,
                 vw = VW,
                 vh = VH,
@@ -4819,7 +4842,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     } else if (key != null) {
                         display(key, cx, bottomY, h, maxW)
                     }
-                }
+                },
+                hasCoinReward = false,
+                teamLeveledUp = false
             )
             return
         }
@@ -4986,7 +5011,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val castMotion = if (attack && fx != null) staging.cast(artId, fx.skill)?.motion else null
         if (attack) spells.charge(x,y,h,if (preview) market.effort else castEffort,t,soft, castMotion)
         if (enemy && activeCapitalUsed && capitalAlertT > 0f && !preview) {
-            spells.drawAwaken(x, y, h, animT, soft)
+            spells.drawAwaken(x, y, h, animT, soft, activeBossNodeId ?: boss?.id, motion)
         }
         if (attack && castMotion == Staging.Motion.dash && t in 0.14f..0.28f && (animT * 18f).toInt() % 3 == 0) {
             spells.pool.emitDashDust(x, y, if (enemy) -1f else 1f, soft)
@@ -5005,8 +5030,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun drawCast() {
         val fx = cast
         val readings = if (preview) emptyList() else feedback.readings
-        if (fx==null && readings.isEmpty() && spells.pool.activeCount == 0) return
-        spells.draw(fx,soft,preview,readings,if (preview) market.effort else castEffort)
+        if (!spells.bossShow.shouldDraw(fx != null, readings.isNotEmpty(), spells.pool.activeCount)) return
+        spells.draw(fx,soft,preview,readings,if (preview) market.effort else castEffort, if (preview) null else activeBossNodeId ?: boss?.id)
         batch.begin()
         if (preview && fx!=null && fx.hit>0f && fx.damage>0) {
             hud.label("-${fx.damage}",139f,366f+fx.hit*8f,42f,hud.amber,13f)
@@ -5070,7 +5095,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         drawBg(battleRegion,0f,182f,VW,298f+pad)
         batch.end()
         weatherOverlay.drawAtmosphere(batch, shapes, currentWeatherVisuals(isBattleSheltered()), 0f, 182f, VW, 298f + pad, motion, soft)
-        spells.drawParticles(cast,soft,false)
+        spells.drawParticles(cast,soft,false,activeBossNodeId ?: boss?.id)
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -5283,6 +5308,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (settings) saveMix()
         dragPointer = -1
         if (scene != "CREATE") saveProgress()
+        resultBanner.clearTeamLevelUp()
     }
 
     override fun resize(width: Int, height: Int) {

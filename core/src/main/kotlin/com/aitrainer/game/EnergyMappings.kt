@@ -178,4 +178,26 @@ internal object EnergyMappings {
             "baidu" -> event("phase2-baidu", index)
             else -> event("phase2-burst", index)
         } ?: eventEntries.getValue("phase2-burst")
+
+    enum class BossShowKind {
+        INTRO, PHASE2, DEFEAT_STORY, DEFEAT_COMPANY, RECRUIT, CONQUER,
+        NAME_SWEEP, COIN_RAIN, TEAM_LEVELUP
+    }
+
+    /** Resolve ordered atlas entries for T64 boss staging / settlement events; missing optional energy4 returns empty. */
+    fun bossShowEntries(
+        kind: BossShowKind,
+        nodeId: String? = null,
+        index: EnergyArt.AtlasIndex? = null
+    ): List<EnergyArt.Entry> = when (kind) {
+        BossShowKind.INTRO -> listOfNotNull(event("boss-intro-beam", index), event("boss-intro-ring", index))
+        BossShowKind.PHASE2 -> listOf(phase2Entry(nodeId, index))
+        BossShowKind.DEFEAT_STORY -> listOfNotNull(event("boss-defeat-shatter", index))
+        BossShowKind.DEFEAT_COMPANY -> listOfNotNull(event("boss-defeat-dissolve", index))
+        BossShowKind.RECRUIT -> listOfNotNull(event("recruit-pillar", index), event("recruit-burst", index))
+        BossShowKind.CONQUER -> listOfNotNull(event("conquer-pillar", index), event("conquer-crown", index))
+        BossShowKind.NAME_SWEEP -> listOfNotNull(event("boss-name-sweep", index))
+        BossShowKind.COIN_RAIN -> listOfNotNull(event("boss-coin-rain", index))
+        BossShowKind.TEAM_LEVELUP -> listOfNotNull(event("team-levelup", index))
+    }
 }

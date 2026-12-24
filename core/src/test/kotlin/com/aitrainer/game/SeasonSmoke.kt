@@ -377,6 +377,7 @@ object SeasonSmoke {
                 else check(press("ticket.confirm")) { "Expected ticket confirmation for Meta" }
                 var waitIntro = 0
                 while (game.availableControls().isEmpty() && waitIntro++ < 40) draw()
+                check(game.smokeShowFired(EnergyMappings.BossShowKind.INTRO))
                 var capTurns = 0
                 while (!game.smokeCapitalAwakened && capTurns++ < 5) {
                     game.smokeSetFoeHpPct(if (capTurns == 1) 24 else 19)
@@ -396,6 +397,7 @@ object SeasonSmoke {
                 }
                 check(game.smokeCapitalAwakened) { "Expected 20% capital awakening banner during company boss battle" }
                 capture("41-boss-capital-battle")
+                check(game.smokeShowFired(EnergyMappings.BossShowKind.PHASE2))
                 // T72 wrap-up: verify retreat from Boss battle heals injured party to full,
                 // increments bossLosses separately, and re-entering Boss starts fresh (not awakened).
                 var waitRun = 0
@@ -441,6 +443,7 @@ object SeasonSmoke {
                 check(worldAfterSecond.beaten.containsAll(savedBeaten)) { "Expected beaten buildings preserved across reload" }
                 check(prefs.getString("ledger", "") == savedLedger && savedLedger.startsWith("doubao:")) { "Expected personal ledger preserved across reload" }
                 capture("42-t72-retreat-healed")
+                check(!game.smokeShowFired(EnergyMappings.BossShowKind.INTRO))
                 println("T72 PASS: injured party healed to full on Boss retreat, Boss re-entry reset, meta losses=2, beaten & ledger preserved")
                 Gdx.app.exit()
             }
