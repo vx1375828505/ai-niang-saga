@@ -5017,9 +5017,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             spells.pool.emitDashDust(x, y, if (enemy) -1f else 1f, soft)
         }
         batch.begin()
-        val sample = if (artId == "kimi" && attack) book.kimiTransition(frame) else null
+        val stance = if (bossForm) null else book.stance(artId,
+            if (preview && !enemy) previewRank else rankOf(artId),
+            if (attack) fx?.skill else null,
+            if (attack && t >= .86f) CastPose.READY else frame, hurt, motion && sin(phase) < 0f)
+        val sample = stance ?: if (artId == "kimi" && attack) book.kimiTransition(frame) else null
         val r = sample ?: book.action(artId,pose)
-        val flip=if(bossForm) false else if(pose==0) artId=="kimi" && !enemy else enemy
+        val flip=if(stance != null) enemy else if(bossForm) false else if(pose==0) artId=="kimi" && !enemy else enemy
         val flash = ((if (enemy) foeFlashT else allyFlashT) / 0.14f).coerceIn(0f, 1f)
         book.paint(r,x,y,h,if(enemy)122f else 137f,flip,
             level,tone,phase,(if(soft).8f else 1f)*(1f+.18f*power),
