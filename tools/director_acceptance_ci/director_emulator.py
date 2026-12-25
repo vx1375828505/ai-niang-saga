@@ -162,11 +162,65 @@ class Driver:
 
     def screenshot(self, name: str) -> None:
         assert self.adb
-        raw = subprocess.run(
-            [self.adb, "exec-out", "screencap", "-p"], capture_output=True
+        # A just-started emulator can return a black frame. The failed
+        # API 35 run saved a 15 KB black PNG here; a real portrait frame
+        # from this game is about 1 MB. Retry until the frame is real.
+        raw_bytes = b""
+        for _ in range(8):
+            raw = subprocess.run(
+                [self.adb, "exec-out", "screencap", "-p"], capture_output=True
+            )
+            if raw.returncode == 0 and raw.stdout:
+                raw_bytes = raw.stdout
+                if len(raw_bytes) > 80_000:
+                    break
+            time.sleep(1)
+        if raw_bytes:
+            (self.out / f"{name}.png").write_bytes(raw_bytes)
+
+    def dismiss_system_dialogs(self) -> bool:
+        """Tap through Android immersive / permission sheets that steal taps.
+
+        The director CI failure screenshots show "Viewing full screen" with
+        a "Got it" button covering the game. Coordinate taps never reach
+        the opening skip button or the credential field while that sheet
+        is up. Returns True when no blocking sheet remains.
+        """
+        labels = (
+            "Got it",
+            "GOT IT",
+            "知道了",
+            "我知道了",
+            "Allow",
+            "ALLOW",
+            "允许",
+            "While using the app",
         )
-        if raw.returncode == 0 and raw.stdout:
-            (self.out / f"{name}.png").write_bytes(raw.stdout)
+        for _ in range(6):
+            nodes = self.ui_nodes()
+            blocking = False
+            tapped = False
+            for node in nodes:
+                text = node.attrib.get("text", "")
+                if text in labels or "Viewing full screen" in text or "full screen" in text.lower():
+                    blocking = True
+                if text in labels:
+                    center = self.node_center(node)
+                    if center:
+                        self.shell(f"input tap {center[0]} {center[1]}")
+                        tapped = True
+                        time.sleep(0.8)
+                        break
+            if not blocking:
+                return True
+            if not tapped:
+                # Sheet is visible but the button text was not found.
+                return False
+        return not any(
+            node.attrib.get("text", "") in labels
+            or "Viewing full screen" in node.attrib.get("text", "")
+            for node in self.ui_nodes()
+        )
 
     def focus(self) -> str:
         proc = self.shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")
@@ -371,6 +425,10 @@ class Driver:
         self.adb_cmd(["logcat", "-c"])
 
         self.launch_and_skip()
+        if not self.dismiss_system_dialogs():
+            self.screenshot("01-system-dialog")
+            self.add("EMU_LAUNCH_SKIP", "FAIL", "immersive confirmation sheet still covering the game")
+            return
         if not self.alive():
             self.add("EMU_LAUNCH_SKIP", "FAIL", f"pid={self.pid()!r} focus={self.focus()!r}")
             return
@@ -396,13 +454,16 @@ class Driver:
         # settings-button heights, checking for the dialog each time,
         # and dump the UI tree for diagnosis on failure.
         entered = False
+        self.dismiss_system_dialogs()
         for attempt, settings_y in enumerate(
             (464 + self.top_pad(), 464, 481, 498)
         ):
+            self.dismiss_system_dialogs()
             self.tap_world(248, settings_y, f"settings-{attempt}")
             self.screenshot(f"02-settings-{attempt}")
             self.tap_world(214, 427, f"director-entry-{attempt}")
             self.screenshot(f"03-director-settings-{attempt}")
+            self.dismiss_system_dialogs()
             for cred_y in (289, 280, 298):
                 self.tap_world(93, cred_y, f"credential-{attempt}-{cred_y}")
                 if self.dialog_input(FAKE_KEY, "credential", attempts=4):
@@ -544,26 +605,36 @@ class Driver:
         else:
             self.add(case_id, "FAIL", f"mode={mode} chatReached={got} alive={self.alive()}")
 
-    def launch_and_skip(self) -> None:
-        self.shell(f"am force-stop {PKG}")
-        self.shell(f"am start -W -n {PKG}/.OpeningActivity")
-        time.sleep(3)
+    def tap_skip(self) -> None:
         nodes = self.ui_nodes()
-        tapped = False
         for node in nodes:
             if any(word in node.attrib.get("text", "") for word in ("Skip", "跳过", "跳過")):
                 center = self.node_center(node)
                 if center:
                     self.shell(f"input tap {center[0]} {center[1]}")
-                    tapped = True
-                    break
-        if not tapped:
-            # Fallback scaled from the existing smoke script (1080x2400).
-            x = int(910 * self.screen_w / 1080)
-            y = int(175 * self.screen_h / 2400)
-            self.shell(f"input tap {x} {y}")
-        for _ in range(10):
+                    return
+        # Fallback scaled from the existing smoke script (1080x2400).
+        x = int(910 * self.screen_w / 1080)
+        y = int(175 * self.screen_h / 2400)
+        self.shell(f"input tap {x} {y}")
+
+    def launch_and_skip(self) -> None:
+        self.shell(f"am force-stop {PKG}")
+        self.shell(f"am start -W -n {PKG}/.OpeningActivity")
+        # The previous run tapped skip while the first screencap was still
+        # black, then the opening screen stayed up under the immersive sheet.
+        time.sleep(3)
+        self.screenshot("00-opening")
+        self.dismiss_system_dialogs()
+        for _ in range(4):
+            self.tap_skip()
             time.sleep(2)
+            self.dismiss_system_dialogs()
+            if self.alive():
+                break
+        for _ in range(8):
+            time.sleep(2)
+            self.dismiss_system_dialogs()
             if self.alive():
                 break
 
