@@ -85,3 +85,22 @@ python3 tools/director_acceptance/mock_api.py --port 8765 --mode ok
 阻塞：本机无模拟器，启动/跳过、设置、战斗、存读档、默认关闭、断网和错误模型输出都还没在 API 33/35 上实跑。真机未测。
 
 Muse 提交新的 `#91` SHA 后，用同一命令再跑一遍。未批准前不合并、不发版。
+
+## 2026-12-25 复跑 `2a8d7354`
+
+候选 SHA：`2a8d7354e03139ae7c2217e264cdd4fba97df3d4`。CI run `51784409605`：`build-apk`、`emulator-smoke (33)`、`emulator-smoke (35)` 成功。本地 `gradle :core:test`：268 项，0 失败。
+
+复跑矩阵：`PASS 35` / `FAIL 2` / `WARN 1` / `BLOCKED 15` / `NOT_RUN 1`。完整表在 `tools/director_acceptance/out/rerun-2a8d7354/matrix.md`。
+
+首轮源码缺口在这次复跑里已对上实现：战斗事件写入运行日志、未来剧情节点、玩家状态询问、敌方开场对白、普通/野怪/Boss/剧情敌人目录、`moveWeight` 期望威力校验。候选包签名仍是固定证书，包内有导演类和 `INTERNET`。
+
+仍未通过：
+
+1. 版本仍是已发布的 `1.6.1` / `23`。
+2. 没有新的 Release 附件。
+
+警告仍在：`usesCleartextTraffic=true`。
+
+阻塞未变：本机无模拟器，导演设置、战斗、存档、默认关闭、断网和错误模型输出没有在本机 API 33/35 上实跑。CI 冒烟只覆盖既有启动/跳过，不覆盖这些导演路径。真机未测。
+
+结论：导演功能补齐后的软件检查比首轮完整，但发布验收仍未通过。未批准不合并、不发版。

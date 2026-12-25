@@ -105,54 +105,55 @@ def audit_source(root: Path, expect_director: bool) -> dict:
         "engine rejects player field writes",
     )
 
-    # Auto-run on map/battle end is not the same as writing battle events into RunLog.
-    writes_battle_events = bool(re.search(r"runLog|director-run|RunLog", game_text))
+    events_text = _read(root / "core/src/main/kotlin/com/aitrainer/game/director/DirectorEvents.kt")
+    writes_battle_events = (
+        "recordBattleStarted" in game_text
+        and "recordBattleTurn" in game_text
+        and "recordBattleEnded" in game_text
+        and "BATTLE_STARTED" in events_text
+        and "BATTLE_ACTION" in events_text
+        and "BATTLE_ENDED" in events_text
+    )
     add(
         "SRC_BATTLE_EVENTS_IN_RUNLOG",
         writes_battle_events,
         "game loop must write battle start/actions/hits/outcomes into the director run log",
     )
 
-    story_ids = re.findall(r'id = "(story\.[^"]+)"', registry_text)
+    story_text = _read(root / "core/src/main/kotlin/com/aitrainer/game/director/DirectorStory.kt")
     add(
         "SRC_STORY_NODE_REGISTRY",
-        any(item != "story.encounterIntensity" for item in story_ids) or "storyNodes" in registry_text,
-        f"story registry entries={story_ids or ['<none>']}; future nodes/branches required",
+        "data class StoryNode" in story_text
+        and "requiredModules" in story_text
+        and "storyNodeById" in game_text
+        and "STORY_MODULE_MISSING" in _read(root / "core/src/main/kotlin/com/aitrainer/game/director/DirectorLogs.kt"),
+        "future story nodes need trigger/lines/branches and missing-module error logging",
     )
 
-    status_entry = bool(re.search(r"directorStatus|playerStatusTalk|director\.statusTalk|异常查询", game_text))
     add(
         "SRC_PLAYER_STATUS_DIALOGUE",
-        status_entry,
+        "fun directorAsk" in game_text and "playerQueryAsync" in game_text and "statusSummary" in game_text,
         "independent player status/exception query dialogue is required",
     )
 
-    enemy_takeover = bool(re.search(r"enemyTalk|bossTalk|directorFoeTalk|battleTalk", game_text))
     add(
         "SRC_ENEMY_DIALOGUE_TAKEOVER",
-        enemy_takeover,
-        "current talk path is non-quest NPC flavour only; enemy/story battle dialogue takeover is missing",
+        "hostileDialogueAsync" in game_text,
+        "enemy/story battle dialogue takeover is required",
     )
 
-    enemy_templates = re.findall(r'id = "(enemy\.[^"]+)"', registry_text)
-    covers_wild = bool(re.search(r"wild|ordinary|normalEnemy", registry_text))
-    covers_named_boss = bool(re.search(r"altman|jensen|unitId = \"(?!\*)", registry_text))
+    catalog_text = _read(root / "core/src/main/kotlin/com/aitrainer/game/director/DirectorEnemyCatalog.kt")
     add(
         "SRC_ENEMY_REGISTRY_COVERAGE",
-        covers_wild and covers_named_boss,
-        f"enemy registry ids={enemy_templates}; ordinary enemies, named bosses and story foes are not listed",
+        "normal:" in catalog_text and "wild:" in catalog_text and "boss:" in catalog_text and "story:" in catalog_text,
+        "enemy catalog must cover normal, wild, boss and story foes",
     )
 
-    battle_engine = _read(root / "core/src/main/kotlin/com/aitrainer/game/battle/BattleEngine.kt")
-    move_weight_safe = (
-        "enemy.moveWeight" in registry_text
-        and "weightOf" in battle_engine
-        and bool(re.search(r"moveWeight[\s\S]{0,400}(pw|movePower|skillPower)", registry_text))
-    )
+    engine_text = _read(root / "core/src/main/kotlin/com/aitrainer/game/director/DirectorEngine.kt")
     add(
         "SRC_MOVE_WEIGHT_STRENGTH",
-        move_weight_safe,
-        "moveWeight can be raised for any move id; the registry does not check that the weighted move is stronger",
+        "expectedPower" in engine_text and "WEAKENING_FORBIDDEN" in engine_text and "UNKNOWN_MOVE" in engine_text,
+        "raising moveWeight must be rejected when it lowers the pool expected power",
     )
 
     add(
