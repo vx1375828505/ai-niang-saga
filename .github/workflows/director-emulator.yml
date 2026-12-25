@@ -1,0 +1,104 @@
+name: AI Director emulator acceptance
+
+# 专项验收：API 33/35 模拟器上用假 API/假密钥跑导演真实路径
+# （默认关 -> 设置 -> Keystore 输入假密钥 -> 启用 -> 运行一次 ->
+# 问导演 -> 重定向陷阱 -> 断网/坏模型 -> 双日志）。
+# 只读权限、不签名、不发版、不合并。BLOCKED 不算通过（脚本退出码 2）。
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'core/src/main/kotlin/com/aitrainer/game/director/**'
+      - 'android/src/main/kotlin/com/aitrainer/game/director/**'
+      - 'core/src/main/kotlin/com/aitrainer/game/AiTrainerGame.kt'
+      - 'tools/director_acceptance_ci/**'
+      - '.github/workflows/director-emulator.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: director-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  director-emulator:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [ 33, 35 ]
+    steps:
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm || true
+
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+
+      - name: Checkout grok acceptance tools (PR #92)
+        uses: actions/checkout@v4
+        with:
+          ref: cursor/director-release-acceptance-211c
+          path: .grok-acceptance
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate content & font coverage
+        run: |
+          pip install fonttools
+          python3 tools/pack.py check
+          python3 tools/check_font.py
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build emulator APK (arm64-v8a + x86_64, debug, no signing secrets)
+        run: |
+          gradle :android:assembleDebug -PsmokeX86_64=true --no-daemon --stacktrace
+          APK=$(ls android/build/outputs/apk/debug/*.apk | head -n 1)
+          mkdir -p dist
+          cp "$APK" dist/director-emulator.apk
+          ls -lh dist/
+
+      - name: Run director paths on emulator (API ${{ matrix.api-level }})
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 240
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: >-
+            python3 tools/director_acceptance_ci/director_emulator.py
+            --apk dist/director-emulator.apk
+            --out director-acceptance-out/api-${{ matrix.api-level }}
+            --api-level ${{ matrix.api-level }}
+            --grok-tools .grok-acceptance/tools/director_acceptance
+
+      - name: Upload director acceptance artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: director-emulator-api-${{ matrix.api-level }}
+          path: director-acceptance-out/api-${{ matrix.api-level }}/
+          retention-days: 14
+          if-no-files-found: warn
