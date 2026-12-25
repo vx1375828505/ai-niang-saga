@@ -41,6 +41,8 @@ interface DirectorHost {
  * PLAINTEXT_HTTP warning is reported whenever the stored base URL
  * would send the credential over plaintext http to a remote host,
  * enabled or not, so the settings screen can warn before enabling.
+ * When enabled without explicit consent that is also the
+ * PLAINTEXT_HTTP_CONSENT_REQUIRED error: warning != consent.
  */
 object DirectorSettings {
 
@@ -53,6 +55,7 @@ object DirectorSettings {
     const val ERROR_CREDENTIAL_MISSING = "CREDENTIAL_MISSING"
     const val ERROR_BUDGET_INVALID = "BUDGET_INVALID"
     const val WARNING_PLAINTEXT_HTTP = "PLAINTEXT_HTTP"
+    const val ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED = "PLAINTEXT_HTTP_CONSENT_REQUIRED"
 
     /** Budget presets as (maxRequestsPerRun, maxTokensPerRun, maxCostMicrosPerRun). */
     val budgetPresets: List<Triple<Int, Long, Long>> = listOf(
@@ -78,6 +81,9 @@ object DirectorSettings {
         if (!config.enabled) return Validation(emptyList(), warnings)
 
         val errors = mutableListOf<String>()
+        if (warnings.isNotEmpty() && !config.plaintextHttpConsent) {
+            errors += ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED
+        }
         if (!isValidApiBaseUrl(config.apiBaseUrl)) errors += ERROR_API_URL_INVALID
         val model = config.model.trim()
         if (model.isEmpty() || model.length > MAX_MODEL_LENGTH ||
@@ -682,7 +688,8 @@ class DirectorRuntime private constructor(
             val apiConfig = ApiClientConfig(
                 apiBaseUrl = config.apiBaseUrl,
                 modelName = config.model,
-                maxTokens = runMaxTokens
+                maxTokens = runMaxTokens,
+                allowPlaintextHttpCredential = config.plaintextHttpConsent
             )
             val apiClient = ApiClient(apiConfig, credentialProvider, apiTransport)
             val dialogueClient = ApiClient(

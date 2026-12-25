@@ -227,7 +227,10 @@ class DirectorTransportsTest {
             headers = mapOf("Authorization" to "Bearer test-credential"),
             body = "{}",
         )
-        val response = transport.execute(request, apiConfig())
+        val response = transport.execute(
+            request,
+            apiConfig().copy(allowPlaintextHttpCredential = true)
+        )
         server.await()
 
         assertEquals(200, response.statusCode)
@@ -236,6 +239,26 @@ class DirectorTransportsTest {
         // went to the pinned loopback address.
         assertEquals("api.example.test:${server.port}", server.headers["host"])
         assertEquals("Bearer test-credential", server.headers["authorization"])
+    }
+
+    @Test fun apiPlaintextRemoteWithoutConsentBlockedBeforeDnsOrConnect() {
+        var resolverCalls = 0
+        val transport = PinnedApiTransport(HostResolver {
+            resolverCalls++
+            listOf(loopback)
+        })
+        val request = ApiHttpRequest(
+            url = URI("http://api.example.test:8765/v1/chat/completions"),
+            headers = mapOf("Authorization" to "Bearer <redacted>"),
+            body = "{}",
+        )
+        try {
+            transport.execute(request, apiConfig())
+            fail("expected plaintext consent refusal")
+        } catch (expected: IllegalArgumentException) {
+            assertFalse(expected.message.orEmpty().contains("<redacted>"))
+        }
+        assertEquals(0, resolverCalls)
     }
 
     @Test fun apiRedirectReturnedNotFollowed() {

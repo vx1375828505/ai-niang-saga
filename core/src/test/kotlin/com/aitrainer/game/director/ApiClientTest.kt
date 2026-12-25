@@ -134,6 +134,48 @@ class ApiClientTest {
         )
     }
 
+    @Test fun plaintextRemoteRequiresExplicitConsentBeforeReadingCredential() {
+        var credentialReads = 0
+        val denied = ApiClient(
+            ApiClientConfig("http://192.168.1.10:8080/v1", "m"),
+            credentialProvider = { credentialReads++; secret },
+            transport = ApiTransport { _, _ -> throw AssertionError("transport must not run") },
+        )
+        val failure = failed(denied)
+        assertEquals(ApiFailureReason.PLAINTEXT_HTTP_NOT_CONSENTED, failure.reason)
+        assertFalse(failure.message.contains(secret))
+        assertEquals(0, credentialReads)
+
+        val consented = ApiClient(
+            ApiClientConfig(
+                "http://192.168.1.10:8080/v1", "m",
+                allowPlaintextHttpCredential = true,
+            ),
+            credentialProvider = { credentialReads++; secret },
+        )
+        assertEquals(
+            "http://192.168.1.10:8080/v1/chat/completions",
+            ready(consented).url.toString(),
+        )
+        assertEquals(1, credentialReads)
+
+        // Loopback forms need no consent and never leave the device.
+        for (base in listOf(
+            "http://localhost:11434/v1",
+            "http://model.localhost:11434/v1",
+            "http://127.0.0.2:11434/v1",
+            "http://[::1]:11434/v1",
+        )) {
+            assertFalse(base, ApiClientConfig(base, "m").isPlaintextHttpToRemoteHost)
+            ready(client(base = base))
+        }
+        // Emulator host alias is not loopback from the app's view.
+        assertTrue(
+            ApiClientConfig("http://10.0.2.2:8765/v1", "m")
+                .isPlaintextHttpToRemoteHost
+        )
+    }
+
     @Test fun parsesSuccessfulResponse() {
         val body = """
             {"model":"test-model","choices":[

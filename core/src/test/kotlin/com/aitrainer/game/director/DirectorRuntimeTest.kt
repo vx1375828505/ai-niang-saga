@@ -155,11 +155,23 @@ class DirectorRuntimeTest {
 
     @Test fun plaintextHttpWarningOnlyForRemoteHttp() {
         val base = usableConfig()
-        val remote = DirectorSettings.validate(
-            base.copy(apiBaseUrl = "http://api.example.com/v1"), true
+        val remoteConfig = base.copy(apiBaseUrl = "http://api.example.com/v1")
+        val remote = DirectorSettings.validate(remoteConfig, true)
+        assertEquals(
+            listOf(DirectorSettings.ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED),
+            remote.errors
         )
-        assertTrue(remote.errors.isEmpty())
         assertEquals(listOf(DirectorSettings.WARNING_PLAINTEXT_HTTP), remote.warnings)
+        assertFalse(remoteConfig.isUsable())
+
+        val consented = remoteConfig.copy(plaintextHttpConsent = true)
+        val consentedValidation = DirectorSettings.validate(consented, true)
+        assertTrue(consentedValidation.errors.isEmpty())
+        assertEquals(
+            listOf(DirectorSettings.WARNING_PLAINTEXT_HTTP),
+            consentedValidation.warnings
+        )
+        assertTrue(consented.isUsable())
 
         for (okUrl in listOf(
             "https://api.example.com/v1",
@@ -170,6 +182,28 @@ class DirectorRuntimeTest {
             assertTrue("url=$okUrl warnings=${v.warnings}", v.warnings.isEmpty())
             assertTrue("url=$okUrl errors=${v.errors}", v.errors.isEmpty())
         }
+    }
+
+    @Test fun plaintextRuntimeWithoutConsentNeverReadsCredentialOrTransport() {
+        var credentialReads = 0
+        val webCalls = AtomicInteger(0)
+        val apiCalls = AtomicInteger(0)
+        val runtime = DirectorRuntime.create(
+            config = usableConfig().copy(apiBaseUrl = "http://192.168.1.10:8080/v1"),
+            credentialProvider = { credentialReads++; "secret" },
+            storageDir = storageDir,
+            webTransport = failWeb(webCalls),
+            apiTransport = failApi(apiCalls),
+            resolver = publicResolver
+        )
+        assertFalse(runtime.isActive())
+        assertEquals(DirectorRunResult.Skipped, runtime.runOnce(now))
+        assertNull(runtime.dialogue("npc", "NPC", "hello", now))
+        assertNull(runtime.playerQuery("status?", now))
+        assertNull(runtime.hostileDialogue("boss", "Boss", "preset", now))
+        assertEquals(0, credentialReads)
+        assertEquals(0, webCalls.get())
+        assertEquals(0, apiCalls.get())
     }
 
     @Test fun budgetPresetsApplyAndValidate() {

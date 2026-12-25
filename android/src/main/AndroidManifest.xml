@@ -3,7 +3,9 @@
 
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
 
-    <!-- AI 导演：玩家自带模型 API + 官方市场页查询。未配置导演时不发任何请求。 -->
+    <!-- AI 导演：玩家自带模型 API + 官方市场页查询。未配置导演时不发任何请求。
+         usesCleartextTraffic=true 仅为支持玩家自选的 http/LAN 模型端点（设置页有明文警告）；
+         市场查询源均为 https。关闭它会使 http 端点不可用，故保留。 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

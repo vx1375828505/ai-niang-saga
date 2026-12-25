@@ -398,6 +398,7 @@
   "director.running": "Director running…",
   "director.costWarn": "Your own API pays. Web lookup is required; on failure new changes pause and presets continue.",
   "director.plaintextWarn": "Warning: plaintext http exposes your key. Prefer https.",
+  "director.plaintextConsentPrompt": "Not enabled: your key would travel unencrypted over http. Tap Enable again only if you consent.",
   "director.statusOff": "Off: the game runs on presets.",
   "director.statusOn": "On: enemies only get stronger; player data is never touched.",
   "director.invalid": "Incomplete config: {0}",

@@ -398,6 +398,7 @@
   "director.running": "导演运行中…",
   "director.costWarn": "费用由你自己的 API 承担；联网查询为导演必需，失败时暂停新改动、沿用预设流程。",
   "director.plaintextWarn": "警告：明文 http 会暴露密钥，建议改用 https。",
+  "director.plaintextConsentPrompt": "未启用：密钥会以明文 http 未加密传输。确认同意才再点一次启用。",
   "director.statusOff": "未启用：游戏按原设定运行。",
   "director.statusOn": "已启用：敌方只会增强，玩家数据永不改动。",
   "director.invalid": "配置不完整：{0}",

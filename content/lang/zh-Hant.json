@@ -50,6 +50,7 @@
   "director.running": "導演執行中…",
   "director.costWarn": "費用由你自己的 API 承擔；聯網查詢為導演必需，失敗時暫停新改動、沿用預設流程。",
   "director.plaintextWarn": "警告：明文 http 會暴露金鑰，建議改用 https。",
+  "director.plaintextConsentPrompt": "未啟用：金鑰會以明文 http 未加密傳輸。確認同意才再點一次啟用。",
   "director.statusOff": "未啟用：遊戲按原設定執行。",
   "director.statusOn": "已啟用：敵方只會增強，玩家資料永不改動。",
   "director.invalid": "設定不完整：{0}",

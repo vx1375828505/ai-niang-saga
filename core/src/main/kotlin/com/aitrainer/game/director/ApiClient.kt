@@ -30,6 +30,11 @@ data class ApiClientConfig(
     val temperature: Double? = null,
     /** Null leaves the provider default; otherwise sent as "max_tokens". */
     val maxTokens: Int? = null,
+    /**
+     * Explicit consent for plaintext-http credential transport to a
+     * non-loopback host. Default false (fail closed).
+     */
+    val allowPlaintextHttpCredential: Boolean = false,
 ) {
     init {
         require(connectTimeoutMs in 1..MAX_TIMEOUT_MS_CAP) { "connectTimeoutMs out of range" }
@@ -43,9 +48,9 @@ data class ApiClientConfig(
 
     /**
      * True when the configured base would send the credential over
-     * plaintext http to a non-loopback host. Allowed because the base
-     * is the player's own choice (e.g. a LAN model server), but the
-     * settings UI should warn. Loopback http (local model) is exempt.
+     * plaintext http to a non-loopback host. This requires explicit
+     * [allowPlaintextHttpCredential] consent; the settings warning by
+     * itself is not consent. Loopback http (local model) is exempt.
      */
     val isPlaintextHttpToRemoteHost: Boolean
         get() {
@@ -54,12 +59,28 @@ data class ApiClientConfig(
             } catch (e: Exception) {
                 return false
             }
-            if (!uri.scheme.equals("http", ignoreCase = true)) return false
-            val host = uri.host?.lowercase() ?: return true
-            return host != "localhost" && host != "127.0.0.1" && host != "::1"
+            return isPlaintextHttpToRemoteHost(uri)
         }
 
     companion object {
+        /** Shared URL classification for client, settings and transport guards. */
+        fun isPlaintextHttpToRemoteHost(uri: URI): Boolean {
+            if (!uri.scheme.equals("http", ignoreCase = true)) return false
+            val host = uri.host?.lowercase()?.trimEnd('.')?.removeSurrounding("[", "]")
+                ?: return true
+            val loopback = host == "localhost" || host.endsWith(".localhost") ||
+                host == "::1" || host == "0:0:0:0:0:0:0:1" ||
+                (host.split('.').let { parts ->
+                    parts.size == 4 && parts[0] == "127" &&
+                        parts.all { part ->
+                            part.isNotEmpty() && part.all(Char::isDigit) &&
+                                (part.toIntOrNull() ?: 256) in 0..255 &&
+                                !(part.length > 1 && part[0] == '0')
+                        }
+                })
+            return !loopback
+        }
+
         const val DEFAULT_CONNECT_TIMEOUT_MS = 10_000
         const val DEFAULT_READ_TIMEOUT_MS = 60_000
         const val DEFAULT_MAX_RESPONSE_BYTES = 1024 * 1024
@@ -74,6 +95,7 @@ data class ChatMessage(val role: String, val content: String)
 
 enum class ApiFailureReason {
     INVALID_CONFIG,
+    PLAINTEXT_HTTP_NOT_CONSENTED,
     MISSING_CREDENTIAL,
     TRANSPORT_NOT_WIRED,
     TRANSPORT_FAILURE,
@@ -122,7 +144,9 @@ class ApiRawResponse(
  * config timeouts, cap the response at
  * [ApiClientConfig.maxResponseBytes] while streaming (not after
  * buffering), do not follow redirects to a different origin with the
- * credential attached, and never log headers or bodies.
+ * credential attached, and never log headers or bodies. A transport
+ * must also refuse plaintext-http credential transport to a
+ * non-loopback host unless the config carries explicit consent.
  */
 fun interface ApiTransport {
     fun execute(request: ApiHttpRequest, config: ApiClientConfig): ApiRawResponse
@@ -162,6 +186,16 @@ class ApiClient(
             if (totalContent > MAX_TOTAL_CONTENT_CHARS) {
                 return failed(ApiFailureReason.INVALID_CONFIG, "Message content is too large")
             }
+        }
+
+        // Fail closed before even reading the credential: plaintext
+        // http to a remote host needs explicit consent, not just a
+        // settings warning the player may have dismissed.
+        if (config.isPlaintextHttpToRemoteHost && !config.allowPlaintextHttpCredential) {
+            return failed(
+                ApiFailureReason.PLAINTEXT_HTTP_NOT_CONSENTED,
+                "Plaintext http API endpoint requires explicit consent before the credential can be sent",
+            )
         }
 
         val credential = try {

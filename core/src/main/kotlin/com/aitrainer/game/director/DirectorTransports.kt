@@ -105,6 +105,24 @@ class PinnedApiTransport(
     private val resolver: HostResolver = SystemHostResolver,
 ) : ApiTransport {
     override fun execute(request: ApiHttpRequest, config: ApiClientConfig): ApiRawResponse {
+        // Defence in depth, checked before DNS or any socket: even a
+        // hand-built request cannot put the credential on plaintext
+        // http to a remote host without explicit consent. The error
+        // deliberately contains no header value.
+        val carriesCredential = request.headers.keys.any {
+            it.equals("Authorization", ignoreCase = true) ||
+                it.equals("Proxy-Authorization", ignoreCase = true) ||
+                it.equals("Cookie", ignoreCase = true) ||
+                it.equals("x-api-key", ignoreCase = true)
+        }
+        if (carriesCredential && !config.allowPlaintextHttpCredential &&
+            (config.isPlaintextHttpToRemoteHost ||
+                ApiClientConfig.isPlaintextHttpToRemoteHost(request.url))
+        ) {
+            throw IllegalArgumentException(
+                "Plaintext http credential transport requires explicit consent"
+            )
+        }
         val host = request.url.host?.removeSurrounding("[", "]")
             ?: throw IllegalArgumentException("API URL has no usable host")
         val addresses = parseIpLiteral(host)?.let { listOf(it) }

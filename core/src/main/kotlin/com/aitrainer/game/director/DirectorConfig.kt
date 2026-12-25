@@ -23,7 +23,13 @@ data class DirectorConfig(
     /** 单次运行费用上限（微单位，避免浮点金额；只作上限配置，不进日志）。 */
     val maxCostMicrosPerRun: Long = 0L,
     /** 市场数据引用允许的最大年龄（毫秒）；超过即视为不新鲜，市场门暂停新改动。 */
-    val marketFreshnessMs: Long = DEFAULT_MARKET_FRESHNESS_MS
+    val marketFreshnessMs: Long = DEFAULT_MARKET_FRESHNESS_MS,
+    /**
+     * Explicit, persisted consent to send the credential over plaintext
+     * http to a non-loopback host. Default false: a warning alone is
+     * never consent. Changing the API URL must reset this to false.
+     */
+    val plaintextHttpConsent: Boolean = false
 ) {
     /** 配置是否足以启用：启用开关 + 地址 + 模型 + 正的预算上限。凭据是否存在由接线层查 CredentialStore。 */
     fun isUsable(): Boolean =
@@ -33,7 +39,9 @@ data class DirectorConfig(
             maxRequestsPerRun > 0 &&
             maxTokensPerRun > 0 &&
             maxCostMicrosPerRun > 0 &&
-            marketFreshnessMs > 0
+            marketFreshnessMs > 0 &&
+            (!ApiClientConfig(apiBaseUrl, model).isPlaintextHttpToRemoteHost ||
+                plaintextHttpConsent)
 
     companion object {
         const val DEFAULT_MARKET_FRESHNESS_MS: Long = 15L * 60L * 1000L

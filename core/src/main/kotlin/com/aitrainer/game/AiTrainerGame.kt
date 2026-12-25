@@ -805,6 +805,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var directorRuntime: DirectorRuntime? = null
     private var directorBudgetIdx = 0
     private var directorHasCredential = false
+    private var directorPlaintextConsentPending = false
     private var lastDirectorAutoRunMs = 0L
     private var activeDirectorParams = EnemyDirectorParams()
     private var activeDirectorEnemyId = ""
@@ -951,8 +952,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             credentialRef = "modelApiKey",
             maxRequestsPerRun = preset.first,
             maxTokensPerRun = preset.second,
-            maxCostMicrosPerRun = preset.third
+            maxCostMicrosPerRun = preset.third,
+            plaintextHttpConsent = prefs.getBoolean("plaintextHttpConsent", false)
         )
+        // Legacy config enabled before explicit consent existed:
+        // fail closed until the player consents for this endpoint.
+        if (directorConfig.enabled &&
+            DirectorSettings.validate(directorConfig, true).errors.contains(
+                DirectorSettings.ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED
+            )
+        ) {
+            directorConfig = directorConfig.copy(enabled = false)
+        }
         refreshDirectorCredentialFlag()
         rebuildDirectorRuntime()
     }
@@ -963,6 +974,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             .putString("apiBaseUrl", directorConfig.apiBaseUrl)
             .putString("model", directorConfig.model)
             .putInteger("budgetIdx", directorBudgetIdx)
+            .putBoolean("plaintextHttpConsent", directorConfig.plaintextHttpConsent)
             .flush()
         rebuildDirectorRuntime()
     }
@@ -1055,9 +1067,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             } else if (!directorConfig.enabled) {
                 val candidate = directorConfig.copy(enabled = true)
                 val v = DirectorSettings.validate(candidate, directorHasCredential)
-                if (v.errors.isNotEmpty()) {
+                val consentOnly = v.errors ==
+                    listOf(DirectorSettings.ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED)
+                if (consentOnly && !directorPlaintextConsentPending) {
+                    // Explicit two-step consent: first tap only warns.
+                    directorPlaintextConsentPending = true
+                    notice = t("director.plaintextConsentPrompt")
+                } else if (consentOnly) {
+                    // Second tap records consent for this exact URL
+                    // (any URL change resets it) and enables.
+                    directorPlaintextConsentPending = false
+                    directorConfig = candidate.copy(plaintextHttpConsent = true)
+                    notice = t("director.plaintextWarn")
+                    saveDirectorConfig()
+                } else if (v.errors.isNotEmpty()) {
+                    directorPlaintextConsentPending = false
                     notice = t("director.invalid", v.errors.joinToString(","))
                 } else {
+                    directorPlaintextConsentPending = false
                     directorConfig = candidate
                     notice = if (v.warnings.isNotEmpty()) t("director.plaintextWarn") else ""
                     saveDirectorConfig()
@@ -1073,7 +1100,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             host?.promptText(t("director.promptUrl"), "https://api.example.com/v1",
                 directorConfig.apiBaseUrl, false) { text ->
                 if (text != null) {
-                    directorConfig = directorConfig.copy(apiBaseUrl = text.trim())
+                    // Consent is for the previous endpoint only: any
+                    // URL change revokes it and stops the director
+                    // until the player explicitly consents again.
+                    directorPlaintextConsentPending = false
+                    directorConfig = directorConfig.copy(
+                        apiBaseUrl = text.trim(),
+                        enabled = false,
+                        plaintextHttpConsent = false
+                    )
                     notice = t("director.saved")
                     saveDirectorConfig()
                 }
@@ -1159,7 +1194,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.paragraph(
             if (directorConfig.enabled) t("director.statusOn") else t("director.statusOff"),
             22f,128f,226f,30f,10f)
-        hud.paragraph(notice,22f,94f,226f,30f,10f)
+        hud.paragraph(
+            notice.ifBlank {
+                if (directorValidation().warnings.isNotEmpty() &&
+                    !directorConfig.plaintextHttpConsent
+                ) t("director.plaintextWarn") else ""
+            },
+            22f,94f,226f,30f,10f)
         batch.end()
     }
 
