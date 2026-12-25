@@ -222,9 +222,9 @@ class Driver:
         x1, y1, x2, y2 = map(int, match.groups())
         return (x1 + x2) // 2, (y1 + y2) // 2
 
-    def dialog_input(self, text: str, label: str) -> bool:
+    def dialog_input(self, text: str, label: str, attempts: int = 10) -> bool:
         """Type into the system AlertDialog EditText and tap OK."""
-        for _ in range(10):
+        for _ in range(attempts):
             nodes = self.ui_nodes()
             edits = [
                 n for n in nodes
@@ -389,16 +389,44 @@ class Driver:
         else:
             self.add("DIRECTOR_DEFAULT_OFF", "FAIL", f"stats={stats0}")
 
-        # Settings (top-right) -> AI Director entry.
-        self.tap_world(248, 464 + self.top_pad(), "settings")
-        self.screenshot("02-settings")
-        self.tap_world(214, 427, "director-entry")
-        self.screenshot("03-director-settings")
-
-        # Credential entry through the real password dialog (Keystore).
-        self.tap_world(93, 289, "credential")
-        if not self.dialog_input(FAKE_KEY, "credential"):
-            self.add("DIRECTOR_CREDENTIAL_ENTRY", "FAIL", "credential dialog not handled")
+        # Settings (top-right) -> AI Director entry -> credential.
+        # First CI run (51792288595, API33+35) never saw the credential
+        # dialog: one of the three taps missed (topPad inset varies by
+        # emulator geometry). Retry the whole chain with alternate
+        # settings-button heights, checking for the dialog each time,
+        # and dump the UI tree for diagnosis on failure.
+        entered = False
+        for attempt, settings_y in enumerate(
+            (464 + self.top_pad(), 464, 481, 498)
+        ):
+            self.tap_world(248, settings_y, f"settings-{attempt}")
+            self.screenshot(f"02-settings-{attempt}")
+            self.tap_world(214, 427, f"director-entry-{attempt}")
+            self.screenshot(f"03-director-settings-{attempt}")
+            for cred_y in (289, 280, 298):
+                self.tap_world(93, cred_y, f"credential-{attempt}-{cred_y}")
+                if self.dialog_input(FAKE_KEY, "credential", attempts=4):
+                    entered = True
+                    break
+            if entered:
+                break
+            # Back out to the map before retrying the chain.
+            self.tap_world(135, 37, f"back-{attempt}")
+            self.tap_world(135, 37, f"back2-{attempt}")
+        if not entered:
+            nodes = self.ui_nodes()
+            dump = "\n".join(
+                f"{n.attrib.get('class','')} text={n.attrib.get('text','')!r} "
+                f"bounds={n.attrib.get('bounds','')}"
+                for n in nodes
+            )
+            (self.out / "ui-dump-credential-fail.txt").write_text(
+                redact(dump), encoding="utf-8"
+            )
+            self.screenshot("03-credential-fail")
+            self.add("DIRECTOR_CREDENTIAL_ENTRY", "FAIL",
+                     "credential dialog not handled after retries; "
+                     "see ui-dump-credential-fail.txt")
             return
         self.screenshot("04-credential-set")
         self.add("DIRECTOR_CREDENTIAL_ENTRY", "PASS", "fake key entered via password dialog")
