@@ -11,8 +11,9 @@ GitHub Actions workflow：`.github/workflows/director-emulator.yml`
   （Keystore）→ 启用 → 运行一次 → 问导演 → 重定向陷阱 → 断网 →
   坏模型 → 切磋真实战斗 → 主线带路剧情尝试 → 拉双日志/截图/logcat，
   产出 `matrix.json` + `matrix.md`。启动链先关 Android 全屏教程弹窗
-  （Viewing full screen / Got it，grok seq763 诊断），再点跳过与
-  首屏继续；黑屏过渡帧自动重截（纯标准库 PNG 采样判定）。
+  （Viewing full screen / Got it，grok seq763 诊断）和系统无响应弹窗，
+  再点跳过与首屏继续；只有地图真正出现才记启动通过。点击按游戏画面
+  范围换算，不按整屏尺寸。黑屏过渡帧自动重截（纯标准库 PNG 采样判定）。
 - `mock_director_api.py`：包装 grok PR #92 的 `mock_api.py`，扩展
   导演编排器合法 ChangeSet、对话回复、302 重定向陷阱监听、
   `offline` / `bad-model` 故障模式与 `/__stats` 计数（只记次数与

@@ -69,6 +69,185 @@ def director_prefs(port: int) -> str:
 """
 
 
+def decode_png(data: bytes) -> tuple[int, int, int, bytes] | None:
+    """Decode an 8-bit RGB/RGBA PNG. Returns None when unparseable."""
+    try:
+        if len(data) < 8 or data[:8] != b"\x89PNG\r\n\x1a\n":
+            return None
+        pos = 8
+        width = height = bit_depth = color_type = None
+        idat = bytearray()
+        while pos + 8 <= len(data):
+            length = struct.unpack(">I", data[pos:pos + 4])[0]
+            kind = data[pos + 4:pos + 8]
+            chunk = data[pos + 8:pos + 8 + length]
+            if kind == b"IHDR":
+                width, height, bit_depth, color_type = struct.unpack(">IIBB", chunk[:10])
+            elif kind == b"IDAT":
+                idat.extend(chunk)
+            elif kind == b"IEND":
+                break
+            pos += 12 + length
+        if not width or not height or bit_depth != 8 or color_type not in (2, 6):
+            return None
+        channels = 3 if color_type == 2 else 4
+        raw = zlib.decompress(bytes(idat))
+        stride = width * channels
+        if len(raw) < height * (stride + 1):
+            return None
+        pixels = bytearray(height * stride)
+        prev = bytearray(stride)
+        offset = 0
+        for y in range(height):
+            ftype = raw[offset]
+            line = bytearray(raw[offset + 1:offset + 1 + stride])
+            offset += stride + 1
+            if ftype == 1:
+                for i in range(channels, stride):
+                    line[i] = (line[i] + line[i - channels]) & 0xFF
+            elif ftype == 2:
+                for i in range(stride):
+                    line[i] = (line[i] + prev[i]) & 0xFF
+            elif ftype == 3:
+                for i in range(stride):
+                    left = line[i - channels] if i >= channels else 0
+                    line[i] = (line[i] + (left + prev[i]) // 2) & 0xFF
+            elif ftype == 4:
+                for i in range(stride):
+                    a = line[i - channels] if i >= channels else 0
+                    b = prev[i]
+                    c = prev[i - channels] if i >= channels else 0
+                    pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                    pred = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                    line[i] = (line[i] + pred) & 0xFF
+            elif ftype != 0:
+                return None
+            start = y * stride
+            pixels[start:start + stride] = line
+            prev = line
+        return width, height, channels, bytes(pixels)
+    except Exception:
+        return None
+
+
+def png_pixel(image: tuple[int, int, int, bytes], x: int, y: int) -> tuple[int, int, int]:
+    width, height, channels, pixels = image
+    if not (0 <= x < width and 0 <= y < height):
+        return (0, 0, 0)
+    index = (y * width + x) * channels
+    return pixels[index], pixels[index + 1], pixels[index + 2]
+
+
+def map_world_to_px(
+    world_x: float, world_y: float, view: tuple[int, int, int, int]
+) -> tuple[int, int]:
+    """Map a 270x480 world point into the game view, not the raw screen.
+
+    CI screenshots showed the two emulator images place that view
+    differently: API 33 starts below a 128px status bar, API 35 uses
+    the full 1080x2400 surface. Mapping against wm size alone lands
+    short buttons about 64px too high on API 33.
+    """
+    view_x, view_y, view_w, view_h = view
+    scale = min(view_w / VW, view_h / VH)
+    visible_w = view_w / scale
+    visible_h = view_h / scale
+    left = VW / 2 - visible_w / 2
+    top = VH / 2 + visible_h / 2
+    px = view_x + int((world_x - left) * scale)
+    py = view_y + int((top - world_y) * scale)
+    return px, py
+
+
+def view_top_pad(view: tuple[int, int, int, int]) -> float:
+    _x, _y, view_w, view_h = view
+    scale = min(view_w / VW, view_h / VH)
+    visible_h = view_h / scale
+    return min(max((visible_h - VH) / 2, 0.0), 34.0)
+
+
+def _gold(rgb: tuple[int, int, int]) -> bool:
+    red, green, blue = rgb
+    if red > 200 and green > 160 and blue < 190:
+        return True
+    # ANR dialogs dim the game. The premiere button stays gold-brown.
+    return red > 80 and red > blue + 20 and green > 40 and red >= green
+
+
+def gold_landmark(
+    image: tuple[int, int, int, bytes],
+    view: tuple[int, int, int, int],
+    world_x: float,
+    world_y: float,
+) -> bool:
+    """True when the gold fill beside a button label is visible."""
+    hits = 0
+    for offset in (-24.0, -12.0, 12.0, 24.0):
+        px, py = map_world_to_px(world_x + offset, world_y, view)
+        if _gold(png_pixel(image, px, py)):
+            hits += 1
+    return hits >= 2
+
+
+ANR_MARKERS = (
+    "isn't responding",
+    "is not responding",
+    "无响应",
+    "沒有回應",
+    "没有响应",
+)
+
+
+def classify_screen(
+    data: bytes,
+    view: tuple[int, int, int, int],
+    texts: list[str],
+) -> str:
+    """Name the visible screen from system text and gold button landmarks."""
+    joined = " ".join(texts)
+    if any(marker in joined for marker in ANR_MARKERS):
+        return "anr"
+    image = decode_png(data)
+    if image is None:
+        return "unknown"
+    if gold_landmark(image, view, 135, 91):
+        return "premiere"
+    if gold_landmark(image, view, 74, 122) or gold_landmark(image, view, 196, 80):
+        return "battle"
+    if gold_landmark(image, view, 135, 37):
+        return "sheet"
+    return "map"
+
+
+def parse_bounds(bounds: str) -> tuple[int, int, int, int] | None:
+    match = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+    if not match:
+        return None
+    x1, y1, x2, y2 = map(int, match.groups())
+    if x2 <= x1 or y2 <= y1:
+        return None
+    return x1, y1, x2 - x1, y2 - y1
+
+
+def choose_game_view(
+    nodes: list[ET.Element], screen_w: int, screen_h: int
+) -> tuple[int, int, int, int] | None:
+    best = None
+    best_area = 0
+    for node in nodes:
+        if node.attrib.get("package") != PKG:
+            continue
+        parsed = parse_bounds(node.attrib.get("bounds", ""))
+        if not parsed:
+            continue
+        _x, _y, width, height = parsed
+        area = width * height
+        if width >= screen_w * 0.9 and height >= screen_h * 0.6 and area > best_area:
+            best = parsed
+            best_area = area
+    return best
+
+
 def redact(text: str) -> str:
     text = text.replace(FAKE_KEY, "[redacted-fake-key]")
     text = re.sub(
@@ -92,6 +271,7 @@ class Driver:
         self.adb = self._find_adb()
         self.screen_w = 1080
         self.screen_h = 2400
+        self.view = (0, 0, 1080, 2400)
         self.mock_proc: subprocess.Popen | None = None
         self.grok_flow = self._load_grok_flow()
 
@@ -281,24 +461,47 @@ class Driver:
         match = re.search(r"(\d+)x(\d+)", out)
         if match:
             self.screen_w, self.screen_h = int(match.group(1)), int(match.group(2))
+            if self.view[2] == 1080 and self.view[3] == 2400 and self.view[1] == 0:
+                self.view = (0, 0, self.screen_w, self.screen_h)
+
+    def refresh_game_view(self) -> None:
+        """Use the game surface bounds. wm size includes the status bar."""
+        chosen = choose_game_view(self.ui_nodes(), self.screen_w, self.screen_h)
+        if chosen:
+            self.view = chosen
+            print(f"game view {self.view}", flush=True)
+            return
+        dump = self.shell("dumpsys window displays").stdout or ""
+        match = re.search(
+            r"mAppBounds=Rect\((\d+), (\d+) - (\d+), (\d+)\)", dump
+        )
+        if not match:
+            return
+        x1, y1, x2, y2 = map(int, match.groups())
+        width, height = x2 - x1, y2 - y1
+        if width >= self.screen_w * 0.8 and height >= self.screen_h * 0.6:
+            self.view = (x1, y1, width, height)
+            print(f"game view from display {self.view}", flush=True)
 
     def tap_world(self, world_x: float, world_y: float, label: str) -> None:
-        scale = min(self.screen_w / VW, self.screen_h / VH)
-        visible_w = self.screen_w / scale
-        visible_h = self.screen_h / scale
-        # Camera centred on (VW/2, VH/2): visible world rect is centred too.
-        left = VW / 2 - visible_w / 2
-        top = VH / 2 + visible_h / 2
-        px = int((world_x - left) * scale)
-        py = int((top - world_y) * scale)
-        print(f"tap {label}: world=({world_x},{world_y}) px=({px},{py})", flush=True)
+        px, py = map_world_to_px(world_x, world_y, self.view)
+        print(
+            f"tap {label}: world=({world_x},{world_y}) px=({px},{py}) view={self.view}",
+            flush=True,
+        )
         self.shell(f"input tap {px} {py}")
         time.sleep(1.2)
 
     def top_pad(self) -> float:
-        scale = min(self.screen_w / VW, self.screen_h / VH)
-        visible_h = self.screen_h / scale
-        return min(max((visible_h - VH) / 2, 0.0), 34.0)
+        return view_top_pad(self.view)
+
+    def ui_texts(self, nodes: list[ET.Element] | None = None) -> list[str]:
+        nodes = self.ui_nodes() if nodes is None else nodes
+        return [node.attrib.get("text", "") for node in nodes]
+
+    def current_screen(self, name: str = "screen-check") -> str:
+        data = self.screenshot(name)
+        return classify_screen(data, self.view, self.ui_texts())
 
     # ---------- uiautomator dialog handling ----------
 
@@ -330,8 +533,52 @@ class Driver:
             for node in nodes
         )
 
+    def dismiss_anr(self, label: str, nodes: list[ET.Element]) -> bool:
+        """Dismiss a system ANR dialog. Returns True when one was present.
+
+        The 49802c2 API 35 run stayed on the title screen under
+        'Pixel Launcher isn't responding'. Wait is tried first. Close
+        app is used only for a launcher dialog, never for the game.
+        """
+        texts = [node.attrib.get("text", "") for node in nodes]
+        title = next((text for text in texts if any(mark in text for mark in ANR_MARKERS)), "")
+        if not title:
+            focus = self.focus()
+            if "Application Not Responding" not in focus:
+                return False
+            title = focus
+        self.screenshot(f"anr-{label}")
+        wait = close = None
+        for node in nodes:
+            text = node.attrib.get("text", "").strip()
+            if text in ("Wait", "等待"):
+                wait = self.node_center(node)
+            elif text in ("Close app", "关闭应用", "關閉應用程式"):
+                close = self.node_center(node)
+        target = wait or None
+        launcher = "launcher" in title.lower()
+        if target is None and launcher:
+            target = close
+        if target is None:
+            print(f"ANR without a safe button ({label}): {title}", flush=True)
+            return True
+        print(f"dismiss ANR ({label}) tap {target} title={title!r}", flush=True)
+        self.shell(f"input tap {target[0]} {target[1]}")
+        time.sleep(1.5)
+        if launcher and close and self.anr_present():
+            print(f"launcher ANR still present ({label}); closing launcher dialog", flush=True)
+            self.shell(f"input tap {close[0]} {close[1]}")
+            time.sleep(1.5)
+        return True
+
+    def anr_present(self) -> bool:
+        texts = self.ui_texts()
+        if any(any(mark in text for mark in ANR_MARKERS) for text in texts):
+            return True
+        return "Application Not Responding" in self.focus()
+
     def dismiss_system_overlays(self, label: str, attempts: int = 6) -> bool:
-        """Dismiss Android immersive/full-screen tutorial overlay.
+        """Dismiss Android immersive overlay and launcher ANR dialogs.
 
         Grok seq763: CI screenshots sat on the opening page under
         'Viewing full screen / Got it', so skip/settings taps never
@@ -339,6 +586,8 @@ class Driver:
         """
         for attempt in range(attempts):
             nodes = self.ui_nodes()
+            if self.dismiss_anr(label, nodes):
+                continue
             target = None
             seen = False
             for node in nodes:
@@ -361,7 +610,7 @@ class Driver:
                     f"input tap {self.screen_w // 2} {int(self.screen_h * 0.82)}"
                 )
             time.sleep(1.0)
-        remaining = self.overlay_present()
+        remaining = self.overlay_present() or self.anr_present()
         if remaining:
             self.screenshot(f"overlay-{label}-still-present")
         return not remaining
@@ -514,11 +763,16 @@ class Driver:
         self.adb_cmd(["reverse", f"tcp:{self.trap_port}", f"tcp:{self.trap_port}"])
         self.adb_cmd(["logcat", "-c"])
 
-        self.launch_and_skip()
-        if not self.alive():
-            self.add("EMU_LAUNCH_SKIP", "FAIL", f"pid={self.pid()!r} focus={self.focus()!r}")
+        reached_map = self.launch_and_skip()
+        if not self.alive() or not reached_map:
+            self.add(
+                "EMU_LAUNCH_SKIP",
+                "FAIL",
+                f"pid={self.pid()!r} focus={self.focus()!r} "
+                f"screen={self.current_screen('00-launch-screen')} view={self.view}",
+            )
             return
-        self.add("EMU_LAUNCH_SKIP", "PASS", f"pid={self.pid()}")
+        self.add("EMU_LAUNCH_SKIP", "PASS", f"pid={self.pid()} map visible view={self.view}")
         self.screenshot_checked("01-map-default-off")
 
         stats0 = self.mock_stats()
@@ -534,20 +788,32 @@ class Driver:
             self.add("DIRECTOR_DEFAULT_OFF", "FAIL", f"stats={stats0}")
 
         # Settings (top-right) -> AI Director entry -> credential.
-        # First CI run (51792288595, API33+35) never saw the credential
-        # dialog: one of the three taps missed (topPad inset varies by
-        # emulator geometry). Retry the whole chain with alternate
-        # settings-button heights, checking for the dialog each time,
-        # and dump the UI tree for diagnosis on failure.
+        # 49802c2 opened settings on API 33 only when a retry happened
+        # to land on the button; the director-entry tap was still about
+        # 64px high, and a missed map tap started a battle. Confirm the
+        # screen before each tap, and map through the game view.
         entered = False
-        for attempt, settings_y in enumerate(
-            (464 + self.top_pad(), 464, 481, 498)
-        ):
+        settings_y = 451 + self.top_pad() + 13
+        for attempt in range(4):
             self.dismiss_system_overlays(f"settings-{attempt}", attempts=3)
-            self.tap_world(248, settings_y, f"settings-{attempt}")
-            self.screenshot(f"02-settings-{attempt}")
+            self.refresh_game_view()
+            screen = self.current_screen(f"02-before-settings-{attempt}")
+            if screen == "battle":
+                self.leave_battle(attempt)
+                screen = self.current_screen(f"02-after-flee-{attempt}")
+            if screen in ("map", "battle"):
+                self.tap_world(248, settings_y, f"settings-{attempt}")
+                self.screenshot(f"02-settings-{attempt}")
+                screen = self.current_screen(f"02-after-settings-{attempt}")
+            if screen != "sheet":
+                print(f"settings chain stopped on {screen}", flush=True)
+                continue
             self.tap_world(214, 427, f"director-entry-{attempt}")
             self.screenshot(f"03-director-settings-{attempt}")
+            screen = self.current_screen(f"03-after-director-{attempt}")
+            if screen != "sheet":
+                print(f"director entry stopped on {screen}", flush=True)
+                continue
             for cred_y in (289, 280, 298):
                 self.tap_world(93, cred_y, f"credential-{attempt}-{cred_y}")
                 if self.dialog_input(FAKE_KEY, "credential", attempts=4):
@@ -557,7 +823,8 @@ class Driver:
                 break
             # Back out to the map before retrying the chain.
             self.tap_world(135, 37, f"back-{attempt}")
-            self.tap_world(135, 37, f"back2-{attempt}")
+            if self.current_screen(f"03-after-back-{attempt}") == "sheet":
+                self.tap_world(135, 37, f"back2-{attempt}")
         if not entered:
             nodes = self.ui_nodes()
             dump = "\n".join(
@@ -681,7 +948,7 @@ class Driver:
         else:
             self.add(case_id, "FAIL", f"mode={mode} chatReached={got} alive={self.alive()}")
 
-    def launch_and_skip(self) -> None:
+    def launch_and_skip(self) -> bool:
         self.shell(f"am force-stop {PKG}")
         self.shell(f"am start -W -n {PKG}/.OpeningActivity")
         # Opening video -> (system full-screen overlay) -> Skip ->
@@ -709,15 +976,37 @@ class Driver:
                 self.shell(f"input tap {x} {y}")
         if not self.alive():
             self.screenshot_checked("00-launch-fail")
-            return
-        self.dismiss_system_overlays("premiere")
-        self.screenshot_checked("00-premiere")
-        # Premiere Resume button: Rectangle(20, 68, 230, 46).
-        self.tap_world(135, 91, "premiere-resume")
+            return False
+        for attempt in range(6):
+            self.dismiss_system_overlays(f"premiere-{attempt}", attempts=3)
+            self.refresh_game_view()
+            self.screenshot_checked("00-premiere" if attempt == 0 else f"00-premiere-{attempt}")
+            screen = self.current_screen(f"00-launch-check-{attempt}")
+            print(f"launch screen {screen} view={self.view}", flush=True)
+            if screen == "map":
+                self.screenshot_checked("00-map")
+                return True
+            if screen == "battle":
+                self.leave_battle(attempt)
+                continue
+            if screen == "anr":
+                continue
+            # Premiere Resume button: Rectangle(20, 68, 230, 46).
+            self.tap_world(135, 91, f"premiere-resume-{attempt}")
         self.dismiss_system_overlays("map")
+        self.refresh_game_view()
         black = self.screenshot_checked("00-map")
         if black:
             print("map screenshot still black after reshoots", flush=True)
+        return self.current_screen("00-map-check") == "map"
+
+    def leave_battle(self, attempt: int) -> None:
+        """A missed map tap can start a spar. Give up and return."""
+        print(f"leaving unexpected battle ({attempt})", flush=True)
+        # Main battle menu give-up: Rectangle(138, 62, 116, 36).
+        self.tap_world(196, 80, f"battle-flee-{attempt}")
+        time.sleep(2)
+        self.dismiss_system_overlays(f"battle-flee-{attempt}", attempts=2)
 
     def battle_story_path(self) -> None:
         """Real ADB battle via the map spar dock, then a story attempt.
