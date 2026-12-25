@@ -29,9 +29,10 @@ GitHub Actions workflow：`.github/workflows/director-emulator.yml`
   到达不了时验证「市场门关闭 → 暂停 → 沿用预设」，应用路径记
   `BLOCKED`，不伪造通过。
 - 战斗走地图切磋 dock 真实开打（战斗→首技能多回合），以 RunLog
-  的 BATTLE_STARTED/ACTION/ENDED 为 PASS 证据；剧情走主线带路 +
-  场景进入/继续推进，以 STORY_PROGRESS/NODE_SHOWN 为证据，未产生
-  证据记 `BLOCKED`，不伪造通过。
+  的 BATTLE_STARTED/ACTION/ENDED 为 PASS 证据。剧情先点主线带路，
+  等角色走到擂台主再推进对话和擂台战；只有 RunLog 出现
+  STORY_PROGRESS 才记通过。走路途中不点地图，避免把带路点断。
+  未产生证据记 `BLOCKED`，不伪造通过。
 - 退出码：全 PASS 为 0，有 FAIL 为 1，有 BLOCKED（无 FAIL）为 2。
   BLOCKED 不算通过，workflow 会因此变红，属预期诚实信号。
 - 假密钥会从所有文本 artifact 中脱敏并断言不存在；密码对话框

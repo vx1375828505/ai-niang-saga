@@ -1064,39 +1064,103 @@ class Driver:
         else:
             self.add("DIRECTOR_BATTLE_EVENTS", "FAIL",
                      "BATTLE_STARTED without any BATTLE_ACTION")
-        # Clear post-battle talk banners (Continue button 16,40,238,60).
-        for i in range(6):
-            self.tap_world(135, 70, f"battle-talk-next-{i}")
+        # Clear the result banner, then stop. Extra continue taps land on
+        # the map and walk the player, which is what left the dfa96c3
+        # story attempt on "前面暂时过不去".
+        self.return_to_map("after-battle")
         self.screenshot_checked("11-after-battle")
-        # Story attempt: follow-quest button, then advance talk/choice/
-        # scene-enter. PASS only on story RunLog evidence.
+        # arena2023 starts only when the player steps onto the rival.
+        # Follow once, wait for the walk, and do not tap the map meanwhile.
         before_story = self.run_as_cat("files/director/director-run.jsonl")
         self.dismiss_system_overlays("story")
-        self.tap_world(218, 417 + self.top_pad(), "follow-quest")
-        for i in range(12):
-            time.sleep(2)
-            log = self.run_as_cat("files/director/director-run.jsonl")
-            if (log.count("STORY_PROGRESS") > before_story.count("STORY_PROGRESS")
-                    or log.count("STORY_NODE_SHOWN")
-                    > before_story.count("STORY_NODE_SHOWN")):
+        self.refresh_game_view()
+        story_started = False
+        for attempt in range(3):
+            if not self.plaza_map_visible(f"12-before-follow-{attempt}"):
+                story_started = True
                 break
-            # Scene-enter (16,108,238,34), choice0 (16,108,238,32),
-            # talk-next (16,40,238,60) share x-centre; try enter then next.
-            self.tap_world(135, 125, f"story-enter-{i}")
-            self.tap_world(135, 70, f"story-next-{i}")
+            self.tap_world(218, 417 + self.top_pad(), f"follow-quest-{attempt}")
+            if self.wait_for_story_or_leave_map(before_story, seconds=28):
+                story_started = True
+                break
+        self.screenshot_checked("12-story-walk")
+        if story_started:
+            self.advance_story(before_story)
         self.screenshot_checked("12-story-attempt")
         log = self.run_as_cat("files/director/director-run.jsonl")
-        story_new = (
-            log.count("STORY_PROGRESS") - before_story.count("STORY_PROGRESS")
-            + log.count("STORY_NODE_SHOWN") - before_story.count("STORY_NODE_SHOWN")
-        )
-        if story_new > 0:
+        story_new = log.count("STORY_PROGRESS") - before_story.count("STORY_PROGRESS")
+        if story_new > 0 and "arena2023:" in log:
             self.add("DIRECTOR_STORY_EVENTS", "PASS",
-                     f"story RunLog events recorded: {story_new}")
+                     f"arena quest completed; STORY_PROGRESS events={story_new}")
         else:
+            pos = self.save_position()
             self.add("DIRECTOR_STORY_EVENTS", "BLOCKED",
-                     "follow-quest taps produced no STORY_PROGRESS/NODE_SHOWN; "
-                     "quest completion not automated (not a pass)")
+                     "arena quest produced no STORY_PROGRESS; "
+                     f"pos={pos} storyStarted={story_started} (not a pass)")
+
+    def save_position(self) -> str:
+        text = self.run_as_cat("shared_prefs/ai_trainer_save.xml")
+        px = re.search(r'name="px" value="(-?\d+)"', text)
+        py = re.search(r'name="py" value="(-?\d+)"', text)
+        quest = re.search(r'name="q" value="(-?\d+)"', text)
+        if not px or not py:
+            return "unknown"
+        return f"{px.group(1)},{py.group(1)} q={quest.group(1) if quest else '?'}"
+
+    def plaza_map_visible(self, name: str) -> bool:
+        """True only on the plaza map, not on a result banner or talk plate.
+
+        Result banners still classify as map because they have no gold
+        battle buttons. The plaza dock sits on a fixed bottom bar whose
+        colour stays (10, 20, 48) after the camera follows the player.
+        Battle, settings, and result banners use a different bottom colour.
+        """
+        data = self.screenshot(name)
+        image = decode_png(data)
+        if image is None:
+            return False
+        width, height, _channels, _pixels = image
+        red, green, blue = png_pixel(image, width // 2, height - 40)
+        return abs(red - 10) <= 4 and abs(green - 20) <= 4 and abs(blue - 48) <= 4
+
+    def return_to_map(self, label: str) -> None:
+        for i in range(8):
+            self.dismiss_system_overlays(f"{label}-{i}", attempts=2)
+            if self.plaza_map_visible(f"{label}-screen-{i}"):
+                return
+            if self.current_screen(f"{label}-battle-{i}") == "battle":
+                return
+            # Result banner continue. Stop once the plaza dock is visible.
+            self.tap_world(135, 70, f"{label}-continue-{i}")
+
+    def wait_for_story_or_leave_map(self, before_story: str, seconds: int) -> bool:
+        deadline = time.time() + seconds
+        while time.time() < deadline:
+            time.sleep(2)
+            log = self.run_as_cat("files/director/director-run.jsonl")
+            if log.count("STORY_PROGRESS") > before_story.count("STORY_PROGRESS"):
+                return True
+            if not self.plaza_map_visible("12-walk-check"):
+                return True
+        return False
+
+    def advance_story(self, before_story: str) -> None:
+        """Advance arena dialogue and the quest fight. No map taps."""
+        for i in range(16):
+            log = self.run_as_cat("files/director/director-run.jsonl")
+            if log.count("STORY_PROGRESS") > before_story.count("STORY_PROGRESS"):
+                return
+            self.dismiss_system_overlays(f"story-advance-{i}", attempts=2)
+            screen = self.current_screen(f"12-story-advance-{i}")
+            if screen == "battle" or log.count("BATTLE_STARTED") > log.count("BATTLE_ENDED"):
+                self.tap_world(74, 122, f"story-fight-{i}")
+                self.tap_world(74, 130, f"story-skill-{i}")
+                time.sleep(2)
+                continue
+            if self.plaza_map_visible(f"12-story-map-{i}"):
+                return
+            self.tap_world(135, 125, f"story-enter-{i}")
+            self.tap_world(135, 70, f"story-next-{i}")
 
     # ---------- artifacts ----------
 
