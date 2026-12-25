@@ -76,10 +76,12 @@ class MarketQueryDriver(
      * source reference and the run log.
      */
     fun query(nowEpochMs: Long): MarketQueryResult {
-        // Per-source observation time = query start + real elapsed
-        // fetch time, so source+time stay truthful under both the
-        // production clock and injected test timestamps.
-        val startNanos = System.nanoTime()
+        // The injected timestamp is the observation time for every
+        // source fetched by this query. Do not add wall-clock fetch
+        // elapsed time: callers may apply the resulting ChangeSet at
+        // nowEpochMs, and an elapsed-adjusted timestamp would then be
+        // in the future and be rejected as stale. Using the query
+        // start is also conservative for freshness in production.
         val observations = mutableListOf<MarketObservation>()
         val failed = mutableListOf<String>()
         for (source in sources) {
@@ -90,10 +92,7 @@ class MarketQueryDriver(
                         failed += source.sourceId
                     } else {
                         observations += MarketObservation(
-                            MarketSourceRef(
-                                source.sourceId,
-                                nowEpochMs + (System.nanoTime() - startNanos) / 1_000_000L
-                            ),
+                            MarketSourceRef(source.sourceId, nowEpochMs),
                             excerpt,
                             source.url
                         )
