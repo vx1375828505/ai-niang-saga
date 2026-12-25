@@ -1,0 +1,83 @@
+{
+  "root": "/tmp/director-91",
+  "expectDirector": true,
+  "versionName": "1.6.1",
+  "versionCode": 23,
+  "checks": [
+    {
+      "id": "SRC_VERSION_PIN",
+      "status": "PASS",
+      "detail": "versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "SRC_DIRECTOR_PACKAGE",
+      "status": "PASS",
+      "detail": "director sources present on candidate SHA"
+    },
+    {
+      "id": "SRC_DEFAULT_OFF",
+      "status": "PASS",
+      "detail": "DirectorConfig.enabled defaults to false"
+    },
+    {
+      "id": "SRC_COST_WARNING",
+      "status": "PASS",
+      "detail": "settings copy warns that the player pays for their own API"
+    },
+    {
+      "id": "SRC_INTERNET_PERMISSION",
+      "status": "PASS",
+      "detail": "candidate declares INTERNET for player API and market lookup"
+    },
+    {
+      "id": "SRC_DUAL_LOG_FILES",
+      "status": "PASS",
+      "detail": "run log and error log use separate files"
+    },
+    {
+      "id": "SRC_DIALOGUE_NO_ENGINE",
+      "status": "PASS",
+      "detail": "dialogue channel has no registry write path"
+    },
+    {
+      "id": "SRC_PLAYER_FIELD_REJECT",
+      "status": "PASS",
+      "detail": "engine rejects player field writes"
+    },
+    {
+      "id": "SRC_BATTLE_EVENTS_IN_RUNLOG",
+      "status": "FAIL",
+      "detail": "game loop must write battle start/actions/hits/outcomes into the director run log"
+    },
+    {
+      "id": "SRC_STORY_NODE_REGISTRY",
+      "status": "FAIL",
+      "detail": "story registry entries=['story.encounterIntensity']; future nodes/branches required"
+    },
+    {
+      "id": "SRC_PLAYER_STATUS_DIALOGUE",
+      "status": "FAIL",
+      "detail": "independent player status/exception query dialogue is required"
+    },
+    {
+      "id": "SRC_ENEMY_DIALOGUE_TAKEOVER",
+      "status": "FAIL",
+      "detail": "current talk path is non-quest NPC flavour only; enemy/story battle dialogue takeover is missing"
+    },
+    {
+      "id": "SRC_ENEMY_REGISTRY_COVERAGE",
+      "status": "FAIL",
+      "detail": "enemy registry ids=['enemy.ultPeriodTurns', 'enemy.fickleUltChance', 'enemy.capitalThresholdPct', 'enemy.bossHitMultiplier', 'enemy.moveWeight']; ordinary enemies, named bosses and story foes are not listed"
+    },
+    {
+      "id": "SRC_MOVE_WEIGHT_STRENGTH",
+      "status": "FAIL",
+      "detail": "moveWeight can be raised for any move id; the registry does not check that the weighted move is stronger"
+    },
+    {
+      "id": "SRC_CLEARTEXT_FLAG",
+      "status": "WARN",
+      "detail": "usesCleartextTraffic=true; settings warn on remote plaintext HTTP"
+    }
+  ]
+}

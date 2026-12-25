@@ -1,0 +1,284 @@
+{
+  "generatedAt": "2026-12-25T10:15:19.369669+00:00",
+  "baselineSha": "984836431e62ce2ae7199c4e426f01c10cbaea6b",
+  "candidateSha": "07ef7914be202b3f0ba900817d812138a4129f35",
+  "counts": {
+    "PASS": 31,
+    "FAIL": 8,
+    "WARN": 1,
+    "BLOCKED": 13,
+    "NOT_RUN": 1
+  },
+  "matrix": [
+    {
+      "id": "LEGACY_161_APK_PRESENT",
+      "status": "PASS",
+      "detail": "sha256=41772e229ce9a5b7d160f8b11d2085852547085fd6cbf32e9e7c9e21483e9e23 size=124616955 errors=[]"
+    },
+    {
+      "id": "LEGACY_161_PACKAGE_VERSION",
+      "status": "PASS",
+      "detail": "package=com.aitrainer.game versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "LEGACY_161_FIXED_SIGNATURE",
+      "status": "PASS",
+      "detail": "certSha256=3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649 expected=3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649"
+    },
+    {
+      "id": "LEGACY_161_ENERGY4",
+      "status": "PASS",
+      "detail": "hasEnergy4=False expected=False"
+    },
+    {
+      "id": "LEGACY_161_DIRECTOR_PAYLOAD",
+      "status": "PASS",
+      "detail": "hasDirectorClasses=False expected=False"
+    },
+    {
+      "id": "LEGACY_161_INTERNET_PERMISSION",
+      "status": "PASS",
+      "detail": "internet=False expected=False"
+    },
+    {
+      "id": "BASELINE_88_APK_PRESENT",
+      "status": "PASS",
+      "detail": "sha256=4ce8deff7a2e15e90c14ddcde30dcac33f9b32cb487868b83df497759fbfd1ef size=124869340 errors=[]"
+    },
+    {
+      "id": "BASELINE_88_PACKAGE_VERSION",
+      "status": "PASS",
+      "detail": "package=com.aitrainer.game versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "BASELINE_88_FIXED_SIGNATURE",
+      "status": "PASS",
+      "detail": "certSha256=3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649 expected=3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649"
+    },
+    {
+      "id": "BASELINE_88_ENERGY4",
+      "status": "PASS",
+      "detail": "hasEnergy4=True expected=True"
+    },
+    {
+      "id": "BASELINE_88_DIRECTOR_PAYLOAD",
+      "status": "PASS",
+      "detail": "hasDirectorClasses=False expected=False"
+    },
+    {
+      "id": "BASELINE_88_INTERNET_PERMISSION",
+      "status": "PASS",
+      "detail": "internet=False expected=False"
+    },
+    {
+      "id": "CANDIDATE_91_APK_PRESENT",
+      "status": "PASS",
+      "detail": "sha256=c7da7bb9d7b9a13d7b14ad25110296bb18d7548c5dd522bbe80360b57ae37b64 size=124954268 errors=[]"
+    },
+    {
+      "id": "CANDIDATE_91_PACKAGE_VERSION",
+      "status": "PASS",
+      "detail": "package=com.aitrainer.game versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "CANDIDATE_91_FIXED_SIGNATURE",
+      "status": "PASS",
+      "detail": "certSha256=3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649 expected=3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649"
+    },
+    {
+      "id": "CANDIDATE_91_ENERGY4",
+      "status": "PASS",
+      "detail": "hasEnergy4=True expected=True"
+    },
+    {
+      "id": "CANDIDATE_91_DIRECTOR_PAYLOAD",
+      "status": "PASS",
+      "detail": "hasDirectorClasses=True expected=True"
+    },
+    {
+      "id": "CANDIDATE_91_INTERNET_PERMISSION",
+      "status": "PASS",
+      "detail": "internet=True expected=True"
+    },
+    {
+      "id": "RELEASE_VERSION_BUMP",
+      "status": "FAIL",
+      "detail": "candidate still ships versionName 1.6.1 / versionCode 23, same as the published release"
+    },
+    {
+      "id": "RELEASE_ATTACHMENT",
+      "status": "FAIL",
+      "detail": "no new GitHub Release attachment for the director candidate; latest published asset remains v1.6.1"
+    },
+    {
+      "id": "BASELINE_SRC_VERSION_PIN",
+      "status": "PASS",
+      "detail": "versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "BASELINE_SRC_BASELINE_NO_DIRECTOR",
+      "status": "PASS",
+      "detail": "baseline must stay on presets: no director package and no INTERNET permission"
+    },
+    {
+      "id": "BASELINE_SRC_BASELINE_ENERGY4",
+      "status": "PASS",
+      "detail": "merged #88 baseline must ship art/vfx/energy4.png"
+    },
+    {
+      "id": "CANDIDATE_SRC_VERSION_PIN",
+      "status": "PASS",
+      "detail": "versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "CANDIDATE_SRC_DIRECTOR_PACKAGE",
+      "status": "PASS",
+      "detail": "director sources present on candidate SHA"
+    },
+    {
+      "id": "CANDIDATE_SRC_DEFAULT_OFF",
+      "status": "PASS",
+      "detail": "DirectorConfig.enabled defaults to false"
+    },
+    {
+      "id": "CANDIDATE_SRC_COST_WARNING",
+      "status": "PASS",
+      "detail": "settings copy warns that the player pays for their own API"
+    },
+    {
+      "id": "CANDIDATE_SRC_INTERNET_PERMISSION",
+      "status": "PASS",
+      "detail": "candidate declares INTERNET for player API and market lookup"
+    },
+    {
+      "id": "CANDIDATE_SRC_DUAL_LOG_FILES",
+      "status": "PASS",
+      "detail": "run log and error log use separate files"
+    },
+    {
+      "id": "CANDIDATE_SRC_DIALOGUE_NO_ENGINE",
+      "status": "PASS",
+      "detail": "dialogue channel has no registry write path"
+    },
+    {
+      "id": "CANDIDATE_SRC_PLAYER_FIELD_REJECT",
+      "status": "PASS",
+      "detail": "engine rejects player field writes"
+    },
+    {
+      "id": "CANDIDATE_SRC_BATTLE_EVENTS_IN_RUNLOG",
+      "status": "FAIL",
+      "detail": "game loop must write battle start/actions/hits/outcomes into the director run log"
+    },
+    {
+      "id": "CANDIDATE_SRC_STORY_NODE_REGISTRY",
+      "status": "FAIL",
+      "detail": "story registry entries=['story.encounterIntensity']; future nodes/branches required"
+    },
+    {
+      "id": "CANDIDATE_SRC_PLAYER_STATUS_DIALOGUE",
+      "status": "FAIL",
+      "detail": "independent player status/exception query dialogue is required"
+    },
+    {
+      "id": "CANDIDATE_SRC_ENEMY_DIALOGUE_TAKEOVER",
+      "status": "FAIL",
+      "detail": "current talk path is non-quest NPC flavour only; enemy/story battle dialogue takeover is missing"
+    },
+    {
+      "id": "CANDIDATE_SRC_ENEMY_REGISTRY_COVERAGE",
+      "status": "FAIL",
+      "detail": "enemy registry ids=['enemy.ultPeriodTurns', 'enemy.fickleUltChance', 'enemy.capitalThresholdPct', 'enemy.bossHitMultiplier', 'enemy.moveWeight']; ordinary enemies, named bosses and story foes are not listed"
+    },
+    {
+      "id": "CANDIDATE_SRC_MOVE_WEIGHT_STRENGTH",
+      "status": "FAIL",
+      "detail": "moveWeight can be raised for any move id; the registry does not check that the weighted move is stronger"
+    },
+    {
+      "id": "CANDIDATE_SRC_CLEARTEXT_FLAG",
+      "status": "WARN",
+      "detail": "usesCleartextTraffic=true; settings warn on remote plaintext HTTP"
+    },
+    {
+      "id": "UNIT_BASELINE_CORE",
+      "status": "PASS",
+      "detail": "gradle :core:test rc=0 log=/workspace/tools/director_acceptance/out/unit-baseline-core.log"
+    },
+    {
+      "id": "UNIT_CANDIDATE_CORE",
+      "status": "PASS",
+      "detail": "gradle :core:test rc=0 log=/workspace/tools/director_acceptance/out/unit-candidate-core.log"
+    },
+    {
+      "id": "BASELINE_EMU_DEVICE",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "BASELINE_EMU_INSTALL",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "BASELINE_EMU_LAUNCH_SKIP",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "BASELINE_EMU_SETTINGS",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "BASELINE_EMU_SAVE_LOAD",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "BASELINE_EMU_DIRECTOR_DEFAULT_OFF",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "CANDIDATE_EMU_DEVICE",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "CANDIDATE_EMU_INSTALL",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "CANDIDATE_EMU_LAUNCH_SKIP",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "CANDIDATE_EMU_SETTINGS",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "CANDIDATE_EMU_SAVE_LOAD",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "CANDIDATE_EMU_DIRECTOR_DEFAULT_OFF",
+      "status": "BLOCKED",
+      "detail": "no adb device; /dev/kvm=missing"
+    },
+    {
+      "id": "TRUE_DEVICE",
+      "status": "NOT_RUN",
+      "detail": "physical device install, overlay upgrade, frame rate and touch were not tested"
+    },
+    {
+      "id": "DIRECTOR_FAULT_RUNTIME",
+      "status": "BLOCKED",
+      "detail": "offline / bad model / dialogue privilege cases need a live emulator or device plus the mock API"
+    }
+  ]
+}
