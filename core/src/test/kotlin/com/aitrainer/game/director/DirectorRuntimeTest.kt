@@ -236,9 +236,9 @@ class DirectorRuntimeTest {
         )
         assertFalse(runtime.isActive())
         assertEquals(DirectorRunResult.Skipped, runtime.runOnce(now))
-        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss-a"))
+        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss:cursor"))
         assertEquals(1.0, runtime.storyIntensity(now), 0.0)
-        assertNull(runtime.dialogue("boss-a", "Boss", "hello", now))
+        assertNull(runtime.dialogue("boss:cursor", "Boss", "hello", now))
         assertEquals(0, webCalls.get())
         assertEquals(0, apiCalls.get())
 
@@ -250,7 +250,7 @@ class DirectorRuntimeTest {
 
         val dialogueDone = CountDownLatch(1)
         var asyncReply: String? = "unset"
-        assertTrue(runtime.dialogueAsync("boss-a", "Boss", "hello") {
+        assertTrue(runtime.dialogueAsync("boss:cursor", "Boss", "hello") {
             asyncReply = it; dialogueDone.countDown()
         })
         assertTrue(dialogueDone.await(5, TimeUnit.SECONDS))
@@ -263,7 +263,7 @@ class DirectorRuntimeTest {
         capture: ((ApiHttpRequest) -> Unit)? = null
     ): DirectorRuntime {
         val proposal = """{"changes":[""" +
-            """{"entryId":"enemy.fickleUltChance","targetId":"boss-a","from":0.35,"to":0.5},""" +
+            """{"entryId":"enemy.fickleUltChance","targetId":"boss:cursor","from":0.35,"to":0.5},""" +
             """{"entryId":"story.encounterIntensity","from":1,"to":1.5}]}"""
         return DirectorRuntime.create(
             config = usableConfig(),
@@ -279,14 +279,14 @@ class DirectorRuntimeTest {
         var captured: ApiHttpRequest? = null
         val runtime = successfulRuntime { captured = it }
         assertTrue(runtime.isActive())
-        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss-a"))
+        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss:cursor"))
 
         val result = runtime.runOnce(now)
         assertTrue("result=$result", result is DirectorRunResult.Submitted)
         val applied = (result as DirectorRunResult.Submitted).applyResult
         assertTrue("apply=$applied", applied is ApplyResult.Applied)
 
-        assertEquals(0.5f, runtime.paramsFor("boss-a").fickleUltChance)
+        assertEquals(0.5f, runtime.paramsFor("boss:cursor").fickleUltChance)
         assertEquals(1.5, runtime.storyIntensity(now), 0.0)
         // Other enemies stay baseline.
         assertEquals(0.35f, runtime.paramsFor("other").fickleUltChance)
@@ -309,7 +309,7 @@ class DirectorRuntimeTest {
             resolver = publicResolver
         )
         assertTrue(restored.isActive())
-        assertEquals(0.5f, restored.paramsFor("boss-a").fickleUltChance)
+        assertEquals(0.5f, restored.paramsFor("boss:cursor").fickleUltChance)
         assertEquals(1.5, restored.storyIntensity(now), 0.0)
         assertEquals(0, webCalls.get())
         assertEquals(0, apiCalls.get())
@@ -327,7 +327,7 @@ class DirectorRuntimeTest {
         )
         val result = runtime.runOnce(now)
         assertTrue("result=$result", result is DirectorRunResult.Paused)
-        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss-a"))
+        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss:cursor"))
         assertEquals(1.0, runtime.storyIntensity(now), 0.0)
         assertEquals(0, apiCalls.get()) // model never called without fresh market data
     }
@@ -344,7 +344,7 @@ class DirectorRuntimeTest {
             resolver = publicResolver
         )
         val playerText = "a".repeat(500) + "TAILMARKER"
-        val reply = runtime.dialogue("boss-a", "Boss", playerText, now)
+        val reply = runtime.dialogue("boss:cursor", "Boss", playerText, now)
         assertNotNull(reply)
         assertTrue(reply!!.length <= 240)
         assertTrue(reply.startsWith("Hello brave hero"))
@@ -357,7 +357,7 @@ class DirectorRuntimeTest {
         // Dialogue never spends the full run token budget.
         assertTrue(body.contains("\"max_tokens\":${DirectorRuntime.DIALOGUE_MAX_TOKENS}"))
         // Dialogue cannot change game state.
-        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss-a"))
+        assertEquals(EnemyDirectorParams(), runtime.paramsFor("boss:cursor"))
     }
 
     @Test fun dialogueFailureReturnsNullForPresetFallback() {
@@ -368,7 +368,7 @@ class DirectorRuntimeTest {
             apiTransport = apiTransport("nope", status = 500),
             resolver = publicResolver
         )
-        assertNull(httpError.dialogue("boss-a", "Boss", "hello", now))
+        assertNull(httpError.dialogue("boss:cursor", "Boss", "hello", now))
 
         val throwing = DirectorRuntime.create(
             config = usableConfig(),
@@ -377,7 +377,7 @@ class DirectorRuntimeTest {
             apiTransport = ApiTransport { _, _ -> throw RuntimeException("boom") },
             resolver = publicResolver
         )
-        assertNull(throwing.dialogue("boss-a", "Boss", "hello", now))
+        assertNull(throwing.dialogue("boss:cursor", "Boss", "hello", now))
 
         val blank = DirectorRuntime.create(
             config = usableConfig(),
@@ -386,13 +386,13 @@ class DirectorRuntimeTest {
             apiTransport = apiTransport("  \n  "),
             resolver = publicResolver
         )
-        assertNull(blank.dialogue("boss-a", "Boss", "hello", now))
+        assertNull(blank.dialogue("boss:cursor", "Boss", "hello", now))
     }
 
     @Test fun tamperedLogFailsClosed() {
         val runtime = successfulRuntime()
         assertTrue(runtime.runOnce(now) is DirectorRunResult.Submitted)
-        assertEquals(0.5f, runtime.paramsFor("boss-a").fickleUltChance)
+        assertEquals(0.5f, runtime.paramsFor("boss:cursor").fickleUltChance)
 
         val runLogFile = File(storageDir, DirectorRuntime.RUN_LOG_FILE)
         val original = runLogFile.readText()
@@ -417,9 +417,9 @@ class DirectorRuntimeTest {
             (result as DirectorRunResult.Failed).code
         )
         // Persisted strengthened snapshot is ignored: pure baseline.
-        assertEquals(EnemyDirectorParams(), tampered.paramsFor("boss-a"))
+        assertEquals(EnemyDirectorParams(), tampered.paramsFor("boss:cursor"))
         assertEquals(1.0, tampered.storyIntensity(now), 0.0)
-        assertNull(tampered.dialogue("boss-a", "Boss", "hello", now))
+        assertNull(tampered.dialogue("boss:cursor", "Boss", "hello", now))
         assertEquals(0, webCalls.get())
         assertEquals(0, apiCalls.get())
     }
@@ -441,20 +441,20 @@ class DirectorRuntimeTest {
         val done = CountDownLatch(1)
         var reply: String? = null
         var callbackThread: String? = null
-        assertTrue(runtime.dialogueAsync("boss-a", "Boss", "hello") {
+        assertTrue(runtime.dialogueAsync("boss:cursor", "Boss", "hello") {
             reply = it
             callbackThread = Thread.currentThread().name
             done.countDown()
         })
         assertTrue(entered.await(5, TimeUnit.SECONDS))
-        assertFalse(runtime.dialogueAsync("boss-a", "Boss", "again") { })
+        assertFalse(runtime.dialogueAsync("boss:cursor", "Boss", "again") { })
         release.countDown()
         assertTrue(done.await(5, TimeUnit.SECONDS))
         assertEquals("In character.", reply)
         assertEquals("director-dialogue", callbackThread)
         // Flight flag cleared after completion: a new call is accepted.
         val done2 = CountDownLatch(1)
-        assertTrue(runtime.dialogueAsync("boss-a", "Boss", "hello") { done2.countDown() })
+        assertTrue(runtime.dialogueAsync("boss:cursor", "Boss", "hello") { done2.countDown() })
         assertTrue(done2.await(5, TimeUnit.SECONDS))
     }
 

@@ -49,6 +49,9 @@ class FileRegistryCommitter(private val file: File) : RegistryCommitter {
                 require(key.none { it == '\n' || it == '=' }) { "invalid registry key" }
                 append(key).append('=').append(value).append('\n')
             }
+            for (node in snapshot.storyNodes) {
+                append("storyNode=").append(StoryNodeJson.encode(node)).append('\n')
+            }
         }
         FileOutputStream(tmp).use { out ->
             out.write(text.toByteArray(Charsets.UTF_8))
@@ -71,13 +74,21 @@ class FileRegistryCommitter(private val file: File) : RegistryCommitter {
                     ?.substringAfter('=')?.toLongOrNull() ?: return null
                 if (version < 0) return null
                 val values = mutableMapOf<String, Double>()
+                val storyNodes = mutableListOf<StoryNode>()
                 for (line in lines.drop(1)) {
+                    if (line.startsWith("storyNode=")) {
+                        // JSON payload may itself contain '='; split once.
+                        val node = StoryNodeJson.decodeText(line.removePrefix("storyNode="))
+                            ?: return null
+                        storyNodes += node
+                        continue
+                    }
                     val key = line.substringBefore('=', "")
                     val value = line.substringAfter('=', "").toDoubleOrNull() ?: return null
                     if (key.isBlank() || !value.isFinite()) return null
                     values[key] = value
                 }
-                RegistrySnapshot(version, values)
+                RegistrySnapshot(version, values, storyNodes)
             } catch (e: Exception) {
                 null
             }

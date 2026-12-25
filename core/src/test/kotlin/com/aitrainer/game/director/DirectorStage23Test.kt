@@ -116,7 +116,7 @@ class DirectorStage23Test {
 
     @Test fun modelProposalAppliesOnlyThroughEngine() {
         val proposal =
-            """{"changes":[{"entryId":"enemy.fickleUltChance","targetId":"boss-a","from":0.35,"to":0.5}]}"""
+            """{"changes":[{"entryId":"enemy.fickleUltChance","targetId":"boss:cursor","from":0.35,"to":0.5}]}"""
         val (orch, engine) = orchestrator(usableConfig(), "<p>market</p>", proposal)
         val result = orch.runOnce(now)
         assertTrue(result is DirectorRunResult.Submitted)
@@ -126,7 +126,7 @@ class DirectorStage23Test {
 
     @Test fun weakeningAndPlayerProposalsRejectedWhole() {
         val weaken =
-            """{"changes":[{"entryId":"enemy.fickleUltChance","targetId":"boss-a","from":0.35,"to":0.2}]}"""
+            """{"changes":[{"entryId":"enemy.fickleUltChance","targetId":"boss:cursor","from":0.35,"to":0.2}]}"""
         val (orch1, engine1) = orchestrator(usableConfig(), "<p>market</p>", weaken)
         val r1 = orch1.runOnce(now) as DirectorRunResult.Submitted
         assertTrue(r1.applyResult is ApplyResult.Rejected)
@@ -220,21 +220,21 @@ class DirectorStage23Test {
         val registry = DirectorRegistry.default()
         assertEquals(
             EnemyDirectorParams(),
-            DirectorBattleAdapter.paramsFor(registry, null, "boss-a")
+            DirectorBattleAdapter.paramsFor(registry, null, "boss:cursor")
         )
         val hostile = RegistrySnapshot(
             9L,
             mapOf(
-                "enemy.ultPeriodTurns:boss-a" to 99.0, // weaker than baseline: clamped to 3
-                "enemy.bossHitMultiplier:boss-a" to 0.1, // clamped to 1.0
-                "enemy.moveWeight:boss-a:slam" to 3.0
+                "enemy.ultPeriodTurns:boss:cursor" to 99.0, // weaker than baseline: clamped to 3
+                "enemy.bossHitMultiplier:boss:cursor" to 0.1, // clamped to 1.0
+                "enemy.moveWeight:boss:cursor:cursor_agent" to 3.0
             )
         )
-        val params = DirectorBattleAdapter.paramsFor(registry, hostile, "boss-a")
+        val params = DirectorBattleAdapter.paramsFor(registry, hostile, "boss:cursor")
         assertEquals(3, params.ultPeriodTurns)
         assertEquals(1f, params.bossHitMultiplier)
-        assertEquals(3f, params.weightOf("slam"))
-        assertEquals(1f, params.weightOf("hit"))
+        assertEquals(3f, params.weightOf("cursor_agent"))
+        assertEquals(1f, params.weightOf("cursor_tab"))
     }
 
     @Test fun storyMissingModuleLogsErrorAndUsesBaseline() {

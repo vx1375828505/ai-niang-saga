@@ -19,6 +19,12 @@ enum class LogKind {
     ENGINE_STARTED,
     MARKET_QUERY_OK,
     STORY_APPLIED,
+    BATTLE_STARTED,
+    BATTLE_ACTION,
+    BATTLE_TURN,
+    BATTLE_ENDED,
+    STORY_PROGRESS,
+    STORY_NODE_SHOWN,
 
     // ErrorLog
     CHANGESET_REJECTED,
@@ -215,7 +221,9 @@ abstract class DirectorLog(
 class RunLog(sink: DirectorLogSink? = null) : DirectorLog(
     setOf(
         LogKind.CHANGESET_APPLIED, LogKind.CHANGESET_PAUSED, LogKind.ENGINE_STARTED,
-        LogKind.MARKET_QUERY_OK, LogKind.STORY_APPLIED
+        LogKind.MARKET_QUERY_OK, LogKind.STORY_APPLIED,
+        LogKind.BATTLE_STARTED, LogKind.BATTLE_ACTION, LogKind.BATTLE_TURN,
+        LogKind.BATTLE_ENDED, LogKind.STORY_PROGRESS, LogKind.STORY_NODE_SHOWN
     ),
     sink
 )

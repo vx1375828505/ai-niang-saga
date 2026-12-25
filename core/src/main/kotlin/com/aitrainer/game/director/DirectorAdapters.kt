@@ -38,7 +38,17 @@ object DirectorBattleAdapter {
                 .takeIf { it.isFinite() }?.roundToInt()?.coerceIn(20, 50) ?: 20,
             bossHitMultiplier = value("enemy.bossHitMultiplier", enemyUnitId)
                 .takeIf { it.isFinite() }?.toFloat()?.coerceIn(1f, 2f) ?: 1f,
-            moveWeights = weights
+            moveWeights = weights,
+            hpMul = value("enemy.hpMul", enemyUnitId)
+                .takeIf { it.isFinite() }?.toFloat()?.coerceIn(1f, 1.5f) ?: 1f,
+            atkMul = value("enemy.atkMul", enemyUnitId)
+                .takeIf { it.isFinite() }?.toFloat()?.coerceIn(1f, 1.5f) ?: 1f,
+            defMul = value("enemy.defMul", enemyUnitId)
+                .takeIf { it.isFinite() }?.toFloat()?.coerceIn(1f, 1.5f) ?: 1f,
+            ultPowerMul = value("enemy.ultPowerMul", enemyUnitId)
+                .takeIf { it.isFinite() }?.toFloat()?.coerceIn(1f, 1.3f) ?: 1f,
+            healMul = value("enemy.healMul", enemyUnitId)
+                .takeIf { it.isFinite() }?.toFloat()?.coerceIn(1f, 2f) ?: 1f
         )
     }
 }

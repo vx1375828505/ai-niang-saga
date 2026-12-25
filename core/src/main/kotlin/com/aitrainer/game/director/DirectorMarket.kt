@@ -20,7 +20,9 @@ data class OfficialSource(val sourceId: String, val url: String)
 data class MarketObservation(
     val ref: MarketSourceRef,
     /** Truncated plain-text excerpt, untrusted data for the model prompt. */
-    val excerpt: String
+    val excerpt: String,
+    /** Official source URL the excerpt was fetched from. */
+    val url: String = ""
 )
 
 sealed class MarketQueryResult {
@@ -42,6 +44,13 @@ class MarketGateState : MarketGate {
         private set
 
     override fun status(): MarketGateStatus = current
+
+    /** Only sources actually fetched (id + observation time) are known. */
+    override fun isKnownSource(ref: MarketSourceRef): Boolean =
+        lastObservations.any {
+            it.ref.sourceId == ref.sourceId &&
+                it.ref.observedAtEpochMs == ref.observedAtEpochMs
+        }
 
     internal fun open(observations: List<MarketObservation>) {
         lastObservations = observations
@@ -67,6 +76,10 @@ class MarketQueryDriver(
      * source reference and the run log.
      */
     fun query(nowEpochMs: Long): MarketQueryResult {
+        // Per-source observation time = query start + real elapsed
+        // fetch time, so source+time stay truthful under both the
+        // production clock and injected test timestamps.
+        val startNanos = System.nanoTime()
         val observations = mutableListOf<MarketObservation>()
         val failed = mutableListOf<String>()
         for (source in sources) {
@@ -77,7 +90,12 @@ class MarketQueryDriver(
                         failed += source.sourceId
                     } else {
                         observations += MarketObservation(
-                            MarketSourceRef(source.sourceId, nowEpochMs), excerpt
+                            MarketSourceRef(
+                                source.sourceId,
+                                nowEpochMs + (System.nanoTime() - startNanos) / 1_000_000L
+                            ),
+                            excerpt,
+                            source.url
                         )
                     }
                 }
@@ -95,7 +113,17 @@ class MarketQueryDriver(
         } else {
             gate.open(observations)
             for (obs in observations) {
-                runLog.append(LogKind.MARKET_QUERY_OK, obs.ref.sourceId, nowEpochMs)
+                // Source + observation time, auditable in the RunLog.
+                runLog.append(
+                    LogKind.MARKET_QUERY_OK,
+                    obs.ref.sourceId + ":" + obs.ref.observedAtEpochMs,
+                    nowEpochMs
+                )
+            }
+            if (failed.isNotEmpty()) {
+                errorLog.append(
+                    LogKind.MARKET_QUERY_FAILED, failed.joinToString(","), nowEpochMs
+                )
             }
             MarketQueryResult.Fresh(observations)
         }

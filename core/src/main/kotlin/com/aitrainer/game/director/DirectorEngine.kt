@@ -47,7 +47,9 @@ data class ChangeSet(
     val baseRegistryVersion: Long,
     val changes: List<ParamChange>,
     val marketSource: MarketSourceRef?,
-    val basis: DecisionBasis = DecisionBasis.MARKET
+    val basis: DecisionBasis = DecisionBasis.MARKET,
+    /** New future story nodes to add (validated by StoryNodeValidator). */
+    val storyNodes: List<StoryNode> = emptyList()
 )
 
 /** 校验/拒绝原因代码（进日志的只有代码，不含自由文本）。 */
@@ -66,7 +68,13 @@ enum class RejectCode {
     MARKET_QUERY_FAILED,
     LOCAL_LOG_ONLY_FORBIDDEN,
     REGISTRY_INVALID,
-    COMMIT_FAILED
+    COMMIT_FAILED,
+    UNKNOWN_ENEMY,
+    UNKNOWN_MOVE,
+    PARAM_NOT_APPLICABLE,
+    MARKET_SOURCE_UNKNOWN,
+    STORY_NODE_INVALID,
+    STORY_TRIGGER_PAST
 }
 
 data class ChangeIssue(val code: RejectCode, val entryId: String? = null)
@@ -78,6 +86,8 @@ data class AuditRecord(
     val toVersion: Long,
     val appliedEntryIds: List<String>,
     val skippedEntryIds: List<String>,
+    val appliedStoryNodeIds: List<String> = emptyList(),
+    val skippedStoryNodeIds: List<String> = emptyList(),
     val marketSourceId: String,
     val tsEpochMs: Long
 )
@@ -101,6 +111,14 @@ enum class MarketGateStatus { OPEN, QUERY_FAILED }
 /** 市场门状态提供者，由接线层用真实市场查询结果驱动；本包不做网络/行情查询。 */
 fun interface MarketGate {
     fun status(): MarketGateStatus
+
+    /**
+     * True only when [ref] is a source this gate actually observed
+     * (id + observation time). The production gate (MarketGateState)
+     * checks its fetched observations, so a fabricated source id or
+     * timestamp cannot open the market gate. Test gates may accept all.
+     */
+    fun isKnownSource(ref: MarketSourceRef): Boolean = true
 }
 
 /**
@@ -173,12 +191,13 @@ object RegistryValidator {
         registry: DirectorRegistry,
         current: RegistrySnapshot,
         changeSet: ChangeSet,
-        availableStoryModules: Set<String>
+        availableStoryModules: Set<String>,
+        catalog: DirectorEnemyCatalog = DirectorEnemyCatalog.default()
     ): Pair<List<ChangeIssue>, List<ParamChange>> {
         val issues = mutableListOf<ChangeIssue>()
         val skipped = mutableListOf<ParamChange>()
 
-        if (changeSet.changes.isEmpty()) {
+        if (changeSet.changes.isEmpty() && changeSet.storyNodes.isEmpty()) {
             issues += ChangeIssue(RejectCode.EMPTY_CHANGESET)
             return issues to skipped
         }
@@ -208,6 +227,60 @@ object RegistryValidator {
             if (entry.isTemplate && change.targetId.isNullOrBlank()) {
                 issues += ChangeIssue(RejectCode.MISSING_TARGET, change.entryId)
                 continue
+            }
+            // Legal enemy/move ids + applicability + moveWeight direction.
+            if (entry.unitKind == UnitKind.ENEMY) {
+                val target = change.targetId!!
+                if (entry.id == "enemy.moveWeight") {
+                    // targetId = "<canonicalEnemyId>:<moveId>"; canonical
+                    // ids themselves contain one colon.
+                    val enemyId = target.split(':').take(2).joinToString(":")
+                    val moveId = target.removePrefix(enemyId + ":")
+                    val enemy = catalog.enemy(enemyId)
+                    if (enemy == null || moveId.isEmpty() || moveId.contains(':')) {
+                        issues += ChangeIssue(RejectCode.UNKNOWN_ENEMY, change.entryId)
+                        continue
+                    }
+                    val move = enemy.move(moveId)
+                    if (move == null) {
+                        issues += ChangeIssue(RejectCode.UNKNOWN_MOVE, change.entryId)
+                        continue
+                    }
+                    if (!catalog.isApplicable(entry.id, enemy) || !move.inRandomPool) {
+                        // Weighting a heal/guard/miss/ult/signature move
+                        // never strengthens: it is outside the random
+                        // pool or dilutes damaging moves.
+                        issues += ChangeIssue(RejectCode.PARAM_NOT_APPLICABLE, change.entryId)
+                        continue
+                    }
+                    // Strength direction: raising this move's weight
+                    // must not lower the pool's expected power.
+                    val pool = enemy.poolMoves
+                    fun expectedPower(weightOf: (MoveDef) -> Double): Double {
+                        val totalWeight = pool.sumOf { weightOf(it) }
+                        return pool.sumOf { weightOf(it) * it.power } / totalWeight
+                    }
+                    fun currentWeight(m: MoveDef): Double =
+                        current.values[entry.valueKey(enemyId + ":" + m.id)] ?: entry.baseline
+                    val before = expectedPower { currentWeight(it) }
+                    val after = expectedPower {
+                        if (it.id == moveId) change.to else currentWeight(it)
+                    }
+                    if (after < before - ParamEntry.EPS) {
+                        issues += ChangeIssue(RejectCode.WEAKENING_FORBIDDEN, change.entryId)
+                        continue
+                    }
+                } else {
+                    val enemy = catalog.enemy(target)
+                    if (enemy == null) {
+                        issues += ChangeIssue(RejectCode.UNKNOWN_ENEMY, change.entryId)
+                        continue
+                    }
+                    if (!catalog.isApplicable(entry.id, enemy)) {
+                        issues += ChangeIssue(RejectCode.PARAM_NOT_APPLICABLE, change.entryId)
+                        continue
+                    }
+                }
             }
             val key = entry.valueKey(change.targetId)
             if (!seenKeys.add(key)) {
@@ -253,8 +326,19 @@ class DirectorEngine(
     private val committer: RegistryCommitter = RegistryCommitter { },
     val runLog: RunLog = RunLog(),
     val errorLog: ErrorLog = ErrorLog(),
-    initialSnapshot: RegistrySnapshot? = null
+    initialSnapshot: RegistrySnapshot? = null,
+    private val enemyCatalog: DirectorEnemyCatalog = DirectorEnemyCatalog.default(),
+    private val availableNodeModules: Set<String> = DirectorStoryModules.AVAILABLE
 ) {
+    /** Player's current Story.QUESTS index; story nodes must trigger in the future. */
+    @Volatile
+    var currentQuestIndex: Int = 0
+        private set
+
+    fun setStoryProgress(questIndex: Int) {
+        currentQuestIndex = questIndex.coerceAtLeast(0)
+    }
+
     private var current: RegistrySnapshot = initialSnapshot ?: registry.baselineSnapshot()
 
     init {
@@ -281,9 +365,17 @@ class DirectorEngine(
             return ApplyResult.Paused(code)
         }
 
-        val (issues, skipped) = RegistryValidator.validateChangeSet(
-            registry, current, changeSet, availableStoryModules
+        val (paramIssues, skipped) = RegistryValidator.validateChangeSet(
+            registry, current, changeSet, availableStoryModules, enemyCatalog
         )
+        val storyOutcome = StoryNodeValidator.validate(
+            nodes = changeSet.storyNodes,
+            existingNodeIds = current.storyNodes.map { it.nodeId }.toSet(),
+            catalog = enemyCatalog,
+            availableModules = availableNodeModules,
+            currentQuestIndex = currentQuestIndex
+        )
+        val issues = paramIssues + storyOutcome.hardIssues
         if (issues.isNotEmpty()) {
             // 原子性：整集拒绝，当前快照原封不动。
             errorLog.append(
@@ -300,6 +392,17 @@ class DirectorEngine(
                 LogKind.STORY_MODULE_MISSING, skip.entryId, nowEpochMs, changeSet.id, current.version
             )
         }
+        // Missing art/frontend/backend dependencies: one ErrorLog line
+        // per missing module, node skipped, preset story continues.
+        for ((node, missing) in storyOutcome.skipped) {
+            for (dependency in missing) {
+                errorLog.append(
+                    LogKind.STORY_MODULE_MISSING,
+                    node.nodeId + ":" + dependency,
+                    nowEpochMs, changeSet.id, current.version
+                )
+            }
+        }
 
         val previous = current
         val applied = changeSet.changes.filter { it !in skipped }
@@ -308,7 +411,10 @@ class DirectorEngine(
             val entry = registry.entry(change.entryId)!!
             newValues[entry.valueKey(change.targetId)] = change.to
         }
-        val next = RegistrySnapshot(previous.version + 1, newValues.toMap())
+        val next = RegistrySnapshot(
+            previous.version + 1, newValues.toMap(),
+            previous.storyNodes + storyOutcome.accepted
+        )
 
         // 提交；失败则回滚到上一快照（内存状态从未切换，钩子侧尽力恢复）。
         try {
@@ -329,14 +435,20 @@ class DirectorEngine(
             toVersion = next.version,
             appliedEntryIds = applied.map { it.entryId },
             skippedEntryIds = skipped.map { it.entryId },
+            appliedStoryNodeIds = storyOutcome.accepted.map { it.nodeId },
+            skippedStoryNodeIds = storyOutcome.skipped.map { it.first.nodeId },
             marketSourceId = changeSet.marketSource!!.sourceId,
             tsEpochMs = nowEpochMs
         )
         runLog.append(
             LogKind.CHANGESET_APPLIED,
-            audit.appliedEntryIds.joinToString(",").ifEmpty { "NONE" },
+            (audit.appliedEntryIds + audit.appliedStoryNodeIds)
+                .joinToString(",").ifEmpty { "NONE" },
             nowEpochMs, changeSet.id, next.version
         )
+        for (nodeId in audit.appliedStoryNodeIds) {
+            runLog.append(LogKind.STORY_APPLIED, nodeId, nowEpochMs, changeSet.id, next.version)
+        }
         return ApplyResult.Applied(next, audit)
     }
 
@@ -349,6 +461,7 @@ class DirectorEngine(
             return RejectCode.MARKET_QUERY_FAILED
         }
         val source = changeSet.marketSource ?: return RejectCode.MARKET_SOURCE_MISSING
+        if (!marketGate.isKnownSource(source)) return RejectCode.MARKET_SOURCE_UNKNOWN
         val age = nowEpochMs - source.observedAtEpochMs
         // 未来时间戳同样视为不新鲜（时钟异常/伪造）。
         if (age < 0 || age > config.marketFreshnessMs) return RejectCode.MARKET_SOURCE_STALE

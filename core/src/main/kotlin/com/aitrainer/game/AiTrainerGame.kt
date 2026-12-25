@@ -33,7 +33,11 @@ import com.aitrainer.game.director.DirectorConfig
 import com.aitrainer.game.director.DirectorHost
 import com.aitrainer.game.director.DirectorRunResult
 import com.aitrainer.game.director.DirectorRuntime
+import com.aitrainer.game.director.DirectorEnemyCatalog
 import com.aitrainer.game.director.DirectorSettings
+import com.aitrainer.game.director.StoryNode
+import com.aitrainer.game.director.StoryTrigger
+import com.aitrainer.game.director.StoryTriggerType
 import com.aitrainer.game.director.PinnedApiTransport
 import com.aitrainer.game.director.PinnedWebTransport
 import com.aitrainer.game.battle.BattleResult
@@ -466,6 +470,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         rebuildPlayerLook()
 
         loadProgress()
+        directorRuntime?.setStoryProgress(questIdx)
         if (playerName.isBlank()) {
             scene = "CREATE"
             message = t("msg.welcomeNew")
@@ -802,6 +807,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var directorHasCredential = false
     private var lastDirectorAutoRunMs = 0L
     private var activeDirectorParams = EnemyDirectorParams()
+    private var activeDirectorEnemyId = ""
+    private var directorBattleSeq = 0
+    private var pendingDirectorTrigger: StoryTrigger? = null
     private var musicVolume = AudioLevels.MUSIC_DEFAULT
     private var effectsVolume = AudioLevels.EFFECTS_DEFAULT
     private var effectsOn = true
@@ -1123,7 +1131,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             saveDirectorConfig()
             rebuildButtons()
         }
-        action(18,188,234,36,t("director.runNow"),2) { runDirectorNow() }
+        action(18,188,150,36,t("director.runNow"),2) { runDirectorNow() }
+        action(174,188,78,36,t("director.ask"),0) { directorAsk() }
         action(18,17,234,40,t("btn.back"),2) {
             directorPage = false
             notice = ""
@@ -1185,6 +1194,104 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 rebuildButtons()
             }
         }
+    }
+
+    /**
+     * 独立玩家询问入口（stage5 gap）：在导演设置页直接问状态/异常，
+     * 不依赖撞 NPC。对话零写入；模型失败时用只读状态摘要兜底。
+     */
+    private fun directorAsk() {
+        val runtime = directorRuntime
+        val host = directorHost
+        if (runtime == null || host == null) {
+            notice = t("director.unavailable")
+            rebuildButtons()
+            return
+        }
+        host.promptText(t("director.askPrompt"), t("director.askHint"), "", false) { text ->
+            val line = text?.trim().orEmpty()
+            if (line.isEmpty()) return@promptText
+            notice = t("director.askThinking")
+            rebuildButtons()
+            val started = runtime.playerQueryAsync(line) { reply ->
+                Gdx.app.postRunnable {
+                    notice = reply ?: directorStatusText()
+                    rebuildButtons()
+                }
+            }
+            if (!started) {
+                notice = directorStatusText()
+                rebuildButtons()
+            }
+        }
+    }
+
+    /** 模型不可用时的确定性状态/异常摘要（只读，不写任何状态）。 */
+    private fun directorStatusText(): String {
+        val st = directorRuntime?.statusSummary() ?: return t("director.unavailable")
+        val base = t(
+            "director.statusSummary", st.registryVersion, st.battlesStarted,
+            st.wins, st.losses, st.pendingStoryNodes
+        )
+        val errors = if (st.recentErrorCodes.isEmpty()) t("director.noAnomaly")
+            else t("director.anomaly", st.recentErrorCodes.joinToString(","))
+        return base + "\n" + errors
+    }
+
+    /**
+     * 导演新增剧情节点的呈现：只有对话/选择，绝不发奖励、不解锁、
+     * 不推进主线（正常解锁与奖励路径完全不变）。呈现后记 RunLog 防重播。
+     */
+    private fun presentDirectorNodes(trigger: StoryTrigger) {
+        val runtime = directorRuntime ?: return
+        val nodes = runtime.pendingStoryNodes(trigger)
+        if (nodes.isEmpty()) return
+        val steps = mutableListOf<Step>()
+        for (node in nodes) {
+            runtime.markStoryNodeShown(node.nodeId, System.currentTimeMillis())
+            steps += directorNodeSteps(node)
+        }
+        val wasRunning = questRunning
+        questRunning = true
+        pushFront(steps)
+        // Inside a running script the outer nextStep loop picks these
+        // up; only kick the script when nothing else is driving it.
+        if (!wasRunning && talk == null && choice == null && scene == "MAP") nextStep()
+    }
+
+    private fun directorNodeSteps(node: StoryNode): List<Step> {
+        val steps = mutableListOf<Step>()
+        for (line in node.lines) {
+            val speaker = line.speakerId
+            steps += Step.Talk(
+                { directorSpeakerName(speaker) },
+                if (speaker in cards) speaker else null
+            ) { line.text }
+        }
+        if (node.branches.isNotEmpty()) {
+            steps += Step.Choose(
+                { directorSpeakerName(node.actors.first()) },
+                node.actors.firstOrNull { it in cards },
+                { t("director.branchPrompt") },
+                node.branches.indices.map { i -> { t("director.branchOption", i + 1) } }
+            ) { pick ->
+                val nextId = node.branches.getOrNull(pick)?.nextNodeId
+                val next = nextId?.let { directorRuntime?.storyNodeById(it) }
+                if (next != null) {
+                    directorRuntime?.markStoryNodeShown(next.nodeId, System.currentTimeMillis())
+                    pushFront(directorNodeSteps(next))
+                }
+            }
+        }
+        return steps
+    }
+
+    private fun directorSpeakerName(id: String): String = when (id) {
+        "narrator" -> narrator()
+        "chief" -> chief()
+        "rival" -> t("npc.rival")
+        "player" -> playerName
+        else -> cardName(id)
     }
 
     private fun rebuildPlayerLook() {
@@ -1621,6 +1728,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 过了一段主线：全队升 2 级、体力回满、饮料补满，进入下一段 */
     private fun completeQuest() {
+        val completedQuest = curQuest()
         val oldEra = era()
         val prevTeamLv = teamLv
         teamLv += Story.LV_PER_QUEST
@@ -1633,6 +1741,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         oldBench.forEach { bench.add(mkUnit(it.def.id, teamLv)) }
         drinks = Story.DRINKS
         questIdx++
+        // AI 导演：真实剧情进度进 RunLog；未来节点只呈现对话，不改奖励/解锁。
+        if (completedQuest != null) {
+            directorRuntime?.recordStoryProgress(
+                completedQuest.id, questIdx, System.currentTimeMillis()
+            )
+            presentDirectorNodes(
+                StoryTrigger(StoryTriggerType.STORY_PROGRESS, completedQuest.id)
+            )
+        }
         world = world.reconcile(questIdx, ownedIds())
         saveProgress()
         val next = curQuest()
@@ -1667,8 +1784,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     // ==================== 战斗（剧情战：不能抓，赢了接着走剧本） ====================
 
     private fun startStoryFight(s: Step.Fight) {
-        // AI 导演：战斗开始时注入该敌方的导演参数（未配置/未启用 = 基线，零变化）。
-        activeDirectorParams = directorRuntime?.paramsFor(s.foe) ?: EnemyDirectorParams()
+        // AI 导演：按合法目录的 canonical id 注入该敌方参数（未配置 = 基线）。
+        val directorBossNode = s.bossNodeId
+            ?: s.event?.let { ev -> AiBosses.ALL.firstOrNull { it.storyQuest == ev }?.nodeId }
+        activeDirectorEnemyId = DirectorEnemyCatalog.canonicalId(directorBossNode, s.foe)
+        activeDirectorParams = directorRuntime?.paramsFor(activeDirectorEnemyId)
+            ?: EnemyDirectorParams()
+        directorBattleSeq++
         if (party.isEmpty()) party.add(mkUnit(starter.ifBlank { "doubao" }, teamLv))
         // 倒下的先扶起来一半体力（照网页版）
         party.forEach {
@@ -1706,6 +1828,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             activeBossHit = 0
             activeBossAtk0 = 0
             activeBossCapital = -1
+        }
+        // AI 导演数值倍率：只增强敌方 hp/atk/def（基线 1.0 = 原样）。
+        foe?.let { f ->
+            val hpMax = (f.hpMax * activeDirectorParams.hpMul).roundToInt().coerceAtLeast(1)
+            val atk = (f.atk * activeDirectorParams.atkMul).roundToInt().coerceAtLeast(1)
+            foe = f.copy(
+                hp = hpMax, hpMax = hpMax, atk = atk, atk0 = atk,
+                df = (f.df * activeDirectorParams.defMul).roundToInt().coerceAtLeast(1)
+            )
+            if (activeBossHit > 0) activeBossAtk0 = atk
         }
         boss = s.boss
         sideFight = s.side
@@ -1755,6 +1887,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         party.getOrNull(activeIdx)?.let { preloadActorAudio(it.def.id) }
         preloadActorAudio(foeVfxActor)
         message = s.intro()
+        // AI 导演：真实战斗开始进 RunLog，决策时读回。
+        directorRuntime?.recordBattleStarted(
+            activeDirectorEnemyId, s.event, System.currentTimeMillis()
+        )
+        // 敌对剧情对话接管：Boss 开场白可由模型改写，失败保留预设句，零写入。
+        if (boss != null || activeBossNodeId != null) {
+            val seq = directorBattleSeq
+            val enemyId = activeDirectorEnemyId
+            val foeName = foeTitleOverride ?: foe?.let { name(it) } ?: s.foe
+            directorRuntime?.hostileDialogueAsync(enemyId, foeName, message) { line ->
+                if (line != null) Gdx.app.postRunnable {
+                    if (seq == directorBattleSeq && scene == "BATTLE") {
+                        message = line
+                        rebuildButtons()
+                    }
+                }
+            }
+        }
         rebuildButtons()
         updateMusic()
     }
@@ -2037,6 +2187,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (me.status == "ban") {
             val sheet = SkillSheet.from(id, sk, battleQuote(id, sk.id), market.effort)
             val (r, after) = engine().settleMove(battleState(), BattleEngine.PlayerMove(sheet), remaining())
+            directorRuntime?.recordBattleTurn(r, System.currentTimeMillis())
             showBeats(r, requireNotNull(r.playerCast).castId, Phase.START)
             message = t("mech.banned", name(me))
             playReply(r, after)
@@ -2050,6 +2201,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val sheet = SkillSheet.from(id, sk, q, market.effort)
         val (r, after) = engine().settleMove(battleState(),
             BattleEngine.PlayerMove(sheet, batchOrder?.times, batchOrder?.fee, tactic), remaining())
+        directorRuntime?.recordBattleTurn(r, System.currentTimeMillis())
         val c = requireNotNull(r.playerCast)
         val charge = requireNotNull(c.charge)
         val amount = charge.amountNanoUsd
@@ -2061,6 +2213,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         fraction %= Market.USD
         saveProgress()
         if (r.outcome == Outcome.BUDGET_END || totalSpend >= budgetCap) {
+            directorRuntime?.recordBattleEnded(
+                activeDirectorEnemyId, "BUDGET", turn + 1, System.currentTimeMillis()
+            )
             triggerEnd(t("end.cardDeclined", playerName, bill()))
             return
         }
@@ -2238,6 +2393,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         saveProgress()
         val (r, after) = engine().settleReply(battleState())
+        directorRuntime?.recordBattleTurn(r, System.currentTimeMillis())
         playReply(r, after)
     }
 
@@ -2288,6 +2444,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         record.win(medal)
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = true)
         saveProgress()
+        directorRuntime?.recordBattleEnded(
+            activeDirectorEnemyId, "WIN", turn + 1, System.currentTimeMillis()
+        )
+        pendingDirectorTrigger =
+            StoryTrigger(StoryTriggerType.BATTLE_WIN, activeDirectorEnemyId)
         leaveBattle()
         val beast = Wild.byId[target.def.id]
         if (zoneId != null || (beast != null && script.isEmpty())) {
@@ -2333,6 +2494,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 输了或者撤退：这段主线不算过，回地图；Boss 战加 10% 并全队满血 */
     private fun storyLose(msg: String, showBanner: Boolean = true) {
+        directorRuntime?.recordBattleEnded(
+            activeDirectorEnemyId, if (showBanner) "LOSS" else "RETREAT",
+            turn + 1, System.currentTimeMillis()
+        )
+        pendingDirectorTrigger =
+            StoryTrigger(StoryTriggerType.BATTLE_LOSE, activeDirectorEnemyId)
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = false)
         val lostBossNode = activeBossNodeId
         if (lostBossNode != null) {
@@ -2347,7 +2514,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         questRunning = false
         val l = currentLayout()
         if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null) py += 1
-        leaveBattle()
+        // Defer director nodes until after the defeat banner is set,
+        // so the banner does not overwrite the node's first line.
+        leaveBattle(deferDirectorNodes = true)
         val loseMsg = if (lostBossNode != null) {
             val bDef = AiBosses.of(lostBossNode)
             if (bDef != null) {
@@ -2361,13 +2530,30 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             talkT = 0f
             rebuildButtons()
         }
+        presentPendingDirectorNodes()
+        if (!showBanner && talk == null && choice == null) nextStep()
         saveProgress()
     }
 
-    private fun leaveBattle() {
+    /** 导演剧情节点（胜/负/手动/区域触发）：只呈现对话，奖励路径不变。 */
+    private fun presentPendingDirectorNodes() {
+        pendingDirectorTrigger?.let { trigger ->
+            pendingDirectorTrigger = null
+            presentDirectorNodes(trigger)
+        }
+        presentDirectorNodes(StoryTrigger(StoryTriggerType.MANUAL))
+        presentDirectorNodes(
+            StoryTrigger(StoryTriggerType.ENTER_AREA, world.currentMapId)
+        )
+    }
+
+    private fun leaveBattle(deferDirectorNodes: Boolean = false) {
         moment = null
         scene = "MAP"
+        directorBattleSeq++
         activeDirectorParams = EnemyDirectorParams()
+        activeDirectorEnemyId = ""
+        if (!deferDirectorNodes) presentPendingDirectorNodes()
         maybeAutoRunDirector()
         foe = null
         boss = null

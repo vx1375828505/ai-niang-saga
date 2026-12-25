@@ -50,16 +50,16 @@ class DirectorEngineTest {
         val result = e.applyChangeSet(
             changeSet(
                 changes = listOf(
-                    ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50),
-                    ParamChange("enemy.ultPeriodTurns", "boss-a", 3.0, 2.0)
+                    ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50),
+                    ParamChange("enemy.ultPeriodTurns", "boss:cursor", 3.0, 2.0)
                 )
             ), now
         )
         assertTrue(result is ApplyResult.Applied)
         val applied = result as ApplyResult.Applied
         assertEquals(1L, applied.snapshot.version)
-        assertEquals(0.50, applied.snapshot.values["enemy.fickleUltChance:boss-a"]!!, 0.0)
-        assertEquals(2.0, applied.snapshot.values["enemy.ultPeriodTurns:boss-a"]!!, 0.0)
+        assertEquals(0.50, applied.snapshot.values["enemy.fickleUltChance:boss:cursor"]!!, 0.0)
+        assertEquals(2.0, applied.snapshot.values["enemy.ultPeriodTurns:boss:cursor"]!!, 0.0)
         assertEquals(0L, applied.audit.fromVersion)
         assertEquals(1L, applied.audit.toVersion)
         assertEquals("market-feed", applied.audit.marketSourceId)
@@ -71,12 +71,12 @@ class DirectorEngineTest {
         val e = engine()
         // 先强化到 0.50，再试图降回 0.40（仍在范围内，但弱于当前值）→ 铁律一拒绝
         e.applyChangeSet(
-            changeSet(changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50))), now
+            changeSet(changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50))), now
         )
         val result = e.applyChangeSet(
             changeSet(
                 id = "cs-2", baseVersion = 1L,
-                changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.50, 0.40))
+                changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.50, 0.40))
             ), now
         )
         assertTrue(result is ApplyResult.Rejected)
@@ -85,19 +85,19 @@ class DirectorEngineTest {
             (result as ApplyResult.Rejected).issues.single().code
         )
         assertEquals(1L, e.currentSnapshot().version)
-        assertEquals(0.50, e.currentSnapshot().values["enemy.fickleUltChance:boss-a"]!!, 0.0)
+        assertEquals(0.50, e.currentSnapshot().values["enemy.fickleUltChance:boss:cursor"]!!, 0.0)
     }
 
     @Test fun weakeningLowerIsStrongerRejected() {
         val e = engine()
         // 大招周期越小越强：先 3→2，再试图 2→3（弱于当前值）→ 铁律一拒绝
         e.applyChangeSet(
-            changeSet(changes = listOf(ParamChange("enemy.ultPeriodTurns", "boss-a", 3.0, 2.0))), now
+            changeSet(changes = listOf(ParamChange("enemy.ultPeriodTurns", "boss:cursor", 3.0, 2.0))), now
         )
         val result = e.applyChangeSet(
             changeSet(
                 id = "cs-2", baseVersion = 1L,
-                changes = listOf(ParamChange("enemy.ultPeriodTurns", "boss-a", 2.0, 3.0))
+                changes = listOf(ParamChange("enemy.ultPeriodTurns", "boss:cursor", 2.0, 3.0))
             ), now
         )
         assertTrue(result is ApplyResult.Rejected)
@@ -105,7 +105,7 @@ class DirectorEngineTest {
             RejectCode.WEAKENING_FORBIDDEN,
             (result as ApplyResult.Rejected).issues.single().code
         )
-        assertEquals(2.0, e.currentSnapshot().values["enemy.ultPeriodTurns:boss-a"]!!, 0.0)
+        assertEquals(2.0, e.currentSnapshot().values["enemy.ultPeriodTurns:boss:cursor"]!!, 0.0)
     }
 
     @Test fun playerFieldRejectsWholeSetAtomically() {
@@ -113,7 +113,7 @@ class DirectorEngineTest {
         val result = e.applyChangeSet(
             changeSet(
                 changes = listOf(
-                    ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50),
+                    ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50),
                     ParamChange("player.atk", null, 100.0, 50.0)
                 )
             ), now
@@ -125,7 +125,7 @@ class DirectorEngineTest {
         )
         // 原子性：合法的那条也没有生效，版本不变
         assertEquals(0L, e.currentSnapshot().version)
-        assertNull(e.currentSnapshot().values["enemy.fickleUltChance:boss-a"])
+        assertNull(e.currentSnapshot().values["enemy.fickleUltChance:boss:cursor"])
     }
 
     @Test fun versionMismatchRejected() {
@@ -133,7 +133,7 @@ class DirectorEngineTest {
         val result = e.applyChangeSet(
             changeSet(
                 baseVersion = 7L,
-                changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50))
+                changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50))
             ), now
         )
         assertTrue(result is ApplyResult.Rejected)
@@ -149,9 +149,9 @@ class DirectorEngineTest {
         val result = e.applyChangeSet(
             changeSet(
                 changes = listOf(
-                    ParamChange("enemy.bossHitMultiplier", "boss-a", 1.0, 1.5),
+                    ParamChange("enemy.bossHitMultiplier", "boss:cursor", 1.0, 1.5),
                     // from 与当前值（基线 0.35）不符
-                    ParamChange("enemy.fickleUltChance", "boss-a", 0.60, 0.70)
+                    ParamChange("enemy.fickleUltChance", "boss:cursor", 0.60, 0.70)
                 )
             ), now
         )
@@ -161,14 +161,14 @@ class DirectorEngineTest {
         )
         // 原子性：第一条合法改动也不生效
         assertEquals(0L, e.currentSnapshot().version)
-        assertNull(e.currentSnapshot().values["enemy.bossHitMultiplier:boss-a"])
+        assertNull(e.currentSnapshot().values["enemy.bossHitMultiplier:boss:cursor"])
     }
 
     @Test fun outOfRangeRejected() {
         val e = engine()
         val result = e.applyChangeSet(
             changeSet(
-                changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.99))
+                changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.99))
             ), now
         )
         assertTrue(result is ApplyResult.Rejected)
@@ -182,7 +182,7 @@ class DirectorEngineTest {
         val e = engine(gate = MarketGate { MarketGateStatus.QUERY_FAILED })
         val result = e.applyChangeSet(
             changeSet(
-                changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50))
+                changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50))
             ), now
         )
         assertTrue(result is ApplyResult.Paused)
@@ -197,7 +197,7 @@ class DirectorEngineTest {
         val e = engine()
         val missing = e.applyChangeSet(
             changeSet(
-                changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50)),
+                changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50)),
                 source = null
             ), now
         )
@@ -207,7 +207,7 @@ class DirectorEngineTest {
         val stale = e.applyChangeSet(
             changeSet(
                 id = "cs-2",
-                changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50)),
+                changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50)),
                 source = MarketSourceRef("market-feed", now - DirectorConfig.DEFAULT_MARKET_FRESHNESS_MS - 1)
             ), now
         )
@@ -220,7 +220,7 @@ class DirectorEngineTest {
         val e = engine()
         val result = e.applyChangeSet(
             changeSet(
-                changes = listOf(ParamChange("enemy.fickleUltChance", "boss-a", 0.35, 0.50)),
+                changes = listOf(ParamChange("enemy.fickleUltChance", "boss:cursor", 0.35, 0.50)),
                 basis = DecisionBasis.LOCAL_LOG_ONLY
             ), now
         )
@@ -233,7 +233,7 @@ class DirectorEngineTest {
         val result = e.applyChangeSet(
             changeSet(
                 changes = listOf(
-                    ParamChange("enemy.capitalThresholdPct", "boss-a", 20.0, 30.0),
+                    ParamChange("enemy.capitalThresholdPct", "boss:cursor", 20.0, 30.0),
                     ParamChange("story.encounterIntensity", null, 1.0, 1.5)
                 )
             ), now
@@ -242,7 +242,7 @@ class DirectorEngineTest {
         val applied = result as ApplyResult.Applied
         assertEquals(listOf("enemy.capitalThresholdPct"), applied.audit.appliedEntryIds)
         assertEquals(listOf("story.encounterIntensity"), applied.audit.skippedEntryIds)
-        assertEquals(30.0, applied.snapshot.values["enemy.capitalThresholdPct:boss-a"]!!, 0.0)
+        assertEquals(30.0, applied.snapshot.values["enemy.capitalThresholdPct:boss:cursor"]!!, 0.0)
         // 剧情值未被改动（仍为基线），且 ErrorLog 有一条模块缺失记录
         assertEquals(1.0, applied.snapshot.values["story.encounterIntensity"]!!, 0.0)
         assertEquals(1, e.errorLog.size())
@@ -272,13 +272,13 @@ class DirectorEngineTest {
         })
         val result = e.applyChangeSet(
             changeSet(
-                changes = listOf(ParamChange("enemy.moveWeight", "boss-a:signature", 1.0, 2.0))
+                changes = listOf(ParamChange("enemy.moveWeight", "boss:cursor:cursor_agent", 1.0, 2.0))
             ), now
         )
         assertTrue(result is ApplyResult.FailedRolledBack)
         assertEquals(RejectCode.COMMIT_FAILED, (result as ApplyResult.FailedRolledBack).code)
         assertEquals(0L, e.currentSnapshot().version)
-        assertNull(e.currentSnapshot().values["enemy.moveWeight:boss-a:signature"])
+        assertNull(e.currentSnapshot().values["enemy.moveWeight:boss:cursor:cursor_agent"])
         assertTrue(e.errorLog.lines().single().contains("APPLY_FAILED_ROLLED_BACK"))
     }
 }

@@ -24,7 +24,15 @@ data class EnemyDirectorParams(
     val capitalThresholdPct: Int = BattleEngine.CAPITAL_AT_PCT,
     val bossHitMultiplier: Float = 1f,
     /** moveId -> 权重；缺省 1.0（等权）。 */
-    val moveWeights: Map<String, Float> = emptyMap()
+    val moveWeights: Map<String, Float> = emptyMap(),
+    /** 开战时套在敌方 hpMax/hp、atk、df 上（AiTrainerGame.startStoryFight）。 */
+    val hpMul: Float = 1f,
+    val atkMul: Float = 1f,
+    val defMul: Float = 1f,
+    /** 大招伤害倍率（reply 的 ult 分支）。 */
+    val ultPowerMul: Float = 1f,
+    /** 敌方回复倍率（heal 招 / drain / regen）。 */
+    val healMul: Float = 1f
 ) {
     fun weightOf(moveId: String): Float = moveWeights[moveId]?.coerceIn(1f, 4f) ?: 1f
 }
@@ -344,7 +352,7 @@ class BattleEngine(
             recovery = sk.pw == 0
             val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && bossId != null) 1.25f else 1f)
             val wf = weatherMul(foe.type)
-            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * (0.95f + random.nextFloat() * 0.1f) * counter * wf).roundToInt()
+            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * director.ultPowerMul.coerceIn(1f, 1.3f) * (0.95f + random.nextFloat() * 0.1f) * counter * wf).roundToInt()
                 else if (bossHit > 0 && sk.pw > 0) {
                     val grow = if (bossAtk0 > 0) foe.atk.toFloat() / bossAtk0 else 1f
                     max(1, (me.hpMax * bossHit / 100f * (sk.pw / 50f) * grow * director.bossHitMultiplier.coerceIn(1f, 2f) * (0.9f + random.nextFloat() * 0.16f) * counter * power * wf).roundToInt())
@@ -367,7 +375,7 @@ class BattleEngine(
             casts += Cast(castId, Side.FOE, foe.id, sk.id, 0, null, 0, effect, null, dmg)
             if (sk.pw == 0) {
                 if (sk.eff == "heal") {
-                    val healed = min(foe.hpMax, foe.hp + max(1, foe.hpMax / 10))
+                    val healed = min(foe.hpMax, foe.hp + max(1, (foe.hpMax / 10 * director.healMul.coerceIn(1f, 2f)).roundToInt()))
                     beat(castId, Phase.IMPACT, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "heal")
                     foe = foe.copy(hp = healed)
                 } else {
@@ -382,7 +390,7 @@ class BattleEngine(
                     *(if (accused) arrayOf("hit", "distill") else arrayOf("hit")))
                 setMe(me.copy(hp = left))
                 if (mech == DRAIN && dmg > 0 && sk.eff != ULT && foe.hp < foe.hpMax) {
-                    val healed = min(foe.hpMax, foe.hp + max(1, dmg / 4))
+                    val healed = min(foe.hpMax, foe.hp + max(1, (dmg / 4 * director.healMul.coerceIn(1f, 2f)).roundToInt()))
                     beat(castId, Phase.AFTER, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "drain")
                     foe = foe.copy(hp = healed)
                 }
@@ -444,7 +452,7 @@ class BattleEngine(
             capitalCheck()
             when (mech) {
                 REGEN -> if (foe.hp < foe.hpMax) {
-                    val healed = min(foe.hpMax, foe.hp + max(1, foe.hpMax / 33))
+                    val healed = min(foe.hpMax, foe.hp + max(1, (foe.hpMax / 33 * director.healMul.coerceIn(1f, 2f)).roundToInt()))
                     beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "regen")
                     foe = foe.copy(hp = healed)
                 }

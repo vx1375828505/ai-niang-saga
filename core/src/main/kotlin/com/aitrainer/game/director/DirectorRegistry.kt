@@ -75,7 +75,9 @@ data class ParamEntry(
  */
 data class RegistrySnapshot(
     val version: Long,
-    val values: Map<String, Double>
+    val values: Map<String, Double>,
+    /** Director-added future story nodes (pending; shown state lives in the RunLog). */
+    val storyNodes: List<StoryNode> = emptyList()
 ) {
     fun valueOf(entry: ParamEntry, targetId: String? = null): Double =
         values[entry.valueKey(targetId)] ?: entry.baseline
@@ -164,6 +166,66 @@ class DirectorRegistry(val entries: List<ParamEntry>) {
                     strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
                     applyScope = ApplyScope.SINGLE_UNIT,
                     sourceRef = "battle/BattleEngine.kt BattleEngine.planReply random pool weighting"
+                ),
+                ParamEntry(
+                    id = "enemy.hpMul",
+                    unitKind = UnitKind.ENEMY,
+                    unitId = "*",
+                    param = "hpMul",
+                    baseline = 1.0,
+                    min = 1.0,
+                    max = 1.5,
+                    strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
+                    applyScope = ApplyScope.SINGLE_UNIT,
+                    sourceRef = "AiTrainerGame.startStoryFight foe hpMax scaling (all enemy kinds)"
+                ),
+                ParamEntry(
+                    id = "enemy.atkMul",
+                    unitKind = UnitKind.ENEMY,
+                    unitId = "*",
+                    param = "atkMul",
+                    baseline = 1.0,
+                    min = 1.0,
+                    max = 1.5,
+                    strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
+                    applyScope = ApplyScope.SINGLE_UNIT,
+                    sourceRef = "AiTrainerGame.startStoryFight foe atk scaling (all enemy kinds)"
+                ),
+                ParamEntry(
+                    id = "enemy.defMul",
+                    unitKind = UnitKind.ENEMY,
+                    unitId = "*",
+                    param = "defMul",
+                    baseline = 1.0,
+                    min = 1.0,
+                    max = 1.5,
+                    strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
+                    applyScope = ApplyScope.SINGLE_UNIT,
+                    sourceRef = "AiTrainerGame.startStoryFight foe df scaling (all enemy kinds)"
+                ),
+                ParamEntry(
+                    id = "enemy.ultPowerMul",
+                    unitKind = UnitKind.ENEMY,
+                    unitId = "*",
+                    param = "ultPowerMul",
+                    baseline = 1.0,
+                    min = 1.0,
+                    max = 1.3,
+                    strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
+                    applyScope = ApplyScope.SINGLE_UNIT,
+                    sourceRef = "battle/BattleEngine.kt reply ult damage branch"
+                ),
+                ParamEntry(
+                    id = "enemy.healMul",
+                    unitKind = UnitKind.ENEMY,
+                    unitId = "*",
+                    param = "healMul",
+                    baseline = 1.0,
+                    min = 1.0,
+                    max = 2.0,
+                    strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
+                    applyScope = ApplyScope.SINGLE_UNIT,
+                    sourceRef = "battle/BattleEngine.kt reply heal / drain / regen recovery"
                 ),
                 ParamEntry(
                     id = "story.encounterIntensity",
