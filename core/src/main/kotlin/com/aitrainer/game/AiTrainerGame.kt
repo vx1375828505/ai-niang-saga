@@ -27,6 +27,15 @@ import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.random.Random
 import com.aitrainer.game.battle.BattleEngine
+import com.aitrainer.game.battle.EnemyDirectorParams
+import com.aitrainer.game.director.ApplyResult
+import com.aitrainer.game.director.DirectorConfig
+import com.aitrainer.game.director.DirectorHost
+import com.aitrainer.game.director.DirectorRunResult
+import com.aitrainer.game.director.DirectorRuntime
+import com.aitrainer.game.director.DirectorSettings
+import com.aitrainer.game.director.PinnedApiTransport
+import com.aitrainer.game.director.PinnedWebTransport
 import com.aitrainer.game.battle.BattleResult
 import com.aitrainer.game.battle.BattleRules
 import com.aitrainer.game.battle.BattleState
@@ -449,6 +458,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         soft = prefs.getBoolean("soft",true)
         motion = prefs.getBoolean("motion",true)
         fast = prefs.getBoolean("speed",false)
+        loadDirector()
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
         platform?.markBoot("11:build_avatar")
@@ -473,6 +483,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         rebuildButtons()
         updateMusic()
+        if (scene == "MAP") maybeAutoRunDirector()
         platform?.markBoot("12:create_done")
 
         Gdx.input.inputProcessor = object : InputAdapter() {
@@ -494,7 +505,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     posePointer=pointer
                     return true
                 }
-                if (settings && touchVec.x in 18f..252f &&
+                if (settings && !directorPage && touchVec.x in 18f..252f &&
                     (touchVec.y in 310f..350f || touchVec.y in 219f..259f)) {
                     dragPointer = pointer
                     dragMusic = touchVec.y > 300f
@@ -781,6 +792,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private var settings = false
     private var notice = ""
+
+    // ---------- AI 导演（stage4/5 接线；未配置/未启用时零行为变化） ----------
+    private var directorPage = false
+    private var directorHost: DirectorHost? = null
+    private var directorConfig = DirectorConfig()
+    private var directorRuntime: DirectorRuntime? = null
+    private var directorBudgetIdx = 0
+    private var directorHasCredential = false
+    private var lastDirectorAutoRunMs = 0L
+    private var activeDirectorParams = EnemyDirectorParams()
     private var musicVolume = AudioLevels.MUSIC_DEFAULT
     private var effectsVolume = AudioLevels.EFFECTS_DEFAULT
     private var effectsOn = true
@@ -803,7 +824,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun settingsButtons() {
+        if (directorPage) {
+            directorButtons()
+            return
+        }
         fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        action(176,412,76,30,t("director.title"),0) {
+            directorPage = true
+            notice = ""
+            refreshDirectorCredentialFlag()
+            rebuildButtons()
+        }
         action(187,352,57,30,toggleLabel(musicOn),if(musicOn) 1 else 0) {
             musicOn = !musicOn
             updateMusic()
@@ -843,12 +874,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         action(18,17,234,40,t("btn.back"),2) {
             settings = false
+            directorPage = false
             saveMix()
             rebuildButtons()
         }
     }
 
     private fun drawSettings() {
+        if (directorPage) {
+            drawDirectorSettings()
+            return
+        }
         studioLights()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         fun track(y: Float, value: Float, enabled: Boolean, color: Color) {
@@ -865,7 +901,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         track(240f,effectsVolume,effectsOn,hud.amber)
         shapes.end()
         batch.begin()
-        hud.label(t("prefs.title"),16f,427f,238f,Color.WHITE,19f)
+        hud.label(t("prefs.title"),16f,427f,150f,Color.WHITE,19f)
         hud.label(t("prefs.music"),28f,367f,102f,Color.WHITE,13f,Align.left)
         hud.label(t("prefs.effects"),28f,276f,102f,Color.WHITE,13f,Align.left)
         hud.label((musicVolume*100).roundToInt().toString()+"%",132f,367f,46f,hud.mint,12f)
@@ -873,6 +909,282 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.label(t("prefs.files"),16f,191f,238f,hud.muted,11f)
         hud.paragraph(notice,22f,131f,226f,29f,10f)
         batch.end()
+    }
+
+
+    // ==================== AI 导演设置与运行（stage4/5） ====================
+
+    private fun directorCredentialRef() = directorConfig.credentialRef ?: "modelApiKey"
+
+    private fun refreshDirectorCredentialFlag() {
+        directorHasCredential = try {
+            directorHost?.credentialStore?.get(directorCredentialRef()) != null
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** 读非敏感配置（地址/模型/预算/开关）；密钥只在 Keystore 里，这里不碰明文。 */
+    private fun loadDirector() {
+        directorHost = try {
+            platform?.directorHost()
+        } catch (e: Exception) {
+            platform?.logError("导演平台初始化", e)
+            null
+        }
+        val prefs = Gdx.app.getPreferences("ai_trainer_director")
+        directorBudgetIdx = prefs.getInteger("budgetIdx", 0)
+            .coerceIn(0, DirectorSettings.budgetPresets.lastIndex)
+        val preset = DirectorSettings.budgetPresets[directorBudgetIdx]
+        directorConfig = DirectorConfig(
+            enabled = prefs.getBoolean("enabled", false),
+            apiBaseUrl = prefs.getString("apiBaseUrl", ""),
+            model = prefs.getString("model", ""),
+            credentialRef = "modelApiKey",
+            maxRequestsPerRun = preset.first,
+            maxTokensPerRun = preset.second,
+            maxCostMicrosPerRun = preset.third
+        )
+        refreshDirectorCredentialFlag()
+        rebuildDirectorRuntime()
+    }
+
+    private fun saveDirectorConfig() {
+        Gdx.app.getPreferences("ai_trainer_director")
+            .putBoolean("enabled", directorConfig.enabled)
+            .putString("apiBaseUrl", directorConfig.apiBaseUrl)
+            .putString("model", directorConfig.model)
+            .putInteger("budgetIdx", directorBudgetIdx)
+            .flush()
+        rebuildDirectorRuntime()
+    }
+
+    private fun rebuildDirectorRuntime() {
+        val host = directorHost
+        directorRuntime = if (host == null) null else try {
+            DirectorRuntime.create(
+                config = directorConfig,
+                credentialProvider = { host.credentialStore.get(directorCredentialRef()) },
+                storageDir = host.storageDir,
+                webTransport = PinnedWebTransport(),
+                apiTransport = PinnedApiTransport()
+            )
+        } catch (e: Exception) {
+            platform?.logError("导演运行时初始化", e)
+            null
+        }
+    }
+
+    private fun directorValidation() =
+        DirectorSettings.validate(directorConfig, directorHasCredential)
+
+    private fun directorResultText(result: DirectorRunResult): String = when (result) {
+        is DirectorRunResult.Skipped -> t("director.skipped")
+        is DirectorRunResult.Paused -> t("director.paused")
+        is DirectorRunResult.Failed -> t("director.failed", result.code)
+        is DirectorRunResult.Submitted -> when (val r = result.applyResult) {
+            is ApplyResult.Applied -> t("director.applied")
+            is ApplyResult.Paused -> t("director.paused")
+            is ApplyResult.Rejected -> t("director.failed", r.issues.firstOrNull()?.code?.name ?: "REJECTED")
+            is ApplyResult.FailedRolledBack -> t("director.failed", r.code.name)
+        }
+    }
+
+    /** 手动运行一次（设置页按钮）：结果写 notice，失败也只是沿用当前设定。 */
+    private fun runDirectorNow() {
+        val runtime = directorRuntime
+        if (runtime == null) {
+            notice = t("director.unavailable")
+            rebuildButtons()
+            return
+        }
+        val validation = directorValidation()
+        if (validation.errors.isNotEmpty()) {
+            notice = t("director.invalid", validation.errors.joinToString(","))
+            rebuildButtons()
+            return
+        }
+        notice = t("director.running")
+        rebuildButtons()
+        val started = runtime.runOnceAsync { result ->
+            Gdx.app.postRunnable {
+                notice = directorResultText(result)
+                if (settings) rebuildButtons()
+            }
+        }
+        if (!started) notice = t("director.running")
+    }
+
+    /**
+     * 自动运行：进地图/战斗结束后触发，10 分钟内最多一次（控费用）。
+     * 失败/暂停静默沿用当前设定；只有真正应用了改动才在地图上提示一句。
+     */
+    private fun maybeAutoRunDirector() {
+        val runtime = directorRuntime ?: return
+        if (!runtime.isActive()) return
+        val now = System.currentTimeMillis()
+        if (now - lastDirectorAutoRunMs < 10L * 60L * 1000L) return
+        lastDirectorAutoRunMs = now
+        runtime.runOnceAsync { result ->
+            val applied = result is DirectorRunResult.Submitted &&
+                result.applyResult is ApplyResult.Applied
+            if (applied) Gdx.app.postRunnable {
+                if (scene == "MAP" && !storyBusy() && !settings) {
+                    message = t("director.applied")
+                    rebuildButtons()
+                }
+            }
+        }
+    }
+
+    private fun directorButtons() {
+        fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        val host = directorHost
+        action(140,398,112,32,toggleLabel(directorConfig.enabled),
+            if (directorConfig.enabled) 1 else 0) {
+            if (host == null) {
+                notice = t("director.unavailable")
+            } else if (!directorConfig.enabled) {
+                val candidate = directorConfig.copy(enabled = true)
+                val v = DirectorSettings.validate(candidate, directorHasCredential)
+                if (v.errors.isNotEmpty()) {
+                    notice = t("director.invalid", v.errors.joinToString(","))
+                } else {
+                    directorConfig = candidate
+                    notice = if (v.warnings.isNotEmpty()) t("director.plaintextWarn") else ""
+                    saveDirectorConfig()
+                }
+            } else {
+                directorConfig = directorConfig.copy(enabled = false)
+                notice = ""
+                saveDirectorConfig()
+            }
+            rebuildButtons()
+        }
+        action(18,356,234,34,t("director.apiUrl")) {
+            host?.promptText(t("director.promptUrl"), "https://api.example.com/v1",
+                directorConfig.apiBaseUrl, false) { text ->
+                if (text != null) {
+                    directorConfig = directorConfig.copy(apiBaseUrl = text.trim())
+                    notice = t("director.saved")
+                    saveDirectorConfig()
+                }
+                rebuildButtons()
+            } ?: run { notice = t("director.unavailable"); rebuildButtons() }
+        }
+        action(18,314,234,34,t("director.model")) {
+            host?.promptText(t("director.promptModel"), "model",
+                directorConfig.model, false) { text ->
+                if (text != null) {
+                    directorConfig = directorConfig.copy(model = text.trim())
+                    notice = t("director.saved")
+                    saveDirectorConfig()
+                }
+                rebuildButtons()
+            } ?: run { notice = t("director.unavailable"); rebuildButtons() }
+        }
+        action(18,272,150,34,t("director.credential")) {
+            // 密码模式输入，永不预填；保存后只记「已设置」，不回显。
+            host?.promptText(t("director.promptCredential"), "",
+                "", true) { text ->
+                if (!text.isNullOrBlank()) {
+                    try {
+                        host.credentialStore.put(directorCredentialRef(), text.trim())
+                        directorHasCredential = true
+                        notice = t("director.saved")
+                        rebuildDirectorRuntime()
+                    } catch (e: Exception) {
+                        platform?.logError("保存导演密钥", e)
+                        notice = t("director.failed", "KEYSTORE")
+                    }
+                }
+                rebuildButtons()
+            } ?: run { notice = t("director.unavailable"); rebuildButtons() }
+        }
+        action(174,272,78,34,t("director.credentialClear"),0) {
+            try {
+                host?.credentialStore?.delete(directorCredentialRef())
+            } catch (e: Exception) {
+                platform?.logError("清除导演密钥", e)
+            }
+            directorHasCredential = false
+            if (directorConfig.enabled) {
+                directorConfig = directorConfig.copy(enabled = false)
+                saveDirectorConfig()
+            } else {
+                rebuildDirectorRuntime()
+            }
+            notice = t("director.saved")
+            rebuildButtons()
+        }
+        action(140,230,112,32,t("director.budget$directorBudgetIdx"),0) {
+            directorBudgetIdx = (directorBudgetIdx + 1) % DirectorSettings.budgetPresets.size
+            directorConfig = DirectorSettings.withBudgetPreset(directorConfig, directorBudgetIdx)
+            saveDirectorConfig()
+            rebuildButtons()
+        }
+        action(18,188,234,36,t("director.runNow"),2) { runDirectorNow() }
+        action(18,17,234,40,t("btn.back"),2) {
+            directorPage = false
+            notice = ""
+            rebuildButtons()
+        }
+    }
+
+    private fun drawDirectorSettings() {
+        studioLights()
+        batch.begin()
+        hud.label(t("director.title"),16f,452f,238f,Color.WHITE,19f)
+        hud.label(t("director.enable"),28f,414f,110f,Color.WHITE,13f,Align.left)
+        hud.paragraph(
+            if (directorConfig.apiBaseUrl.isBlank()) "—" else directorConfig.apiBaseUrl,
+            28f,352f,214f,20f,10f)
+        hud.paragraph(
+            if (directorConfig.model.isBlank()) "—" else directorConfig.model,
+            28f,310f,214f,20f,10f)
+        hud.label(
+            t(if (directorHasCredential) "director.credentialSet" else "director.credentialMissing"),
+            28f,264f,214f,hud.muted,11f,Align.left)
+        hud.label(t("director.budget"),28f,246f,110f,Color.WHITE,13f,Align.left)
+        hud.paragraph(t("director.costWarn"),22f,178f,226f,44f,10f)
+        hud.paragraph(
+            if (directorConfig.enabled) t("director.statusOn") else t("director.statusOff"),
+            22f,128f,226f,30f,10f)
+        hud.paragraph(notice,22f,94f,226f,30f,10f)
+        batch.end()
+    }
+
+    /**
+     * 角色对话（stage5）：撞到非主线 NPC 且导演已启用时，玩家输入一句话，
+     * 模型以角色口吻回一句；任何失败都回退预设句。对话结构上无写权限，
+     * 玩家输入只是资料，改不了敌方参数、剧情与玩家数据。
+     */
+    private fun directorTalk(npcId: String) {
+        val runtime = directorRuntime ?: return
+        val host = directorHost ?: return
+        if (!runtime.isActive()) return
+        val name = cardName(npcId)
+        host.promptText(t("director.talkPrompt", name), t("director.talkHint"), "", false) { text ->
+            val line = text?.trim().orEmpty()
+            if (line.isEmpty()) return@promptText
+            message = t("director.talkThinking", name)
+            rebuildButtons()
+            val started = runtime.dialogueAsync(npcId, name, line) { reply ->
+                Gdx.app.postRunnable {
+                    if (scene == "MAP" && !storyBusy()) {
+                        talk = Step.Talk({ name }, if (npcId in cards) npcId else null) {
+                            reply ?: t("director.talkFallback", name)
+                        }
+                        talkT = 0f
+                    }
+                    rebuildButtons()
+                }
+            }
+            if (!started) {
+                message = t("director.talkFallback", name)
+                rebuildButtons()
+            }
+        }
     }
 
     private fun rebuildPlayerLook() {
@@ -1083,6 +1395,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             autoQuestId = null
             val q = curQuest()
             if (q != null && q.npc == npc.id) startQuest(q)
+            else directorTalk(npc.id)
             return
         }
         if (!l.walkable(nx, ny)) {
@@ -1183,7 +1496,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun promptSpawnFight(l: MapLayout, zone: SpawnZone, beast: Wild.Beast) {
         val node = WorldTree.node(l.id)
         val depth = node?.depth ?: 0
-        val lv = Spawns.level(teamLv, beast.strength, depth, zone.elite)
+        // AI 导演剧情强度：只增强野怪等级（强度 1.0 = 原样，未配置零变化）。
+        val intensity = directorRuntime?.storyIntensity(System.currentTimeMillis()) ?: 1.0
+        val lv = Spawns.level(teamLv, beast.strength, depth, zone.elite) +
+            ((intensity - 1.0) * 5).roundToInt().coerceAtLeast(0)
         val title = if (zone.elite) t("world.elitePrefix", cardName(beast.id)) else cardName(beast.id)
         val tuning = if (zone.elite) Dungeons.Tunings.ELITE else null
         runScript(listOf(Step.Choose({ title }, null,
@@ -1351,6 +1667,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     // ==================== 战斗（剧情战：不能抓，赢了接着走剧本） ====================
 
     private fun startStoryFight(s: Step.Fight) {
+        // AI 导演：战斗开始时注入该敌方的导演参数（未配置/未启用 = 基线，零变化）。
+        activeDirectorParams = directorRuntime?.paramsFor(s.foe) ?: EnemyDirectorParams()
         if (party.isEmpty()) party.add(mkUnit(starter.ifBlank { "doubao" }, teamLv))
         // 倒下的先扶起来一半体力（照网页版）
         party.forEach {
@@ -1537,7 +1855,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         intent = engine().planReply(fighter(enemy), recovery, turn, activeBossMech ?: boss?.mech)
     }
 
-    private fun dangerous() = turn % 3 == 2
+    private fun dangerous(): Boolean {
+        val period = activeDirectorParams.ultPeriodTurns.coerceIn(1, 3)
+        return turn % period == period - 1
+    }
     private fun incoming(sk: Skill) = when {
         Support.silence(supports(),turn) -> t("combat.silence")
         sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
@@ -1569,7 +1890,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     // ---------- 战斗：先结算，后演出。规则在 battle/BattleEngine.kt，这里只负责扣费、存档和按结果播放 ----------
-    private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED, weatherSys), battleRandom)
+    private fun engine() = BattleEngine(
+        BattleRules(chart, dmgFactor, domestic, Story.ACCUSED, weatherSys),
+        battleRandom,
+        activeDirectorParams
+    )
     private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
     private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id,
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
@@ -2042,6 +2367,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun leaveBattle() {
         moment = null
         scene = "MAP"
+        activeDirectorParams = EnemyDirectorParams()
+        maybeAutoRunDirector()
         foe = null
         boss = null
         activeBossNodeId = null
@@ -2254,6 +2581,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         settings = false
+        directorPage = false
         premiere = false
         sceneCard = null
         heldDir = null
@@ -2344,6 +2672,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             battleAudio.stop()
             battleAudio.preloadAudition()
             settings = true
+            directorPage = false
             notice = ""
             rebuildButtons()
         }

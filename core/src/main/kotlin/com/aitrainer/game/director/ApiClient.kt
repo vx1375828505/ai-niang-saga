@@ -1,7 +1,5 @@
 package com.aitrainer.game.director
 
-import com.badlogic.gdx.utils.JsonReader
-import com.badlogic.gdx.utils.JsonValue
 import java.net.URI
 
 /**
@@ -30,6 +28,8 @@ data class ApiClientConfig(
     val maxResponseBytes: Int = DEFAULT_MAX_RESPONSE_BYTES,
     /** Null leaves the provider default. */
     val temperature: Double? = null,
+    /** Null leaves the provider default; otherwise sent as "max_tokens". */
+    val maxTokens: Int? = null,
 ) {
     init {
         require(connectTimeoutMs in 1..MAX_TIMEOUT_MS_CAP) { "connectTimeoutMs out of range" }
@@ -38,6 +38,7 @@ data class ApiClientConfig(
         require(temperature == null || (temperature.isFinite() && temperature in 0.0..2.0)) {
             "temperature out of range"
         }
+        require(maxTokens == null || maxTokens in 1..MAX_TOKENS_CAP) { "maxTokens out of range" }
     }
 
     /**
@@ -65,6 +66,7 @@ data class ApiClientConfig(
 
         const val MAX_TIMEOUT_MS_CAP = 120_000
         const val MAX_RESPONSE_BYTES_CAP = 4 * 1024 * 1024
+        const val MAX_TOKENS_CAP = 200_000
     }
 }
 
@@ -191,6 +193,7 @@ class ApiClient(
             }
             append("],\"stream\":false")
             config.temperature?.let { append(",\"temperature\":").append(it) }
+            config.maxTokens?.let { append(",\"max_tokens\":").append(it) }
             append('}')
         }
 
@@ -230,23 +233,21 @@ class ApiClient(
                 "Model API response exceeds the size limit",
             )
         }
-        val root = try {
-            JsonReader().parse(body)
-        } catch (e: Exception) {
-            null
-        } ?: return parseError()
-        if (!root.isObject) return parseError()
+        // DirectorJson, not libGDX JsonReader: the latter misparses
+        // content strings containing escaped JSON (see DirectorJson).
+        val root = DirectorJson.parse(body) as? DirectorJson.Obj
+            ?: return parseError()
 
-        val choices = root.get("choices")
-        if (choices == null || !choices.isArray || choices.size == 0) {
+        val choices = (root["choices"] as? DirectorJson.Arr)?.items
+        if (choices.isNullOrEmpty()) {
             return ApiResult.Failure(
                 ApiFailureReason.EMPTY_RESPONSE,
                 "Model API response contains no choices",
             )
         }
-        val first = choices.get(0) ?: return parseError()
-        val message = first.get("message") ?: return parseError()
-        val content = extractContent(message.get("content"))
+        val first = choices[0] as? DirectorJson.Obj ?: return parseError()
+        val message = first["message"] as? DirectorJson.Obj ?: return parseError()
+        val content = extractContent(message["content"])
         if (content.isNullOrBlank()) {
             return ApiResult.Failure(
                 ApiFailureReason.EMPTY_RESPONSE,
@@ -255,8 +256,8 @@ class ApiClient(
         }
         return ApiResult.Success(
             content = content,
-            model = root.get("model")?.takeIf { it.isString }?.asString(),
-            finishReason = first.get("finish_reason")?.takeIf { it.isString }?.asString(),
+            model = (root["model"] as? DirectorJson.Str)?.value,
+            finishReason = (first["finish_reason"] as? DirectorJson.Str)?.value,
         )
     }
 
@@ -315,20 +316,13 @@ class ApiClient(
     }
 
     /** Content is a string in the common shape, or an array of parts. */
-    private fun extractContent(content: JsonValue?): String? {
-        if (content == null) return null
-        if (content.isString) return content.asString()
-        if (content.isArray) {
-            val parts = StringBuilder()
-            var child = content.child
-            while (child != null) {
-                val text = child.get("text")?.takeIf { it.isString }?.asString()
-                if (text != null) parts.append(text)
-                child = child.next
-            }
-            return parts.toString().ifEmpty { null }
-        }
-        return null
+    private fun extractContent(content: DirectorJson?): String? = when (content) {
+        is DirectorJson.Str -> content.value
+        is DirectorJson.Arr -> content.items
+            .mapNotNull { ((it as? DirectorJson.Obj)?.get("text") as? DirectorJson.Str)?.value }
+            .joinToString("")
+            .ifEmpty { null }
+        else -> null
     }
 
     private fun StringBuilder.appendJsonString(value: String) {

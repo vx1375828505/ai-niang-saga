@@ -17,13 +17,23 @@ enum class LogKind {
     CHANGESET_APPLIED,
     CHANGESET_PAUSED,
     ENGINE_STARTED,
+    MARKET_QUERY_OK,
+    STORY_APPLIED,
 
     // ErrorLog
     CHANGESET_REJECTED,
     MARKET_GATE_BLOCKED,
     STORY_MODULE_MISSING,
     APPLY_FAILED_ROLLED_BACK,
-    REGISTRY_INVALID
+    REGISTRY_INVALID,
+    MARKET_QUERY_FAILED,
+    MODEL_CALL_FAILED,
+    CHANGESET_PARSE_FAILED
+}
+
+/** Persistence sink for log lines (stage 2 wiring). Implementations append one JSONL line. */
+fun interface DirectorLogSink {
+    fun appendLine(line: String)
 }
 
 /** 一行日志的解析结果（verify 与测试用）。 */
@@ -42,7 +52,10 @@ data class LogRecord(
  * 哈希链 JSONL 日志基类。子类限定可写入的 [LogKind] 集合，实现双日志分离：
  * 运行事件进不了 ErrorLog，错误事件进不了 RunLog。
  */
-abstract class DirectorLog(private val allowedKinds: Set<LogKind>) {
+abstract class DirectorLog(
+    private val allowedKinds: Set<LogKind>,
+    private val sink: DirectorLogSink? = null
+) {
 
     private val lines = mutableListOf<String>()
     private var lastHash: String = GENESIS_HASH
@@ -66,10 +79,37 @@ abstract class DirectorLog(private val allowedKinds: Set<LogKind>) {
         val seq = nextSeq
         val hash = computeHash(seq, tsEpochMs, kind, safeCode, safeChangeSetId, registryVersion, lastHash)
         val record = LogRecord(seq, tsEpochMs, kind, safeCode, safeChangeSetId, registryVersion, lastHash, hash)
-        lines += toJsonLine(record)
+        val line = toJsonLine(record)
+        lines += line
+        // Persistence is best-effort: a sink failure must never break gameplay.
+        runCatching { sink?.appendLine(line) }
         lastHash = hash
         nextSeq = seq + 1
         return record
+    }
+
+    /**
+     * Stage 2: restore persisted lines at startup. The whole chain must
+     * verify and every kind must belong to this log; otherwise nothing
+     * is restored and false is returned (caller logs and starts fresh,
+     * which disables the director until investigated). Only valid on
+     * an empty log.
+     */
+    @Synchronized
+    fun restore(persisted: List<String>): Boolean {
+        if (lines.isNotEmpty()) return false
+        if (!verify(persisted)) return false
+        for (line in persisted) {
+            val r = parse(line) ?: return false
+            if (r.kind !in allowedKinds) return false
+        }
+        lines += persisted
+        if (persisted.isNotEmpty()) {
+            val last = parse(persisted.last())!!
+            lastHash = last.hash
+            nextSeq = last.seq + 1
+        }
+        return true
     }
 
     /** 只读快照（副本）；没有清空/编辑入口。 */
@@ -172,17 +212,25 @@ abstract class DirectorLog(private val allowedKinds: Set<LogKind>) {
 }
 
 /** 运行/审计日志：只收运行事件。 */
-class RunLog : DirectorLog(
-    setOf(LogKind.CHANGESET_APPLIED, LogKind.CHANGESET_PAUSED, LogKind.ENGINE_STARTED)
+class RunLog(sink: DirectorLogSink? = null) : DirectorLog(
+    setOf(
+        LogKind.CHANGESET_APPLIED, LogKind.CHANGESET_PAUSED, LogKind.ENGINE_STARTED,
+        LogKind.MARKET_QUERY_OK, LogKind.STORY_APPLIED
+    ),
+    sink
 )
 
 /** 错误日志：只收错误事件，与 RunLog 物理分离。 */
-class ErrorLog : DirectorLog(
+class ErrorLog(sink: DirectorLogSink? = null) : DirectorLog(
     setOf(
         LogKind.CHANGESET_REJECTED,
         LogKind.MARKET_GATE_BLOCKED,
         LogKind.STORY_MODULE_MISSING,
         LogKind.APPLY_FAILED_ROLLED_BACK,
-        LogKind.REGISTRY_INVALID
-    )
+        LogKind.REGISTRY_INVALID,
+        LogKind.MARKET_QUERY_FAILED,
+        LogKind.MODEL_CALL_FAILED,
+        LogKind.CHANGESET_PARSE_FAILED
+    ),
+    sink
 )

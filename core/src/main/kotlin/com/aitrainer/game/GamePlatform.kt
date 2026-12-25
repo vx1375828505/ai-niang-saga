@@ -1,5 +1,7 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.director.DirectorHost
+
 /**
  * 游戏要用到、但只有手机系统才能做的事（报错日志、存档文件等）。
  * 安卓版在 android/ 里的 AndroidPlatform 实现；没有实现时传 null，游戏照常跑（没有日志和存档按钮）。
@@ -28,4 +30,10 @@ interface GamePlatform {
      * 选中并读出来 → onPicked(文件内容, null)；玩家取消 → onPicked(null, null)；读失败 → onPicked(null, 原因)
      */
     fun pickSave(onPicked: (String?, String?) -> Unit)
+
+    /**
+     * AI 导演的平台能力（Keystore 凭据、本机存储目录、系统输入框）。
+     * 没有实现时返回 null：导演设置不可用，游戏行为零变化。
+     */
+    fun directorHost(): DirectorHost? = null
 }

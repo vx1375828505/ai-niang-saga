@@ -144,7 +144,9 @@ object WebGuard {
         // non-ASCII (non-punycode) names, zone ids, malformed IPs.
         val rawHost = uri.host
             ?: return blocked(WebBlockReason.MISSING_HOST, "URL has no usable host")
+        // java.net.URI keeps the brackets on IPv6 literal hosts.
         val host = rawHost.lowercase().trimEnd('.')
+            .removeSurrounding("[", "]")
         if (host.isEmpty()) {
             return blocked(WebBlockReason.MISSING_HOST, "URL has no usable host")
         }
@@ -156,7 +158,7 @@ object WebGuard {
         }
 
         if (host.contains(':')) {
-            // IPv6 literal (URI strips the brackets).
+            // IPv6 literal (brackets stripped above).
             val address = parseIpv6Literal(host)
                 ?: return blocked(WebBlockReason.INVALID_URL, "Malformed IPv6 literal")
             return if (isPublicAddress(address)) {
@@ -348,13 +350,26 @@ object WebGuard {
     private fun parseIpv6Literal(host: String): InetAddress? {
         // Only accept literal characters; getByName on a colon-bearing
         // literal never consults DNS.
-        if (!host.all { it.isDigit() || it in 'a'..'f' || it == ':' || it == '.' }) return null
+        if (!host.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.' }) return null
         val address = try {
             InetAddress.getByName(host)
         } catch (e: Exception) {
             return null
         }
-        return if (address.address?.size == 16) address else null
+        val bytes = address.address ?: return null
+        return when (bytes.size) {
+            16 -> address
+            // ::ffff:a.b.c.d collapses to a 4-byte Inet4Address on some
+            // runtimes; rebuild the mapped form so range checks apply.
+            4 -> InetAddress.getByAddress(
+                ByteArray(16).also { mapped ->
+                    mapped[10] = 0xFF.toByte()
+                    mapped[11] = 0xFF.toByte()
+                    bytes.copyInto(mapped, 12)
+                }
+            )
+            else -> null
+        }
     }
 
     private fun blocked(reason: WebBlockReason, message: String) =

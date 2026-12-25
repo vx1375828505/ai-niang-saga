@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI 导演凭据密文与运行日志不进备份：Keystore 密钥不随备份迁移，
+     恢复出的密文无法解密；双日志与注册表快照只属于本机运行历史。 -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="director_credentials.xml" />
+    <exclude domain="sharedpref" path="ai_trainer_director.xml" />
+    <exclude domain="file" path="director/" />
+</full-backup-content>

@@ -1,12 +1,18 @@
 package com.aitrainer.game
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.text.InputType
+import android.widget.EditText
 import android.widget.Toast
+import com.aitrainer.game.director.AndroidCredentialStore
+import com.aitrainer.game.director.CredentialStore
+import com.aitrainer.game.director.DirectorHost
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.backends.android.AndroidApplication
 import java.io.ByteArrayOutputStream
@@ -127,6 +133,51 @@ class AndroidPlatform(private val app: AndroidApplication, private val log: Erro
         val cb = pending ?: return
         pending = null
         Gdx.app.postRunnable { cb(text, error) }
+    }
+
+    /**
+     * AI 导演平台能力：凭据走 Keystore（[AndroidCredentialStore]），
+     * 双日志/注册表快照放 app 私有目录 files/director（已排除备份），
+     * 输入框用系统对话框；凭据输入为密码模式且永不预填、永不记录。
+     */
+    override fun directorHost(): DirectorHost = object : DirectorHost {
+        override val credentialStore: CredentialStore = AndroidCredentialStore(app)
+        override val storageDir: File = File(app.filesDir, "director")
+
+        override fun promptText(
+            title: String,
+            hint: String,
+            initial: String,
+            password: Boolean,
+            onDone: (String?) -> Unit
+        ) {
+            app.runOnUiThread {
+                val input = EditText(app).apply {
+                    this.hint = hint
+                    inputType = if (password) {
+                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    } else {
+                        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                    }
+                    if (!password && initial.isNotEmpty()) {
+                        setText(initial)
+                        setSelection(initial.length)
+                    }
+                }
+                AlertDialog.Builder(app)
+                    .setTitle(title)
+                    .setView(input)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        val text = input.text?.toString()
+                        Gdx.app.postRunnable { onDone(text) }
+                    }
+                    .setNegativeButton(android.R.string.cancel) { _, _ ->
+                        Gdx.app.postRunnable { onDone(null) }
+                    }
+                    .setOnCancelListener { Gdx.app.postRunnable { onDone(null) } }
+                    .show()
+            }
+        }
     }
 
     companion object {
