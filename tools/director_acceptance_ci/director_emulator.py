@@ -28,10 +28,12 @@ import argparse
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
 import urllib.request
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -160,13 +162,107 @@ class Driver:
         if proc.returncode != 0:
             raise RuntimeError(f"write_prefs {name} failed: {proc.stderr}")
 
-    def screenshot(self, name: str) -> None:
+    def screenshot_bytes(self) -> bytes:
         assert self.adb
         raw = subprocess.run(
             [self.adb, "exec-out", "screencap", "-p"], capture_output=True
         )
-        if raw.returncode == 0 and raw.stdout:
-            (self.out / f"{name}.png").write_bytes(raw.stdout)
+        return raw.stdout if raw.returncode == 0 else b""
+
+    def screenshot(self, name: str) -> bytes:
+        data = self.screenshot_bytes()
+        if data:
+            (self.out / f"{name}.png").write_bytes(data)
+        return data
+
+    @staticmethod
+    def png_mostly_black(data: bytes) -> bool:
+        """Stdlib PNG probe: True when sampled pixels are ~all black.
+
+        Emulator screencap is 8-bit RGB/RGBA; anything unparseable is
+        treated as not-black so a probe bug never masks a real frame.
+        """
+        try:
+            if len(data) < 8 or data[:8] != b"\x89PNG\r\n\x1a\n":
+                return False
+            pos = 8
+            width = height = bit_depth = color_type = None
+            idat = bytearray()
+            while pos + 8 <= len(data):
+                length = struct.unpack(">I", data[pos:pos + 4])[0]
+                kind = data[pos + 4:pos + 8]
+                chunk = data[pos + 8:pos + 8 + length]
+                if kind == b"IHDR":
+                    width, height, bit_depth, color_type = struct.unpack(
+                        ">IIBB", chunk[:10]
+                    )
+                elif kind == b"IDAT":
+                    idat.extend(chunk)
+                elif kind == b"IEND":
+                    break
+                pos += 12 + length
+            if not width or not height or bit_depth != 8 or color_type not in (2, 6):
+                return False
+            channels = 3 if color_type == 2 else 4
+            raw = zlib.decompress(bytes(idat))
+            stride = width * channels
+            if len(raw) < height * (stride + 1):
+                return False
+            # Unfilter only sampled rows (every ~1/24 of the frame).
+            step = max(1, height // 24)
+            prev = bytearray(stride)
+            dark = total = 0
+            offset = 0
+            for y in range(height):
+                ftype = raw[offset]
+                line = bytearray(raw[offset + 1:offset + 1 + stride])
+                offset += stride + 1
+                if ftype == 1:
+                    for i in range(channels, stride):
+                        line[i] = (line[i] + line[i - channels]) & 0xFF
+                elif ftype == 2:
+                    for i in range(stride):
+                        line[i] = (line[i] + prev[i]) & 0xFF
+                elif ftype == 3:
+                    for i in range(stride):
+                        left = line[i - channels] if i >= channels else 0
+                        line[i] = (line[i] + (left + prev[i]) // 2) & 0xFF
+                elif ftype == 4:
+                    for i in range(stride):
+                        a = line[i - channels] if i >= channels else 0
+                        b = prev[i]
+                        c = prev[i - channels] if i >= channels else 0
+                        pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                        pred = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+                        line[i] = (line[i] + pred) & 0xFF
+                elif ftype != 0:
+                    return False
+                prev = line
+                if y % step:
+                    continue
+                for x in range(0, width, max(1, width // 24)):
+                    i = x * channels
+                    total += 1
+                    if line[i] < 12 and line[i + 1] < 12 and line[i + 2] < 12:
+                        dark += 1
+            return total > 0 and dark / total > 0.98
+        except Exception:
+            return False
+
+    def screenshot_checked(self, name: str, attempts: int = 5) -> bool:
+        """Screenshot, re-shooting black transition frames. Returns black?"""
+        black = True
+        for attempt in range(attempts):
+            data = self.screenshot(name if attempt == 0 else f"{name}-retry{attempt}")
+            black = self.png_mostly_black(data)
+            if not black:
+                if attempt:
+                    # Keep the good frame under the canonical name too.
+                    (self.out / f"{name}.png").write_bytes(data)
+                return False
+            print(f"screenshot {name} mostly black (attempt {attempt}); reshooting", flush=True)
+            time.sleep(1.5)
+        return black
 
     def focus(self) -> str:
         proc = self.shell("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'")
@@ -221,6 +317,54 @@ class Driver:
             return None
         x1, y1, x2, y2 = map(int, match.groups())
         return (x1 + x2) // 2, (y1 + y2) // 2
+
+    OVERLAY_TEXTS = (
+        "Got it", "GOT IT", "知道了", "知道啦", "確定", "确定",
+        "Viewing full screen", "全屏查看", "全螢幕檢視",
+    )
+
+    def overlay_present(self, nodes: list[ET.Element] | None = None) -> bool:
+        nodes = self.ui_nodes() if nodes is None else nodes
+        return any(
+            any(word in node.attrib.get("text", "") for word in self.OVERLAY_TEXTS)
+            for node in nodes
+        )
+
+    def dismiss_system_overlays(self, label: str, attempts: int = 6) -> bool:
+        """Dismiss Android immersive/full-screen tutorial overlay.
+
+        Grok seq763: CI screenshots sat on the opening page under
+        'Viewing full screen / Got it', so skip/settings taps never
+        reached the game. Returns True when no overlay remains.
+        """
+        for attempt in range(attempts):
+            nodes = self.ui_nodes()
+            target = None
+            seen = False
+            for node in nodes:
+                text = node.attrib.get("text", "")
+                if any(word in text for word in self.OVERLAY_TEXTS):
+                    seen = True
+                if text.strip() in ("Got it", "GOT IT", "知道了", "知道啦"):
+                    target = self.node_center(node)
+            if not seen:
+                return True
+            if attempt == 0:
+                self.screenshot(f"overlay-{label}")
+            if target:
+                print(f"dismiss system overlay ({label}) tap {target}", flush=True)
+                self.shell(f"input tap {target[0]} {target[1]}")
+            else:
+                # Banner without a labelled button: tap its lower area.
+                print(f"system overlay without button ({label}); tapping banner", flush=True)
+                self.shell(
+                    f"input tap {self.screen_w // 2} {int(self.screen_h * 0.82)}"
+                )
+            time.sleep(1.0)
+        remaining = self.overlay_present()
+        if remaining:
+            self.screenshot(f"overlay-{label}-still-present")
+        return not remaining
 
     def dialog_input(self, text: str, label: str, attempts: int = 10) -> bool:
         """Type into the system AlertDialog EditText and tap OK."""
@@ -375,7 +519,7 @@ class Driver:
             self.add("EMU_LAUNCH_SKIP", "FAIL", f"pid={self.pid()!r} focus={self.focus()!r}")
             return
         self.add("EMU_LAUNCH_SKIP", "PASS", f"pid={self.pid()}")
-        self.screenshot("01-map-default-off")
+        self.screenshot_checked("01-map-default-off")
 
         stats0 = self.mock_stats()
         director_ls = self.shell(f"run-as {PKG} ls files/director 2>/dev/null")
@@ -399,6 +543,7 @@ class Driver:
         for attempt, settings_y in enumerate(
             (464 + self.top_pad(), 464, 481, 498)
         ):
+            self.dismiss_system_overlays(f"settings-{attempt}", attempts=3)
             self.tap_world(248, settings_y, f"settings-{attempt}")
             self.screenshot(f"02-settings-{attempt}")
             self.tap_world(214, 427, f"director-entry-{attempt}")
@@ -513,15 +658,7 @@ class Driver:
         else:
             self.add("DIRECTOR_PROCESS_ALIVE", "FAIL", f"focus={self.focus()!r}")
 
-        # Battle/story event wiring needs a played battle; coordinate
-        # taps cannot prove it, so it stays honestly BLOCKED here and
-        # is covered by core tests + real-device checklist.
-        self.add(
-            "DIRECTOR_BATTLE_STORY_EVENTS",
-            "BLOCKED",
-            "played battle/story path not automated on emulator; "
-            "see core DirectorGapsTest and real-device checklist",
-        )
+        self.battle_story_path()
 
     def ask_and_check(self, mode: str, case_id: str, expect_chat: bool = True) -> None:
         before = self.mock_stats().get("chatRequests", 0)
@@ -547,25 +684,130 @@ class Driver:
     def launch_and_skip(self) -> None:
         self.shell(f"am force-stop {PKG}")
         self.shell(f"am start -W -n {PKG}/.OpeningActivity")
-        time.sleep(3)
-        nodes = self.ui_nodes()
-        tapped = False
-        for node in nodes:
-            if any(word in node.attrib.get("text", "") for word in ("Skip", "跳过", "跳過")):
-                center = self.node_center(node)
-                if center:
-                    self.shell(f"input tap {center[0]} {center[1]}")
-                    tapped = True
-                    break
-        if not tapped:
-            # Fallback scaled from the existing smoke script (1080x2400).
-            x = int(910 * self.screen_w / 1080)
-            y = int(175 * self.screen_h / 2400)
-            self.shell(f"input tap {x} {y}")
-        for _ in range(10):
+        # Opening video -> (system full-screen overlay) -> Skip ->
+        # AndroidLauncher premiere -> Resume -> map. Every tap is
+        # preceded by overlay dismissal; grok seq763 showed the
+        # overlay eating the skip tap on both API levels.
+        for attempt in range(15):
             time.sleep(2)
+            self.dismiss_system_overlays(f"launch-{attempt}", attempts=3)
             if self.alive():
                 break
+            tapped = False
+            for node in self.ui_nodes():
+                if any(word in node.attrib.get("text", "")
+                       for word in ("Skip", "跳过", "跳過")):
+                    center = self.node_center(node)
+                    if center:
+                        self.shell(f"input tap {center[0]} {center[1]}")
+                        tapped = True
+                        break
+            if not tapped and attempt >= 2:
+                # Fallback scaled from the existing smoke script.
+                x = int(910 * self.screen_w / 1080)
+                y = int(175 * self.screen_h / 2400)
+                self.shell(f"input tap {x} {y}")
+        if not self.alive():
+            self.screenshot_checked("00-launch-fail")
+            return
+        self.dismiss_system_overlays("premiere")
+        self.screenshot_checked("00-premiere")
+        # Premiere Resume button: Rectangle(20, 68, 230, 46).
+        self.tap_world(135, 91, "premiere-resume")
+        self.dismiss_system_overlays("map")
+        black = self.screenshot_checked("00-map")
+        if black:
+            print("map screenshot still black after reshoots", flush=True)
+
+    def battle_story_path(self) -> None:
+        """Real ADB battle via the map spar dock, then a story attempt.
+
+        PASS only on RunLog evidence (BATTLE_STARTED/ACTION/ENDED,
+        STORY_PROGRESS/NODE_SHOWN); otherwise FAIL/BLOCKED honestly.
+        """
+        # Director settings -> settings -> map.
+        self.dismiss_system_overlays("battle-exit-settings")
+        self.tap_world(135, 37, "director-back")
+        self.tap_world(135, 37, "settings-back")
+        self.dismiss_system_overlays("battle-map")
+        self.screenshot_checked("08-map-before-battle")
+        before = self.run_as_cat("files/director/director-run.jsonl")
+        # Map dock spar: action(215, 6-topPad, 52, 50).
+        self.tap_world(241, 31 - self.top_pad(), "spar-dock")
+        started = False
+        for _ in range(10):
+            time.sleep(2)
+            self.dismiss_system_overlays("battle-start", attempts=2)
+            log = self.run_as_cat("files/director/director-run.jsonl")
+            if log.count("BATTLE_STARTED") > before.count("BATTLE_STARTED"):
+                started = True
+                break
+        self.screenshot_checked("09-battle")
+        if not started:
+            self.add("DIRECTOR_BATTLE_EVENTS", "FAIL",
+                     "spar dock did not produce BATTLE_STARTED in RunLog")
+            self.add("DIRECTOR_STORY_EVENTS", "BLOCKED",
+                     "battle never started; story path not reached")
+            return
+        # Fight -> first skill, repeated until ended or budget of turns.
+        ended = False
+        for turn in range(8):
+            self.tap_world(74, 122, f"battle-fight-{turn}")
+            self.tap_world(74, 130, f"battle-skill-{turn}")
+            for _ in range(6):
+                time.sleep(2)
+                log = self.run_as_cat("files/director/director-run.jsonl")
+                if log.count("BATTLE_ENDED") > before.count("BATTLE_ENDED"):
+                    ended = True
+                    break
+            self.screenshot_checked(f"10-battle-turn-{turn}")
+            if ended:
+                break
+        log = self.run_as_cat("files/director/director-run.jsonl")
+        actions = log.count("BATTLE_ACTION") - before.count("BATTLE_ACTION")
+        turns = log.count("BATTLE_TURN") - before.count("BATTLE_TURN")
+        if actions > 0 and ended:
+            self.add("DIRECTOR_BATTLE_EVENTS", "PASS",
+                     f"real spar battle: actions={actions} turns={turns} ended=1")
+        elif actions > 0:
+            self.add("DIRECTOR_BATTLE_EVENTS", "BLOCKED",
+                     f"battle actions recorded ({actions}) but not ended in 8 turns")
+        else:
+            self.add("DIRECTOR_BATTLE_EVENTS", "FAIL",
+                     "BATTLE_STARTED without any BATTLE_ACTION")
+        # Clear post-battle talk banners (Continue button 16,40,238,60).
+        for i in range(6):
+            self.tap_world(135, 70, f"battle-talk-next-{i}")
+        self.screenshot_checked("11-after-battle")
+        # Story attempt: follow-quest button, then advance talk/choice/
+        # scene-enter. PASS only on story RunLog evidence.
+        before_story = self.run_as_cat("files/director/director-run.jsonl")
+        self.dismiss_system_overlays("story")
+        self.tap_world(218, 417 + self.top_pad(), "follow-quest")
+        for i in range(12):
+            time.sleep(2)
+            log = self.run_as_cat("files/director/director-run.jsonl")
+            if (log.count("STORY_PROGRESS") > before_story.count("STORY_PROGRESS")
+                    or log.count("STORY_NODE_SHOWN")
+                    > before_story.count("STORY_NODE_SHOWN")):
+                break
+            # Scene-enter (16,108,238,34), choice0 (16,108,238,32),
+            # talk-next (16,40,238,60) share x-centre; try enter then next.
+            self.tap_world(135, 125, f"story-enter-{i}")
+            self.tap_world(135, 70, f"story-next-{i}")
+        self.screenshot_checked("12-story-attempt")
+        log = self.run_as_cat("files/director/director-run.jsonl")
+        story_new = (
+            log.count("STORY_PROGRESS") - before_story.count("STORY_PROGRESS")
+            + log.count("STORY_NODE_SHOWN") - before_story.count("STORY_NODE_SHOWN")
+        )
+        if story_new > 0:
+            self.add("DIRECTOR_STORY_EVENTS", "PASS",
+                     f"story RunLog events recorded: {story_new}")
+        else:
+            self.add("DIRECTOR_STORY_EVENTS", "BLOCKED",
+                     "follow-quest taps produced no STORY_PROGRESS/NODE_SHOWN; "
+                     "quest completion not automated (not a pass)")
 
     # ---------- artifacts ----------
 
