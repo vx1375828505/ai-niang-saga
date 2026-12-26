@@ -1930,10 +1930,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         message = s.intro()
         // AI 导演：真实战斗开始进 RunLog，决策时读回。
         directorRuntime?.recordBattleStarted(
-            activeDirectorEnemyId, s.event, System.currentTimeMillis()
+            activeDirectorEnemyId, s.event, System.currentTimeMillis(), foe?.hpMax
         )
-        // 敌对剧情对话接管：Boss 开场白可由模型改写，失败保留预设句，零写入。
-        if (boss != null || activeBossNodeId != null) {
+        // 敌对剧情对话接管：Boss 与主线剧情战的开场白可由模型改写，失败保留预设句，零写入。
+        if (boss != null || activeBossNodeId != null || s.event != null) {
             val seq = directorBattleSeq
             val enemyId = activeDirectorEnemyId
             val foeName = foeTitleOverride ?: foe?.let { name(it) } ?: s.foe

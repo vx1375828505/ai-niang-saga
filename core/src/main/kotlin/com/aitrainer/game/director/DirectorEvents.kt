@@ -24,10 +24,18 @@ import com.aitrainer.game.battle.Side
  */
 class DirectorEventRecorder(private val runLog: RunLog) {
 
-    fun battleStarted(enemyId: String, eventId: String?, tsEpochMs: Long, registryVersion: Long?) {
+    fun battleStarted(
+        enemyId: String,
+        eventId: String?,
+        tsEpochMs: Long,
+        registryVersion: Long?,
+        foeHpMax: Int? = null
+    ) {
+        val event = eventId?.replace(':', '.')?.ifBlank { "none" } ?: "none"
+        val hp = foeHpMax?.let { ":h$it" } ?: ""
         runLog.append(
             LogKind.BATTLE_STARTED,
-            enemyId + ":" + (eventId?.replace(':', '.')?.ifBlank { "none" } ?: "none"),
+            "$enemyId:$event$hp",
             tsEpochMs, registryVersion = registryVersion
         )
     }

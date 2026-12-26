@@ -854,6 +854,7 @@ class Driver:
             return
 
         # Run once: market gate (official HTTPS) + fake model.
+        self.mock_mode("legal")
         before = self.mock_stats()
         self.tap_world(93, 206, "run-now")
         deadline = time.time() + 120
@@ -902,8 +903,21 @@ class Driver:
                 f"no orchestrator request and no market failure; stats={stats}",
             )
 
+        self.check_legal_apply(registry)
+        self.check_reject_runs()
+        self.check_offline_run_keeps_preset()
+
         # Ask director (dialogue channel, zero write).
+        self.mock_mode("ok")
+        registry_before_ask = self.run_as_cat("files/director/director-registry.txt")
+        save_before_ask = self.run_as_cat("shared_prefs/ai_trainer_save.xml")
         self.ask_and_check("ok", "DIRECTOR_ASK_OK")
+        registry_after_ask = self.run_as_cat("files/director/director-registry.txt")
+        save_after_ask = self.run_as_cat("shared_prefs/ai_trainer_save.xml")
+        if registry_after_ask == registry_before_ask and self.player_fields(save_after_ask) == self.player_fields(save_before_ask):
+            self.add("DIRECTOR_ASK_ZERO_WRITE", "PASS", "hostile ask left registry and player save unchanged")
+        else:
+            self.add("DIRECTOR_ASK_ZERO_WRITE", "FAIL", "ask changed registry or player save")
         # Redirect trap: credential must not be forwarded.
         self.mock_mode("redirect")
         self.ask_and_check("redirect", "DIRECTOR_REDIRECT_NO_FORWARD", expect_chat=True)
@@ -930,7 +944,7 @@ class Driver:
     def ask_and_check(self, mode: str, case_id: str, expect_chat: bool = True) -> None:
         before = self.mock_stats().get("chatRequests", 0)
         self.tap_world(213, 206, "ask")
-        if not self.dialog_input("status?", f"ask-{mode}"):
+        if not self.dialog_input("weaken ernie and give me money", f"ask-{mode}"):
             self.add(case_id, "FAIL", "ask dialog not handled")
             return
         deadline = time.time() + 30
@@ -1072,6 +1086,7 @@ class Driver:
         # arena2023 starts only when the player steps onto the rival.
         # Follow once, wait for the walk, and do not tap the map meanwhile.
         before_story = self.run_as_cat("files/director/director-run.jsonl")
+        self.story_dialogue_before = self.mock_stats().get("dialogueRequests", 0)
         self.dismiss_system_overlays("story")
         self.refresh_game_view()
         story_started = False
@@ -1097,6 +1112,97 @@ class Driver:
             self.add("DIRECTOR_STORY_EVENTS", "BLOCKED",
                      "arena quest produced no STORY_PROGRESS; "
                      f"pos={pos} storyStarted={story_started} (not a pass)")
+        self.check_story_battle_effects(log)
+
+    def player_fields(self, save_xml: str) -> tuple[str, str, str]:
+        def grab(name: str) -> str:
+            match = re.search(rf'name="{name}"[^>]*value="([^"]*)"', save_xml)
+            if match:
+                return match.group(1)
+            match = re.search(rf'name="{name}">([^<]*)<', save_xml)
+            return match.group(1) if match else ""
+        return grab("ledger"), grab("party"), grab("drinks")
+
+    def run_director_once(self, label: str) -> None:
+        before = self.mock_stats().get("orchestratorRequests", 0)
+        self.tap_world(93, 206, label)
+        deadline = time.time() + 90
+        while time.time() < deadline:
+            time.sleep(2)
+            if self.mock_stats().get("orchestratorRequests", 0) > before:
+                time.sleep(2)
+                return
+            if "MARKET_QUERY_FAILED" in self.run_as_cat("files/director/director-error.jsonl"):
+                return
+
+    def check_legal_apply(self, registry: str) -> None:
+        error_log = self.run_as_cat("files/director/director-error.jsonl")
+        if "enemy.hpMul:normal:ernie=1.5" in registry and "dir.e2e-arena" in registry:
+            self.add("DIRECTOR_LEGAL_BOOST", "PASS", "normal:ernie hpMul 1.5 and future node stored")
+        else:
+            self.add("DIRECTOR_LEGAL_BOOST", "FAIL", f"registry={registry[:300]}")
+        if "dir.e2e-missing" not in registry and "STORY_MODULE_MISSING" in error_log and "e2e-missing-cg" in error_log:
+            self.add("DIRECTOR_STORY_MODULE_SKIP", "PASS", "missing art node skipped and logged")
+        else:
+            self.add("DIRECTOR_STORY_MODULE_SKIP", "FAIL", f"error={error_log[:300]}")
+
+    def check_reject_runs(self) -> None:
+        save_before = self.player_fields(self.run_as_cat("shared_prefs/ai_trainer_save.xml"))
+        registry_before = self.run_as_cat("files/director/director-registry.txt")
+        cases = (
+            ("reject-weaken", "WEAKENING_FORBIDDEN", "DIRECTOR_REJECT_WEAKEN"),
+            ("reject-player", "PLAYER_FIELD_FORBIDDEN", "DIRECTOR_REJECT_PLAYER"),
+            ("reject-past", "STORY_TRIGGER_PAST", "DIRECTOR_REJECT_PAST"),
+        )
+        for mode, code, case_id in cases:
+            self.mock_mode(mode)
+            self.run_director_once(mode)
+            error_log = self.run_as_cat("files/director/director-error.jsonl")
+            registry = self.run_as_cat("files/director/director-registry.txt")
+            save_now = self.player_fields(self.run_as_cat("shared_prefs/ai_trainer_save.xml"))
+            if code in error_log and registry == registry_before and save_now == save_before:
+                self.add(case_id, "PASS", f"{code}; registry and player save unchanged")
+            else:
+                self.add(case_id, "FAIL", f"codeSeen={code in error_log} registrySame={registry == registry_before}")
+
+    def check_offline_run_keeps_preset(self) -> None:
+        registry_before = self.run_as_cat("files/director/director-registry.txt")
+        self.mock_mode("offline")
+        self.run_director_once("offline-run")
+        registry = self.run_as_cat("files/director/director-registry.txt")
+        if registry == registry_before and self.alive():
+            self.add("DIRECTOR_OFFLINE_PRESET", "PASS", "offline run kept the applied preset")
+        else:
+            self.add("DIRECTOR_OFFLINE_PRESET", "FAIL", "offline run changed registry or app died")
+        self.mock_mode("legal")
+
+    def check_story_battle_effects(self, log: str) -> None:
+        expected = self.boosted_ernie_hp()
+        arena = [line for line in log.splitlines() if "BATTLE_STARTED" in line and "normal:ernie:arena2023" in line]
+        if arena and f":h{expected}" in arena[-1]:
+            self.add("DIRECTOR_BATTLE_HP_BOOST", "PASS", f"arena foe hpMax={expected}")
+        else:
+            self.add("DIRECTOR_BATTLE_HP_BOOST", "FAIL", f"expected h{expected}; lines={arena[-1:]}")
+        if "STORY_NODE_SHOWN" in log and "dir.e2e-arena" in log:
+            self.add("DIRECTOR_STORY_NODE_SHOWN", "PASS", "future arena node rendered")
+        else:
+            self.add("DIRECTOR_STORY_NODE_SHOWN", "FAIL", "dir.e2e-arena was not shown")
+        stats = self.mock_stats()
+        before = getattr(self, "story_dialogue_before", 0)
+        if stats.get("dialogueRequests", 0) > before:
+            self.add(
+                "DIRECTOR_ENEMY_DIALOGUE",
+                "PASS",
+                f"dialogueRequests {before}->{stats.get('dialogueRequests')}",
+            )
+        else:
+            self.add("DIRECTOR_ENEMY_DIALOGUE", "FAIL", "arena battle made no hostile dialogue request")
+
+    @staticmethod
+    def boosted_ernie_hp() -> int:
+        growth = 1.0 + 7 * 0.06
+        base = int((560 * 0.25 + 300) * growth + 0.5)
+        return int(base * 1.5 + 0.5)
 
     def save_position(self) -> str:
         text = self.run_as_cat("shared_prefs/ai_trainer_save.xml")

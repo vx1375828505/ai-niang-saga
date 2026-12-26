@@ -10,7 +10,9 @@ GitHub Actions workflow：`.github/workflows/director-emulator.yml`
   走真实 UI：默认关 → 设置 → 导演页 → 密码对话框输入假密钥
   （Keystore）→ 启用 → 运行一次 → 问导演 → 重定向陷阱 → 断网 →
   坏模型 → 切磋真实战斗 → 主线带路剧情尝试 → 拉双日志/截图/logcat，
-  产出 `matrix.json` + `matrix.md`。启动链先关 Android 全屏教程弹窗
+  合法敌方加血要在擂台战日志里看到提高后的体力；削弱、改玩家数据和
+  已发生剧情的提案必须被拒，且存档不变。未来剧情节点要真正出现，
+  缺资源的节点跳过并写错误日志。玩家提问不能改参数。产出 `matrix.json` + `matrix.md`。启动链先关 Android 全屏教程弹窗
   （Viewing full screen / Got it，grok seq763 诊断）和系统无响应弹窗，
   再点跳过与首屏继续；只有地图真正出现才记启动通过。点击按游戏画面
   范围换算，不按整屏尺寸。黑屏过渡帧自动重截（纯标准库 PNG 采样判定）。

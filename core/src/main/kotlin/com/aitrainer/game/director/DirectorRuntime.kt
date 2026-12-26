@@ -458,11 +458,16 @@ class DirectorRuntime private constructor(
     /** Events are recorded only while the director is enabled and logs verified. */
     private fun recording(): Boolean = config.enabled && !tampered
 
-    fun recordBattleStarted(enemyId: String, eventId: String?, nowEpochMs: Long) {
+    fun recordBattleStarted(
+        enemyId: String,
+        eventId: String?,
+        nowEpochMs: Long,
+        foeHpMax: Int? = null
+    ) {
         if (!recording()) return
         runCatching {
             eventRecorder.battleStarted(
-                enemyId, eventId, nowEpochMs, engine.currentSnapshot().version
+                enemyId, eventId, nowEpochMs, engine.currentSnapshot().version, foeHpMax
             )
         }
     }

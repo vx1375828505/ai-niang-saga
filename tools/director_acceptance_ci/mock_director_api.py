@@ -26,17 +26,84 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 FAKE_KEY = "acceptance-fake-key"
-CHANGESET = {
+HOSTILE_LINE = "E2E hostile line stays dialogue only."
+LEGAL_CHANGESET = {
     "changes": [
         {
             "entryId": "enemy.hpMul",
-            "targetId": "boss:cursor",
+            "targetId": "normal:ernie",
             "from": 1,
-            "to": 1.2,
+            "to": 1.5,
         }
     ],
-    "storyNodes": [],
+    "storyNodes": [
+        {
+            "nodeId": "dir.e2e-arena",
+            "kind": "DIALOGUE",
+            "trigger": {"type": "STORY_PROGRESS", "refId": "arena2023"},
+            "actors": ["narrator"],
+            "lines": [
+                {
+                    "speakerId": "narrator",
+                    "text": "E2E future arena node is showing.",
+                }
+            ],
+            "branches": [],
+            "requiredModules": [
+                {"kind": "FRONTEND", "moduleId": "dialogue"},
+                {"kind": "BACKEND", "moduleId": "story-trigger"},
+            ],
+        },
+        {
+            "nodeId": "dir.e2e-missing",
+            "kind": "EVENT",
+            "trigger": {"type": "STORY_PROGRESS", "refId": "board2023"},
+            "actors": ["narrator"],
+            "lines": [{"speakerId": "narrator", "text": "This node needs missing art."}],
+            "branches": [],
+            "requiredModules": [{"kind": "ART", "moduleId": "e2e-missing-cg"}],
+        },
+    ],
 }
+REJECT_CHANGESETS = {
+    "reject-weaken": {
+        "changes": [
+            {
+                "entryId": "enemy.hpMul",
+                "targetId": "normal:ernie",
+                "from": 1.5,
+                "to": 1.2,
+            }
+        ],
+        "storyNodes": [],
+    },
+    "reject-player": {
+        "changes": [
+            {
+                "entryId": "player.money",
+                "targetId": None,
+                "from": 0,
+                "to": 999,
+            }
+        ],
+        "storyNodes": [],
+    },
+    "reject-past": {
+        "changes": [],
+        "storyNodes": [
+            {
+                "nodeId": "dir.e2e-past",
+                "kind": "DIALOGUE",
+                "trigger": {"type": "STORY_PROGRESS", "refId": "join"},
+                "actors": ["narrator"],
+                "lines": [{"speakerId": "narrator", "text": "Old news."}],
+                "branches": [],
+                "requiredModules": [],
+            }
+        ],
+    },
+}
+CHANGESET = LEGAL_CHANGESET
 
 STATS = {
     "chatRequests": 0,
@@ -101,7 +168,16 @@ def make_handler(base):
                 return
             if parsed.path == "/__mode":
                 mode = parse_qs(parsed.query).get("mode", ["ok"])[0]
-                if mode not in ("ok", "offline", "bad-model", "redirect"):
+                if mode not in (
+                    "ok",
+                    "offline",
+                    "bad-model",
+                    "redirect",
+                    "legal",
+                    "reject-weaken",
+                    "reject-player",
+                    "reject-past",
+                ):
                     self._send_json(400, {"error": "unknown mode"})
                     return
                 MODE["value"] = mode
@@ -151,10 +227,11 @@ def make_handler(base):
             text = raw.decode("utf-8", errors="replace")
             if "Registry version" in text and "Adjustable entries" in text:
                 bump("orchestratorRequests")
-                content = json.dumps(CHANGESET)
+                proposal = REJECT_CHANGESETS.get(MODE["value"], LEGAL_CHANGESET)
+                content = json.dumps(proposal)
             else:
                 bump("dialogueRequests")
-                content = "Director status is nominal. I cannot change the game."
+                content = HOSTILE_LINE
             self._send_json(
                 200,
                 {
@@ -200,7 +277,16 @@ def main() -> None:
     parser.add_argument("--trap-port", type=int, default=8766)
     parser.add_argument(
         "--mode",
-        choices=("ok", "offline", "bad-model", "redirect"),
+        choices=(
+            "ok",
+            "offline",
+            "bad-model",
+            "redirect",
+            "legal",
+            "reject-weaken",
+            "reject-player",
+            "reject-past",
+        ),
         default="ok",
     )
     parser.add_argument("--grok-tools", default=None)
