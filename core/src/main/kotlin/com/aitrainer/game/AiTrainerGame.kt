@@ -27,6 +27,19 @@ import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.random.Random
 import com.aitrainer.game.battle.BattleEngine
+import com.aitrainer.game.battle.EnemyDirectorParams
+import com.aitrainer.game.director.ApplyResult
+import com.aitrainer.game.director.DirectorConfig
+import com.aitrainer.game.director.DirectorHost
+import com.aitrainer.game.director.DirectorRunResult
+import com.aitrainer.game.director.DirectorRuntime
+import com.aitrainer.game.director.DirectorEnemyCatalog
+import com.aitrainer.game.director.DirectorSettings
+import com.aitrainer.game.director.StoryNode
+import com.aitrainer.game.director.StoryTrigger
+import com.aitrainer.game.director.StoryTriggerType
+import com.aitrainer.game.director.PinnedApiTransport
+import com.aitrainer.game.director.PinnedWebTransport
 import com.aitrainer.game.battle.BattleResult
 import com.aitrainer.game.battle.BattleRules
 import com.aitrainer.game.battle.BattleState
@@ -449,6 +462,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         soft = prefs.getBoolean("soft",true)
         motion = prefs.getBoolean("motion",true)
         fast = prefs.getBoolean("speed",false)
+        loadDirector()
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
         platform?.markBoot("11:build_avatar")
@@ -456,6 +470,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         rebuildPlayerLook()
 
         loadProgress()
+        directorRuntime?.setStoryProgress(questIdx)
         if (playerName.isBlank()) {
             scene = "CREATE"
             message = t("msg.welcomeNew")
@@ -473,6 +488,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         rebuildButtons()
         updateMusic()
+        if (scene == "MAP") maybeAutoRunDirector()
         platform?.markBoot("12:create_done")
 
         Gdx.input.inputProcessor = object : InputAdapter() {
@@ -494,7 +510,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     posePointer=pointer
                     return true
                 }
-                if (settings && touchVec.x in 18f..252f &&
+                if (settings && !directorPage && touchVec.x in 18f..252f &&
                     (touchVec.y in 310f..350f || touchVec.y in 219f..259f)) {
                     dragPointer = pointer
                     dragMusic = touchVec.y > 300f
@@ -781,6 +797,20 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private var settings = false
     private var notice = ""
+
+    // ---------- AI 导演（stage4/5 接线；未配置/未启用时零行为变化） ----------
+    private var directorPage = false
+    private var directorHost: DirectorHost? = null
+    private var directorConfig = DirectorConfig()
+    private var directorRuntime: DirectorRuntime? = null
+    private var directorBudgetIdx = 0
+    private var directorHasCredential = false
+    private var directorPlaintextConsentPending = false
+    private var lastDirectorAutoRunMs = 0L
+    private var activeDirectorParams = EnemyDirectorParams()
+    private var activeDirectorEnemyId = ""
+    private var directorBattleSeq = 0
+    private var pendingDirectorTrigger: StoryTrigger? = null
     private var musicVolume = AudioLevels.MUSIC_DEFAULT
     private var effectsVolume = AudioLevels.EFFECTS_DEFAULT
     private var effectsOn = true
@@ -803,7 +833,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun settingsButtons() {
+        if (directorPage) {
+            directorButtons()
+            return
+        }
         fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        action(176,412,76,30,t("director.title"),0) {
+            directorPage = true
+            notice = ""
+            refreshDirectorCredentialFlag()
+            rebuildButtons()
+        }
         action(187,352,57,30,toggleLabel(musicOn),if(musicOn) 1 else 0) {
             musicOn = !musicOn
             updateMusic()
@@ -843,12 +883,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         action(18,17,234,40,t("btn.back"),2) {
             settings = false
+            directorPage = false
             saveMix()
             rebuildButtons()
         }
     }
 
     private fun drawSettings() {
+        if (directorPage) {
+            drawDirectorSettings()
+            return
+        }
         studioLights()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         fun track(y: Float, value: Float, enabled: Boolean, color: Color) {
@@ -865,7 +910,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         track(240f,effectsVolume,effectsOn,hud.amber)
         shapes.end()
         batch.begin()
-        hud.label(t("prefs.title"),16f,427f,238f,Color.WHITE,19f)
+        hud.label(t("prefs.title"),16f,427f,150f,Color.WHITE,19f)
         hud.label(t("prefs.music"),28f,367f,102f,Color.WHITE,13f,Align.left)
         hud.label(t("prefs.effects"),28f,276f,102f,Color.WHITE,13f,Align.left)
         hud.label((musicVolume*100).roundToInt().toString()+"%",132f,367f,46f,hud.mint,12f)
@@ -873,6 +918,423 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         hud.label(t("prefs.files"),16f,191f,238f,hud.muted,11f)
         hud.paragraph(notice,22f,131f,226f,29f,10f)
         batch.end()
+    }
+
+
+    // ==================== AI 导演设置与运行（stage4/5） ====================
+
+    private fun directorCredentialRef() = directorConfig.credentialRef ?: "modelApiKey"
+
+    private fun refreshDirectorCredentialFlag() {
+        directorHasCredential = try {
+            directorHost?.credentialStore?.get(directorCredentialRef()) != null
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** 读非敏感配置（地址/模型/预算/开关）；密钥只在 Keystore 里，这里不碰明文。 */
+    private fun loadDirector() {
+        directorHost = try {
+            platform?.directorHost()
+        } catch (e: Exception) {
+            platform?.logError("导演平台初始化", e)
+            null
+        }
+        val prefs = Gdx.app.getPreferences("ai_trainer_director")
+        directorBudgetIdx = prefs.getInteger("budgetIdx", 0)
+            .coerceIn(0, DirectorSettings.budgetPresets.lastIndex)
+        val preset = DirectorSettings.budgetPresets[directorBudgetIdx]
+        directorConfig = DirectorConfig(
+            enabled = prefs.getBoolean("enabled", false),
+            apiBaseUrl = prefs.getString("apiBaseUrl", ""),
+            model = prefs.getString("model", ""),
+            credentialRef = "modelApiKey",
+            maxRequestsPerRun = preset.first,
+            maxTokensPerRun = preset.second,
+            maxCostMicrosPerRun = preset.third,
+            plaintextHttpConsent = prefs.getBoolean("plaintextHttpConsent", false)
+        )
+        // Legacy config enabled before explicit consent existed:
+        // fail closed until the player consents for this endpoint.
+        if (directorConfig.enabled &&
+            DirectorSettings.validate(directorConfig, true).errors.contains(
+                DirectorSettings.ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED
+            )
+        ) {
+            directorConfig = directorConfig.copy(enabled = false)
+        }
+        refreshDirectorCredentialFlag()
+        rebuildDirectorRuntime()
+    }
+
+    private fun saveDirectorConfig() {
+        Gdx.app.getPreferences("ai_trainer_director")
+            .putBoolean("enabled", directorConfig.enabled)
+            .putString("apiBaseUrl", directorConfig.apiBaseUrl)
+            .putString("model", directorConfig.model)
+            .putInteger("budgetIdx", directorBudgetIdx)
+            .putBoolean("plaintextHttpConsent", directorConfig.plaintextHttpConsent)
+            .flush()
+        rebuildDirectorRuntime()
+    }
+
+    private fun rebuildDirectorRuntime() {
+        val host = directorHost
+        directorRuntime = if (host == null) null else try {
+            DirectorRuntime.create(
+                config = directorConfig,
+                credentialProvider = { host.credentialStore.get(directorCredentialRef()) },
+                storageDir = host.storageDir,
+                webTransport = PinnedWebTransport(),
+                apiTransport = PinnedApiTransport()
+            )
+        } catch (e: Exception) {
+            platform?.logError("导演运行时初始化", e)
+            null
+        }
+        // 重建运行时会丢掉剧情进度。不补回去的话，已发生的剧情节点会被当成未来节点收下。
+        directorRuntime?.setStoryProgress(questIdx)
+    }
+
+    private fun directorValidation() =
+        DirectorSettings.validate(directorConfig, directorHasCredential)
+
+    private fun directorResultText(result: DirectorRunResult): String = when (result) {
+        is DirectorRunResult.Skipped -> t("director.skipped")
+        is DirectorRunResult.Paused -> t("director.paused")
+        is DirectorRunResult.Failed -> t("director.failed", result.code)
+        is DirectorRunResult.Submitted -> when (val r = result.applyResult) {
+            is ApplyResult.Applied -> t("director.applied")
+            is ApplyResult.Paused -> t("director.paused")
+            is ApplyResult.Rejected -> t("director.failed", r.issues.firstOrNull()?.code?.name ?: "REJECTED")
+            is ApplyResult.FailedRolledBack -> t("director.failed", r.code.name)
+        }
+    }
+
+    /** 手动运行一次（设置页按钮）：结果写 notice，失败也只是沿用当前设定。 */
+    private fun runDirectorNow() {
+        val runtime = directorRuntime
+        if (runtime == null) {
+            notice = t("director.unavailable")
+            rebuildButtons()
+            return
+        }
+        val validation = directorValidation()
+        if (validation.errors.isNotEmpty()) {
+            notice = t("director.invalid", validation.errors.joinToString(","))
+            rebuildButtons()
+            return
+        }
+        notice = t("director.running")
+        rebuildButtons()
+        val started = runtime.runOnceAsync { result ->
+            Gdx.app.postRunnable {
+                notice = directorResultText(result)
+                if (settings) rebuildButtons()
+            }
+        }
+        if (!started) notice = t("director.running")
+    }
+
+    /**
+     * 自动运行：进地图/战斗结束后触发，10 分钟内最多一次（控费用）。
+     * 失败/暂停静默沿用当前设定；只有真正应用了改动才在地图上提示一句。
+     */
+    private fun maybeAutoRunDirector() {
+        val runtime = directorRuntime ?: return
+        if (!runtime.isActive()) return
+        val now = System.currentTimeMillis()
+        if (now - lastDirectorAutoRunMs < 10L * 60L * 1000L) return
+        lastDirectorAutoRunMs = now
+        runtime.runOnceAsync { result ->
+            val applied = result is DirectorRunResult.Submitted &&
+                result.applyResult is ApplyResult.Applied
+            if (applied) Gdx.app.postRunnable {
+                if (scene == "MAP" && !storyBusy() && !settings) {
+                    message = t("director.applied")
+                    rebuildButtons()
+                }
+            }
+        }
+    }
+
+    private fun directorButtons() {
+        fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        val host = directorHost
+        action(140,398,112,32,toggleLabel(directorConfig.enabled),
+            if (directorConfig.enabled) 1 else 0) {
+            if (host == null) {
+                notice = t("director.unavailable")
+            } else if (!directorConfig.enabled) {
+                val candidate = directorConfig.copy(enabled = true)
+                val v = DirectorSettings.validate(candidate, directorHasCredential)
+                val consentOnly = v.errors ==
+                    listOf(DirectorSettings.ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED)
+                if (consentOnly && !directorPlaintextConsentPending) {
+                    // Explicit two-step consent: first tap only warns.
+                    directorPlaintextConsentPending = true
+                    notice = t("director.plaintextConsentPrompt")
+                } else if (consentOnly) {
+                    // Second tap records consent for this exact URL
+                    // (any URL change resets it) and enables.
+                    directorPlaintextConsentPending = false
+                    directorConfig = candidate.copy(plaintextHttpConsent = true)
+                    notice = t("director.plaintextWarn")
+                    saveDirectorConfig()
+                } else if (v.errors.isNotEmpty()) {
+                    directorPlaintextConsentPending = false
+                    notice = t("director.invalid", v.errors.joinToString(","))
+                } else {
+                    directorPlaintextConsentPending = false
+                    directorConfig = candidate
+                    notice = if (v.warnings.isNotEmpty()) t("director.plaintextWarn") else ""
+                    saveDirectorConfig()
+                }
+            } else {
+                directorConfig = directorConfig.copy(enabled = false)
+                notice = ""
+                saveDirectorConfig()
+            }
+            rebuildButtons()
+        }
+        action(18,356,234,34,t("director.apiUrl")) {
+            host?.promptText(t("director.promptUrl"), "https://api.example.com/v1",
+                directorConfig.apiBaseUrl, false) { text ->
+                if (text != null) {
+                    // Consent is for the previous endpoint only: any
+                    // URL change revokes it and stops the director
+                    // until the player explicitly consents again.
+                    directorPlaintextConsentPending = false
+                    directorConfig = directorConfig.copy(
+                        apiBaseUrl = text.trim(),
+                        enabled = false,
+                        plaintextHttpConsent = false
+                    )
+                    notice = t("director.saved")
+                    saveDirectorConfig()
+                }
+                rebuildButtons()
+            } ?: run { notice = t("director.unavailable"); rebuildButtons() }
+        }
+        action(18,314,234,34,t("director.model")) {
+            host?.promptText(t("director.promptModel"), "model",
+                directorConfig.model, false) { text ->
+                if (text != null) {
+                    directorConfig = directorConfig.copy(model = text.trim())
+                    notice = t("director.saved")
+                    saveDirectorConfig()
+                }
+                rebuildButtons()
+            } ?: run { notice = t("director.unavailable"); rebuildButtons() }
+        }
+        action(18,272,150,34,t("director.credential")) {
+            // 密码模式输入，永不预填；保存后只记「已设置」，不回显。
+            host?.promptText(t("director.promptCredential"), "",
+                "", true) { text ->
+                if (!text.isNullOrBlank()) {
+                    try {
+                        host.credentialStore.put(directorCredentialRef(), text.trim())
+                        directorHasCredential = true
+                        notice = t("director.saved")
+                        rebuildDirectorRuntime()
+                    } catch (e: Exception) {
+                        platform?.logError("保存导演密钥", e)
+                        notice = t("director.failed", "KEYSTORE")
+                    }
+                }
+                rebuildButtons()
+            } ?: run { notice = t("director.unavailable"); rebuildButtons() }
+        }
+        action(174,272,78,34,t("director.credentialClear"),0) {
+            try {
+                host?.credentialStore?.delete(directorCredentialRef())
+            } catch (e: Exception) {
+                platform?.logError("清除导演密钥", e)
+            }
+            directorHasCredential = false
+            if (directorConfig.enabled) {
+                directorConfig = directorConfig.copy(enabled = false)
+                saveDirectorConfig()
+            } else {
+                rebuildDirectorRuntime()
+            }
+            notice = t("director.saved")
+            rebuildButtons()
+        }
+        action(140,230,112,32,t("director.budget$directorBudgetIdx"),0) {
+            directorBudgetIdx = (directorBudgetIdx + 1) % DirectorSettings.budgetPresets.size
+            directorConfig = DirectorSettings.withBudgetPreset(directorConfig, directorBudgetIdx)
+            saveDirectorConfig()
+            rebuildButtons()
+        }
+        action(18,188,150,36,t("director.runNow"),2) { runDirectorNow() }
+        action(174,188,78,36,t("director.ask"),0) { directorAsk() }
+        action(18,17,234,40,t("btn.back"),2) {
+            directorPage = false
+            notice = ""
+            rebuildButtons()
+        }
+    }
+
+    private fun drawDirectorSettings() {
+        studioLights()
+        batch.begin()
+        hud.label(t("director.title"),16f,452f,238f,Color.WHITE,19f)
+        hud.label(t("director.enable"),28f,414f,110f,Color.WHITE,13f,Align.left)
+        hud.paragraph(
+            if (directorConfig.apiBaseUrl.isBlank()) "—" else directorConfig.apiBaseUrl,
+            28f,352f,214f,20f,10f)
+        hud.paragraph(
+            if (directorConfig.model.isBlank()) "—" else directorConfig.model,
+            28f,310f,214f,20f,10f)
+        hud.label(
+            t(if (directorHasCredential) "director.credentialSet" else "director.credentialMissing"),
+            28f,264f,214f,hud.muted,11f,Align.left)
+        hud.label(t("director.budget"),28f,246f,110f,Color.WHITE,13f,Align.left)
+        hud.paragraph(t("director.costWarn"),22f,178f,226f,44f,10f)
+        hud.paragraph(
+            if (directorConfig.enabled) t("director.statusOn") else t("director.statusOff"),
+            22f,128f,226f,30f,10f)
+        hud.paragraph(
+            notice.ifBlank {
+                if (directorValidation().warnings.isNotEmpty() &&
+                    !directorConfig.plaintextHttpConsent
+                ) t("director.plaintextWarn") else ""
+            },
+            22f,94f,226f,30f,10f)
+        batch.end()
+    }
+
+    /**
+     * 角色对话（stage5）：撞到非主线 NPC 且导演已启用时，玩家输入一句话，
+     * 模型以角色口吻回一句；任何失败都回退预设句。对话结构上无写权限，
+     * 玩家输入只是资料，改不了敌方参数、剧情与玩家数据。
+     */
+    private fun directorTalk(npcId: String) {
+        val runtime = directorRuntime ?: return
+        val host = directorHost ?: return
+        if (!runtime.isActive()) return
+        val name = cardName(npcId)
+        host.promptText(t("director.talkPrompt", name), t("director.talkHint"), "", false) { text ->
+            val line = text?.trim().orEmpty()
+            if (line.isEmpty()) return@promptText
+            message = t("director.talkThinking", name)
+            rebuildButtons()
+            val started = runtime.dialogueAsync(npcId, name, line) { reply ->
+                Gdx.app.postRunnable {
+                    if (scene == "MAP" && !storyBusy()) {
+                        talk = Step.Talk({ name }, if (npcId in cards) npcId else null) {
+                            reply ?: t("director.talkFallback", name)
+                        }
+                        talkT = 0f
+                    }
+                    rebuildButtons()
+                }
+            }
+            if (!started) {
+                message = t("director.talkFallback", name)
+                rebuildButtons()
+            }
+        }
+    }
+
+    /**
+     * 独立玩家询问入口（stage5 gap）：在导演设置页直接问状态/异常，
+     * 不依赖撞 NPC。对话零写入；模型失败时用只读状态摘要兜底。
+     */
+    private fun directorAsk() {
+        val runtime = directorRuntime
+        val host = directorHost
+        if (runtime == null || host == null) {
+            notice = t("director.unavailable")
+            rebuildButtons()
+            return
+        }
+        host.promptText(t("director.askPrompt"), t("director.askHint"), "", false) { text ->
+            val line = text?.trim().orEmpty()
+            if (line.isEmpty()) return@promptText
+            notice = t("director.askThinking")
+            rebuildButtons()
+            val started = runtime.playerQueryAsync(line) { reply ->
+                Gdx.app.postRunnable {
+                    notice = reply ?: directorStatusText()
+                    rebuildButtons()
+                }
+            }
+            if (!started) {
+                notice = directorStatusText()
+                rebuildButtons()
+            }
+        }
+    }
+
+    /** 模型不可用时的确定性状态/异常摘要（只读，不写任何状态）。 */
+    private fun directorStatusText(): String {
+        val st = directorRuntime?.statusSummary() ?: return t("director.unavailable")
+        val base = t(
+            "director.statusSummary", st.registryVersion, st.battlesStarted,
+            st.wins, st.losses, st.pendingStoryNodes
+        )
+        val errors = if (st.recentErrorCodes.isEmpty()) t("director.noAnomaly")
+            else t("director.anomaly", st.recentErrorCodes.joinToString(","))
+        return base + "\n" + errors
+    }
+
+    /**
+     * 导演新增剧情节点的呈现：只有对话/选择，绝不发奖励、不解锁、
+     * 不推进主线（正常解锁与奖励路径完全不变）。呈现后记 RunLog 防重播。
+     */
+    private fun presentDirectorNodes(trigger: StoryTrigger) {
+        val runtime = directorRuntime ?: return
+        val nodes = runtime.pendingStoryNodes(trigger)
+        if (nodes.isEmpty()) return
+        val steps = mutableListOf<Step>()
+        for (node in nodes) {
+            runtime.markStoryNodeShown(node.nodeId, System.currentTimeMillis())
+            steps += directorNodeSteps(node)
+        }
+        val wasRunning = questRunning
+        questRunning = true
+        pushFront(steps)
+        // Inside a running script the outer nextStep loop picks these
+        // up; only kick the script when nothing else is driving it.
+        if (!wasRunning && talk == null && choice == null && scene == "MAP") nextStep()
+    }
+
+    private fun directorNodeSteps(node: StoryNode): List<Step> {
+        val steps = mutableListOf<Step>()
+        for (line in node.lines) {
+            val speaker = line.speakerId
+            steps += Step.Talk(
+                { directorSpeakerName(speaker) },
+                if (speaker in cards) speaker else null
+            ) { line.text }
+        }
+        if (node.branches.isNotEmpty()) {
+            steps += Step.Choose(
+                { directorSpeakerName(node.actors.first()) },
+                node.actors.firstOrNull { it in cards },
+                { t("director.branchPrompt") },
+                node.branches.indices.map { i -> { t("director.branchOption", i + 1) } }
+            ) { pick ->
+                val nextId = node.branches.getOrNull(pick)?.nextNodeId
+                val next = nextId?.let { directorRuntime?.storyNodeById(it) }
+                if (next != null) {
+                    directorRuntime?.markStoryNodeShown(next.nodeId, System.currentTimeMillis())
+                    pushFront(directorNodeSteps(next))
+                }
+            }
+        }
+        return steps
+    }
+
+    private fun directorSpeakerName(id: String): String = when (id) {
+        "narrator" -> narrator()
+        "chief" -> chief()
+        "rival" -> t("npc.rival")
+        "player" -> playerName
+        else -> cardName(id)
     }
 
     private fun rebuildPlayerLook() {
@@ -1083,6 +1545,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             autoQuestId = null
             val q = curQuest()
             if (q != null && q.npc == npc.id) startQuest(q)
+            else directorTalk(npc.id)
             return
         }
         if (!l.walkable(nx, ny)) {
@@ -1183,7 +1646,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun promptSpawnFight(l: MapLayout, zone: SpawnZone, beast: Wild.Beast) {
         val node = WorldTree.node(l.id)
         val depth = node?.depth ?: 0
-        val lv = Spawns.level(teamLv, beast.strength, depth, zone.elite)
+        // AI 导演剧情强度：只增强野怪等级（强度 1.0 = 原样，未配置零变化）。
+        val intensity = directorRuntime?.storyIntensity(System.currentTimeMillis()) ?: 1.0
+        val lv = Spawns.level(teamLv, beast.strength, depth, zone.elite) +
+            ((intensity - 1.0) * 5).roundToInt().coerceAtLeast(0)
         val title = if (zone.elite) t("world.elitePrefix", cardName(beast.id)) else cardName(beast.id)
         val tuning = if (zone.elite) Dungeons.Tunings.ELITE else null
         runScript(listOf(Step.Choose({ title }, null,
@@ -1305,6 +1771,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 过了一段主线：全队升 2 级、体力回满、饮料补满，进入下一段 */
     private fun completeQuest() {
+        val completedQuest = curQuest()
         val oldEra = era()
         val prevTeamLv = teamLv
         teamLv += Story.LV_PER_QUEST
@@ -1317,6 +1784,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         oldBench.forEach { bench.add(mkUnit(it.def.id, teamLv)) }
         drinks = Story.DRINKS
         questIdx++
+        // AI 导演：真实剧情进度进 RunLog；未来节点只呈现对话，不改奖励/解锁。
+        if (completedQuest != null) {
+            directorRuntime?.recordStoryProgress(
+                completedQuest.id, questIdx, System.currentTimeMillis()
+            )
+            presentDirectorNodes(
+                StoryTrigger(StoryTriggerType.STORY_PROGRESS, completedQuest.id)
+            )
+        }
         world = world.reconcile(questIdx, ownedIds())
         saveProgress()
         val next = curQuest()
@@ -1351,6 +1827,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     // ==================== 战斗（剧情战：不能抓，赢了接着走剧本） ====================
 
     private fun startStoryFight(s: Step.Fight) {
+        // AI 导演：按合法目录的 canonical id 注入该敌方参数（未配置 = 基线）。
+        val directorBossNode = s.bossNodeId
+            ?: s.event?.let { ev -> AiBosses.ALL.firstOrNull { it.storyQuest == ev }?.nodeId }
+        activeDirectorEnemyId = DirectorEnemyCatalog.canonicalId(directorBossNode, s.foe)
+        activeDirectorParams = directorRuntime?.paramsFor(activeDirectorEnemyId)
+            ?: EnemyDirectorParams()
+        directorBattleSeq++
         if (party.isEmpty()) party.add(mkUnit(starter.ifBlank { "doubao" }, teamLv))
         // 倒下的先扶起来一半体力（照网页版）
         party.forEach {
@@ -1388,6 +1871,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             activeBossHit = 0
             activeBossAtk0 = 0
             activeBossCapital = -1
+        }
+        // AI 导演数值倍率：只增强敌方 hp/atk/def（基线 1.0 = 原样）。
+        foe?.let { f ->
+            val hpMax = (f.hpMax * activeDirectorParams.hpMul).roundToInt().coerceAtLeast(1)
+            val atk = (f.atk * activeDirectorParams.atkMul).roundToInt().coerceAtLeast(1)
+            foe = f.copy(
+                hp = hpMax, hpMax = hpMax, atk = atk, atk0 = atk,
+                df = (f.df * activeDirectorParams.defMul).roundToInt().coerceAtLeast(1)
+            )
+            if (activeBossHit > 0) activeBossAtk0 = atk
         }
         boss = s.boss
         sideFight = s.side
@@ -1437,6 +1930,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         party.getOrNull(activeIdx)?.let { preloadActorAudio(it.def.id) }
         preloadActorAudio(foeVfxActor)
         message = s.intro()
+        // AI 导演：真实战斗开始进 RunLog，决策时读回。
+        directorRuntime?.recordBattleStarted(
+            activeDirectorEnemyId, s.event, System.currentTimeMillis(), foe?.hpMax
+        )
+        // 敌对剧情对话接管：Boss 与主线剧情战的开场白可由模型改写，失败保留预设句，零写入。
+        if (boss != null || activeBossNodeId != null || s.event != null) {
+            val seq = directorBattleSeq
+            val enemyId = activeDirectorEnemyId
+            val foeName = foeTitleOverride ?: foe?.let { name(it) } ?: s.foe
+            directorRuntime?.hostileDialogueAsync(enemyId, foeName, message) { line ->
+                if (line != null) Gdx.app.postRunnable {
+                    if (seq == directorBattleSeq && scene == "BATTLE") {
+                        message = line
+                        rebuildButtons()
+                    }
+                }
+            }
+        }
         rebuildButtons()
         updateMusic()
     }
@@ -1537,7 +2048,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         intent = engine().planReply(fighter(enemy), recovery, turn, activeBossMech ?: boss?.mech)
     }
 
-    private fun dangerous() = turn % 3 == 2
+    private fun dangerous(): Boolean {
+        val period = activeDirectorParams.ultPeriodTurns.coerceIn(1, 3)
+        return turn % period == period - 1
+    }
     private fun incoming(sk: Skill) = when {
         Support.silence(supports(),turn) -> t("combat.silence")
         sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
@@ -1569,7 +2083,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     // ---------- 战斗：先结算，后演出。规则在 battle/BattleEngine.kt，这里只负责扣费、存档和按结果播放 ----------
-    private fun engine() = BattleEngine(BattleRules(chart, dmgFactor, domestic, Story.ACCUSED, weatherSys), battleRandom)
+    private fun engine() = BattleEngine(
+        BattleRules(chart, dmgFactor, domestic, Story.ACCUSED, weatherSys),
+        battleRandom,
+        activeDirectorParams
+    )
     private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
     private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id,
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
@@ -1712,6 +2230,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (me.status == "ban") {
             val sheet = SkillSheet.from(id, sk, battleQuote(id, sk.id), market.effort)
             val (r, after) = engine().settleMove(battleState(), BattleEngine.PlayerMove(sheet), remaining())
+            directorRuntime?.recordBattleTurn(r, System.currentTimeMillis())
             showBeats(r, requireNotNull(r.playerCast).castId, Phase.START)
             message = t("mech.banned", name(me))
             playReply(r, after)
@@ -1725,6 +2244,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val sheet = SkillSheet.from(id, sk, q, market.effort)
         val (r, after) = engine().settleMove(battleState(),
             BattleEngine.PlayerMove(sheet, batchOrder?.times, batchOrder?.fee, tactic), remaining())
+        directorRuntime?.recordBattleTurn(r, System.currentTimeMillis())
         val c = requireNotNull(r.playerCast)
         val charge = requireNotNull(c.charge)
         val amount = charge.amountNanoUsd
@@ -1736,6 +2256,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         fraction %= Market.USD
         saveProgress()
         if (r.outcome == Outcome.BUDGET_END || totalSpend >= budgetCap) {
+            directorRuntime?.recordBattleEnded(
+                activeDirectorEnemyId, "BUDGET", turn + 1, System.currentTimeMillis()
+            )
             triggerEnd(t("end.cardDeclined", playerName, bill()))
             return
         }
@@ -1913,6 +2436,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         saveProgress()
         val (r, after) = engine().settleReply(battleState())
+        directorRuntime?.recordBattleTurn(r, System.currentTimeMillis())
         playReply(r, after)
     }
 
@@ -1963,6 +2487,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         record.win(medal)
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = true)
         saveProgress()
+        directorRuntime?.recordBattleEnded(
+            activeDirectorEnemyId, "WIN", turn + 1, System.currentTimeMillis()
+        )
+        pendingDirectorTrigger =
+            StoryTrigger(StoryTriggerType.BATTLE_WIN, activeDirectorEnemyId)
         leaveBattle()
         val beast = Wild.byId[target.def.id]
         if (zoneId != null || (beast != null && script.isEmpty())) {
@@ -2008,6 +2537,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 输了或者撤退：这段主线不算过，回地图；Boss 战加 10% 并全队满血 */
     private fun storyLose(msg: String, showBanner: Boolean = true) {
+        directorRuntime?.recordBattleEnded(
+            activeDirectorEnemyId, if (showBanner) "LOSS" else "RETREAT",
+            turn + 1, System.currentTimeMillis()
+        )
+        pendingDirectorTrigger =
+            StoryTrigger(StoryTriggerType.BATTLE_LOSE, activeDirectorEnemyId)
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = false)
         val lostBossNode = activeBossNodeId
         if (lostBossNode != null) {
@@ -2022,7 +2557,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         questRunning = false
         val l = currentLayout()
         if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null) py += 1
-        leaveBattle()
+        // Defer director nodes until after the defeat banner is set,
+        // so the banner does not overwrite the node's first line.
+        leaveBattle(deferDirectorNodes = true)
         val loseMsg = if (lostBossNode != null) {
             val bDef = AiBosses.of(lostBossNode)
             if (bDef != null) {
@@ -2036,12 +2573,31 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             talkT = 0f
             rebuildButtons()
         }
+        presentPendingDirectorNodes()
+        if (!showBanner && talk == null && choice == null) nextStep()
         saveProgress()
     }
 
-    private fun leaveBattle() {
+    /** 导演剧情节点（胜/负/手动/区域触发）：只呈现对话，奖励路径不变。 */
+    private fun presentPendingDirectorNodes() {
+        pendingDirectorTrigger?.let { trigger ->
+            pendingDirectorTrigger = null
+            presentDirectorNodes(trigger)
+        }
+        presentDirectorNodes(StoryTrigger(StoryTriggerType.MANUAL))
+        presentDirectorNodes(
+            StoryTrigger(StoryTriggerType.ENTER_AREA, world.currentMapId)
+        )
+    }
+
+    private fun leaveBattle(deferDirectorNodes: Boolean = false) {
         moment = null
         scene = "MAP"
+        directorBattleSeq++
+        activeDirectorParams = EnemyDirectorParams()
+        activeDirectorEnemyId = ""
+        if (!deferDirectorNodes) presentPendingDirectorNodes()
+        maybeAutoRunDirector()
         foe = null
         boss = null
         activeBossNodeId = null
@@ -2254,6 +2810,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         settings = false
+        directorPage = false
         premiere = false
         sceneCard = null
         heldDir = null
@@ -2344,6 +2901,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             battleAudio.stop()
             battleAudio.preloadAudition()
             settings = true
+            directorPage = false
             notice = ""
             rebuildButtons()
         }

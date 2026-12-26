@@ -12,7 +12,36 @@ import kotlin.random.Random
  * 引擎持有战斗随机数；调用顺序与旧版 AiTrainerGame 完全一致，同一个种子得到同样的伤害和费用。
  * 试招只用 [SkillSheet]，不进引擎，不消耗随机数。
  */
-class BattleEngine(private val rules: BattleRules, private val random: Random) {
+/**
+ * AI 导演 stage3 接线参数：只作用于敌方决策/数值执行点（planReply 选招、
+ * capitalCheck 阈值、bossHit 伤害分支），不碰演出层。默认值逐项等于旧硬编码
+ * 基线（周期 3、变卦 0.35、觉醒 20%、倍率 1.0、权重全 1.0），未配置导演时
+ * 行为与随机序列与旧版完全一致（等权时走原 randomOrNull 路径）。
+ */
+data class EnemyDirectorParams(
+    val ultPeriodTurns: Int = 3,
+    val fickleUltChance: Float = 0.35f,
+    val capitalThresholdPct: Int = BattleEngine.CAPITAL_AT_PCT,
+    val bossHitMultiplier: Float = 1f,
+    /** moveId -> 权重；缺省 1.0（等权）。 */
+    val moveWeights: Map<String, Float> = emptyMap(),
+    /** 开战时套在敌方 hpMax/hp、atk、df 上（AiTrainerGame.startStoryFight）。 */
+    val hpMul: Float = 1f,
+    val atkMul: Float = 1f,
+    val defMul: Float = 1f,
+    /** 大招伤害倍率（reply 的 ult 分支）。 */
+    val ultPowerMul: Float = 1f,
+    /** 敌方回复倍率（heal 招 / drain / regen）。 */
+    val healMul: Float = 1f
+) {
+    fun weightOf(moveId: String): Float = moveWeights[moveId]?.coerceIn(1f, 4f) ?: 1f
+}
+
+class BattleEngine(
+    private val rules: BattleRules,
+    private val random: Random,
+    private val director: EnemyDirectorParams = EnemyDirectorParams()
+) {
 
     data class Settlement(val result: BattleResult, val after: BattleState)
 
@@ -31,19 +60,33 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
         // 「变卦」型老板：大招不按 3 回合一放，每回合 35% 随机放（不会第 0 回合就放）。
         if (mech == FICKLE) {
             val u = moves.indexOfFirst { it.eff == ULT }
-            if (u >= 0 && turn > 0 && random.nextFloat() < 0.35f) return u
+            if (u >= 0 && turn > 0 && random.nextFloat() < director.fickleUltChance) return u
             val sig = if (moves.last().id == "signature") moves.lastIndex else -1
             val pool = moves.indices.filter { it != u && it != sig && (moves[it].pw > 0 || (!recovery && moves[it].eff != "miss")) }
-            return pool.randomOrNull(random) ?: 0
+            return weightedPick(pool, moves) ?: 0
         }
         // Boss 大招（eff = ult）只在强攻回合（turn % 3 == 2）放，其余回合不进随机池。没有大招的对手和旧版完全一样。
         val ult = moves.indexOfFirst { it.eff == ULT }
-        if (ult >= 0 && turn % 3 == 2) return ult
+        val period = director.ultPeriodTurns.coerceIn(1, 3)
+        if (ult >= 0 && turn % period == period - 1) return ult
         val count = moves.size - if (moves.last().id == "signature") 1 else 0
         val choices = (0 until count).filter {
             it != ult && (moves[it].pw > 0 || (!recovery && turn > 0 && moves[it].eff != "miss"))
         }
-        return choices.randomOrNull(random) ?: 0
+        return weightedPick(choices, moves) ?: 0
+    }
+
+    /** 等权时与旧版 randomOrNull 完全一致（同随机序列）；有权重时按权重抽一次。 */
+    private fun weightedPick(pool: List<Int>, moves: List<com.aitrainer.game.AiTrainerGame.Skill>): Int? {
+        if (pool.isEmpty()) return null
+        if (pool.all { director.weightOf(moves[it].id) == 1f }) return pool.randomOrNull(random)
+        val total = pool.sumOf { director.weightOf(moves[it].id).toDouble() }
+        var roll = random.nextFloat() * total
+        for (idx in pool) {
+            roll -= director.weightOf(moves[idx].id)
+            if (roll < 0) return idx
+        }
+        return pool.last()
     }
 
     companion object {
@@ -116,7 +159,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
 
         /** 市值觉醒：血量 ≤ 20% 时触发一次（打死了就不触发）。 */
         fun capitalCheck() {
-            if (capital < 0 || capitalUsed || foe.hp <= 0 || foe.hp * 100 > foe.hpMax * CAPITAL_AT_PCT) return
+            if (capital < 0 || capitalUsed || foe.hp <= 0 || foe.hp * 100 > foe.hpMax * director.capitalThresholdPct.coerceIn(CAPITAL_AT_PCT, 50)) return
             capitalUsed = true
             val p = capital.coerceIn(0, 1000) / 1000f
             val healed = min(foe.hpMax, foe.hp + (foe.hpMax * capitalHealPct(p) / 100f).roundToInt())
@@ -135,7 +178,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
 
         val me get() = party[active]
         fun supports() = party.filter { it.hp > 0 && it.id in Support.ids }.map { it.id }.toSet()
-        fun dangerous() = turn % 3 == 2
+        fun dangerous() = turn % director.ultPeriodTurns.coerceIn(1, 3) == director.ultPeriodTurns.coerceIn(1, 3) - 1
 
         fun beat(castId: Int, phase: Phase, actor: String, targetSide: Side, kind: BeatKind,
                  amount: Int, before: Int, after: Int, vararg tags: String, hit: Int = 0, seg: Int = 0, segs: Int = 1) {
@@ -309,10 +352,10 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             recovery = sk.pw == 0
             val power = (if (dangerous()) 1.35f else 1f) * (if (sideFight && bossId != null) 1.25f else 1f)
             val wf = weatherMul(foe.type)
-            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * (0.95f + random.nextFloat() * 0.1f) * counter * wf).roundToInt()
+            var dmg = if (sk.eff == ULT) (me.hpMax * sk.pw / 100f * director.ultPowerMul.coerceIn(1f, 1.3f) * (0.95f + random.nextFloat() * 0.1f) * counter * wf).roundToInt()
                 else if (bossHit > 0 && sk.pw > 0) {
                     val grow = if (bossAtk0 > 0) foe.atk.toFloat() / bossAtk0 else 1f
-                    max(1, (me.hpMax * bossHit / 100f * (sk.pw / 50f) * grow * (0.9f + random.nextFloat() * 0.16f) * counter * power * wf).roundToInt())
+                    max(1, (me.hpMax * bossHit / 100f * (sk.pw / 50f) * grow * director.bossHitMultiplier.coerceIn(1f, 2f) * (0.9f + random.nextFloat() * 0.16f) * counter * power * wf).roundToInt())
                 }
                 else (calcDmg(sk.pw, foe, me, false) * counter * power).roundToInt()
             val accused = mech == "distill" && me.id in rules.accused
@@ -332,7 +375,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             casts += Cast(castId, Side.FOE, foe.id, sk.id, 0, null, 0, effect, null, dmg)
             if (sk.pw == 0) {
                 if (sk.eff == "heal") {
-                    val healed = min(foe.hpMax, foe.hp + max(1, foe.hpMax / 10))
+                    val healed = min(foe.hpMax, foe.hp + max(1, (foe.hpMax / 10 * director.healMul.coerceIn(1f, 2f)).roundToInt()))
                     beat(castId, Phase.IMPACT, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "heal")
                     foe = foe.copy(hp = healed)
                 } else {
@@ -347,7 +390,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
                     *(if (accused) arrayOf("hit", "distill") else arrayOf("hit")))
                 setMe(me.copy(hp = left))
                 if (mech == DRAIN && dmg > 0 && sk.eff != ULT && foe.hp < foe.hpMax) {
-                    val healed = min(foe.hpMax, foe.hp + max(1, dmg / 4))
+                    val healed = min(foe.hpMax, foe.hp + max(1, (dmg / 4 * director.healMul.coerceIn(1f, 2f)).roundToInt()))
                     beat(castId, Phase.AFTER, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "drain")
                     foe = foe.copy(hp = healed)
                 }
@@ -409,7 +452,7 @@ class BattleEngine(private val rules: BattleRules, private val random: Random) {
             capitalCheck()
             when (mech) {
                 REGEN -> if (foe.hp < foe.hpMax) {
-                    val healed = min(foe.hpMax, foe.hp + max(1, foe.hpMax / 33))
+                    val healed = min(foe.hpMax, foe.hp + max(1, (foe.hpMax / 33 * director.healMul.coerceIn(1f, 2f)).roundToInt()))
                     beat(-1, Phase.TURN_END, foe.id, Side.FOE, BeatKind.HEAL, healed - foe.hp, foe.hp, healed, "regen")
                     foe = foe.copy(hp = healed)
                 }
