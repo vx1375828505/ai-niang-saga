@@ -1,32 +1,55 @@
 # 第一阶段：依赖与本步解耦
 
-基线：`main` `d7ff390`。本步只把卡牌数据从画面类里拿出来，不改战斗数值、存档键、导演权限或地图规则。
+基线：`main` `d7ff390`（前四步已随 PR #97 合入 `main` `9b48e633`）。本阶段按小步把领域规则与画面类解耦，不改战斗数值、存档键、导演权限、包名、签名或地图规则。
 
 ## 现状
 
-- 画面、输入、存档、剧情推进和战斗演出集中在 `AiTrainerGame`（约 5900 行）。
-- 战斗结算已经在 `battle/BattleEngine`，但 `Skill`、`CardDef`、`Mon` 原先嵌在 `AiTrainerGame` 里，所以战斗包、Boss 数值和导演测试都要引用画面类。
-- 存档文件格式在 `SaveFile`。手机进度仍由 `AiTrainerGame.saveProgress` / `loadProgress` 直接读写 `ai_trainer_save`。
-- 导演权限、双日志和模型调用在 `director/`，由 `AiTrainerGame` 在开战和剧情节点处调用。
+- 画面、输入、存档、剧情推进和战斗演出集中在 `AiTrainerGame`（约 5900 行，261,698 字节）。
+- 战斗结算已经在 `battle/BattleEngine`，`Skill`、`CardDef`、`Mon` 已迁到 `Cards.kt`，战斗包不再引用画面类。
+- 存档文件格式在 `SaveFile`。手机进度键名、默认值和读写接口已迁到 `ProgressStore` / `GdxProgressBag`。
+- 导演权限、双日志和模型调用在 `director/`，通过 `DirectorHost` 接口与平台层隔离，零 libGDX 依赖。
 
-## 本步改动
+## 已完成步骤（PR #97，已合入 main `9b48e633`）
 
-`Skill`、`CardDef`、`Mon` 移到 `Cards.kt`。战斗包不再引用 `AiTrainerGame`。单测锁住这一点。
+### 第一步
+`Skill`、`CardDef`、`Mon` 移到 `Cards.kt`。战斗包不再引用 `AiTrainerGame`。`BattleDecouplingTest` 锁住这一点。
 
-## 第二步
-
+### 第二步
 队伍字符串 `id:等级:体力` 和刷怪冷却字符串从 `AiTrainerGame` 移到 `ProgressCodec`。存档键名、缺省值和旧档兼容规则不变。
 
-## 第三步
-
+### 第三步
 出场单位和战斗快照的互转移到 `BattleBridge`。扣费、演出、胜负仍由原来的战斗流程处理。
 
-## 第四步
-
+### 第四步
 手机进度的键名、缺省值和读写移到 `ProgressStore`。范围裁剪、队伍重建和坐标校正仍由原来的读取流程处理。
 
-## 还没拆的耦合
+## 第五步（Gemini 接力：野怪领域与绘制拆离 + 分层架构门禁）
 
-- 战斗演出、扣费、胜负仍在 `AiTrainerGame`。
-- 地图行走、剧情脚本、导演设置页也还在同一个类。
-- 这些留到后续小步，不在本步重写。
+- 新增纯 Kotlin 领域模块 `WildRules.kt`（`Spec`、`all`、`byId`、`FieldState`），剥离 `com.badlogic.gdx.graphics.Color` 与 `ShapeRenderer` 依赖。
+- 新增 `WildRenderer.kt` 承接野怪矢量绘制；`Wild.kt` 保留原有对外签名作为兼容门面，确保 `AiTrainerGame` 与所有既有测试零改动兼容。
+- `Campaign.kt` 改读 `WildRules.all`，切断纯寻路/主线规则对图形门面 `Wild` 的依赖。
+- 新增 `WildRulesTest.kt` 与 `LayerArchitectureTest.kt`，把 `battle/`、`director/`、`world/` 12 个纯领域文件及根包 9 个纯领域文件纳入编译/单测级防倒灌门禁。
+
+## 七层依赖图与耦合风险矩阵
+
+| 层级 | 现有模块 | 当前依赖方向与风险 |
+| --- | --- | --- |
+| 1. 平台壳层（`android/`） | `AndroidLauncher`, `AndroidPlatform`, `OpeningActivity`, `ErrorLog`, `AndroidCredentialStore` | 实现 `GamePlatform` / `DirectorHost`，边界清晰。 |
+| 2. 战斗核心（`battle/`） | `BattleEngine`, `BattleState`, `BattleResult`, `BattleBridge`, `MoveKit`, `SkillSheet`, `WeatherBattle` | **已纯净**：纯 Kotlin，无 `AiTrainerGame`、无 libGDX（门禁锁死）。 |
+| 3. AI 导演核心（`director/`） | `DirectorRuntime`, `DirectorEngine`, `DirectorRegistry`, `DirectorStory`, `DirectorAdapters`, `DirectorLogs`, `DirectorPersistence`, `DirectorOrchestrator`, `DirectorTransports`, `ApiClient`, `WebFetcher` | **已纯净**：纯 Kotlin + `DirectorHost` 接口，无 libGDX（门禁锁死）。 |
+| 4. 世界/经济/剧情领域 | `Story`, `Campaign`, `WildRules`, `WorldTree`, `WorldState`, `AiBosses`, `BossGates`, `BossKits`, `BossTuning`, `Dungeons`, `Economy`, `Items`, `MapLayout`, `MapLayouts`, `ReplayRules` | **已纯净**（门禁锁死）；`Weather.kt` / `SaveFile.kt` / `I18n.kt` 仍借用 `libGDX JsonReader`（非图形类，低风险）；`Market.kt` 的 `Profile` 仍含 `gdx.graphics.Color`（后续拆出颜色表即可纯化）。 |
+| 5. 存档与进度适配 | `ProgressCodec`, `ProgressStore`, `GdxProgressBag`, `SaveFile` | 键值与格式已独立；范围裁剪与队伍重建仍在 `AiTrainerGame`。 |
+| 6. 渲染/特效/UI 组件 | `WorldMapRenderer`, `WeatherOverlay`, `BagShopUi`, `BossBoardUi`, `BossStatusIcons`, `NightLights`, `WildRenderer`, `SpellStage`, `BossShowController`, `ResultBanner`, `VfxAtlas`, `EnergyArt`, `ArtBook`, `Hud`, `BattleRig`, `BattleAudio` | 与纯领域类同处于根包及 `world/`，后续可按子包进一步归类，接口已与领域状态解耦。 |
+| 7. 巨型画面聚合类 | `AiTrainerGame.kt`（261,698 字节，~5900 行） | **高耦合热点**：仍聚集战斗演出/扣费/胜负编排、地图行走与遇敌触发、剧情节点推进、导演设置页与输入分发。 |
+
+## 面向后续三阶段的锁定接口边界
+
+- **给第二阶段（HD-2D 竖屏高清画质升级）**：渲染层只读 `WorldTree`、`MapLayouts`、`WorldState`、`Weather`、`WildRules`、`Story` 输出的纯坐标与状态，不得反向修改经济、战斗或存档格式；进入遇敌/副本仍切回独立立绘战斗场景。
+- **给第三阶段（已有美术接入与补缺）**：资源索引与演出只走 `ArtBook`、`VfxAtlas`、`EnergyArt`、`EnergyMappings`、`SpellStage`、`BossShowController`、`ResultBanner`、`WildRenderer`，不侵入 `battle/` 与 `director/`。
+- **给第四阶段（后端缺口补齐与联调）**：前后端状态同步以 `WorldState`、`Economy`、`Items`、`Dungeons`、`DirectorRuntime`、`ProgressStore`、`SaveFile` 为契约，遵守敌方不削弱与玩家数据零写入铁律。
+
+## 还没拆的耦合与远端工具边界说明
+
+- 战斗演出、扣费、胜负编排仍在 `AiTrainerGame.kt`。
+- 地图行走、剧情脚本推进、导演设置页也在 `AiTrainerGame.kt`。
+- **远端工具边界**：`AiTrainerGame.kt` 当前 `261,698` 字节，超过总线 `gh_read_file` 的 `200KB` 单文件读取上限（分段读取亦被拒）。在不本地 clone 的前提下，需总线放开按行分段读超大文件或由 Dot 协调拆分接入后，再分小步迁出上述四块控制器并补齐对应回归。
