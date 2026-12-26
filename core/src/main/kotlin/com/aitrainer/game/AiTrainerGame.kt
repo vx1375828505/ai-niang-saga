@@ -405,11 +405,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
         platform?.markBoot("10:load_prefs")
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
-        episode = prefs.getInteger("ep", 1)
-        totalSpend = prefs.getInteger("total", 0)
-        fraction = prefs.getLong("fraction", 0L)
-        market.restore(prefs.getString("ledger", ""))
-        field.restore(prefs.getString("field", ""))
+        val boot = ProgressStore.read(GdxProgressBag(prefs))
+        episode = boot.episode
+        totalSpend = boot.totalSpend
+        fraction = boot.fraction
+        market.restore(boot.ledger)
+        field.restore(boot.field)
         playerName = prefs.getString("name", "")
         playerId = prefs.getString("playerId", "")
         if (playerName.isNotBlank() && playerId.isBlank()) {
@@ -2621,65 +2622,67 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** 进度存在手机里（Preferences）：下次打开接着玩；换手机用存档文件 */
+    private fun progressBag() = GdxProgressBag(Gdx.app.getPreferences(ProgressStore.PREFS))
+
     private fun saveProgress() {
         stepsSinceSave = 0
-        val prefs = Gdx.app.getPreferences("ai_trainer_save")
-        prefs.putInteger("ep", episode)
-        prefs.putInteger("total", totalSpend)
-        prefs.putLong("fraction", fraction)
-        prefs.putString("ledger", market.encode())
-        prefs.putString("field", field.encode())
-        prefs.putString("season", record.encode())
-        prefs.putInteger("q", questIdx)
-        prefs.putInteger("teamLv", teamLv)
-        prefs.putString("starter", starter)
-        prefs.putInteger("drinks", drinks)
-        prefs.putInteger("px", px)
-        prefs.putInteger("py", py)
-        prefs.putString("party", ProgressCodec.encodeMembers(party))
-        prefs.putString("bench", ProgressCodec.encodeMembers(bench))
-        prefs.putInteger("active", activeIdx)
         world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds())
-        prefs.putString("world", world.encode())
-        prefs.putString("weather", weatherState.encode())
-        prefs.putString("zoneSpawns", ProgressCodec.encodeSpawns(spawnCooldowns))
-        prefs.flush()
+        ProgressStore.write(
+            progressBag(),
+            SavedProgress(
+                episode = episode,
+                totalSpend = totalSpend,
+                fraction = fraction,
+                ledger = market.encode(),
+                field = field.encode(),
+                season = record.encode(),
+                questIdx = questIdx,
+                teamLv = teamLv,
+                starter = starter,
+                drinks = drinks,
+                px = px,
+                py = py,
+                party = ProgressCodec.encodeMembers(party),
+                bench = ProgressCodec.encodeMembers(bench),
+                activeIdx = activeIdx,
+                world = world.encode(),
+                weather = weatherState.encode(),
+                zoneSpawns = ProgressCodec.encodeSpawns(spawnCooldowns)
+            )
+        )
     }
 
     private fun loadProgress() {
-        val prefs = Gdx.app.getPreferences("ai_trainer_save")
-        questIdx = prefs.getInteger("q", 0).coerceIn(0, Story.QUESTS.size)
-        record.restore(prefs.getString("season", ""), questIdx)
-        teamLv = prefs.getInteger("teamLv", Story.START_LV).coerceIn(1, 999)
-        starter = prefs.getString("starter", "")
-        drinks = prefs.getInteger("drinks", Story.DRINKS).coerceIn(0, 99)
-        fun readList(key: String, into: MutableList<Mon>) {
+        val saved = ProgressStore.read(progressBag())
+        questIdx = saved.questIdx.coerceIn(0, Story.QUESTS.size)
+        record.restore(saved.season, questIdx)
+        teamLv = saved.teamLv.coerceIn(1, 999)
+        starter = saved.starter
+        drinks = saved.drinks.coerceIn(0, 99)
+        fun readList(raw: String, into: MutableList<Mon>) {
             into.clear()
-            ProgressCodec.decodeMembers(prefs.getString(key, "")).forEach { saved ->
-                if (saved.id in previewIds && !recruited(saved.id)) {
-                    val m = mkUnit(saved.id, saved.levelText.toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
-                    m.hp = saved.hpText.toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
+            ProgressCodec.decodeMembers(raw).forEach { member ->
+                if (member.id in previewIds && !recruited(member.id)) {
+                    val m = mkUnit(member.id, member.levelText.toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
+                    m.hp = member.hpText.toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
                     into.add(m)
                 }
             }
         }
         party.clear()
         bench.clear()
-        readList("party", party)
-        readList("bench", bench)
-        activeIdx = prefs.getInteger("active", 0).coerceIn(0, max(0, party.size - 1))
-        val rawX = prefs.getInteger("px", -1)
-        val rawY = prefs.getInteger("py", -1)
-        val rawWorld = prefs.getString("world", "")
-        world = WorldState.decode(rawWorld, questIdx, rawX, rawY, ownedIds(), legacyDrinks = drinks)
+        readList(saved.party, party)
+        readList(saved.bench, bench)
+        activeIdx = saved.activeIdx.coerceIn(0, max(0, party.size - 1))
+        world = WorldState.decode(saved.world, questIdx, saved.px, saved.py, ownedIds(), legacyDrinks = drinks)
         drinks = world.bag.count(Items.DRINK)
-        syncPositionFromWorld(rawWorld, rawX, rawY)
+        syncPositionFromWorld(saved.world, saved.px, saved.py)
         bossHallNodeId = null
         weakWarnNodeId = null
-        weatherState = WeatherState.decode(prefs.getString("weather", ""))
+        weatherState = WeatherState.decode(saved.weather)
         weatherOverlay.snap(currentWeatherVisuals())
         spawnCooldowns.clear()
-        spawnCooldowns.putAll(ProgressCodec.decodeSpawns(prefs.getString("zoneSpawns", "")))
+        spawnCooldowns.putAll(ProgressCodec.decodeSpawns(saved.zoneSpawns))
         resultBanner.clearTeamLevelUp()
     }
 
