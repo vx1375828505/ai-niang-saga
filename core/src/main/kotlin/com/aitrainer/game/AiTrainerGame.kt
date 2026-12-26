@@ -1,4 +1,5 @@
 package com.aitrainer.game
+// bus-ops gh_read_file 分段读取验证 2026-12-26（仅注释，不影响逻辑）
 
 import com.badlogic.gdx.ApplicationAdapter
 import com.badlogic.gdx.Gdx
