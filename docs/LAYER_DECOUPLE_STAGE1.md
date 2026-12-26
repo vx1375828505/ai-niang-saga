@@ -28,7 +28,8 @@
 - 新增纯 Kotlin 领域模块 `WildRules.kt`（`Spec`、`all`、`byId`、`FieldState`），剥离 `com.badlogic.gdx.graphics.Color` 与 `ShapeRenderer` 依赖。
 - 新增 `WildRenderer.kt` 承接野怪矢量绘制；`Wild.kt` 保留原有对外签名作为兼容门面，确保 `AiTrainerGame` 与所有既有测试零改动兼容。
 - `Campaign.kt` 改读 `WildRules.all`，切断纯寻路/主线规则对图形门面 `Wild` 的依赖。
-- 新增 `WildRulesTest.kt` 与 `LayerArchitectureTest.kt`，把 `battle/`、`director/`、`world/` 12 个纯领域文件及根包 9 个纯领域文件纳入编译/单测级防倒灌门禁。
+- 将纯 Kotlin 的辅助角色被动规则 `Support` 从 `Market.kt` 拆出到独立文件 `Support.kt`，与 `Market` 的 `JsonReader`/`Color` 解析隔离。
+- 新增 `WildRulesTest.kt` 与 `LayerArchitectureTest.kt`，把 `director/`、`battle/`（仅允许 `MoveKit.kt` 使用非图形 `JsonValue`）、`world/` 12 个纯领域文件及根包 10 个纯领域文件纳入编译/单测级防倒灌门禁。
 
 ## 七层依赖图与耦合风险矩阵
 

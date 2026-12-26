@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 第一阶段分层架构门禁：锁住已解耦的纯领域层，禁止反向依赖 AiTrainerGame 或 libGDX。
+ * 第一阶段分层架构门禁：锁住已解耦的纯领域层，禁止反向依赖 AiTrainerGame 或 libGDX 图形/运行时。
  */
 class LayerArchitectureTest {
     private val blockComment = Regex("/\\*.*?\\*/", setOf(RegexOption.DOT_MATCHES_ALL))
@@ -28,12 +28,27 @@ class LayerArchitectureTest {
     }
 
     @Test
-    fun battleAndDirectorPackagesStayPureKotlin() {
-        val root = coreMainDir()
-        for (pkg in listOf("battle", "director")) {
-            val files = File(root, pkg).listFiles { f -> f.extension == "kt" }.orEmpty()
-            assertTrue("Expected kotlin sources in $pkg/", files.isNotEmpty())
-            files.forEach(::assertPureKotlinFile)
+    fun directorPackageStaysPureKotlin() {
+        val files = File(coreMainDir(), "director").listFiles { f -> f.extension == "kt" }.orEmpty()
+        assertTrue("Expected kotlin sources in director/", files.isNotEmpty())
+        files.forEach(::assertPureKotlinFile)
+    }
+
+    @Test
+    fun battlePackageStaysDecoupledFromGameScreenAndGraphics() {
+        val files = File(coreMainDir(), "battle").listFiles { f -> f.extension == "kt" }.orEmpty()
+        assertTrue("Expected kotlin sources in battle/", files.isNotEmpty())
+        for (file in files) {
+            val code = stripComments(file.readText())
+            assertFalse("${file.name} must not depend on AiTrainerGame", code.contains("AiTrainerGame"))
+            if (file.name == "MoveKit.kt") {
+                // MoveKit.parse 仅借用非图形数据类 JsonValue，禁止任何图形/音频/运行时依赖
+                assertFalse("${file.name} must not depend on libGDX graphics", code.contains("com.badlogic.gdx.graphics"))
+                assertFalse("${file.name} must not depend on libGDX Gdx", code.contains("com.badlogic.gdx.Gdx"))
+                assertFalse("${file.name} must not depend on libGDX audio", code.contains("com.badlogic.gdx.audio"))
+            } else {
+                assertFalse("${file.name} must not depend on libGDX", code.contains("com.badlogic.gdx"))
+            }
         }
     }
 
@@ -67,6 +82,7 @@ class LayerArchitectureTest {
             "Story.kt",
             "Campaign.kt",
             "WildRules.kt",
+            "Support.kt",
             "GamePlatform.kt",
             "AudioLevels.kt",
             "MarketMoment.kt"
