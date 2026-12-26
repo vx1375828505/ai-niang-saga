@@ -2639,13 +2639,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         prefs.putInteger("drinks", drinks)
         prefs.putInteger("px", px)
         prefs.putInteger("py", py)
-        prefs.putString("party", party.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
-        prefs.putString("bench", bench.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
+        prefs.putString("party", ProgressCodec.encodeMembers(party))
+        prefs.putString("bench", ProgressCodec.encodeMembers(bench))
         prefs.putInteger("active", activeIdx)
         world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds())
         prefs.putString("world", world.encode())
         prefs.putString("weather", weatherState.encode())
-        prefs.putString("zoneSpawns", spawnCooldowns.entries.joinToString(",") { "${it.key}:${it.value}" })
+        prefs.putString("zoneSpawns", ProgressCodec.encodeSpawns(spawnCooldowns))
         prefs.flush()
     }
 
@@ -2658,11 +2658,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         drinks = prefs.getInteger("drinks", Story.DRINKS).coerceIn(0, 99)
         fun readList(key: String, into: MutableList<Mon>) {
             into.clear()
-            prefs.getString(key, "").split("|").forEach { e ->
-                val p = e.split(":")
-                if (p.size == 3 && p[0] in previewIds && !recruited(p[0])) {
-                    val m = mkUnit(p[0], p[1].toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
-                    m.hp = p[2].toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
+            ProgressCodec.decodeMembers(prefs.getString(key, "")).forEach { saved ->
+                if (saved.id in previewIds && !recruited(saved.id)) {
+                    val m = mkUnit(saved.id, saved.levelText.toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
+                    m.hp = saved.hpText.toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
                     into.add(m)
                 }
             }
@@ -2683,11 +2682,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherState = WeatherState.decode(prefs.getString("weather", ""))
         weatherOverlay.snap(currentWeatherVisuals())
         spawnCooldowns.clear()
-        prefs.getString("zoneSpawns", "").split(',').forEach { e ->
-            val zId = e.substringBefore(':')
-            val rem = e.substringAfter(':', "").toIntOrNull()
-            if (zId.isNotBlank() && rem != null && rem > 0) spawnCooldowns[zId] = rem
-        }
+        spawnCooldowns.putAll(ProgressCodec.decodeSpawns(prefs.getString("zoneSpawns", "")))
         resultBanner.clearTeamLevelUp()
     }
 
