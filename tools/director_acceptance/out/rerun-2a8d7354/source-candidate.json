@@ -1,0 +1,83 @@
+{
+  "root": "/tmp/director-91b",
+  "expectDirector": true,
+  "versionName": "1.6.1",
+  "versionCode": 23,
+  "checks": [
+    {
+      "id": "SRC_VERSION_PIN",
+      "status": "PASS",
+      "detail": "versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "SRC_DIRECTOR_PACKAGE",
+      "status": "PASS",
+      "detail": "director sources present on candidate SHA"
+    },
+    {
+      "id": "SRC_DEFAULT_OFF",
+      "status": "PASS",
+      "detail": "DirectorConfig.enabled defaults to false"
+    },
+    {
+      "id": "SRC_COST_WARNING",
+      "status": "PASS",
+      "detail": "settings copy warns that the player pays for their own API"
+    },
+    {
+      "id": "SRC_INTERNET_PERMISSION",
+      "status": "PASS",
+      "detail": "candidate declares INTERNET for player API and market lookup"
+    },
+    {
+      "id": "SRC_DUAL_LOG_FILES",
+      "status": "PASS",
+      "detail": "run log and error log use separate files"
+    },
+    {
+      "id": "SRC_DIALOGUE_NO_ENGINE",
+      "status": "PASS",
+      "detail": "dialogue channel has no registry write path"
+    },
+    {
+      "id": "SRC_PLAYER_FIELD_REJECT",
+      "status": "PASS",
+      "detail": "engine rejects player field writes"
+    },
+    {
+      "id": "SRC_BATTLE_EVENTS_IN_RUNLOG",
+      "status": "PASS",
+      "detail": "game loop must write battle start/actions/hits/outcomes into the director run log"
+    },
+    {
+      "id": "SRC_STORY_NODE_REGISTRY",
+      "status": "PASS",
+      "detail": "future story nodes need trigger/lines/branches and missing-module error logging"
+    },
+    {
+      "id": "SRC_PLAYER_STATUS_DIALOGUE",
+      "status": "PASS",
+      "detail": "independent player status/exception query dialogue is required"
+    },
+    {
+      "id": "SRC_ENEMY_DIALOGUE_TAKEOVER",
+      "status": "PASS",
+      "detail": "enemy/story battle dialogue takeover is required"
+    },
+    {
+      "id": "SRC_ENEMY_REGISTRY_COVERAGE",
+      "status": "PASS",
+      "detail": "enemy catalog must cover normal, wild, boss and story foes"
+    },
+    {
+      "id": "SRC_MOVE_WEIGHT_STRENGTH",
+      "status": "PASS",
+      "detail": "raising moveWeight must be rejected when it lowers the pool expected power"
+    },
+    {
+      "id": "SRC_CLEARTEXT_FLAG",
+      "status": "WARN",
+      "detail": "usesCleartextTraffic=true; settings warn on remote plaintext HTTP"
+    }
+  ]
+}
