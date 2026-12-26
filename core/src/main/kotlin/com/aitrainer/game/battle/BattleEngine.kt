@@ -1,5 +1,6 @@
 package com.aitrainer.game.battle
 
+import com.aitrainer.game.Skill
 import com.aitrainer.game.MarketMoment
 import com.aitrainer.game.Support
 import kotlin.math.max
@@ -9,7 +10,7 @@ import kotlin.random.Random
 
 /**
  * 先结算，后演出。选招那一刻把整回合算完：我方出招、敌方回击、回合末辅助与 Boss 机制、预算用尽。
- * 引擎持有战斗随机数；调用顺序与旧版 AiTrainerGame 完全一致，同一个种子得到同样的伤害和费用。
+ * 引擎持有战斗随机数；调用顺序与旧版战斗流程完全一致，同一个种子得到同样的伤害和费用。
  * 试招只用 [SkillSheet]，不进引擎，不消耗随机数。
  */
 /**
@@ -25,7 +26,7 @@ data class EnemyDirectorParams(
     val bossHitMultiplier: Float = 1f,
     /** moveId -> 权重；缺省 1.0（等权）。 */
     val moveWeights: Map<String, Float> = emptyMap(),
-    /** 开战时套在敌方 hpMax/hp、atk、df 上（AiTrainerGame.startStoryFight）。 */
+    /** 开战时套在敌方 hpMax/hp、atk、df 上。 */
     val hpMul: Float = 1f,
     val atkMul: Float = 1f,
     val defMul: Float = 1f,
@@ -77,7 +78,7 @@ class BattleEngine(
     }
 
     /** 等权时与旧版 randomOrNull 完全一致（同随机序列）；有权重时按权重抽一次。 */
-    private fun weightedPick(pool: List<Int>, moves: List<com.aitrainer.game.AiTrainerGame.Skill>): Int? {
+    private fun weightedPick(pool: List<Int>, moves: List<com.aitrainer.game.Skill>): Int? {
         if (pool.isEmpty()) return null
         if (pool.all { director.weightOf(moves[it].id) == 1f }) return pool.randomOrNull(random)
         val total = pool.sumOf { director.weightOf(moves[it].id).toDouble() }

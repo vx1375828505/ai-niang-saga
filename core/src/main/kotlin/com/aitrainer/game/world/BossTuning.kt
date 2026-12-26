@@ -1,6 +1,7 @@
 package com.aitrainer.game.world
 
-import com.aitrainer.game.AiTrainerGame
+import com.aitrainer.game.Mon
+import com.aitrainer.game.Skill
 import com.aitrainer.game.battle.BattleEngine
 import com.aitrainer.game.battle.Fighter
 import kotlin.math.roundToInt
@@ -32,19 +33,19 @@ object BossTuning {
 
     fun of(bossId: String?): Tune? = if (!enabled) null else bossId?.let { table[it] }
 
-    fun ult(t: Tune) = AiTrainerGame.Skill("ult", t.ultName, t.ultPct, 0, 1f, BattleEngine.ULT, null, "")
+    fun ult(t: Tune) = Skill("ult", t.ultName, t.ultPct, 0, 1f, BattleEngine.ULT, null, "")
 
     /** 大招放在最后；专属技（对手本来就不用）拿掉，免得大招被当成专属技排除。 */
-    fun skills(base: List<AiTrainerGame.Skill>, t: Tune) = base.filter { it.id != "signature" && it.eff != BattleEngine.ULT } + ult(t)
+    fun skills(base: List<Skill>, t: Tune) = base.filter { it.id != "signature" && it.eff != BattleEngine.ULT } + ult(t)
 
     fun hp(base: Int, t: Tune) = (base * t.hpMul).roundToInt()
     fun atk(base: Int, t: Tune) = (base * t.atkMul).roundToInt()
 
     /** 游戏里的 Boss 单位：mkUnit 之后套一次。 */
-    fun mon(m: AiTrainerGame.Mon, bossId: String?): AiTrainerGame.Mon = of(bossId)?.let { mon(m, it) } ?: m
+    fun mon(m: Mon, bossId: String?): Mon = of(bossId)?.let { mon(m, it) } ?: m
 
     /** 直接给一套加强（AiBosses.tuneFor 算好的：含「输了变强」「强行开战」） */
-    fun mon(m: AiTrainerGame.Mon, t: Tune): AiTrainerGame.Mon {
+    fun mon(m: Mon, t: Tune): Mon {
         val hpMax = hp(m.hpMax, t)
         return m.copy(def = m.def.copy(skills = skills(m.def.skills, t)), hp = hpMax, hpMax = hpMax, atk = atk(m.atk, t))
     }

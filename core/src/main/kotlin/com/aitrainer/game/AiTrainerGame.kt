@@ -111,41 +111,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         const val NAME_MAX = 8
     }
 
-    data class Skill(
-        val id: String,
-        val name: String,
-        val pw: Int,
-        val cost: Int,
-        val acc: Float,
-        val eff: String?,
-        val risk: String?,
-        val line: String
-    )
-
-    data class CardDef(
-        val id: String,
-        val name: String,
-        val type: String,
-        val art: String,
-        val hp: Int,
-        val atk: Int,
-        val df: Int,
-        val spd: Int,
-        val skills: List<Skill>
-    )
-
-    data class Mon(
-        val def: CardDef,
-        var lv: Int,
-        var hp: Int,
-        val hpMax: Int,
-        var atk: Int,
-        var df: Int,
-        var status: String? = null,
-        var statusTurn: Int = 0,
-        val atk0: Int = atk
-    )
-
     /** style: 0 = 深紫方块（方向键）  1 = 奶油色菜单框（视频里背包那种）  2 = 红色大按钮 */
     data class Btn(val rect: Rectangle, val label: String, val style: Int = 1, val hold: Pair<Int, Int>? = null, val onClick: () -> Unit)
 

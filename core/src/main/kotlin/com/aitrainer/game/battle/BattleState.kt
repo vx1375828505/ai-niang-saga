@@ -1,6 +1,6 @@
 package com.aitrainer.game.battle
 
-import com.aitrainer.game.AiTrainerGame
+import com.aitrainer.game.Skill
 import com.aitrainer.game.world.WeatherState
 import com.aitrainer.game.world.WeatherSystem
 
@@ -14,7 +14,7 @@ data class Fighter(
     val df: Int,
     val status: String? = null,
     val statusTurn: Int = 0,
-    val skills: List<AiTrainerGame.Skill> = emptyList()
+    val skills: List<Skill> = emptyList()
 )
 
 /**

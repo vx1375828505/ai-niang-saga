@@ -1,8 +1,8 @@
 package com.aitrainer.game.battle
 
-import com.aitrainer.game.AiTrainerGame.CardDef
-import com.aitrainer.game.AiTrainerGame.Mon
-import com.aitrainer.game.AiTrainerGame.Skill
+import com.aitrainer.game.CardDef
+import com.aitrainer.game.Mon
+import com.aitrainer.game.Skill
 import com.aitrainer.game.Market
 import com.aitrainer.game.MarketMoment
 import com.aitrainer.game.Story

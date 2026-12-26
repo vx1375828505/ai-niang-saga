@@ -1,6 +1,6 @@
 package com.aitrainer.game.battle
 
-import com.aitrainer.game.AiTrainerGame.Skill
+import com.aitrainer.game.Skill
 import com.aitrainer.game.Market
 import com.aitrainer.game.MarketMoment
 import com.badlogic.gdx.utils.JsonReader

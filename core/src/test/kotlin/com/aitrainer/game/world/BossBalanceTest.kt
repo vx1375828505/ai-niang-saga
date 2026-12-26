@@ -1,6 +1,6 @@
 package com.aitrainer.game.world
 
-import com.aitrainer.game.AiTrainerGame.Skill
+import com.aitrainer.game.Skill
 import com.aitrainer.game.Campaign
 import com.aitrainer.game.Market
 import com.aitrainer.game.Story

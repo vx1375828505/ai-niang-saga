@@ -1,6 +1,6 @@
 package com.aitrainer.game.battle
 
-import com.aitrainer.game.AiTrainerGame
+import com.aitrainer.game.Skill
 import com.aitrainer.game.Market
 import com.aitrainer.game.world.DayPhase
 import com.aitrainer.game.world.WeatherConfig
@@ -17,8 +17,8 @@ class WeatherBattleTest {
     private val config = WeatherConfig.parse(File("../content/weather.json").readText())
     private val rules = BattleRules(emptyMap(), .8f, emptySet(), emptySet(), WeatherSystem(config))
     private val market = Market(File("../content/market.json").readText())
-    private val sheet = SkillSheet.of(market, "gpt", AiTrainerGame.Skill("guard", "", 0, 0, 1f, null, null, ""), 3, false)
-    private val hit = AiTrainerGame.Skill("hit", "", 50, 0, 1f, null, null, "")
+    private val sheet = SkillSheet.of(market, "gpt", Skill("guard", "", 0, 0, 1f, null, null, ""), 3, false)
+    private val hit = Skill("hit", "", 50, 0, 1f, null, null, "")
     private val me = Fighter("gpt", "代码", 5000, 5000, 900, 100)
     private val foe = Fighter("rival", "代码", 50000, 50000, 900, 100, skills = listOf(hit))
     private val types = listOf("代码", "长文", "搜索", "流量", "多模态", "未知")
