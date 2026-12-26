@@ -26,6 +26,7 @@ import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.random.Random
+import com.aitrainer.game.battle.BattleBridge
 import com.aitrainer.game.battle.BattleEngine
 import com.aitrainer.game.battle.EnemyDirectorParams
 import com.aitrainer.game.director.ApplyResult
@@ -2053,7 +2054,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         battleRandom,
         activeDirectorParams
     )
-    private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
+    private fun fighter(m: Mon) = BattleBridge.fighter(m)
     private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id,
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
         lastMove, parry, capital = activeBossCapital, capitalUsed = activeCapitalUsed,
@@ -2062,12 +2063,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
-        party.forEachIndexed { i, m ->
-            s.party.getOrNull(i)?.takeIf { it.id == m.def.id }?.let {
-                m.hp = it.hp; m.atk = it.atk; m.df = it.df; m.status = it.status; m.statusTurn = it.statusTurn
-            }
-        }
-        foe?.let { f -> f.hp = s.foe.hp; f.atk = s.foe.atk; f.df = s.foe.df; f.status = s.foe.status; f.statusTurn = s.foe.statusTurn }
+        BattleBridge.applyParty(party, s)
+        BattleBridge.applyFoe(foe, s)
         bossBack = s.bossBack
         activeCapitalUsed = s.capitalUsed
         turn = s.turn
