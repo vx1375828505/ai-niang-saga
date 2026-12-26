@@ -9,7 +9,7 @@ import org.junit.Test
 
 class BattlePlaybackTest {
     private val market = Market(File("../content/market.json").readText())
-    private val skill = AiTrainerGame.Skill("guard","",0,0,1f,null,null,"")
+    private val skill = Skill("guard","",0,0,1f,null,null,"")
     private val sheet = SkillSheet.of(market,"gpt",skill,3,false)
     private val engine = BattleEngine(BattleRules(emptyMap(),.8f,emptySet(),emptySet()),Random(17))
     private val me = Fighter("gpt","",400,500,100,100)

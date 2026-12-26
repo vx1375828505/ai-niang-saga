@@ -1,6 +1,6 @@
 package com.aitrainer.game.battle
 
-import com.aitrainer.game.AiTrainerGame
+import com.aitrainer.game.Skill
 import com.aitrainer.game.Market
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -44,7 +44,7 @@ data class SkillSheet(
 
     companion object {
         /** 威力换算：专属技随档位涨；GPT 的生图招替换了旧的 0 威力防御。 */
-        fun power(id: String, skill: AiTrainerGame.Skill, rank: Int): Int = when {
+        fun power(id: String, skill: Skill, rank: Int): Int = when {
             skill.id == "signature" -> 92 + rank * 6
             id == "gpt" && skill.id == "guard" -> 68
             else -> skill.pw
@@ -53,7 +53,7 @@ data class SkillSheet(
         fun isImage(id: String, skillId: String) =
             id == "stability" || id == "comfyui" || (id == "gpt" && skillId == "guard")
 
-        fun from(id: String, skill: AiTrainerGame.Skill, q: Market.Quote, effort: Int) = SkillSheet(
+        fun from(id: String, skill: Skill, q: Market.Quote, effort: Int) = SkillSheet(
             unitId = id,
             skillId = skill.id,
             effort = effort,
@@ -72,7 +72,7 @@ data class SkillSheet(
             kit = q.move.kit
         )
 
-        fun of(market: Market, id: String, skill: AiTrainerGame.Skill, rank: Int, optimize: Boolean) =
+        fun of(market: Market, id: String, skill: Skill, rank: Int, optimize: Boolean) =
             from(id, skill, market.quote(id, skill.id, rank, optimize), market.effort)
     }
 }

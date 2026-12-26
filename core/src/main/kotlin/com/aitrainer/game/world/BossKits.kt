@@ -1,6 +1,6 @@
 package com.aitrainer.game.world
 
-import com.aitrainer.game.AiTrainerGame
+import com.aitrainer.game.Skill
 import com.aitrainer.game.battle.BattleEngine as E
 
 /**
@@ -94,9 +94,9 @@ object BossKits {
     fun of(nodeId: String): Kit? = KITS[nodeId]
 
     /** 公司老板的整套招（3 普通 + 大招）；主线老板返回 null，用剧情原招 */
-    fun skills(nodeId: String, t: BossTuning.Tune): List<AiTrainerGame.Skill>? {
+    fun skills(nodeId: String, t: BossTuning.Tune): List<Skill>? {
         val kit = of(nodeId) ?: return null
         if (kit.moves.isEmpty()) return null
-        return kit.moves.map { AiTrainerGame.Skill(it.id, it.name, it.pw, 0, 1f, it.eff, null, "") } + BossTuning.ult(t)
+        return kit.moves.map { Skill(it.id, it.name, it.pw, 0, 1f, it.eff, null, "") } + BossTuning.ult(t)
     }
 }

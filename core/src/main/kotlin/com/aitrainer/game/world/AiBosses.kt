@@ -1,5 +1,6 @@
 package com.aitrainer.game.world
 
+import com.aitrainer.game.Mon
 import com.aitrainer.game.Market
 import com.aitrainer.game.Story
 import kotlin.math.roundToLong
@@ -241,7 +242,7 @@ object AiBosses {
     }
 
     /** 游戏里用：mkUnit(boss.foe, boss.level) 之后套一次；开战时 BattleState.mech = mech(nodeId) */
-    fun mon(m: com.aitrainer.game.AiTrainerGame.Mon, nodeId: String, w: WorldState): com.aitrainer.game.AiTrainerGame.Mon {
+    fun mon(m: com.aitrainer.game.Mon, nodeId: String, w: WorldState): com.aitrainer.game.Mon {
         val t = tuneFor(nodeId, w) ?: return m
         val b = BossTuning.mon(m, t)
         return BossKits.skills(nodeId, t)?.let { b.copy(def = b.def.copy(skills = it)) } ?: b

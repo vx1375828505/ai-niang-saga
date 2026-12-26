@@ -26,6 +26,7 @@ import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.random.Random
+import com.aitrainer.game.battle.BattleBridge
 import com.aitrainer.game.battle.BattleEngine
 import com.aitrainer.game.battle.EnemyDirectorParams
 import com.aitrainer.game.director.ApplyResult
@@ -110,41 +111,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
         const val NAME_MAX = 8
     }
-
-    data class Skill(
-        val id: String,
-        val name: String,
-        val pw: Int,
-        val cost: Int,
-        val acc: Float,
-        val eff: String?,
-        val risk: String?,
-        val line: String
-    )
-
-    data class CardDef(
-        val id: String,
-        val name: String,
-        val type: String,
-        val art: String,
-        val hp: Int,
-        val atk: Int,
-        val df: Int,
-        val spd: Int,
-        val skills: List<Skill>
-    )
-
-    data class Mon(
-        val def: CardDef,
-        var lv: Int,
-        var hp: Int,
-        val hpMax: Int,
-        var atk: Int,
-        var df: Int,
-        var status: String? = null,
-        var statusTurn: Int = 0,
-        val atk0: Int = atk
-    )
 
     /** style: 0 = 深紫方块（方向键）  1 = 奶油色菜单框（视频里背包那种）  2 = 红色大按钮 */
     data class Btn(val rect: Rectangle, val label: String, val style: Int = 1, val hold: Pair<Int, Int>? = null, val onClick: () -> Unit)
@@ -439,11 +405,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
         platform?.markBoot("10:load_prefs")
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
-        episode = prefs.getInteger("ep", 1)
-        totalSpend = prefs.getInteger("total", 0)
-        fraction = prefs.getLong("fraction", 0L)
-        market.restore(prefs.getString("ledger", ""))
-        field.restore(prefs.getString("field", ""))
+        val boot = ProgressStore.read(GdxProgressBag(prefs))
+        episode = boot.episode
+        totalSpend = boot.totalSpend
+        fraction = boot.fraction
+        market.restore(boot.ledger)
+        field.restore(boot.field)
         playerName = prefs.getString("name", "")
         playerId = prefs.getString("playerId", "")
         if (playerName.isNotBlank() && playerId.isBlank()) {
@@ -2088,7 +2055,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         battleRandom,
         activeDirectorParams
     )
-    private fun fighter(m: Mon) = Fighter(m.def.id, m.def.type, m.hp, m.hpMax, m.atk, m.df, m.status, m.statusTurn, m.def.skills)
+    private fun fighter(m: Mon) = BattleBridge.fighter(m)
     private fun battleState() = BattleState(party.map(::fighter), activeIdx, fighter(requireNotNull(foe)), boss?.id,
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
         lastMove, parry, capital = activeBossCapital, capitalUsed = activeCapitalUsed,
@@ -2097,12 +2064,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
-        party.forEachIndexed { i, m ->
-            s.party.getOrNull(i)?.takeIf { it.id == m.def.id }?.let {
-                m.hp = it.hp; m.atk = it.atk; m.df = it.df; m.status = it.status; m.statusTurn = it.statusTurn
-            }
-        }
-        foe?.let { f -> f.hp = s.foe.hp; f.atk = s.foe.atk; f.df = s.foe.df; f.status = s.foe.status; f.statusTurn = s.foe.statusTurn }
+        BattleBridge.applyParty(party, s)
+        BattleBridge.applyFoe(foe, s)
         bossBack = s.bossBack
         activeCapitalUsed = s.capitalUsed
         turn = s.turn
@@ -2659,70 +2622,67 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** 进度存在手机里（Preferences）：下次打开接着玩；换手机用存档文件 */
+    private fun progressBag() = GdxProgressBag(Gdx.app.getPreferences(ProgressStore.PREFS))
+
     private fun saveProgress() {
         stepsSinceSave = 0
-        val prefs = Gdx.app.getPreferences("ai_trainer_save")
-        prefs.putInteger("ep", episode)
-        prefs.putInteger("total", totalSpend)
-        prefs.putLong("fraction", fraction)
-        prefs.putString("ledger", market.encode())
-        prefs.putString("field", field.encode())
-        prefs.putString("season", record.encode())
-        prefs.putInteger("q", questIdx)
-        prefs.putInteger("teamLv", teamLv)
-        prefs.putString("starter", starter)
-        prefs.putInteger("drinks", drinks)
-        prefs.putInteger("px", px)
-        prefs.putInteger("py", py)
-        prefs.putString("party", party.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
-        prefs.putString("bench", bench.joinToString("|") { "${it.def.id}:${it.lv}:${it.hp}" })
-        prefs.putInteger("active", activeIdx)
         world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds())
-        prefs.putString("world", world.encode())
-        prefs.putString("weather", weatherState.encode())
-        prefs.putString("zoneSpawns", spawnCooldowns.entries.joinToString(",") { "${it.key}:${it.value}" })
-        prefs.flush()
+        ProgressStore.write(
+            progressBag(),
+            SavedProgress(
+                episode = episode,
+                totalSpend = totalSpend,
+                fraction = fraction,
+                ledger = market.encode(),
+                field = field.encode(),
+                season = record.encode(),
+                questIdx = questIdx,
+                teamLv = teamLv,
+                starter = starter,
+                drinks = drinks,
+                px = px,
+                py = py,
+                party = ProgressCodec.encodeMembers(party),
+                bench = ProgressCodec.encodeMembers(bench),
+                activeIdx = activeIdx,
+                world = world.encode(),
+                weather = weatherState.encode(),
+                zoneSpawns = ProgressCodec.encodeSpawns(spawnCooldowns)
+            )
+        )
     }
 
     private fun loadProgress() {
-        val prefs = Gdx.app.getPreferences("ai_trainer_save")
-        questIdx = prefs.getInteger("q", 0).coerceIn(0, Story.QUESTS.size)
-        record.restore(prefs.getString("season", ""), questIdx)
-        teamLv = prefs.getInteger("teamLv", Story.START_LV).coerceIn(1, 999)
-        starter = prefs.getString("starter", "")
-        drinks = prefs.getInteger("drinks", Story.DRINKS).coerceIn(0, 99)
-        fun readList(key: String, into: MutableList<Mon>) {
+        val saved = ProgressStore.read(progressBag())
+        questIdx = saved.questIdx.coerceIn(0, Story.QUESTS.size)
+        record.restore(saved.season, questIdx)
+        teamLv = saved.teamLv.coerceIn(1, 999)
+        starter = saved.starter
+        drinks = saved.drinks.coerceIn(0, 99)
+        fun readList(raw: String, into: MutableList<Mon>) {
             into.clear()
-            prefs.getString(key, "").split("|").forEach { e ->
-                val p = e.split(":")
-                if (p.size == 3 && p[0] in previewIds && !recruited(p[0])) {
-                    val m = mkUnit(p[0], p[1].toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
-                    m.hp = p[2].toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
+            ProgressCodec.decodeMembers(raw).forEach { member ->
+                if (member.id in previewIds && !recruited(member.id)) {
+                    val m = mkUnit(member.id, member.levelText.toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
+                    m.hp = member.hpText.toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
                     into.add(m)
                 }
             }
         }
         party.clear()
         bench.clear()
-        readList("party", party)
-        readList("bench", bench)
-        activeIdx = prefs.getInteger("active", 0).coerceIn(0, max(0, party.size - 1))
-        val rawX = prefs.getInteger("px", -1)
-        val rawY = prefs.getInteger("py", -1)
-        val rawWorld = prefs.getString("world", "")
-        world = WorldState.decode(rawWorld, questIdx, rawX, rawY, ownedIds(), legacyDrinks = drinks)
+        readList(saved.party, party)
+        readList(saved.bench, bench)
+        activeIdx = saved.activeIdx.coerceIn(0, max(0, party.size - 1))
+        world = WorldState.decode(saved.world, questIdx, saved.px, saved.py, ownedIds(), legacyDrinks = drinks)
         drinks = world.bag.count(Items.DRINK)
-        syncPositionFromWorld(rawWorld, rawX, rawY)
+        syncPositionFromWorld(saved.world, saved.px, saved.py)
         bossHallNodeId = null
         weakWarnNodeId = null
-        weatherState = WeatherState.decode(prefs.getString("weather", ""))
+        weatherState = WeatherState.decode(saved.weather)
         weatherOverlay.snap(currentWeatherVisuals())
         spawnCooldowns.clear()
-        prefs.getString("zoneSpawns", "").split(',').forEach { e ->
-            val zId = e.substringBefore(':')
-            val rem = e.substringAfter(':', "").toIntOrNull()
-            if (zId.isNotBlank() && rem != null && rem > 0) spawnCooldowns[zId] = rem
-        }
+        spawnCooldowns.putAll(ProgressCodec.decodeSpawns(saved.zoneSpawns))
         resultBanner.clearTeamLevelUp()
     }
 
