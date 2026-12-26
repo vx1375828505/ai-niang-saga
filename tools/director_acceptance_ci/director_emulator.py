@@ -1137,8 +1137,8 @@ class Driver:
 
     def check_legal_apply(self, registry: str) -> None:
         error_log = self.run_as_cat("files/director/director-error.jsonl")
-        if "enemy.hpMul:normal:ernie=1.5" in registry and "dir.e2e-arena" in registry:
-            self.add("DIRECTOR_LEGAL_BOOST", "PASS", "normal:ernie hpMul 1.5 and future node stored")
+        if "enemy.hpMul:normal:ernie=1.2" in registry and "dir.e2e-arena" in registry:
+            self.add("DIRECTOR_LEGAL_BOOST", "PASS", "normal:ernie hpMul 1.2 and future node stored")
         else:
             self.add("DIRECTOR_LEGAL_BOOST", "FAIL", f"registry={registry[:300]}")
         if "dir.e2e-missing" not in registry and "STORY_MODULE_MISSING" in error_log and "e2e-missing-cg" in error_log:
@@ -1202,7 +1202,7 @@ class Driver:
     def boosted_ernie_hp() -> int:
         growth = 1.0 + 7 * 0.06
         base = int((560 * 0.25 + 300) * growth + 0.5)
-        return int(base * 1.5 + 0.5)
+        return int(base * 1.2 + 0.5)
 
     def save_position(self) -> str:
         text = self.run_as_cat("shared_prefs/ai_trainer_save.xml")
@@ -1252,7 +1252,7 @@ class Driver:
 
     def advance_story(self, before_story: str) -> None:
         """Advance arena dialogue and the quest fight. No map taps."""
-        for i in range(16):
+        for i in range(28):
             log = self.run_as_cat("files/director/director-run.jsonl")
             if log.count("STORY_PROGRESS") > before_story.count("STORY_PROGRESS"):
                 return

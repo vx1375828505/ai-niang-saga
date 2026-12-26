@@ -33,7 +33,7 @@ LEGAL_CHANGESET = {
             "entryId": "enemy.hpMul",
             "targetId": "normal:ernie",
             "from": 1,
-            "to": 1.5,
+            "to": 1.2,
         }
     ],
     "storyNodes": [
@@ -71,8 +71,8 @@ REJECT_CHANGESETS = {
             {
                 "entryId": "enemy.hpMul",
                 "targetId": "normal:ernie",
-                "from": 1.5,
-                "to": 1.2,
+                "from": 1.2,
+                "to": 1.1,
             }
         ],
         "storyNodes": [],

@@ -993,6 +993,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             platform?.logError("导演运行时初始化", e)
             null
         }
+        // 重建运行时会丢掉剧情进度。不补回去的话，已发生的剧情节点会被当成未来节点收下。
+        directorRuntime?.setStoryProgress(questIdx)
     }
 
     private fun directorValidation() =
