@@ -86,6 +86,7 @@ class LayerArchitectureTest {
         val pureRootFiles = listOf(
             "Cards.kt",
             "ProgressCodec.kt",
+            "ProgressRestorer.kt",
             "ProgressStore.kt",
             "Story.kt",
             "Campaign.kt",

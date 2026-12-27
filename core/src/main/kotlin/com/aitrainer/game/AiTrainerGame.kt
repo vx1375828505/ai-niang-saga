@@ -28,6 +28,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import com.aitrainer.game.battle.BattleBridge
 import com.aitrainer.game.battle.BattleEngine
+import com.aitrainer.game.battle.BattleSetup
 import com.aitrainer.game.battle.EnemyDirectorParams
 import com.aitrainer.game.director.ApplyResult
 import com.aitrainer.game.director.DirectorConfig
@@ -36,6 +37,7 @@ import com.aitrainer.game.director.DirectorRunResult
 import com.aitrainer.game.director.DirectorRuntime
 import com.aitrainer.game.director.DirectorEnemyCatalog
 import com.aitrainer.game.director.DirectorSettings
+import com.aitrainer.game.director.DirectorUiState
 import com.aitrainer.game.director.StoryNode
 import com.aitrainer.game.director.StoryTrigger
 import com.aitrainer.game.director.StoryTriggerType
@@ -1011,9 +1013,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
      */
     private fun maybeAutoRunDirector() {
         val runtime = directorRuntime ?: return
-        if (!runtime.isActive()) return
         val now = System.currentTimeMillis()
-        if (now - lastDirectorAutoRunMs < 10L * 60L * 1000L) return
+        if (!DirectorUiState.shouldAutoRun(runtime.isActive(), lastDirectorAutoRunMs, now)) return
         lastDirectorAutoRunMs = now
         runtime.runOnceAsync { result ->
             val applied = result is DirectorRunResult.Submitted &&
@@ -1034,35 +1035,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             if (directorConfig.enabled) 1 else 0) {
             if (host == null) {
                 notice = t("director.unavailable")
-            } else if (!directorConfig.enabled) {
-                val candidate = directorConfig.copy(enabled = true)
-                val v = DirectorSettings.validate(candidate, directorHasCredential)
-                val consentOnly = v.errors ==
-                    listOf(DirectorSettings.ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED)
-                if (consentOnly && !directorPlaintextConsentPending) {
-                    // Explicit two-step consent: first tap only warns.
-                    directorPlaintextConsentPending = true
-                    notice = t("director.plaintextConsentPrompt")
-                } else if (consentOnly) {
-                    // Second tap records consent for this exact URL
-                    // (any URL change resets it) and enables.
-                    directorPlaintextConsentPending = false
-                    directorConfig = candidate.copy(plaintextHttpConsent = true)
-                    notice = t("director.plaintextWarn")
-                    saveDirectorConfig()
-                } else if (v.errors.isNotEmpty()) {
-                    directorPlaintextConsentPending = false
-                    notice = t("director.invalid", v.errors.joinToString(","))
-                } else {
-                    directorPlaintextConsentPending = false
-                    directorConfig = candidate
-                    notice = if (v.warnings.isNotEmpty()) t("director.plaintextWarn") else ""
-                    saveDirectorConfig()
-                }
             } else {
-                directorConfig = directorConfig.copy(enabled = false)
-                notice = ""
-                saveDirectorConfig()
+                val res = DirectorUiState.toggleEnabled(
+                    directorConfig, directorHasCredential, directorPlaintextConsentPending
+                )
+                directorConfig = res.config
+                directorPlaintextConsentPending = res.plaintextConsentPending
+                notice = when {
+                    res.noticeKey == null -> ""
+                    res.noticeArg != null -> t(res.noticeKey, res.noticeArg)
+                    else -> t(res.noticeKey)
+                }
+                if (res.shouldSave) saveDirectorConfig()
             }
             rebuildButtons()
         }
@@ -1070,15 +1054,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             host?.promptText(t("director.promptUrl"), "https://api.example.com/v1",
                 directorConfig.apiBaseUrl, false) { text ->
                 if (text != null) {
-                    // Consent is for the previous endpoint only: any
-                    // URL change revokes it and stops the director
-                    // until the player explicitly consents again.
                     directorPlaintextConsentPending = false
-                    directorConfig = directorConfig.copy(
-                        apiBaseUrl = text.trim(),
-                        enabled = false,
-                        plaintextHttpConsent = false
-                    )
+                    directorConfig = DirectorUiState.onApiUrlChanged(directorConfig, text)
                     notice = t("director.saved")
                     saveDirectorConfig()
                 }
@@ -1131,8 +1108,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             rebuildButtons()
         }
         action(140,230,112,32,t("director.budget$directorBudgetIdx"),0) {
-            directorBudgetIdx = (directorBudgetIdx + 1) % DirectorSettings.budgetPresets.size
-            directorConfig = DirectorSettings.withBudgetPreset(directorConfig, directorBudgetIdx)
+            val (nextIdx, nextCfg) = DirectorUiState.nextBudgetPreset(directorConfig, directorBudgetIdx)
+            directorBudgetIdx = nextIdx
+            directorConfig = nextCfg
             saveDirectorConfig()
             rebuildButtons()
         }
@@ -1570,8 +1548,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val depth = node?.depth ?: 0
         // AI 导演剧情强度：只增强野怪等级（强度 1.0 = 原样，未配置零变化）。
         val intensity = directorRuntime?.storyIntensity(System.currentTimeMillis()) ?: 1.0
-        val lv = Spawns.level(teamLv, beast.strength, depth, zone.elite) +
-            ((intensity - 1.0) * 5).roundToInt().coerceAtLeast(0)
+        val lv = BattleSetup.spawnLevel(teamLv, beast.strength, depth, zone.elite, intensity)
         val title = if (zone.elite) t("world.elitePrefix", cardName(beast.id)) else cardName(beast.id)
         val tuning = if (zone.elite) Dungeons.Tunings.ELITE else null
         runScript(listOf(Step.Choose({ title }, null,
@@ -1750,29 +1727,38 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun startStoryFight(s: Step.Fight) {
         // AI 导演：按合法目录的 canonical id 注入该敌方参数（未配置 = 基线）。
-        val directorBossNode = s.bossNodeId
-            ?: s.event?.let { ev -> AiBosses.ALL.firstOrNull { it.storyQuest == ev }?.nodeId }
-        activeDirectorEnemyId = DirectorEnemyCatalog.canonicalId(directorBossNode, s.foe)
+        activeDirectorEnemyId = BattleSetup.resolveDirectorEnemyId(s.bossNodeId, s.event, s.foe)
         activeDirectorParams = directorRuntime?.paramsFor(activeDirectorEnemyId)
             ?: EnemyDirectorParams()
         directorBattleSeq++
         if (party.isEmpty()) party.add(mkUnit(starter.ifBlank { "doubao" }, teamLv))
-        // 倒下的先扶起来一半体力（照网页版）
-        party.forEach {
-            it.atk = it.atk0
-            if (it.hp <= 0) it.hp = (it.hpMax * 0.5f).roundToInt()
-        }
         val vfxFallback = s.vfxActorOverride ?: (if (s.foe in cards) null else "moss")
         foeDisplayId = s.foe
         foeVfxActor = vfxFallback ?: s.foe
         foeTitleOverride = s.foeNameOverride ?: if (s.foe !in cards) cardName(s.foe) else null
         foeElite = s.elite
         activeSpawnZoneId = s.spawnZoneId
-        val bossNode = s.bossNodeId ?: s.event?.let { ev -> AiBosses.ALL.firstOrNull { it.storyQuest == ev }?.nodeId }
-        val abDef = bossNode?.let { AiBosses.of(it) }
-        val baseFoe = mkUnit(s.foe, s.lv, vfxFallback, s.tuning)
-        activeBossNodeId = abDef?.nodeId
-        activeBossMech = if (abDef != null) (s.boss?.mech ?: AiBosses.mech(abDef.nodeId)) else s.boss?.mech
+        val setup = BattleSetup.prepareFoe(
+            foeId = s.foe,
+            lv = s.lv,
+            fallbackId = vfxFallback,
+            tuning = s.tuning,
+            bossId = s.boss?.id,
+            bossMech = s.boss?.mech,
+            explicitBossNodeId = s.bossNodeId,
+            eventId = s.event,
+            cards = cards,
+            world = world,
+            teamTotalNano = teamTotalNano(),
+            directorParams = activeDirectorParams
+        )
+        foe = setup.foe
+        activeBossNodeId = setup.bossNodeId
+        activeBossMech = setup.bossMech
+        activeBossHit = setup.bossHit
+        activeBossAtk0 = setup.bossAtk0
+        activeBossCapital = setup.bossCapital
+        BattleSetup.preparePartyForBattle(party, setup.partyAtkMul)
         activeCapitalUsed = false
         capitalAlertT = 0f
         mechFlashT = 0f
@@ -1780,26 +1766,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         statusTipMech = null
         statusTipT = 0f
         bossEnrageFlashed = false
-        if (abDef != null && BossTuning.enabled) {
-            foe = AiBosses.mon(baseFoe, abDef.nodeId, world)
-            activeBossHit = AiBosses.hitPct(abDef.nodeId, world)
-            activeBossAtk0 = if (activeBossHit > 0) foe!!.atk else 0
-            activeBossCapital = if (abDef.nodeId == AiBosses.CAPITAL_UNLOCK || abDef.storyQuest == "launch2022") -1
-                else AiBosses.capitalPower(abDef.nodeId, world)
-            val atkMul = AiBosses.partyAtkMul(abDef.nodeId, teamTotalNano())
-            if (atkMul > 1f) party.forEach { it.atk = (it.atk0 * atkMul).roundToInt().coerceAtLeast(1) }
-        } else {
-            foe = BossTuning.mon(baseFoe, s.boss?.id) // 主线 / 反复挑战的 Boss：加血、加攻、带大招
-            activeBossHit = 0
-            activeBossAtk0 = 0
-            activeBossCapital = -1
-        }
-        // AI 导演数值倍率：只增强敌方 hp/atk/def（基线 1.0 = 原样）。
-        foe?.let { f ->
-            val scaled = UnitStats.applyEnemyDirectorScaling(f, activeDirectorParams)
-            foe = scaled
-            if (activeBossHit > 0) activeBossAtk0 = scaled.atk
-        }
         boss = s.boss
         sideFight = s.side
         moment = MarketMoment.forQuest(s.event, starter)
@@ -1828,8 +1794,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         bossEnrageFlashed = false
         planReply()
         val venueQuest = Story.QUESTS.firstOrNull { it.id == s.event }
-        battleRegion = venueQuest?.let { questLocation(it).first } ?: abDef?.nodeId ?: world.currentMapId
-        party.forEach { it.status = null; it.statusTurn = 0 }
+        battleRegion = venueQuest?.let { questLocation(it).first } ?: activeBossNodeId ?: world.currentMapId
         if ((party.getOrNull(activeIdx)?.hp ?: 0) <= 0) {
             val alive = party.indexOfFirst { it.hp > 0 }
             activeIdx = if (alive >= 0) alive else 0
@@ -1878,9 +1843,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         message = t("battle.go", playerName, name(me))
     }
 
-    private fun typeMul(a: String, b: String): Float {
-        return chart[a]?.get(b) ?: 1f
-    }
+    private fun typeMul(a: String, b: String): Float =
+        BattleSetup.typeMultiplier(chart, a, b)
 
     private var projectSize = 1
     private var projectUsed = false
@@ -1966,10 +1930,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         intent = engine().planReply(fighter(enemy), recovery, turn, activeBossMech ?: boss?.mech)
     }
 
-    private fun dangerous(): Boolean {
-        val period = activeDirectorParams.ultPeriodTurns.coerceIn(1, 3)
-        return turn % period == period - 1
-    }
+    private fun dangerous(): Boolean =
+        BattleSetup.isDangerousTurn(turn, activeDirectorParams)
     private fun incoming(sk: Skill) = when {
         Support.silence(supports(),turn) -> t("combat.silence")
         sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
@@ -2357,7 +2319,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun storyWin(target: Mon) {
         cue("win",.21f)
         // 倒下的队友扶起来 30%（照网页版），接着走剧本；Boss 战撤离/胜利后全队回满
-        party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
+        BattleSetup.recoverPartyAfterWin(party, isAiBossNode = activeBossNodeId != null)
         val beat = moment
         val medal = if (sideFight) beat?.id else null
         val report = t("combat.report", turn+1, bestHit, Market.money(spentInFight))
@@ -2461,10 +2423,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lostBossNode = activeBossNodeId
         if (lostBossNode != null) {
             world = world.loseBoss(lostBossNode)
-            party.forEach { it.hp = it.hpMax }
-        } else {
-            party.forEach { if (it.hp < it.hpMax * 0.6f) it.hp = max(1, (it.hpMax * 0.6f).roundToInt()) }
         }
+        BattleSetup.recoverPartyAfterLoss(party, isAiBossNode = lostBossNode != null)
         script.clear()
         talk = null
         choice = null
@@ -2559,15 +2519,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun syncPositionFromWorld(rawWorld: String, legacyX: Int, legacyY: Int) {
         val l = currentLayout()
-        val hasNewCoords = rawWorld.contains("|map=") && world.mapX in 0 until l.w && world.mapY in 0 until l.h &&
-            l.walkable(world.mapX, world.mapY)
-        if (hasNewCoords) {
-            px = world.mapX
-            py = world.mapY
-        } else {
-            px = l.entry.x
-            py = l.entry.y
-        }
+        val (nx, ny) = ProgressRestorer.resolveWorldPosition(rawWorld, world, l)
+        px = nx
+        py = ny
         world = world.copy(mapX = px, mapY = py)
         lastRegion = l.id
     }
@@ -2610,20 +2564,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         teamLv = saved.teamLv.coerceIn(1, 999)
         starter = saved.starter
         drinks = saved.drinks.coerceIn(0, 99)
-        fun readList(raw: String, into: MutableList<Mon>) {
-            into.clear()
-            ProgressCodec.decodeMembers(raw).forEach { member ->
-                if (member.id in previewIds && !recruited(member.id)) {
-                    val m = mkUnit(member.id, member.levelText.toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
-                    m.hp = member.hpText.toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
-                    into.add(m)
-                }
-            }
-        }
+        val seenIds = mutableSetOf<String>()
         party.clear()
+        party.addAll(ProgressRestorer.restoreMembersFromProgress(saved.party, cards, previewIds, teamLv, seenIds))
         bench.clear()
-        readList(saved.party, party)
-        readList(saved.bench, bench)
+        bench.addAll(ProgressRestorer.restoreMembersFromProgress(saved.bench, cards, previewIds, teamLv, seenIds))
         activeIdx = saved.activeIdx.coerceIn(0, max(0, party.size - 1))
         world = WorldState.decode(saved.world, questIdx, saved.px, saved.py, ownedIds(), legacyDrinks = drinks)
         drinks = world.bag.count(Items.DRINK)
@@ -2707,14 +2652,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
      */
     private fun applySave(d: SaveFile.Data) {
         val st = d.story
-        val members = if (st == null) emptyList() else d.party.mapNotNull { m ->
-            if (m.id !in previewIds) return@mapNotNull null
-            mkUnit(m.id, m.lv.coerceIn(1, 999)).also { it.hp = m.hp.coerceIn(0, it.hpMax) }
-        }
-        val benchMembers = if (st == null) emptyList() else d.bench.mapNotNull { m ->
-            if (m.id !in previewIds || members.any { it.def.id == m.id }) return@mapNotNull null
-            mkUnit(m.id, m.lv.coerceIn(1, 999)).also { it.hp = m.hp.coerceIn(0, it.hpMax) }
-        }.distinctBy { it.def.id }
+        val members = if (st == null) emptyList()
+            else ProgressRestorer.restoreMembersFromSave(d.party, cards, previewIds)
+        val benchMembers = if (st == null) emptyList()
+            else ProgressRestorer.restoreMembersFromSave(
+                d.bench, cards, previewIds, excludeIds = members.map { it.def.id }.toSet()
+            )
         val q = st?.q?.coerceIn(0, Story.QUESTS.size) ?: 0
         if (members.isEmpty() && q > 0) {
             message = t("load.fail", t("load.emptyParty"))
