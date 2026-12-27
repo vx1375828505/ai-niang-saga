@@ -26,7 +26,7 @@ class Stage1DecouplingTest {
         val cards = sampleCards()
         val seen = mutableSetOf<String>()
         val party = ProgressRestorer.restoreMembersFromProgress(
-            raw = "doubao:5:9999,unknown:3:100,doubao:2:50",
+            raw = "doubao:5:9999|unknown:3:100|doubao:2:50",
             cards = cards,
             previewIds = listOf("doubao", "ernie"),
             teamLv = 1,
@@ -38,7 +38,7 @@ class Stage1DecouplingTest {
         assertEquals(party[0].hpMax, party[0].hp)
 
         val bench = ProgressRestorer.restoreMembersFromProgress(
-            raw = "doubao:5:100,ernie:4:-10",
+            raw = "doubao:5:100|ernie:4:-10",
             cards = cards,
             previewIds = listOf("doubao", "ernie"),
             teamLv = 1,

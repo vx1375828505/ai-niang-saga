@@ -555,10 +555,8 @@ class Driver:
                 wait = self.node_center(node)
             elif text in ("Close app", "关闭应用", "關閉應用程式"):
                 close = self.node_center(node)
-        target = wait or None
-        launcher = "launcher" in title.lower()
-        if target is None and launcher:
-            target = close
+        launcher = "launcher" in title.lower() and PKG not in title.lower()
+        target = (close or wait) if launcher else wait
         if target is None:
             print(f"ANR without a safe button ({label}): {title}", flush=True)
             return True
