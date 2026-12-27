@@ -555,16 +555,20 @@ class Driver:
                 wait = self.node_center(node)
             elif text in ("Close app", "关闭应用", "關閉應用程式"):
                 close = self.node_center(node)
-        launcher = "launcher" in title.lower() and PKG not in title.lower()
-        target = (close or wait) if launcher else wait
+        low_title = title.lower()
+        non_game_system_anr = (
+            ("launcher" in low_title or "system ui" in low_title or "com.android.systemui" in low_title)
+            and PKG not in low_title
+        )
+        target = (close or wait) if non_game_system_anr else wait
         if target is None:
             print(f"ANR without a safe button ({label}): {title}", flush=True)
             return True
         print(f"dismiss ANR ({label}) tap {target} title={title!r}", flush=True)
         self.shell(f"input tap {target[0]} {target[1]}")
         time.sleep(1.5)
-        if launcher and close and self.anr_present():
-            print(f"launcher ANR still present ({label}); closing launcher dialog", flush=True)
+        if non_game_system_anr and close and self.anr_present():
+            print(f"system ANR still present ({label}); closing system dialog", flush=True)
             self.shell(f"input tap {close[0]} {close[1]}")
             time.sleep(1.5)
         return True
@@ -1123,6 +1127,7 @@ class Driver:
 
     def run_director_once(self, label: str) -> None:
         before = self.mock_stats().get("orchestratorRequests", 0)
+        before_market_fail = self.run_as_cat("files/director/director-error.jsonl").count("MARKET_QUERY_FAILED")
         self.tap_world(93, 206, label)
         deadline = time.time() + 90
         while time.time() < deadline:
@@ -1130,7 +1135,7 @@ class Driver:
             if self.mock_stats().get("orchestratorRequests", 0) > before:
                 time.sleep(2)
                 return
-            if "MARKET_QUERY_FAILED" in self.run_as_cat("files/director/director-error.jsonl"):
+            if self.run_as_cat("files/director/director-error.jsonl").count("MARKET_QUERY_FAILED") > before_market_fail:
                 return
 
     def check_legal_apply(self, registry: str) -> None:
@@ -1154,14 +1159,24 @@ class Driver:
         )
         for mode, code, case_id in cases:
             self.mock_mode(mode)
+            orch_before = self.mock_stats().get("orchestratorRequests", 0)
             self.run_director_once(mode)
             error_log = self.run_as_cat("files/director/director-error.jsonl")
+            flush_deadline = time.time() + 15
+            while code not in error_log and time.time() < flush_deadline:
+                time.sleep(1)
+                error_log = self.run_as_cat("files/director/director-error.jsonl")
+            orch_after = self.mock_stats().get("orchestratorRequests", 0)
             registry = self.run_as_cat("files/director/director-registry.txt")
             save_now = self.player_fields(self.run_as_cat("shared_prefs/ai_trainer_save.xml"))
             if code in error_log and registry == registry_before and save_now == save_before:
                 self.add(case_id, "PASS", f"{code}; registry and player save unchanged")
             else:
-                self.add(case_id, "FAIL", f"codeSeen={code in error_log} registrySame={registry == registry_before}")
+                self.add(
+                    case_id,
+                    "FAIL",
+                    f"codeSeen={code in error_log} registrySame={registry == registry_before} orch={orch_before}->{orch_after}",
+                )
 
     def check_offline_run_keeps_preset(self) -> None:
         registry_before = self.run_as_cat("files/director/director-registry.txt")
