@@ -1,0 +1,25 @@
+{
+  "path": "/tmp/apk-accept/v161/ai-niang-saga-v1.6.1.apk",
+  "exists": true,
+  "sha256": "41772e229ce9a5b7d160f8b11d2085852547085fd6cbf32e9e7c9e21483e9e23",
+  "size": 124616955,
+  "package": "com.aitrainer.game",
+  "versionName": "1.6.1",
+  "versionCode": "23",
+  "minSdk": "24",
+  "targetSdk": "35",
+  "nativeCode": [
+    "arm64-v8a"
+  ],
+  "permissions": [
+    "com.aitrainer.game.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "certSha256": "3a7c98625d784762c95c38ce9bee3af7588d3814d3286cb5254665464ede8649",
+  "fixedReleaseCert": true,
+  "hasEnergy4": false,
+  "hasDirectorClasses": false,
+  "entryCount": 550,
+  "inventorySha256": "3822fa3c55deefd66a1d78fe5d0934e7625e96a0792c076e460129879e996851",
+  "errors": [],
+  "directorMarkerHits": 0
+}

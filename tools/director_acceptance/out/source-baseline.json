@@ -1,0 +1,21 @@
+{
+  "root": "/workspace",
+  "expectDirector": false,
+  "checks": [
+    {
+      "id": "SRC_VERSION_PIN",
+      "status": "PASS",
+      "detail": "versionName=1.6.1 versionCode=23"
+    },
+    {
+      "id": "SRC_BASELINE_NO_DIRECTOR",
+      "status": "PASS",
+      "detail": "baseline must stay on presets: no director package and no INTERNET permission"
+    },
+    {
+      "id": "SRC_BASELINE_ENERGY4",
+      "status": "PASS",
+      "detail": "merged #88 baseline must ship art/vfx/energy4.png"
+    }
+  ]
+}
