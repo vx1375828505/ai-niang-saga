@@ -72,6 +72,7 @@ import com.aitrainer.game.world.BossTuning
 import com.aitrainer.game.world.Dungeons
 import com.aitrainer.game.world.Layouts
 import com.aitrainer.game.world.MapLayout
+import com.aitrainer.game.world.MapNavigation
 import com.aitrainer.game.world.Portal
 import com.aitrainer.game.world.ReplayRules
 import com.aitrainer.game.world.SpawnZone
@@ -1314,22 +1315,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     /**
      * 剧情版数值（照网页版 game.js 的 STORY 公式）：各家底子拉近，等级真正起作用（每级 +6%）
      */
-    private fun mkUnit(id: String, lv: Int, fallbackId: String? = null, tuning: Dungeons.Tuning? = null): Mon {
-        val def = cards[id] ?: fallbackId?.let { cards[it] } ?: cards.values.first()
-        val g = 1f + (lv - 1) * 0.06f
-        val hpBase = ((def.hp * 0.25f + 300f) * g)
-        val hpMax = (hpBase * (tuning?.hpMul ?: 1f)).roundToInt().coerceAtLeast(1)
-        val atk = (((def.atk * 0.5f + 65f) * g) * (tuning?.atkMul ?: 1f)).roundToInt().coerceAtLeast(1)
-        val df = (((def.df * 0.5f + 50f) * g) * (tuning?.defMul ?: 1f)).roundToInt().coerceAtLeast(1)
-        return Mon(
-            def = def,
-            lv = lv,
-            hp = hpMax,
-            hpMax = hpMax,
-            atk = atk,
-            df = df
-        )
-    }
+    private fun mkUnit(id: String, lv: Int, fallbackId: String? = null, tuning: Dungeons.Tuning? = null): Mon =
+        UnitStats.resolveUnit(cards, id, lv, fallbackId, tuning)
 
     /** 真人 Boss 也做成卡（只在大新闻 Boss 战出场） */
     private fun addPeopleCards() {
@@ -1435,50 +1422,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun recruited(id: String) = party.any { it.def.id == id } || bench.any { it.def.id == id }
 
     /** 把主线节点映射到 32 张新图中的准确地点 */
-    private fun questLocation(q: Story.Quest): Pair<String, WorldCell> {
-        if (q.id == "join") {
-            val pl = Layouts.of(WorldTree.PLAZA)!!
-            return WorldTree.PLAZA to (pl.assoc?.door ?: pl.entry)
-        }
-        if (q.id == "arena2023") {
-            val pl = Layouts.of(WorldTree.PLAZA)!!
-            return WorldTree.PLAZA to (pl.npcs.firstOrNull { it.id == "rival" }?.at ?: pl.entry)
-        }
-        Dungeons.forQuest(q.id)?.let { d ->
-            val l = Layouts.of(d.nodeId)
-            if (l != null) {
-                val cell = if (d.kind == Dungeons.Kind.MAIN) l.building?.door else l.gateOf(d.id)?.at
-                if (cell != null) return d.nodeId to cell
-            }
-        }
-        val node = WorldTree.nodeForQuest(q.id)
-        if (node != null) {
-            val l = Layouts.of(node.id)
-            if (l != null) return node.id to (l.building?.door ?: l.entry)
-        }
-        return WorldTree.PLAZA to Layouts.of(WorldTree.PLAZA)!!.entry
-    }
+    private fun questLocation(q: Story.Quest): Pair<String, WorldCell> =
+        MapNavigation.questLocation(q)
 
     private fun stepSpawns() {
-        val iter = spawnCooldowns.entries.iterator()
-        while (iter.hasNext()) {
-            val e = iter.next()
-            if (e.value <= 1) iter.remove() else e.setValue(e.value - 1)
-        }
+        MapNavigation.stepSpawnCooldowns(spawnCooldowns)
     }
 
-    private fun zoneAnchor(l: MapLayout, z: SpawnZone): Pair<Int, Int>? {
-        val cx = z.rect.x + z.rect.w / 2
-        val cy = z.rect.y + z.rect.h / 2
-        if (l.walkable(cx, cy)) return cx to cy
-        return z.rect.cells().firstOrNull { l.walkable(it.x, it.y) }?.let { it.x to it.y }
-    }
+    private fun zoneAnchor(l: MapLayout, z: SpawnZone): Pair<Int, Int>? =
+        MapNavigation.zoneAnchor(l, z)
 
-    private fun zoneBeast(z: SpawnZone): Wild.Beast? {
-        if (z.beasts.isEmpty()) return null
-        val idx = ((z.id.hashCode().ushr(1)) + (spawnPicks[z.id] ?: 0)) % z.beasts.size
-        return Wild.byId[z.beasts[idx]]
-    }
+    private fun zoneBeast(z: SpawnZone): Wild.Beast? =
+        MapNavigation.zoneBeastId(z, spawnPicks)?.let { Wild.byId[it] }
 
     private fun spawnAtCell(l: MapLayout, x: Int, y: Int): Pair<SpawnZone, Wild.Beast>? {
         if (party.isEmpty()) return null
@@ -3392,58 +3347,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         from: Campaign.Cell,
         to: Campaign.Cell,
         avoidSpawns: Boolean = true
-    ): List<Campaign.Cell> {
-        if (from == to) return emptyList()
-        val prev = HashMap<Campaign.Cell, Campaign.Cell>()
-        val seen = HashSet<Campaign.Cell>()
-        val q = ArrayDeque<Campaign.Cell>()
-        seen.add(from)
-        q.add(from)
-        val dirs = listOf(0 to -1, 0 to 1, -1 to 0, 1 to 0)
-        while (q.isNotEmpty()) {
-            val cur = q.removeFirst()
-            if (cur == to) {
-                val out = ArrayList<Campaign.Cell>()
-                var p: Campaign.Cell? = cur
-                while (p != null && p != from) {
-                    out.add(p)
-                    p = prev[p]
-                }
-                out.reverse()
-                return out
-            }
-            for ((dx, dy) in dirs) {
-                val nx = cur.x + dx
-                val ny = cur.y + dy
-                if (nx !in 0 until l.w || ny !in 0 until l.h) continue
-                val cell = Campaign.Cell(nx, ny)
-                if (!seen.add(cell)) continue
-                val isGoal = nx == to.x && ny == to.y
-                if (!isGoal) {
-                    if (!l.walkable(nx, ny)) continue
-                    if (npcOnLayout(l, nx, ny) != null) continue
-                    val ch = l.tile(nx, ny)
-                    if (ch == 'H' || ch == 'P') continue
-                    if (avoidSpawns && spawnAtCell(l, nx, ny) != null) continue
-                } else {
-                    if (!l.walkable(nx, ny) && npcOnLayout(l, nx, ny) == null && l.gateAt(nx, ny) == null) continue
-                }
-                prev[cell] = cur
-                q.add(cell)
-            }
-        }
-        return emptyList()
-    }
+    ): List<Campaign.Cell> = MapNavigation.layoutRoute(
+        layout = l,
+        from = from,
+        to = to,
+        avoidSpawns = avoidSpawns,
+        isNpcAt = { x, y -> npcOnLayout(l, x, y) != null },
+        isSpawnAt = { x, y -> spawnAtCell(l, x, y) != null }
+    )
 
-    private fun nextMapToward(from: String, to: String): String? {
-        if (from == to) return null
-        val a = WorldTree.pathFromPlaza(from)
-        val b = WorldTree.pathFromPlaza(to)
-        if (a.isEmpty() || b.isEmpty()) return null
-        var k = 0
-        while (k < a.size && k < b.size && a[k] == b[k]) k++
-        return if (k < a.size) WorldTree.parentOf(from) else b.getOrNull(k)
-    }
+    private fun nextMapToward(from: String, to: String): String? =
+        MapNavigation.nextMapToward(from, to)
 
     private fun follow(x: Int, y: Int, keepAutoQuest: Boolean = false) {
         if (!keepAutoQuest) autoQuestId = null

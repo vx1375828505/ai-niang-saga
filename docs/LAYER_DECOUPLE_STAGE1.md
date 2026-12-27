@@ -49,8 +49,16 @@
 - **给第三阶段（已有美术接入与补缺）**：资源索引与演出只走 `ArtBook`、`VfxAtlas`、`EnergyArt`、`EnergyMappings`、`SpellStage`、`BossShowController`、`ResultBanner`、`WildRenderer`，不侵入 `battle/` 与 `director/`。
 - **给第四阶段（后端缺口补齐与联调）**：前后端状态同步以 `WorldState`、`Economy`、`Items`、`Dungeons`、`DirectorRuntime`、`ProgressStore`、`SaveFile` 为契约，遵守敌方不削弱与玩家数据零写入铁律。
 
-## 还没拆的耦合与远端工具边界说明
+## 第六步（Gemini 接力：AiTrainerGame.kt 全量审计 + 寻路/单位数值抽离 + 导演目录解耦）
 
-- 战斗演出、扣费、胜负编排仍在 `AiTrainerGame.kt`。
-- 地图行走、剧情脚本推进、导演设置页也在 `AiTrainerGame.kt`。
-- **远端工具边界**：`AiTrainerGame.kt` 当前 `261,698` 字节，超过总线 `gh_read_file` 的 `200KB` 单文件读取上限（分段读取亦被拒）。在不本地 clone 的前提下，需总线放开按行分段读超大文件或由 Dot 协调拆分接入后，再分小步迁出上述四块控制器并补齐对应回归。
+- 已通过总线分段读取完成 `AiTrainerGame.kt` 全量 5,866 行依赖审计，并采用 `patch + base_sha` 完成小步安全拆离：
+  - 新增纯 Kotlin 模块 `world/MapNavigation.kt`，承接主线目标映射 `questLocation`、刷怪冷却递减 `stepSpawnCooldowns`、刷怪区锚点 `zoneAnchor`、野怪轮换 `zoneBeastId`、世界树下一跳 `nextMapToward` 以及单图 BFS 寻路 `layoutRoute`。
+  - 新增纯 Kotlin 模块 `UnitStats.kt`，承接 `mkUnit` 的剧情版每级 +6% 数值公式与精英/副本倍率计算。
+  - `director/DirectorEnemyCatalog.kt` 改读 `WildRules.all` / `WildRules.byId`，彻底切断导演包对图形门面 `Wild` 的依赖。
+  - 修正 `LayerArchitectureTest.kt` 注释剥离正则（改用原始字符串），并将 `MapNavigation.kt`、`UnitStats.kt` 及 `DirectorEnemyCatalog` 禁止引用 `Wild.` 纳入架构门禁。
+  - 新增 `MapNavigationTest.kt` 覆盖数值公式、刷怪冷却、世界树导航、全主线节点定位与广场寻路回归。
+
+## 还没拆的耦合与后续拆分计划
+
+- 战斗演出、扣费、胜负编排仍在 `AiTrainerGame.kt`，依赖 `BattleBridge` 与 `BattleEngine`（接口边界已清晰，后续可按控制器小步迁出）。
+- 地图行走触发、剧情脚本推进、导演设置页 UI 仍在 `AiTrainerGame.kt`，已具备通过分段读取与 `patch + base_sha` 持续小步拆分的条件。

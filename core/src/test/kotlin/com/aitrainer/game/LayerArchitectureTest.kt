@@ -9,8 +9,8 @@ import org.junit.Test
  * 第一阶段分层架构门禁：锁住已解耦的纯领域层，禁止反向依赖 AiTrainerGame 或 libGDX 图形/运行时。
  */
 class LayerArchitectureTest {
-    private val blockComment = Regex("/\\*.*?\\*/", setOf(RegexOption.DOT_MATCHES_ALL))
-    private val lineComment = Regex("//[^\\n]*")
+    private val blockComment = Regex("""/\*.*?\*/""", setOf(RegexOption.DOT_MATCHES_ALL))
+    private val lineComment = Regex("""//[^\n]*""")
 
     private fun coreMainDir(): File = listOf(
         File("src/main/kotlin/com/aitrainer/game"),
@@ -29,9 +29,16 @@ class LayerArchitectureTest {
 
     @Test
     fun directorPackageStaysPureKotlin() {
-        val files = File(coreMainDir(), "director").listFiles { f -> f.extension == "kt" }.orEmpty()
+        val dir = File(coreMainDir(), "director")
+        val files = dir.listFiles { f -> f.extension == "kt" }.orEmpty()
         assertTrue("Expected kotlin sources in director/", files.isNotEmpty())
         files.forEach(::assertPureKotlinFile)
+
+        val catalogCode = stripComments(File(dir, "DirectorEnemyCatalog.kt").readText())
+        assertFalse(
+            "DirectorEnemyCatalog.kt should use WildRules instead of rendering facade Wild",
+            catalogCode.contains("Wild.")
+        )
     }
 
     @Test
@@ -67,6 +74,7 @@ class LayerArchitectureTest {
             "Items.kt",
             "MapLayout.kt",
             "MapLayouts.kt",
+            "MapNavigation.kt",
             "ReplayRules.kt"
         )
         pureWorldFiles.forEach { name -> assertPureKotlinFile(File(worldDir, name)) }
@@ -83,6 +91,7 @@ class LayerArchitectureTest {
             "Campaign.kt",
             "WildRules.kt",
             "Support.kt",
+            "UnitStats.kt",
             "GamePlatform.kt",
             "AudioLevels.kt",
             "MarketMoment.kt"
