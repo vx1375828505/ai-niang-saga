@@ -1,5 +1,6 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.battle.EnemyDirectorParams
 import com.aitrainer.game.world.Dungeons
 import com.aitrainer.game.world.Layouts
 import com.aitrainer.game.world.MapNavigation
@@ -39,6 +40,22 @@ class MapNavigationTest {
         val elite = UnitStats.buildUnit(def, 1, Dungeons.Tunings.ELITE)
         assertTrue(elite.hpMax > lv1.hpMax)
         assertTrue(elite.atk >= lv1.atk)
+
+        val baselineScaled = UnitStats.applyEnemyDirectorScaling(lv1, EnemyDirectorParams())
+        assertEquals(lv1.hpMax, baselineScaled.hpMax)
+        assertEquals(lv1.atk, baselineScaled.atk)
+        assertEquals(lv1.atk0, baselineScaled.atk0)
+        assertEquals(lv1.df, baselineScaled.df)
+
+        val buffed = UnitStats.applyEnemyDirectorScaling(
+            lv1,
+            EnemyDirectorParams(hpMul = 1.5f, atkMul = 1.2f, defMul = 1.1f)
+        )
+        assertEquals(600, buffed.hpMax)
+        assertEquals(600, buffed.hp)
+        assertEquals(138, buffed.atk)
+        assertEquals(138, buffed.atk0)
+        assertEquals(99, buffed.df)
     }
 
     @Test

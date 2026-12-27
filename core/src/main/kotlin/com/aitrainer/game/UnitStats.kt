@@ -1,5 +1,6 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.battle.EnemyDirectorParams
 import com.aitrainer.game.world.Dungeons
 import kotlin.math.roundToInt
 
@@ -34,5 +35,15 @@ object UnitStats {
     ): Mon {
         val def = cards[id] ?: fallbackId?.let { cards[it] } ?: cards.values.first()
         return buildUnit(def, lv, tuning)
+    }
+
+    /**
+     * AI 导演敌方数值倍率缩放（仅增强敌方 hp/atk/def，基线 1.0 = 原样）。
+     */
+    fun applyEnemyDirectorScaling(foe: Mon, params: EnemyDirectorParams): Mon {
+        val hpMax = (foe.hpMax * params.hpMul).roundToInt().coerceAtLeast(1)
+        val atk = (foe.atk * params.atkMul).roundToInt().coerceAtLeast(1)
+        val df = (foe.df * params.defMul).roundToInt().coerceAtLeast(1)
+        return foe.copy(hp = hpMax, hpMax = hpMax, atk = atk, atk0 = atk, df = df)
     }
 }

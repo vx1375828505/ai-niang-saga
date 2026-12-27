@@ -1796,13 +1796,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         // AI 导演数值倍率：只增强敌方 hp/atk/def（基线 1.0 = 原样）。
         foe?.let { f ->
-            val hpMax = (f.hpMax * activeDirectorParams.hpMul).roundToInt().coerceAtLeast(1)
-            val atk = (f.atk * activeDirectorParams.atkMul).roundToInt().coerceAtLeast(1)
-            foe = f.copy(
-                hp = hpMax, hpMax = hpMax, atk = atk, atk0 = atk,
-                df = (f.df * activeDirectorParams.defMul).roundToInt().coerceAtLeast(1)
-            )
-            if (activeBossHit > 0) activeBossAtk0 = atk
+            val scaled = UnitStats.applyEnemyDirectorScaling(f, activeDirectorParams)
+            foe = scaled
+            if (activeBossHit > 0) activeBossAtk0 = scaled.atk
         }
         boss = s.boss
         sideFight = s.side
