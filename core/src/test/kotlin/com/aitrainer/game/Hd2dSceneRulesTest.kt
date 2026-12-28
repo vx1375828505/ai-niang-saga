@@ -1,0 +1,84 @@
+package com.aitrainer.game
+
+import com.aitrainer.game.world.Hd2dSceneRules
+import com.aitrainer.game.world.WorldTree
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Hd2dSceneRulesTest {
+    @Test
+    fun sampleZoneToggleEnablesPlazaAndPreservesFallbackForOtherMaps() {
+        assertTrue(Hd2dSceneRules.isHd2dEnabled(WorldTree.PLAZA))
+        assertFalse(Hd2dSceneRules.isHd2dEnabled("openai"))
+        assertFalse(Hd2dSceneRules.isHd2dEnabled("deepseek"))
+    }
+
+    @Test
+    fun sortByDepthDrawsHigherScreenYFirstAndBreaksTiesByStableId() {
+        val items = listOf(
+            Hd2dSceneRules.DepthSortable("tree_b", 120f, "B"),
+            Hd2dSceneRules.DepthSortable("tree_a", 120f, "A"),
+            Hd2dSceneRules.DepthSortable("hero", 90f, "H"),
+            Hd2dSceneRules.DepthSortable("fountain", 240f, "F")
+        )
+        val sorted = Hd2dSceneRules.sortByDepth(items)
+        assertEquals(listOf("fountain", "tree_a", "tree_b", "hero"), sorted.map { it.stableId })
+    }
+
+    @Test
+    fun canopyOcclusionFadesTo30PercentIn120msAndDelaysRecoveryBy100ms() {
+        assertTrue(Hd2dSceneRules.isPlayerOccludedByCanopy(10f, 9f, 10f, 10f))
+        assertFalse(Hd2dSceneRules.isPlayerOccludedByCanopy(10f, 11f, 10f, 10f))
+
+        var state = Hd2dSceneRules.OcclusionFadeState()
+        state = Hd2dSceneRules.stepOcclusionFade(state, occluded = true, dtSec = 0.06f)
+        assertEquals(0.65f, state.alpha, 0.01f)
+
+        state = Hd2dSceneRules.stepOcclusionFade(state, occluded = true, dtSec = 0.06f)
+        assertEquals(Hd2dSceneRules.OCCLUSION_MIN_ALPHA, state.alpha, 0.001f)
+
+        // 离开遮挡后前 80ms 仍处于 100ms 延迟窗口内，保持 0.30 不闪烁
+        state = Hd2dSceneRules.stepOcclusionFade(state, occluded = false, dtSec = 0.08f)
+        assertEquals(Hd2dSceneRules.OCCLUSION_MIN_ALPHA, state.alpha, 0.001f)
+
+        // 再过 80ms（累计 160ms，其中 60ms 真正恢复），不透明度应回升约一半
+        state = Hd2dSceneRules.stepOcclusionFade(state, occluded = false, dtSec = 0.08f)
+        assertEquals(0.65f, state.alpha, 0.02f)
+
+        // 再过 100ms 恢复满不透明
+        state = Hd2dSceneRules.stepOcclusionFade(state, occluded = false, dtSec = 0.10f)
+        assertEquals(1f, state.alpha, 0.001f)
+    }
+
+    @Test
+    fun cameraFollowRespectsDeadzoneEasingAndMapBounds() {
+        val start = Hd2dSceneRules.snapCamera(14f, 14f, mapWidth = 30, mapHeight = 36)
+        assertEquals(14f, start.x, 0.001f)
+        assertEquals(14f, start.y, 0.001f)
+
+        // 死区内微动不触发额外前瞻
+        val inDeadzone = Hd2dSceneRules.stepCameraFollow(start, 14.2f, 14.1f, dtSec = 0.18f, mapWidth = 30, mapHeight = 36)
+        assertEquals(14f, inDeadzone.x, 0.001f)
+        assertEquals(14f, inDeadzone.y, 0.001f)
+
+        // 走出死区后向目标缓动
+        val moved = Hd2dSceneRules.stepCameraFollow(start, 18f, 14f, dtSec = 0.18f, mapWidth = 30, mapHeight = 36)
+        assertTrue(moved.x > 15.5f && moved.x < 17.7f)
+
+        // 边界钳制不露黑边
+        val clamped = Hd2dSceneRules.snapCamera(0f, 0f, mapWidth = 30, mapHeight = 36)
+        assertEquals(5.6f, clamped.x, 0.001f)
+        assertEquals(10.0f, clamped.y, 0.001f)
+    }
+
+    @Test
+    fun reducedMotionZeroesHudParallaxAndQualityTiersMatchSpec() {
+        assertEquals(0f, Hd2dSceneRules.MotionConfig(reducedMotion = true).hudParallaxOffset(6f), 0.001f)
+        assertEquals(6f, Hd2dSceneRules.MotionConfig(reducedMotion = false).hudParallaxOffset(6f), 0.001f)
+        assertEquals(30, Hd2dSceneRules.QualityTier.LOW.targetFps)
+        assertEquals(60, Hd2dSceneRules.QualityTier.MID.targetFps)
+        assertEquals(1080, Hd2dSceneRules.QualityTier.HIGH.targetShortSidePx)
+    }
+}

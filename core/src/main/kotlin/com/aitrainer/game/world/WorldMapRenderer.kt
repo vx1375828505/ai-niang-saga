@@ -23,6 +23,9 @@ internal class WorldMapRenderer : Disposable {
 
     private var cx = 0f
     private var cy = 0f
+    private var lastFrameTime = -1f
+    private val canopyFades = mutableMapOf<Long, Hd2dSceneRules.OcclusionFadeState>()
+    private var qualityTier = Hd2dSceneRules.QualityTier.MID
     private var paving: TextureRegion? = null
     private val mapTextures = mutableMapOf<String, Texture?>()
     private val exteriorTextures = mutableMapOf<String, Texture?>()
@@ -100,6 +103,9 @@ internal class WorldMapRenderer : Disposable {
         hasSpawnAt: (SpawnZone) -> Boolean
     ) {
         center(px, py)
+        val dt = if (lastFrameTime < 0f || time < lastFrameTime) 0f else (time - lastFrameTime).coerceAtMost(0.1f)
+        lastFrameTime = time
+        val hd2dSample = Hd2dSceneRules.isHd2dEnabled(layout.id)
         val ground = paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
             setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }).also { paving = it }
@@ -277,6 +283,43 @@ internal class WorldMapRenderer : Disposable {
             shapes.rectLine(gx - 9f * wScale, gy + 10f, gx + 9f * wScale, gy + 10f, if (g.big) 3f else 2f)
         }
 
+        // 第二阶段（HD-2D 样板区）：接触阴影 + 局部斜俯视暖光/冷影层次（零每帧贴图/FBO 分配）
+        if (hd2dSample && qualityTier.enableContactShadows) {
+            for (row in rMin..rMax) for (col in cMin..cMax) {
+                if (layout.tile(col, row) == '#') {
+                    val shadow = Hd2dSceneRules.contactShadow(x(col.toFloat()), y(row.toFloat()) - 5f, 22f, 10f, 0.34f)
+                    shapes.setColor(0.02f, 0.04f, 0.10f, shadow.alpha)
+                    shapes.ellipse(shadow.x, shadow.y, shadow.width, shadow.height, 18)
+                }
+            }
+            val fountainShadow = Hd2dSceneRules.contactShadow(x(14.5f), y(19.5f) - 14f, 72f, 26f, 0.28f)
+            shapes.setColor(0.02f, 0.05f, 0.12f, fountainShadow.alpha)
+            shapes.ellipse(fountainShadow.x, fountainShadow.y, fountainShadow.width, fountainShadow.height, 28)
+
+            listOfNotNull(layout.building, layout.assoc).forEach { b ->
+                val bx = x(b.door.x.toFloat())
+                val by = y(b.door.y.toFloat())
+                if (bx in -90f..360f && by in -60f..540f) {
+                    val bShadow = Hd2dSceneRules.contactShadow(bx, by + 2f, b.rect.w * TILE * 0.96f, 16f, 0.30f)
+                    shapes.setColor(0.02f, 0.04f, 0.11f, bShadow.alpha)
+                    shapes.ellipse(bShadow.x, bShadow.y, bShadow.width, bShadow.height, 24)
+                }
+            }
+        }
+        if (hd2dSample && qualityTier.enableObliqueLighting) {
+            val shimmer = 0.06f + 0.02f * sin(time * 2.1f)
+            shapes.setColor(1.00f, 0.88f, 0.66f, shimmer)
+            shapes.ellipse(x(14.5f) - 48f, y(19.5f) - 24f, 96f, 48f, 28)
+            listOfNotNull(layout.building, layout.assoc).forEach { b ->
+                val dx = x(b.door.x.toFloat())
+                val dy = y(b.door.y.toFloat())
+                if (dx in -40f..310f && dy in 20f..480f) {
+                    shapes.setColor(1.00f, 0.84f, 0.48f, 0.14f)
+                    shapes.ellipse(dx - 18f, dy - 9f, 36f, 18f, 24)
+                }
+            }
+        }
+
         shapes.end()
 
         batch.begin()
@@ -294,7 +337,25 @@ internal class WorldMapRenderer : Disposable {
                         } else {
                             art.cell("objects", 4)
                         }
-                        art.paint(sprite, sx, sy - 6f, 26f, 24f)
+                        if (hd2dSample && qualityTier.enableCanopyFade) {
+                            val key = (col.toLong() shl 32) or (row.toLong() and 0xffffffffL)
+                            val occluded = Hd2dSceneRules.isPlayerOccludedByCanopy(px, py, col.toFloat(), row.toFloat())
+                            val nextFade = Hd2dSceneRules.stepOcclusionFade(
+                                canopyFades[key] ?: Hd2dSceneRules.OcclusionFadeState(),
+                                occluded = occluded,
+                                dtSec = dt
+                            )
+                            if (nextFade.alpha >= 1f && nextFade.recoveryTimerSec == 0f) {
+                                canopyFades.remove(key)
+                            } else {
+                                canopyFades[key] = nextFade
+                            }
+                            batch.setColor(1f, 1f, 1f, nextFade.alpha)
+                            art.paint(sprite, sx, sy - 6f, 26f, 24f)
+                            batch.color = Color.WHITE
+                        } else {
+                            art.paint(sprite, sx, sy - 6f, 26f, 24f)
+                        }
                     }
                     'H' -> art.paint(art.cell("objects", 2), sx, sy - 4f, 28f, 26f)
                     'F' -> if (layout.id != WorldTree.PLAZA && (col + row) % 3 == 0) {

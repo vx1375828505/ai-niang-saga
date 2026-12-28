@@ -76,6 +76,7 @@ class LayerArchitectureTest {
             "MapLayouts.kt",
             "MapNavigation.kt",
             "MapStepResolver.kt",
+            "Hd2dSceneRules.kt",
             "ReplayRules.kt"
         )
         pureWorldFiles.forEach { name -> assertPureKotlinFile(File(worldDir, name)) }
