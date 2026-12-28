@@ -4991,20 +4991,66 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 activeSpawns.all { clear(it.second.first, it.second.second) } &&
                 (beaconCell == null || clear(beaconCell.x, beaconCell.y))
         }
-        if (beside != null) shadow(beside, 247f, 11f)
+        val playerFacing = com.aitrainer.game.world.Hd2dSceneRules.resolveFacing(
+            px - fromX,
+            py - fromY,
+            if (facingUp) com.aitrainer.game.world.Hd2dSceneRules.FacingDir.NORTH
+            else com.aitrainer.game.world.Hd2dSceneRules.FacingDir.SOUTH
+        )
+        val playerMotion = com.aitrainer.game.world.Hd2dSceneRules.sampleCharacterMotion(
+            timeSec = animT,
+            stepProgress = 1f - t,
+            isMoving = t > 0.01f || path.isNotEmpty() || heldDir != null,
+            isRunning = path.size >= 3,
+            facing = playerFacing,
+            reducedMotion = !motion
+        )
+        if (beside != null) shadow(beside, 247f, 11f * playerMotion.shadowScaleX)
         shapes.color = hud.amber
-        shapes.ellipse(122f, 244f, 26f, 9f, 28)
+        val ringW = 26f * playerMotion.shadowScaleX
+        val ringH = 9f * playerMotion.shadowScaleY
+        shapes.ellipse(135f - ringW * 0.5f, 248.5f - ringH * 0.5f, ringW, ringH, 28)
         shapes.setColor(.06f, .11f, .21f, 1f)
-        shapes.ellipse(123.5f, 245f, 23f, 7f, 28)
+        shapes.ellipse(135f - (ringW - 3f) * 0.5f, 248.5f - (ringH - 2f) * 0.5f, ringW - 3f, ringH - 2f, 28)
         for ((z, anchor, beast) in activeSpawns) {
             Wild.draw(shapes, beast, xx(anchor.first, anchor.second), yy(anchor.first, anchor.second), if (z.elite) 10.5f else 8f, animT)
         }
         shapes.end()
+        val depthActors = buildList {
+            for (n in npcs) {
+                val nx = xx(n.at.x, n.at.y)
+                val ny = yy(n.at.x, n.at.y)
+                add(
+                    com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
+                        stableId = "npc:${n.id}:${n.at.x}:${n.at.y}",
+                        screenY = ny,
+                        payload = { display(if (n.id == "rival") "rival" else n.id, nx, ny, 35f, 32f) }
+                    )
+                )
+            }
+            if (beside != null) {
+                add(
+                    com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
+                        stableId = "partner:${partner!!}",
+                        screenY = 247f,
+                        payload = { display(partner, beside, 247f + playerMotion.bobY * 0.72f, 38f, 32f) }
+                    )
+                )
+            }
+            add(
+                com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
+                    stableId = "player",
+                    screenY = 249f,
+                    payload = { avatar(135f + playerMotion.swayX, 249f + playerMotion.bobY, 39f, facingUp) }
+                )
+            )
+        }
         batch.begin()
-        for (n in npcs) display(if (n.id == "rival") "rival" else n.id, xx(n.at.x, n.at.y), yy(n.at.x, n.at.y), 35f, 32f)
-        if (beside != null) display(partner!!, beside, 247f + sin(t * 3.14159f) * 1.6f, 38f, 32f)
-        avatar(135f, 249f + sin(t * 3.14159f) * 2.1f, 39f, facingUp)
+        for (actor in com.aitrainer.game.world.Hd2dSceneRules.sortByDepth(depthActors)) {
+            actor.payload()
+        }
         batch.end()
+        worldMap.drawForegroundCanopy(batch, book, l, node, x, y)
 
         val edge = topPad
         val top = 439f + edge

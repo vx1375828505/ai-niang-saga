@@ -1,9 +1,11 @@
 package com.aitrainer.game.world
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * 第二阶段（AI娘-HD2D-01）纯 Kotlin 场景渲染规则模块：
@@ -221,4 +223,98 @@ object Hd2dSceneRules {
         height = footprintHeight,
         alpha = alpha.coerceIn(0f, 1f)
     )
+
+    enum class FacingDir { NORTH, SOUTH, EAST, WEST }
+
+    enum class LocomotionState { IDLE, WALK, RUN }
+
+    data class CharacterMotionSample(
+        val bobY: Float,
+        val swayX: Float,
+        val shadowScaleX: Float,
+        val shadowScaleY: Float,
+        val flipX: Boolean,
+        val state: LocomotionState
+    )
+
+    fun resolveFacing(dx: Int, dy: Int, previous: FacingDir): FacingDir = when {
+        dy < 0 -> FacingDir.NORTH
+        dy > 0 -> FacingDir.SOUTH
+        dx < 0 -> FacingDir.WEST
+        dx > 0 -> FacingDir.EAST
+        else -> previous
+    }
+
+    /**
+     * 判断树冠/前景物体是否位于角色南侧（屏幕更靠下），需要放在角色之后的前景遮挡层绘制。
+     */
+    fun isCanopyInFrontOfPlayer(playerRow: Float, canopyRow: Float): Boolean =
+        canopyRow > playerRow + 0.05f
+
+    /**
+     * 角色待机呼吸 / 行走步幅 / 奔跑步幅与接地阴影伸缩采样（减动效模式下归零）。
+     */
+    fun sampleCharacterMotion(
+        timeSec: Float,
+        stepProgress: Float,
+        isMoving: Boolean,
+        isRunning: Boolean,
+        facing: FacingDir,
+        reducedMotion: Boolean = false
+    ): CharacterMotionSample {
+        val state = when {
+            !isMoving -> LocomotionState.IDLE
+            isRunning -> LocomotionState.RUN
+            else -> LocomotionState.WALK
+        }
+        val flipX = facing == FacingDir.WEST
+        if (reducedMotion) {
+            return CharacterMotionSample(
+                bobY = 0f,
+                swayX = 0f,
+                shadowScaleX = 1f,
+                shadowScaleY = 1f,
+                flipX = flipX,
+                state = state
+            )
+        }
+        val phase = stepProgress.coerceIn(0f, 1f)
+        return when (state) {
+            LocomotionState.IDLE -> {
+                val breath = sin(timeSec * 2.8f)
+                CharacterMotionSample(
+                    bobY = breath * 0.55f,
+                    swayX = 0f,
+                    shadowScaleX = 1f - breath * 0.03f,
+                    shadowScaleY = 1f - breath * 0.02f,
+                    flipX = flipX,
+                    state = state
+                )
+            }
+            LocomotionState.WALK -> {
+                val stride = sin(phase * PI.toFloat())
+                val sway = sin(phase * 2f * PI.toFloat()) * 0.9f
+                CharacterMotionSample(
+                    bobY = stride * 2.4f,
+                    swayX = sway,
+                    shadowScaleX = 1f - stride * 0.10f,
+                    shadowScaleY = 1f - stride * 0.08f,
+                    flipX = flipX,
+                    state = state
+                )
+            }
+            LocomotionState.RUN -> {
+                val stride = sin(phase * PI.toFloat())
+                val sway = sin(phase * 2f * PI.toFloat()) * 1.4f
+                CharacterMotionSample(
+                    bobY = stride * 3.4f,
+                    swayX = sway,
+                    shadowScaleX = 1f - stride * 0.16f,
+                    shadowScaleY = 1f - stride * 0.12f,
+                    flipX = flipX,
+                    state = state
+                )
+            }
+        }
+    }
 }

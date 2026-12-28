@@ -81,4 +81,46 @@ class Hd2dSceneRulesTest {
         assertEquals(60, Hd2dSceneRules.QualityTier.MID.targetFps)
         assertEquals(1080, Hd2dSceneRules.QualityTier.HIGH.targetShortSidePx)
     }
+
+    @Test
+    fun characterMotionCoversIdleWalkRunAndReducedMotion() {
+        assertEquals(Hd2dSceneRules.FacingDir.NORTH, Hd2dSceneRules.resolveFacing(0, -1, Hd2dSceneRules.FacingDir.SOUTH))
+        assertEquals(Hd2dSceneRules.FacingDir.WEST, Hd2dSceneRules.resolveFacing(-1, 0, Hd2dSceneRules.FacingDir.SOUTH))
+
+        val walk = Hd2dSceneRules.sampleCharacterMotion(
+            timeSec = 1f,
+            stepProgress = 0.5f,
+            isMoving = true,
+            isRunning = false,
+            facing = Hd2dSceneRules.FacingDir.EAST
+        )
+        assertEquals(Hd2dSceneRules.LocomotionState.WALK, walk.state)
+        assertTrue(walk.bobY > 2.0f)
+        assertTrue(walk.shadowScaleX < 0.95f)
+
+        val run = Hd2dSceneRules.sampleCharacterMotion(
+            timeSec = 1f,
+            stepProgress = 0.5f,
+            isMoving = true,
+            isRunning = true,
+            facing = Hd2dSceneRules.FacingDir.WEST
+        )
+        assertEquals(Hd2dSceneRules.LocomotionState.RUN, run.state)
+        assertTrue(run.bobY > walk.bobY)
+        assertTrue(run.flipX)
+
+        val reduced = Hd2dSceneRules.sampleCharacterMotion(
+            timeSec = 1f,
+            stepProgress = 0.5f,
+            isMoving = true,
+            isRunning = true,
+            facing = Hd2dSceneRules.FacingDir.SOUTH,
+            reducedMotion = true
+        )
+        assertEquals(0f, reduced.bobY, 0.001f)
+        assertEquals(1f, reduced.shadowScaleX, 0.001f)
+
+        assertTrue(Hd2dSceneRules.isCanopyInFrontOfPlayer(playerRow = 10f, canopyRow = 11f))
+        assertFalse(Hd2dSceneRules.isCanopyInFrontOfPlayer(playerRow = 10f, canopyRow = 10f))
+    }
 }

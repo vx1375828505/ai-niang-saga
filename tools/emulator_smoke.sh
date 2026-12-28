@@ -154,6 +154,9 @@ run_scenario() {
     sleep 2
     adb shell input tap 540 1300
     sleep 2
+    echo "=== [$label] Emulator gfxinfo & meminfo snapshot (non-blocking telemetry) ==="
+    adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames|percentile" || true
+    adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:" | head -n 4 || true
   fi
 
   check_health "$label"

@@ -24,6 +24,7 @@ internal class WorldMapRenderer : Disposable {
     private var cx = 0f
     private var cy = 0f
     private var lastFrameTime = -1f
+    private var lastDt = 0f
     private val canopyFades = mutableMapOf<Long, Hd2dSceneRules.OcclusionFadeState>()
     private var qualityTier = Hd2dSceneRules.QualityTier.MID
     private var paving: TextureRegion? = null
@@ -105,6 +106,7 @@ internal class WorldMapRenderer : Disposable {
         center(px, py)
         val dt = if (lastFrameTime < 0f || time < lastFrameTime) 0f else (time - lastFrameTime).coerceAtMost(0.1f)
         lastFrameTime = time
+        lastDt = dt
         val hd2dSample = Hd2dSceneRules.isHd2dEnabled(layout.id)
         val ground = paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
             setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
@@ -331,29 +333,17 @@ internal class WorldMapRenderer : Disposable {
                 val sy = y(row.toFloat())
                 when (layout.tile(col, row)) {
                     '#' -> {
-                        val sprite = if (outdoorTrees) {
-                            val k = (col * 17 + row * 23) % 5
-                            art.cell("objects", if (k == 0) 3 else 1)
+                        if (hd2dSample && qualityTier.enableCanopyFade &&
+                            Hd2dSceneRules.isCanopyInFrontOfPlayer(py, row.toFloat())
+                        ) {
+                            // 南侧前景树冠延后到角色之后绘制，实现真实前景遮挡与平滑淡出
                         } else {
-                            art.cell("objects", 4)
-                        }
-                        if (hd2dSample && qualityTier.enableCanopyFade) {
-                            val key = (col.toLong() shl 32) or (row.toLong() and 0xffffffffL)
-                            val occluded = Hd2dSceneRules.isPlayerOccludedByCanopy(px, py, col.toFloat(), row.toFloat())
-                            val nextFade = Hd2dSceneRules.stepOcclusionFade(
-                                canopyFades[key] ?: Hd2dSceneRules.OcclusionFadeState(),
-                                occluded = occluded,
-                                dtSec = dt
-                            )
-                            if (nextFade.alpha >= 1f && nextFade.recoveryTimerSec == 0f) {
-                                canopyFades.remove(key)
+                            val sprite = if (outdoorTrees) {
+                                val k = (col * 17 + row * 23) % 5
+                                art.cell("objects", if (k == 0) 3 else 1)
                             } else {
-                                canopyFades[key] = nextFade
+                                art.cell("objects", 4)
                             }
-                            batch.setColor(1f, 1f, 1f, nextFade.alpha)
-                            art.paint(sprite, sx, sy - 6f, 26f, 24f)
-                            batch.color = Color.WHITE
-                        } else {
                             art.paint(sprite, sx, sy - 6f, 26f, 24f)
                         }
                     }
@@ -414,6 +404,59 @@ internal class WorldMapRenderer : Disposable {
             art.paint(art.field(g.dungeon), gx, gy + 11f + bob, if (g.big) 32f else 25f, 26f)
         }
 
+        batch.end()
+    }
+
+    /**
+     * 第二阶段 HD-2D 样板区前景遮挡层：在 Y 排序角色之后绘制南侧树冠，
+     * 当玩家行至树冠后方时按 120ms 平滑淡出至 30% 不透明度（离开 100ms 后恢复）。
+     */
+    fun drawForegroundCanopy(
+        batch: SpriteBatch,
+        art: ArtBook,
+        layout: MapLayout,
+        node: RegionNode,
+        px: Float,
+        py: Float
+    ) {
+        if (!Hd2dSceneRules.isHd2dEnabled(layout.id) || !qualityTier.enableCanopyFade) return
+        if (mapTexture(layout.id) != null) return
+        val cMin = max(0, cx.toInt() - 8)
+        val cMax = min(layout.w - 1, cx.toInt() + 8)
+        val rMin = max(0, cy.toInt() - 12)
+        val rMax = min(layout.h - 1, cy.toInt() + 12)
+        val outdoorTrees = node.branch in setOf("opensource", "frontier", "creative", "hub") ||
+            layout.id in setOf("alibaba", "ant", "xiaomi", "moonshot")
+        batch.begin()
+        for (row in rMin..rMax) {
+            if (!Hd2dSceneRules.isCanopyInFrontOfPlayer(py, row.toFloat())) continue
+            for (col in cMin..cMax) {
+                if (layout.tile(col, row) != '#') continue
+                val sx = x(col.toFloat())
+                val sy = y(row.toFloat())
+                val sprite = if (outdoorTrees) {
+                    val k = (col * 17 + row * 23) % 5
+                    art.cell("objects", if (k == 0) 3 else 1)
+                } else {
+                    art.cell("objects", 4)
+                }
+                val key = (col.toLong() shl 32) or (row.toLong() and 0xffffffffL)
+                val occluded = Hd2dSceneRules.isPlayerOccludedByCanopy(px, py, col.toFloat(), row.toFloat())
+                val nextFade = Hd2dSceneRules.stepOcclusionFade(
+                    canopyFades[key] ?: Hd2dSceneRules.OcclusionFadeState(),
+                    occluded = occluded,
+                    dtSec = lastDt
+                )
+                if (nextFade.alpha >= 1f && nextFade.recoveryTimerSec == 0f) {
+                    canopyFades.remove(key)
+                } else {
+                    canopyFades[key] = nextFade
+                }
+                batch.setColor(1f, 1f, 1f, nextFade.alpha)
+                art.paint(sprite, sx, sy - 6f, 26f, 24f)
+                batch.color = Color.WHITE
+            }
+        }
         batch.end()
     }
 
