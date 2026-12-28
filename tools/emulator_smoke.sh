@@ -149,14 +149,31 @@ run_scenario() {
   done
 
   if [ "$tap_center" = "yes" ]; then
-    echo "=== [$label] Tapping screen to exercise MAP/UI rendering ==="
+    mkdir -p build/emulator_evidence
+    echo "=== [$label] Recording plaza HD-2D walk & exercising MAP/UI rendering ==="
+    adb shell rm -f /sdcard/hd2d_plaza_walk.mp4 || true
+    adb shell screenrecord --bit-rate 2000000 --time-limit 12 /sdcard/hd2d_plaza_walk.mp4 >/dev/null 2>&1 &
+    local rec_pid=$!
+    sleep 1
     adb shell input tap 540 1100
+    sleep 2
+    adb shell input tap 380 1180
+    sleep 2
+    adb shell input tap 700 1240
     sleep 2
     adb shell input tap 540 1300
     sleep 2
+    adb exec-out screencap -p > build/emulator_evidence/plaza_map.png || true
+    wait "$rec_pid" 2>/dev/null || true
+    adb pull /sdcard/hd2d_plaza_walk.mp4 build/emulator_evidence/hd2d_plaza_walk.mp4 >/dev/null 2>&1 || true
+    ls -lh build/emulator_evidence/ || true
     echo "=== [$label] Emulator gfxinfo & meminfo snapshot (non-blocking telemetry) ==="
-    adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames|percentile" || true
-    adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:" | head -n 4 || true
+    {
+      echo "=== gfxinfo ($label) ==="
+      adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames|percentile" || true
+      echo "=== meminfo ($label) ==="
+      adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:" | head -n 4 || true
+    } | tee build/emulator_evidence/perf_summary.txt
   fi
 
   check_health "$label"

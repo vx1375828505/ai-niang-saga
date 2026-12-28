@@ -26,6 +26,8 @@ internal class WorldMapRenderer : Disposable {
     private var lastFrameTime = -1f
     private var lastDt = 0f
     private val canopyFades = mutableMapOf<Long, Hd2dSceneRules.OcclusionFadeState>()
+    private val eavesFades = mutableMapOf<String, Hd2dSceneRules.OcclusionFadeState>()
+    private val perfSampler = Hd2dSceneRules.FramePerfSampler(120)
     private var qualityTier = Hd2dSceneRules.QualityTier.MID
     private var paving: TextureRegion? = null
     private val mapTextures = mutableMapOf<String, Texture?>()
@@ -107,6 +109,7 @@ internal class WorldMapRenderer : Disposable {
         val dt = if (lastFrameTime < 0f || time < lastFrameTime) 0f else (time - lastFrameTime).coerceAtMost(0.1f)
         lastFrameTime = time
         lastDt = dt
+        perfSampler.record(dt)
         val hd2dSample = Hd2dSceneRules.isHd2dEnabled(layout.id)
         val ground = paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
             setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
@@ -369,11 +372,25 @@ internal class WorldMapRenderer : Disposable {
             val dx = x(b.door.x.toFloat())
             val dy = y(b.door.y.toFloat())
             if (dx !in -90f..360f || dy !in -80f..560f) return
+            val eavesAlpha = if (hd2dSample && qualityTier.enableCanopyFade) {
+                val under = Hd2dSceneRules.isPlayerUnderBuildingEaves(
+                    px, py, b.door.x, b.door.y, b.rect.x, b.rect.y, b.rect.w, b.rect.h
+                )
+                val next = Hd2dSceneRules.stepOcclusionFade(
+                    eavesFades[id] ?: Hd2dSceneRules.OcclusionFadeState(),
+                    occluded = under,
+                    dtSec = dt
+                )
+                if (next.alpha >= 1f && next.recoveryTimerSec == 0f) eavesFades.remove(id) else eavesFades[id] = next
+                next.alpha
+            } else 1f
             val customExt = loadOptional(exteriorTextures, "art/world/building/$id/outside")
             if (customExt != null) {
                 val w = b.rect.w * TILE * 1.1f
                 val h = b.rect.h * TILE * 1.2f
+                batch.setColor(1f, 1f, 1f, eavesAlpha)
                 batch.draw(customExt, x(b.rect.x.toFloat()) - TILE * 0.5f, y((b.rect.y + b.rect.h - 1).toFloat()) - 4f, w, h)
+                batch.color = Color.WHITE
                 return
             }
             val legacyKey = when (id) {
@@ -384,7 +401,8 @@ internal class WorldMapRenderer : Disposable {
             val idx = legacyLandmarks.indexOf(legacyKey)
             if (idx >= 0) {
                 val width = b.rect.w * TILE * 0.96f
-                if (id == "xhq") batch.setColor(0.86f, 0.88f, 1.0f, 1f)
+                if (id == "xhq") batch.setColor(0.86f, 0.88f, 1.0f, eavesAlpha)
+                else batch.setColor(1f, 1f, 1f, eavesAlpha)
                 art.paint(art.cell("landmarks", idx), dx, dy + 2f, width, width)
                 batch.color = Color.WHITE
             }

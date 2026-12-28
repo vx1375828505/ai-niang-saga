@@ -123,4 +123,35 @@ class Hd2dSceneRulesTest {
         assertTrue(Hd2dSceneRules.isCanopyInFrontOfPlayer(playerRow = 10f, canopyRow = 11f))
         assertFalse(Hd2dSceneRules.isCanopyInFrontOfPlayer(playerRow = 10f, canopyRow = 10f))
     }
+
+    @Test
+    fun buildingEavesOcclusionAndFramePerfSamplerWorkDeterministically() {
+        assertTrue(
+            Hd2dSceneRules.isPlayerUnderBuildingEaves(
+                playerCol = 14f, playerRow = 12f,
+                doorCol = 14, doorRow = 12,
+                rectX = 12, rectY = 9, rectW = 5, rectH = 3
+            )
+        )
+        assertFalse(
+            Hd2dSceneRules.isPlayerUnderBuildingEaves(
+                playerCol = 20f, playerRow = 20f,
+                doorCol = 14, doorRow = 12,
+                rectX = 12, rectY = 9, rectW = 5, rectH = 3
+            )
+        )
+
+        val sampler = Hd2dSceneRules.FramePerfSampler(capacity = 4)
+        assertEquals(0, sampler.snapshot().sampleCount)
+        sampler.record(0.016f)
+        sampler.record(0.016f)
+        sampler.record(0.020f)
+        sampler.record(0.016f)
+        sampler.record(0.025f) // 覆盖第一条，保留 16, 20, 16, 25
+        val snap = sampler.snapshot()
+        assertEquals(4, snap.sampleCount)
+        assertEquals(25f, snap.maxFrameMs, 0.01f)
+        assertTrue(snap.avgFps in 45f..60f)
+        assertTrue(snap.p95FrameMs >= 20f)
+    }
 }

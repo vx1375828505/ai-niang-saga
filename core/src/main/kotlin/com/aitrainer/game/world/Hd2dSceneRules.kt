@@ -252,6 +252,66 @@ object Hd2dSceneRules {
         canopyRow > playerRow + 0.05f
 
     /**
+     * 判断角色是否处于建筑屋檐/门廊遮挡区（门口附近或建筑前景范围），
+     * 仅触发屋檐半透明淡出，不改变门框碰撞与进门判定。
+     */
+    fun isPlayerUnderBuildingEaves(
+        playerCol: Float,
+        playerRow: Float,
+        doorCol: Int,
+        doorRow: Int,
+        rectX: Int,
+        rectY: Int,
+        rectW: Int,
+        rectH: Int
+    ): Boolean {
+        val nearDoor = abs(playerCol - doorCol) <= 1.25f && abs(playerRow - doorRow) <= 1.15f
+        val behindOverhang = playerCol in (rectX - 0.5f)..(rectX + rectW - 0.5f) &&
+            playerRow in (rectY - 0.5f)..(rectY + rectH - 0.5f)
+        return nearDoor || behindOverhang
+    }
+
+    data class FramePerfSnapshot(
+        val sampleCount: Int,
+        val avgFps: Float,
+        val p95FrameMs: Float,
+        val maxFrameMs: Float
+    )
+
+    /**
+     * 零每帧堆分配的环形帧耗时采样器（固定 120 帧窗口），供性能诊断与回归核验。
+     */
+    class FramePerfSampler(capacity: Int = 120) {
+        private val frameMs = FloatArray(capacity.coerceAtLeast(1))
+        private var writeIdx = 0
+        private var count = 0
+
+        fun record(dtSec: Float) {
+            if (dtSec <= 0f) return
+            frameMs[writeIdx] = dtSec * 1000f
+            writeIdx = (writeIdx + 1) % frameMs.size
+            if (count < frameMs.size) count++
+        }
+
+        fun snapshot(): FramePerfSnapshot {
+            if (count == 0) return FramePerfSnapshot(0, 0f, 0f, 0f)
+            val copy = FloatArray(count) { i -> frameMs[i] }
+            copy.sort()
+            var sum = 0f
+            for (v in copy) sum += v
+            val avgMs = sum / count
+            val avgFps = if (avgMs > 0f) 1000f / avgMs else 0f
+            val p95Idx = ((count - 1) * 95) / 100
+            return FramePerfSnapshot(
+                sampleCount = count,
+                avgFps = avgFps,
+                p95FrameMs = copy[p95Idx],
+                maxFrameMs = copy[count - 1]
+            )
+        }
+    }
+
+    /**
      * 角色待机呼吸 / 行走步幅 / 奔跑步幅与接地阴影伸缩采样（减动效模式下归零）。
      */
     fun sampleCharacterMotion(
