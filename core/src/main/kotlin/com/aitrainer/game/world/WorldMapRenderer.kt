@@ -87,9 +87,10 @@ internal class WorldMapRenderer : Disposable {
         targetHeight: Float
     ): Boolean {
         val path = Hd2dSceneRules.walkSpritePath(actorId, facing, frameIndex)
-        val tex = loadExactOptional(path)
-            ?: if (frameIndex != 0) loadExactOptional(Hd2dSceneRules.walkSpritePath(actorId, facing, 0)) else null
-            ?: return false
+        val fallbackTex = if (frameIndex != 0) {
+            loadExactOptional(Hd2dSceneRules.walkSpritePath(actorId, facing, 0))
+        } else null
+        val tex = loadExactOptional(path) ?: fallbackTex ?: return false
         val aspect = if (tex.height > 0) tex.width.toFloat() / tex.height.toFloat() else 1f
         val drawW = targetHeight * aspect
         batch.color = Color.WHITE
