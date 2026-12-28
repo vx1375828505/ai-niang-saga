@@ -75,6 +75,7 @@ class LayerArchitectureTest {
             "MapLayout.kt",
             "MapLayouts.kt",
             "MapNavigation.kt",
+            "MapStepResolver.kt",
             "ReplayRules.kt"
         )
         pureWorldFiles.forEach { name -> assertPureKotlinFile(File(worldDir, name)) }
@@ -85,6 +86,7 @@ class LayerArchitectureTest {
         val root = coreMainDir()
         val pureRootFiles = listOf(
             "Cards.kt",
+            "PartyRoster.kt",
             "ProgressCodec.kt",
             "ProgressRestorer.kt",
             "ProgressStore.kt",

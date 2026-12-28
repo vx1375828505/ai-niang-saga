@@ -26,6 +26,7 @@ import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.random.Random
+import com.aitrainer.game.battle.BattleBilling
 import com.aitrainer.game.battle.BattleBridge
 import com.aitrainer.game.battle.BattleEngine
 import com.aitrainer.game.battle.BattleSetup
@@ -75,6 +76,7 @@ import com.aitrainer.game.world.Dungeons
 import com.aitrainer.game.world.Layouts
 import com.aitrainer.game.world.MapLayout
 import com.aitrainer.game.world.MapNavigation
+import com.aitrainer.game.world.MapStepResolver
 import com.aitrainer.game.world.Portal
 import com.aitrainer.game.world.ReplayRules
 import com.aitrainer.game.world.SpawnZone
@@ -1397,7 +1399,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun era() = Story.eraOf(questIdx)
     private fun questTitle(): String = curQuest()?.let { t("q.${it.id}") } ?: t("q.done")
     private fun storyBusy() = questRunning || talk != null || choice != null || sceneCard != null || teamView
-    private fun recruited(id: String) = party.any { it.def.id == id } || bench.any { it.def.id == id }
+    private fun recruited(id: String) = PartyRoster.isRecruited(id, party, bench)
 
     /** 把主线节点映射到 32 张新图中的准确地点 */
     private fun questLocation(q: Story.Quest): Pair<String, WorldCell> =
@@ -1414,24 +1416,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         MapNavigation.zoneBeastId(z, spawnPicks)?.let { Wild.byId[it] }
 
     private fun spawnAtCell(l: MapLayout, x: Int, y: Int): Pair<SpawnZone, Wild.Beast>? {
-        if (party.isEmpty()) return null
-        for (z in l.spawns) {
-            if ((spawnCooldowns[z.id] ?: 0) > 0) continue
-            val anchor = zoneAnchor(l, z) ?: continue
-            if (anchor.first == x && anchor.second == y) {
-                val beast = zoneBeast(z) ?: continue
-                return z to beast
-            }
-        }
-        return null
+        val hit = MapStepResolver.spawnSpecAt(l, x, y, party.isEmpty(), spawnCooldowns, spawnPicks) ?: return null
+        val beast = Wild.byId[hit.second.id] ?: return null
+        return hit.first to beast
     }
 
-    private fun npcOnLayout(l: MapLayout, x: Int, y: Int): com.aitrainer.game.world.NpcSpot? {
-        val q = curQuest()
-        return l.npcs.firstOrNull { spot ->
-            spot.at.x == x && spot.at.y == y && (spot.id != "rival" || q?.id == "arena2023")
-        }
-    }
+    private fun npcOnLayout(l: MapLayout, x: Int, y: Int): com.aitrainer.game.world.NpcSpot? =
+        MapStepResolver.npcAt(l, x, y, curQuest()?.id)
 
     private fun movePlayer(dx: Int, dy: Int) {
         if (scene != "MAP" || storyBusy()) return
@@ -1464,82 +1455,70 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         stepBob = stepDuration
         if (++stepsSinceSave >= 12) saveProgress()
 
-        val portal = l.portalAt(px, py)
-        if (portal != null) {
-            heldDir = null
-            teleportViaPortal(portal)
-            return
-        }
-
-        val q = curQuest()
-        if (q != null) {
-            val (qNode, qCell) = questLocation(q)
-            if (qNode == l.id && qCell.x == px && qCell.y == py && path.isEmpty()) {
+        when (val ev = MapStepResolver.resolveArrival(
+            layout = l,
+            x = px,
+            y = py,
+            pathEmpty = path.isEmpty(),
+            currentQuest = curQuest(),
+            autoQuestId = autoQuestId,
+            partyEmpty = party.isEmpty(),
+            spawnCooldowns = spawnCooldowns,
+            spawnPicks = spawnPicks
+        )) {
+            is MapStepResolver.ArrivalEvent.PortalHit -> {
+                heldDir = null
+                teleportViaPortal(ev.portal)
+            }
+            is MapStepResolver.ArrivalEvent.QuestJoinCard -> {
                 heldDir = null
                 autoQuestId = null
-                when {
-                    q.id == "join" -> { sceneCard = q; rebuildButtons(); return }
-                    q.boss != null && (AiBosses.of(l.id) != null || WorldTree.interiorOf(l.id) != null) -> { enterBuildingInterior(l.id); return }
-                    q.id == "ds2025" -> { openDungeonGate("deepseek"); return }
+                sceneCard = ev.quest
+                rebuildButtons()
+            }
+            is MapStepResolver.ArrivalEvent.EnterBuilding -> {
+                heldDir = null
+                autoQuestId = null
+                enterBuildingInterior(ev.nodeId)
+            }
+            is MapStepResolver.ArrivalEvent.OpenDungeonGate -> {
+                heldDir = null
+                autoQuestId = null
+                openDungeonGate(ev.dungeonId)
+            }
+            is MapStepResolver.ArrivalEvent.AssocDoor -> {
+                heldDir = null
+                if (ev.joinQuest != null) {
+                    sceneCard = ev.joinQuest
+                    rebuildButtons()
+                } else {
+                    message = t("bld.assoc") + "\n" + t("place.assoc")
                 }
             }
-        }
-
-        val gate = l.gateAt(px, py)
-        if (gate != null && path.isEmpty()) {
-            heldDir = null
-            autoQuestId = null
-            openDungeonGate(gate.dungeon)
-            return
-        }
-
-        val ch = l.tile(px, py)
-        if (ch == 'D' && path.isEmpty()) {
-            if (l.assoc?.door?.let { it.x == px && it.y == py } == true) {
-                heldDir = null
-                if (q != null && q.id == "join") { sceneCard = q; rebuildButtons(); return }
-                message = t("bld.assoc") + "\n" + t("place.assoc")
-                return
-            }
-            if (l.building?.door?.let { it.x == px && it.y == py } == true && (AiBosses.of(l.id) != null || WorldTree.interiorOf(l.id) != null)) {
+            MapStepResolver.ArrivalEvent.OpenPlazaBoard -> {
                 heldDir = null
                 autoQuestId = null
-                enterBuildingInterior(l.id)
-                return
+                openWorldView(WorldView.BOARD)
             }
-        }
-
-        if (l.board?.use?.let { it.x == px && it.y == py } == true && path.isEmpty()) {
-            heldDir = null
-            autoQuestId = null
-            openWorldView(WorldView.BOARD)
-            return
-        }
-
-        if (ch == 'H' && (path.isEmpty() || l.camp == WorldCell(px, py))) {
-            heldDir = null
-            val need = party.filter { it.hp < it.hpMax }
-            if (need.isEmpty()) {
-                message = t("camp.full")
-            } else {
-                val cost = 30 * need.size
-                totalSpend += cost
-                need.forEach { it.hp = it.hpMax }
-                message = t("camp.heal", playerName, cost)
-                saveProgress()
-                if (totalSpend >= budgetCap) triggerEnd(t("end.cardDeclined", playerName, totalSpend))
+            MapStepResolver.ArrivalEvent.CampHeal -> {
+                heldDir = null
+                val res = BattleBilling.applyCampHeal(party, totalSpend, budgetCap)
+                if (res.healedCount == 0) {
+                    message = t("camp.full")
+                } else {
+                    totalSpend = res.totalSpend
+                    message = t("camp.heal", playerName, res.cost)
+                    saveProgress()
+                    if (res.exceeded) triggerEnd(t("end.cardDeclined", playerName, totalSpend))
+                }
             }
-            return
-        }
-
-        if (autoQuestId == null) {
-            val hitSpawn = spawnAtCell(l, px, py)
-            if (hitSpawn != null) {
+            is MapStepResolver.ArrivalEvent.WildSpawn -> {
+                val beast = Wild.byId[ev.beastId] ?: return
                 heldDir = null
                 path.clear()
-                promptSpawnFight(l, hitSpawn.first, hitSpawn.second)
-                return
+                promptSpawnFight(l, ev.zone, beast)
             }
+            MapStepResolver.ArrivalEvent.None -> Unit
         }
     }
 
@@ -1618,10 +1597,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     val lead = picks[i]
                     starter = lead
                     party.clear()
-                    party.add(mkUnit(lead, teamLv))
-                    picks.filter { it != lead }.forEach { other ->
-                        if (party.size < 6) party.add(mkUnit(other, teamLv))
-                    }
+                    party.addAll(PartyRoster.buildStarterParty(lead, picks, teamLv) { id, lv -> mkUnit(id, lv) })
                     activeIdx = 0
                     pushFront(listOf(
                         aiSays(lead, "story.join.hi.$lead"),
@@ -1654,8 +1630,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (I18n.opt("boss.${b.id}.mech") != null) steps += say(::narrator, null, "boss.${b.id}.mech")
                 steps += Step.Fight(b.foe, b.lv, b, event = q.id, bossNodeId = bossNodeId) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
                 if (b.refund > 0) steps += Step.Do {
-                    if (totalSpend < b.refund) fraction = 0L
-                    totalSpend = max(0, totalSpend - b.refund)
+                    val refundRes = BattleBilling.applyBossRefund(totalSpend, fraction, b.refund)
+                    totalSpend = refundRes.totalSpend
+                    fraction = refundRes.fraction
                 }
                 steps += say(::narrator, null, "boss.${b.id}.win")
                 b.after?.let { a ->
@@ -1675,12 +1652,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val prevTeamLv = teamLv
         teamLv += Story.LV_PER_QUEST
         resultBanner.triggerTeamLevelUp(prevTeamLv, teamLv, motion = motion, soft = soft)
-        val old = party.toList()
-        party.clear()
-        old.forEach { party.add(mkUnit(it.def.id, teamLv)) }
-        val oldBench = bench.toList()
-        bench.clear()
-        oldBench.forEach { bench.add(mkUnit(it.def.id, teamLv)) }
+        PartyRoster.levelUpRoster(party, bench, teamLv) { id, lv -> mkUnit(id, lv) }
         drinks = Story.DRINKS
         questIdx++
         // AI 导演：真实剧情进度进 RunLog；未来节点只呈现对话，不改奖励/解锁。
@@ -1709,18 +1681,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 伙伴加入（和大家同级）；满 6 个就先进候补，地图右下角「队伍」可以换人 */
     private fun addPartner(id: String) {
-        if (!cards.containsKey(id) || recruited(id)) return
-        if (party.size >= 6) {
-            bench.add(mkUnit(id, teamLv))
-            pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
-                t("story.joinedBench", cardName(id))
-            }))
-            return
+        when (PartyRoster.recruitPartner(id, cards, party, bench, teamLv) { cid, lv -> mkUnit(cid, lv) }) {
+            PartyRoster.RecruitOutcome.ALREADY_OR_INVALID -> return
+            PartyRoster.RecruitOutcome.JOINED_BENCH -> {
+                pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+                    t("story.joinedBench", cardName(id))
+                }))
+            }
+            PartyRoster.RecruitOutcome.JOINED_PARTY -> {
+                pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+                    t("story.joined", cardName(id))
+                }))
+            }
         }
-        party.add(mkUnit(id, teamLv))
-        pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
-            t("story.joined", cardName(id))
-        }))
     }
 
     // ==================== 战斗（剧情战：不能抓，赢了接着走剧本） ====================
@@ -1795,10 +1768,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         planReply()
         val venueQuest = Story.QUESTS.firstOrNull { it.id == s.event }
         battleRegion = venueQuest?.let { questLocation(it).first } ?: activeBossNodeId ?: world.currentMapId
-        if ((party.getOrNull(activeIdx)?.hp ?: 0) <= 0) {
-            val alive = party.indexOfFirst { it.hp > 0 }
-            activeIdx = if (alive >= 0) alive else 0
-        }
+        activeIdx = PartyRoster.firstAliveIndex(party, activeIdx)
         battleItemsUsed.clear()
         battleFielded.clear()
         party.getOrNull(activeIdx)?.let { battleFielded += it.def.id }
@@ -1857,12 +1827,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var recovery = false
     private var news: String? = null
 
-    private fun remaining() = (budgetCap-totalSpend)*Market.USD - fraction
+    private fun remaining() = BattleBilling.remainingNano(budgetCap, totalSpend, fraction)
     private fun project() = market.project(party[activeIdx].def.id, "ollama" in supports(), projectSize)
 
     private fun chooseMove(i: Int, plan: Market.Project? = null) {
         val me = party[activeIdx]
-        if (plan != null && (projectUsed || me.status == "ban" || !plan.fits(remaining()))) return
+        if (plan != null && !BattleBilling.canStartProject(plan.fits(remaining()), projectUsed, me.status)) return
         order = plan
         if (moment?.let { it.selected == null } == true && me.status != "ban") {
             pendingSkill = i
@@ -1932,14 +1902,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun dangerous(): Boolean =
         BattleSetup.isDangerousTurn(turn, activeDirectorParams)
-    private fun incoming(sk: Skill) = when {
-        Support.silence(supports(),turn) -> t("combat.silence")
-        sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
-        sk.pw == 0 -> t("combat.guard")
-        sk.eff == BattleEngine.ULT -> t("combat.ult")
-        dangerous() -> t("combat.heavy")
-        else -> t("combat.normal")
-    }
+    private fun incoming(sk: Skill) =
+        t(BattleBilling.incomingIntentKey(Support.silence(supports(), turn), sk.pw, sk.eff, dangerous()))
 
     private fun switchButtons() {
         val target = foe ?: return
@@ -1993,18 +1957,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun triggerHitFeedback(foeHit: Boolean, effort: Int, isUlt: Boolean) {
-        val tier = (if (isUlt) 3 else effort).coerceIn(0, 3)
-        val scale = if (soft) 0.55f else 1f
-        // 顿帧按思考强度分档（关闭=20ms / 标准=45ms / 深度=70ms / 极限或大招=95ms）
-        hitStopT = max(hitStopT, listOf(0.02f, 0.045f, 0.07f, 0.095f)[tier] * (if (fast) 0.5f else 1f))
-        // 受击方轮廓闪白（由 ArtBook/Wild 绘制在角色本身上，不遮盖血条和 HUD）
-        val flash = listOf(0.32f, 0.50f, 0.68f, 0.85f)[tier] * scale
-        if (foeHit) foeFlashT = max(foeFlashT, flash) else allyFlashT = max(allyFlashT, flash)
-        if (motion) {
-            val dur = listOf(0.06f, 0.12f, 0.18f, 0.24f)[tier]
-            shakeT = max(shakeT, dur)
-            shakeMaxT = max(shakeMaxT, dur)
-            shakeAmp = max(shakeAmp, listOf(1.6f, 3.2f, 5.2f, 7.6f)[tier] * scale)
+        val spec = BattleBilling.hitFeedbackSpec(effort, isUlt, soft = soft, fast = fast, motion = motion)
+        hitStopT = max(hitStopT, spec.hitStopT)
+        if (foeHit) foeFlashT = max(foeFlashT, spec.flash) else allyFlashT = max(allyFlashT, spec.flash)
+        if (spec.shakeDur > 0f) {
+            shakeT = max(shakeT, spec.shakeDur)
+            shakeMaxT = max(shakeMaxT, spec.shakeDur)
+            shakeAmp = max(shakeAmp, spec.shakeAmp)
         }
     }
 
@@ -2127,11 +2086,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val moveName = skillName(me.def, sk)
         if (!charge.local) market.charge(id, amount)
         spentInFight += amount
-        fraction += amount
-        totalSpend += (fraction / Market.USD).toInt()
-        fraction %= Market.USD
+        val spend = BattleBilling.applySpend(totalSpend, fraction, amount, budgetCap)
+        totalSpend = spend.totalSpend
+        fraction = spend.fraction
         saveProgress()
-        if (r.outcome == Outcome.BUDGET_END || totalSpend >= budgetCap) {
+        if (r.outcome == Outcome.BUDGET_END || spend.exceeded) {
             directorRuntime?.recordBattleEnded(
                 activeDirectorEnemyId, "BUDGET", turn + 1, System.currentTimeMillis()
             )
@@ -2214,15 +2173,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val actorKey = if (foeVfxActor.isNotBlank()) foeVfxActor else target.def.id
         val profile = market.profiles[actorKey]
         val beast = Wild.byId[actorKey]
-        val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0,
-            if (beast != null && sk.id == "pulse") beast.fx else when(sk.id) {
-                "price","busy","tweet","vision" -> "wave"
-                "sue","letter","oss","keynote" -> "pages"
-                "crush","launch","grok" -> "mesh"
-                "butch","rocket" -> "cut"
-                "ult" -> "burst"
-                else -> "seal"
-            }, "", sk.id.hashCode().ushr(1))
+        val move = profile?.skills?.get(sk.id) ?: Market.Move(
+            0, 0, BattleBilling.resolveEnemyFxKey(sk.id, beast?.fx), "", sk.id.hashCode().ushr(1)
+        )
         val fxCast = if (c.actorId == actorKey) c else c.copy(actorId = actorKey)
         castEffort = if (sk.id == "ult" || boss != null || activeBossNodeId != null || foeElite) 3 else 1
         castIsUlt = sk.id == "ult"
@@ -2430,7 +2383,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         choice = null
         questRunning = false
         val l = currentLayout()
-        if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null) py += 1
+        if (MapStepResolver.canStepBack(l, px, py + 1, curQuest()?.id)) py += 1
         // Defer director nodes until after the defeat banner is set,
         // so the banner does not overwrite the node's first line.
         leaveBattle(deferDirectorNodes = true)
@@ -2838,7 +2791,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     buttons.add(Btn(Rectangle(16f, 66f, 238f, 32f), t("scene.notNow"), 1) {
                         sceneCard = null
                         val l = currentLayout()
-                        if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null && l.gateAt(px, py + 1) == null) py += 1
+                        if (MapStepResolver.canStepBack(l, px, py + 1, curQuest()?.id, checkGate = true)) py += 1
                         saveProgress()
                         rebuildButtons()
                     })
@@ -3052,23 +3005,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         teamPage = teamPage.coerceIn(0, pages - 1)
         bench.drop(teamPage * TEAM_PAGE).take(TEAM_PAGE).forEachIndexed { k, m ->
             buttons.add(Btn(cell(k, 262f), if (m.def.id in Support.ids) "+ " + name(m) else name(m), 0) {
-                val sel = teamSel
-                when {
-                    sel in party.indices -> {
-                        val out = party[sel]
-                        party[sel] = m
-                        bench[bench.indexOf(m)] = out
-                        message = t("team.swapped", name(m), name(out))
-                    }
-                    party.size < 6 -> {
-                        bench.remove(m)
-                        party.add(m)
-                        message = t("team.toParty", name(m))
-                    }
-                    else -> message = t("team.full")
+                when (val res = PartyRoster.swapOrPromoteBench(party, bench, teamSel, m)) {
+                    is PartyRoster.BenchActionResult.Swapped ->
+                        message = t("team.swapped", name(res.incoming), name(res.outgoing))
+                    is PartyRoster.BenchActionResult.Promoted ->
+                        message = t("team.toParty", name(res.incoming))
+                    PartyRoster.BenchActionResult.PartyFull ->
+                        message = t("team.full")
                 }
                 teamSel = -1
-                activeIdx = activeIdx.coerceIn(0, max(0, party.size - 1))
+                activeIdx = PartyRoster.clampActiveIndex(party.size, activeIdx)
                 saveProgress()
                 rebuildButtons()
             })
@@ -3078,18 +3024,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             buttons.add(Btn(Rectangle(194f, 112f, 60f, 30f), "▶", 0) { teamPage = (teamPage + 1) % pages; rebuildButtons() })
         }
         buttons.add(Btn(Rectangle(82f, 112f, 106f, 30f), t("team.out"), 1) {
-            val sel = teamSel
-            if (sel !in party.indices) {
-                message = t("team.hint")
-            } else if (party.size <= 1) {
-                message = t("team.last")
-            } else {
-                val m = party.removeAt(sel)
-                bench.add(m)
-                message = t("team.toBench", name(m))
-                teamSel = -1
-                activeIdx = activeIdx.coerceIn(0, max(0, party.size - 1))
-                saveProgress()
+            when (val res = PartyRoster.movePartyToBench(party, bench, teamSel)) {
+                PartyRoster.MoveToBenchResult.NoSelection -> message = t("team.hint")
+                PartyRoster.MoveToBenchResult.LastMember -> message = t("team.last")
+                is PartyRoster.MoveToBenchResult.Moved -> {
+                    message = t("team.toBench", name(res.member))
+                    teamSel = -1
+                    activeIdx = PartyRoster.clampActiveIndex(party.size, activeIdx)
+                    saveProgress()
+                }
             }
             rebuildButtons()
         })

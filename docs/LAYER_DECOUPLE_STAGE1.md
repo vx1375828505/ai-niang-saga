@@ -9,9 +9,9 @@ flowchart TD
     P[1. 平台壳层 android/\nAndroidLauncher · AndroidPlatform · AndroidCredentialStore]
     G[7. 画面与输入编排层\nAiTrainerGame.kt]
     R[6. 渲染/特效/UI 组件层\nWorldMapRenderer · WeatherOverlay · WildRenderer\nSpellStage · BossShowController · ResultBanner · Hud · ArtBook]
-    B[2. 战斗核心层 battle/\nBattleEngine · BattleState · BattleResult\nBattleBridge · BattleSetup · MoveKit · SkillSheet · WeatherBattle]
+    B[2. 战斗核心层 battle/\nBattleEngine · BattleState · BattleResult\nBattleBridge · BattleSetup · BattleBilling · MoveKit · SkillSheet · WeatherBattle]
     D[3. AI 导演核心层 director/\nDirectorRuntime · DirectorEngine · DirectorRegistry\nDirectorStory · DirectorAdapters · DirectorUiState · DirectorLogs · ApiClient · WebFetcher]
-    W[4. 世界/经济/剧情纯领域层\nStory · Campaign · WildRules · Support · UnitStats\nWorldTree · WorldState · MapNavigation · AiBosses · BossTuning · Dungeons · Economy · Items]
+    W[4. 世界/经济/剧情纯领域层\nStory · Campaign · WildRules · Support · UnitStats · PartyRoster\nWorldTree · WorldState · MapNavigation · MapStepResolver · AiBosses · BossTuning · Dungeons · Economy · Items]
     S[5. 存档与进度恢复层\nProgressCodec · ProgressStore · ProgressRestorer · SaveFile · GdxProgressBag]
 
     P --> G
@@ -28,7 +28,7 @@ flowchart TD
     S --> W
 ```
 
-> 架构红线（由 `LayerArchitectureTest` 自动守卫）：`battle/`、`director/`、`world/` 13 个核心文件以及根包 12 个核心纯领域文件，严禁反向依赖 `AiTrainerGame` 或 `com.badlogic.gdx` 图形/音频/运行时。
+> 架构红线（由 `LayerArchitectureTest` 自动守卫）：`battle/`、`director/`、`world/` 14 个核心文件以及根包 13 个核心纯领域文件，严禁反向依赖 `AiTrainerGame` 或 `com.badlogic.gdx` 图形/音频/运行时。
 
 ## 分步重构清单
 
@@ -57,14 +57,20 @@ flowchart TD
 - 新增纯 Kotlin `director/DirectorUiState.kt`，将导演启用开关、明文 HTTP 二次确认流、修改地址撤销同意、预算档位切换与 10 分钟自动运行冷却状态机从 `AiTrainerGame.kt` 抽离。
 - 新增 `Stage1DecouplingTest.kt`，并将 `ProgressRestorer.kt`、`BattleSetup.kt`、`DirectorUiState.kt` 全部纳入 `LayerArchitectureTest` 纯领域门禁。
 
+### 第八步（PR #98 提交 8：战斗扣费/反馈、地图落点判定与队伍编组规则拆离）
+- 新增纯 Kotlin `battle/BattleBilling.kt`，将预算余量、纳美元累计扣费、营地回血结算、Boss 胜利退款、大活发起校验、受击顿帧/闪白/震屏档位、敌方默认特效键与意图提示键从 `AiTrainerGame.kt` 抽离。
+- 新增纯 Kotlin `world/MapStepResolver.kt`，将 32 张地图移动后的 NPC 碰撞筛选、刷怪区命中检测、到达事件优先级决策树（传送门 > 主线目标 > 副本门 > 建筑门 > 榜单 > 营地 > 野怪）与退格安全校验从 `AiTrainerGame.kt` 抽离。
+- 新增纯 Kotlin `PartyRoster.kt`，将开局选队、主线升级重建、伙伴招募入队/候补、队伍换人/上阵/移出与存活索引选择规则从 `AiTrainerGame.kt` 抽离。
+- 新增 `Stage1Batch2DecouplingTest.kt`，并将 `BattleBilling.kt`、`MapStepResolver.kt`、`PartyRoster.kt` 纳入 `LayerArchitectureTest` 纯领域门禁。
+
 ## 七层依赖与风险对照表
 
 | 层级 | 核心模块 | 当前状态与边界 |
 | --- | --- | --- |
 | 1. 平台壳层（`android/`） | `AndroidLauncher`, `AndroidPlatform`, `OpeningActivity`, `ErrorLog`, `AndroidCredentialStore` | 通过 `GamePlatform` / `DirectorHost` 与核心隔离，无反向侵入。 |
-| 2. 战斗核心（`battle/`） | `BattleEngine`, `BattleState`, `BattleResult`, `BattleBridge`, `BattleSetup`, `MoveKit`, `SkillSheet`, `WeatherBattle` | **已纯净**（架构门禁锁死，仅 `MoveKit.kt` 允许非图形 `JsonValue`）。 |
+| 2. 战斗核心（`battle/`） | `BattleEngine`, `BattleState`, `BattleResult`, `BattleBridge`, `BattleSetup`, `BattleBilling`, `MoveKit`, `SkillSheet`, `WeatherBattle` | **已纯净**（架构门禁锁死，仅 `MoveKit.kt` 允许非图形 `JsonValue`）。 |
 | 3. AI 导演核心（`director/`） | `DirectorRuntime`, `DirectorEngine`, `DirectorRegistry`, `DirectorStory`, `DirectorAdapters`, `DirectorUiState`, `DirectorEnemyCatalog`, `DirectorLogs`, `DirectorPersistence`, `DirectorOrchestrator`, `DirectorTransports`, `ApiClient`, `WebFetcher` | **已纯净**（架构门禁锁死，零 `AiTrainerGame` 与 libGDX 依赖，完全保留敌方不削弱与玩家数据零写入铁律）。 |
-| 4. 世界/经济/剧情领域 | `Story`, `Campaign`, `WildRules`, `Support`, `UnitStats`, `WorldTree`, `WorldState`, `MapNavigation`, `AiBosses`, `BossGates`, `BossKits`, `BossTuning`, `Dungeons`, `Economy`, `Items`, `MapLayout`, `MapLayouts`, `ReplayRules` | **已纯净**（架构门禁锁死）；`Weather.kt` / `SaveFile.kt` / `I18n.kt` 仅借用非图形 `JsonReader`；`Market.kt` 颜色字段留待后续按需拆出。 |
+| 4. 世界/经济/剧情领域 | `Story`, `Campaign`, `WildRules`, `Support`, `UnitStats`, `PartyRoster`, `WorldTree`, `WorldState`, `MapNavigation`, `MapStepResolver`, `AiBosses`, `BossGates`, `BossKits`, `BossTuning`, `Dungeons`, `Economy`, `Items`, `MapLayout`, `MapLayouts`, `ReplayRules` | **已纯净**（架构门禁锁死）；`Weather.kt` / `SaveFile.kt` / `I18n.kt` 仅借用非图形 `JsonReader`；`Market.kt` 颜色字段留待后续按需拆出。 |
 | 5. 存档与进度适配 | `ProgressCodec`, `ProgressStore`, `ProgressRestorer`, `GdxProgressBag`, `SaveFile` | 键名、编解码、重建与旧档兼容已全部脱离 `AiTrainerGame`。 |
 | 6. 渲染/特效/UI 组件 | `WorldMapRenderer`, `WeatherOverlay`, `BagShopUi`, `BossBoardUi`, `BossStatusIcons`, `NightLights`, `WildRenderer`, `SpellStage`, `BossShowController`, `ResultBanner`, `VfxAtlas`, `EnergyArt`, `ArtBook`, `Hud`, `BattleRig`, `BattleAudio` | 仅消费纯领域只读状态与坐标，与战斗/导演规则隔离。 |
 | 7. 画面编排壳层 | `AiTrainerGame.kt` | 收敛为 libGDX 生命周期、画面绘制调用、按钮布局与剧本演出调度壳层；后续第二/三/四阶段可围绕清晰接口边界安全推进，无需推倒重来。 |
