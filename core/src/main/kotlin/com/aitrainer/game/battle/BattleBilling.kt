@@ -5,7 +5,7 @@ import kotlin.math.max
 
 /**
  * 纯 Kotlin 战斗计费、营地回血、Boss 退款、受击反馈档位与敌方招式意图/特效映射规则（零 libGDX 依赖）。
- * 保持与原 AiTrainerGame 逐项数值与边界一致。
+ * 保持与原实现逐项数值与边界一致。
  */
 object BattleBilling {
     const val NANO_USD = 1_000_000_000L
