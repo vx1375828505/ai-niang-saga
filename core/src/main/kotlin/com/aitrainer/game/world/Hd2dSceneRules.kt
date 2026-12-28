@@ -24,6 +24,11 @@ object Hd2dSceneRules {
     const val CAMERA_FOLLOW_TAU_SEC = 0.18f
     const val CAMERA_DEADZONE_TILES = 0.35f
 
+    const val WALK_FRAMES_PER_DIR = 6
+    const val PLAZA_TREE_TRUNK_PATH = "art/world/hd2d/plaza/tree_trunk.png"
+    const val PLAZA_TREE_CANOPY_PATH = "art/world/hd2d/plaza/tree_canopy.png"
+    const val PLAZA_ASSOC_EAVES_PATH = "art/world/hd2d/plaza/association_eaves.png"
+
     /**
      * 先在训练师协会中央广场样板区启用 HD-2D 分层光影与遮挡规则，其余地图保留按图 ID 回退能力。
      */
@@ -244,6 +249,50 @@ object Hd2dSceneRules {
         dx > 0 -> FacingDir.EAST
         else -> previous
     }
+
+    fun facingDirKey(facing: FacingDir): String = when (facing) {
+        FacingDir.SOUTH -> "down"
+        FacingDir.NORTH -> "up"
+        FacingDir.WEST -> "left"
+        FacingDir.EAST -> "right"
+    }
+
+    /**
+     * 计算四向行走序列帧下标（00 = 待机/起步，00..05 = 6 帧行走循环；减动效模式锁定 0）。
+     */
+    fun resolveWalkFrameIndex(
+        stepProgress: Float,
+        isMoving: Boolean,
+        isRunning: Boolean,
+        frameCount: Int = WALK_FRAMES_PER_DIR,
+        reducedMotion: Boolean = false
+    ): Int {
+        if (!isMoving || reducedMotion || frameCount <= 1) return 0
+        val p = stepProgress.coerceIn(0f, 0.9999f)
+        val cycles = if (isRunning) 2f else 1f
+        return ((p * cycles * frameCount).toInt()).mod(frameCount)
+    }
+
+    /**
+     * 生成与美术 P0 规范一致的四向 Q 版行走精灵路径：
+     * `art/world/hd2d/chars/<actorId>/walk_<down|up|left|right>_<00..05>.png`
+     */
+    fun walkSpritePath(actorId: String, facing: FacingDir, frameIndex: Int): String {
+        val idx = frameIndex.coerceIn(0, WALK_FRAMES_PER_DIR - 1)
+        val suffix = if (idx < 10) "0$idx" else "$idx"
+        return "art/world/hd2d/chars/$actorId/walk_${facingDirKey(facing)}_$suffix.png"
+    }
+
+    /**
+     * 决定中央广场是否执行前景遮挡层绘制：
+     * - 一旦 P0 分层树冠或协会屋檐贴图入库，即使存在 plaza.jpg 底图也必须叠加前景遮挡；
+     * - 贴图未入库前仅在无底图兜底模式下绘制旧像素树冠，保持零回归。
+     */
+    fun shouldDrawPlazaCanopyLayer(
+        hasCustomBg: Boolean,
+        hasHd2dCanopyTex: Boolean,
+        hasHd2dEavesTex: Boolean
+    ): Boolean = hasHd2dCanopyTex || hasHd2dEavesTex || !hasCustomBg
 
     /**
      * 判断树冠/前景物体是否位于角色南侧（屏幕更靠下），需要放在角色之后的前景遮挡层绘制。

@@ -154,4 +154,35 @@ class Hd2dSceneRulesTest {
         assertTrue(snap.avgFps in 45f..60f)
         assertTrue(snap.p95FrameMs >= 20f)
     }
+
+    @Test
+    fun p0WalkSpritePathsFrameIndexAndCanopyLayerRulesMatchSpec() {
+        assertEquals("down", Hd2dSceneRules.facingDirKey(Hd2dSceneRules.FacingDir.SOUTH))
+        assertEquals("up", Hd2dSceneRules.facingDirKey(Hd2dSceneRules.FacingDir.NORTH))
+        assertEquals("left", Hd2dSceneRules.facingDirKey(Hd2dSceneRules.FacingDir.WEST))
+        assertEquals("right", Hd2dSceneRules.facingDirKey(Hd2dSceneRules.FacingDir.EAST))
+
+        assertEquals(
+            "art/world/hd2d/chars/trainer/walk_down_00.png",
+            Hd2dSceneRules.walkSpritePath("trainer", Hd2dSceneRules.FacingDir.SOUTH, 0)
+        )
+        assertEquals(
+            "art/world/hd2d/chars/kimi/walk_left_05.png",
+            Hd2dSceneRules.walkSpritePath("kimi", Hd2dSceneRules.FacingDir.WEST, 99)
+        )
+        assertEquals(
+            "art/world/hd2d/chars/doubao/walk_up_02.png",
+            Hd2dSceneRules.walkSpritePath("doubao", Hd2dSceneRules.FacingDir.NORTH, 2)
+        )
+
+        assertEquals(0, Hd2dSceneRules.resolveWalkFrameIndex(0.5f, isMoving = false, isRunning = false))
+        assertEquals(0, Hd2dSceneRules.resolveWalkFrameIndex(0.5f, isMoving = true, isRunning = true, reducedMotion = true))
+        assertEquals(3, Hd2dSceneRules.resolveWalkFrameIndex(0.5f, isMoving = true, isRunning = false))
+        assertEquals(0, Hd2dSceneRules.resolveWalkFrameIndex(0.5f, isMoving = true, isRunning = true))
+
+        assertFalse(Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg = true, hasHd2dCanopyTex = false, hasHd2dEavesTex = false))
+        assertTrue(Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg = true, hasHd2dCanopyTex = true, hasHd2dEavesTex = false))
+        assertTrue(Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg = true, hasHd2dCanopyTex = false, hasHd2dEavesTex = true))
+        assertTrue(Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg = false, hasHd2dCanopyTex = false, hasHd2dEavesTex = false))
+    }
 }

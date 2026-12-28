@@ -252,6 +252,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var playerFront: PlayerLook.Avatar? = null
     private var playerBack: PlayerLook.Avatar? = null
     private var facingUp = false
+    private var playerFacingDir = com.aitrainer.game.world.Hd2dSceneRules.FacingDir.SOUTH
     private var stepBob = 0f
 
     // 战斗开场：先看到训练师背影，再放出 AI 娘
@@ -1427,6 +1428,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun movePlayer(dx: Int, dy: Int) {
         if (scene != "MAP" || storyBusy()) return
         if (dy != 0) facingUp = dy < 0
+        playerFacingDir = com.aitrainer.game.world.Hd2dSceneRules.resolveFacing(dx, dy, playerFacingDir)
         val l = currentLayout()
         val nx = px + dx
         val ny = py + dy
@@ -2660,6 +2662,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         foe = null
         introT = 0f
         facingUp = false
+        playerFacingDir = com.aitrainer.game.world.Hd2dSceneRules.FacingDir.SOUTH
         rebuildPlayerLook()
 
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
@@ -4994,8 +4997,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val playerFacing = com.aitrainer.game.world.Hd2dSceneRules.resolveFacing(
             px - fromX,
             py - fromY,
-            if (facingUp) com.aitrainer.game.world.Hd2dSceneRules.FacingDir.NORTH
-            else com.aitrainer.game.world.Hd2dSceneRules.FacingDir.SOUTH
+            playerFacingDir
         )
         val playerMotion = com.aitrainer.game.world.Hd2dSceneRules.sampleCharacterMotion(
             timeSec = animT,
@@ -5003,6 +5005,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             isMoving = t > 0.01f || path.isNotEmpty() || heldDir != null,
             isRunning = path.size >= 3,
             facing = playerFacing,
+            reducedMotion = !motion
+        )
+        val walkFrameIdx = com.aitrainer.game.world.Hd2dSceneRules.resolveWalkFrameIndex(
+            stepProgress = 1f - t,
+            isMoving = playerMotion.state != com.aitrainer.game.world.Hd2dSceneRules.LocomotionState.IDLE,
+            isRunning = playerMotion.state == com.aitrainer.game.world.Hd2dSceneRules.LocomotionState.RUN,
             reducedMotion = !motion
         )
         if (beside != null) shadow(beside, 247f, 11f * playerMotion.shadowScaleX)
@@ -5033,7 +5041,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
                         stableId = "partner:${partner!!}",
                         screenY = 247f,
-                        payload = { display(partner, beside, 247f + playerMotion.bobY * 0.72f, 38f, 32f) }
+                        payload = {
+                            if (!worldMap.drawHd2dActor(batch, partner, playerFacing, walkFrameIdx, beside, 247f, 38f)) {
+                                display(partner, beside, 247f + playerMotion.bobY * 0.72f, 38f, 32f)
+                            }
+                        }
                     )
                 )
             }
@@ -5041,7 +5053,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
                     stableId = "player",
                     screenY = 249f,
-                    payload = { avatar(135f + playerMotion.swayX, 249f + playerMotion.bobY, 39f, facingUp) }
+                    payload = {
+                        if (!worldMap.drawHd2dActor(batch, "trainer", playerFacing, walkFrameIdx, 135f, 249f, 39f)) {
+                            avatar(135f + playerMotion.swayX, 249f + playerMotion.bobY, 39f, facingUp)
+                        }
+                    }
                 )
             )
         }

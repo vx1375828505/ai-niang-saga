@@ -32,6 +32,7 @@ internal class WorldMapRenderer : Disposable {
     private var paving: TextureRegion? = null
     private val mapTextures = mutableMapOf<String, Texture?>()
     private val exteriorTextures = mutableMapOf<String, Texture?>()
+    private val hd2dTextures = mutableMapOf<String, Texture?>()
     private val legacyLandmarks = listOf("assoc", "launch", "hq", "valley", "datacenter", "exchange")
 
     fun center(px: Float, py: Float) {
@@ -60,6 +61,40 @@ internal class WorldMapRenderer : Disposable {
         }
         cache[relNoExt] = tex
         return tex
+    }
+
+    private fun loadExactOptional(exactPath: String): Texture? {
+        if (exactPath in hd2dTextures) return hd2dTextures[exactPath]
+        val handle = Gdx.files.internal(exactPath)
+        val tex = if (handle.exists()) {
+            Texture(handle).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        } else null
+        hd2dTextures[exactPath] = tex
+        return tex
+    }
+
+    /**
+     * 尝试绘制 P0 高清四向 Q 版行走精灵（脚底贴底边对齐锚点）。
+     * 若该角色序列帧尚未入库，返回 false 由调用方无缝回退既有绘制。
+     */
+    fun drawHd2dActor(
+        batch: SpriteBatch,
+        actorId: String,
+        facing: Hd2dSceneRules.FacingDir,
+        frameIndex: Int,
+        footCenterX: Float,
+        footY: Float,
+        targetHeight: Float
+    ): Boolean {
+        val path = Hd2dSceneRules.walkSpritePath(actorId, facing, frameIndex)
+        val tex = loadExactOptional(path)
+            ?: if (frameIndex != 0) loadExactOptional(Hd2dSceneRules.walkSpritePath(actorId, facing, 0)) else null
+            ?: return false
+        val aspect = if (tex.height > 0) tex.width.toFloat() / tex.height.toFloat() else 1f
+        val drawW = targetHeight * aspect
+        batch.color = Color.WHITE
+        batch.draw(tex, footCenterX - drawW * 0.5f, footY, drawW, targetHeight)
+        return true
     }
 
     internal fun mapTexture(id: String): Texture? {
@@ -328,6 +363,16 @@ internal class WorldMapRenderer : Disposable {
         shapes.end()
 
         batch.begin()
+        val hd2dTrunkTex = if (hd2dSample) loadExactOptional(Hd2dSceneRules.PLAZA_TREE_TRUNK_PATH) else null
+        if (hd2dTrunkTex != null) {
+            for (row in rMin..rMax) for (col in cMin..cMax) {
+                if (layout.tile(col, row) != '#') continue
+                val sx = x(col.toFloat())
+                val sy = y(row.toFloat())
+                batch.color = Color.WHITE
+                batch.draw(hd2dTrunkTex, sx - 16f, sy - 10f, 32f, 32f)
+            }
+        }
         if (customBg == null) {
             val outdoorTrees = node.branch in setOf("opensource", "frontier", "creative", "hub") ||
                 layout.id in setOf("alibaba", "ant", "xiaomi", "moonshot")
@@ -426,8 +471,8 @@ internal class WorldMapRenderer : Disposable {
     }
 
     /**
-     * 第二阶段 HD-2D 样板区前景遮挡层：在 Y 排序角色之后绘制南侧树冠，
-     * 当玩家行至树冠后方时按 120ms 平滑淡出至 30% 不透明度（离开 100ms 后恢复）。
+     * 第二阶段 HD-2D 样板区前景遮挡层：在 Y 排序角色之后绘制南侧树冠与协会屋檐，
+     * 当玩家行至树冠/屋檐后方时按 120ms 平滑淡出至 30% 不透明度（离开 100ms 后恢复）。
      */
     fun drawForegroundCanopy(
         batch: SpriteBatch,
@@ -438,7 +483,10 @@ internal class WorldMapRenderer : Disposable {
         py: Float
     ) {
         if (!Hd2dSceneRules.isHd2dEnabled(layout.id) || !qualityTier.enableCanopyFade) return
-        if (mapTexture(layout.id) != null) return
+        val hasCustomBg = mapTexture(layout.id) != null
+        val canopyTex = loadExactOptional(Hd2dSceneRules.PLAZA_TREE_CANOPY_PATH)
+        val eavesTex = loadExactOptional(Hd2dSceneRules.PLAZA_ASSOC_EAVES_PATH)
+        if (!Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg, canopyTex != null, eavesTex != null)) return
         val cMin = max(0, cx.toInt() - 8)
         val cMax = min(layout.w - 1, cx.toInt() + 8)
         val rMin = max(0, cy.toInt() - 12)
@@ -446,33 +494,65 @@ internal class WorldMapRenderer : Disposable {
         val outdoorTrees = node.branch in setOf("opensource", "frontier", "creative", "hub") ||
             layout.id in setOf("alibaba", "ant", "xiaomi", "moonshot")
         batch.begin()
-        for (row in rMin..rMax) {
-            if (!Hd2dSceneRules.isCanopyInFrontOfPlayer(py, row.toFloat())) continue
-            for (col in cMin..cMax) {
-                if (layout.tile(col, row) != '#') continue
-                val sx = x(col.toFloat())
-                val sy = y(row.toFloat())
-                val sprite = if (outdoorTrees) {
-                    val k = (col * 17 + row * 23) % 5
-                    art.cell("objects", if (k == 0) 3 else 1)
-                } else {
-                    art.cell("objects", 4)
+        if (canopyTex != null || !hasCustomBg) {
+            for (row in rMin..rMax) {
+                if (!Hd2dSceneRules.isCanopyInFrontOfPlayer(py, row.toFloat())) continue
+                for (col in cMin..cMax) {
+                    if (layout.tile(col, row) != '#') continue
+                    val sx = x(col.toFloat())
+                    val sy = y(row.toFloat())
+                    val key = (col.toLong() shl 32) or (row.toLong() and 0xffffffffL)
+                    val occluded = Hd2dSceneRules.isPlayerOccludedByCanopy(px, py, col.toFloat(), row.toFloat())
+                    val nextFade = Hd2dSceneRules.stepOcclusionFade(
+                        canopyFades[key] ?: Hd2dSceneRules.OcclusionFadeState(),
+                        occluded = occluded,
+                        dtSec = lastDt
+                    )
+                    if (nextFade.alpha >= 1f && nextFade.recoveryTimerSec == 0f) {
+                        canopyFades.remove(key)
+                    } else {
+                        canopyFades[key] = nextFade
+                    }
+                    batch.setColor(1f, 1f, 1f, nextFade.alpha)
+                    if (canopyTex != null) {
+                        batch.draw(canopyTex, sx - 18f, sy - 6f, 36f, 36f)
+                    } else {
+                        val sprite = if (outdoorTrees) {
+                            val k = (col * 17 + row * 23) % 5
+                            art.cell("objects", if (k == 0) 3 else 1)
+                        } else {
+                            art.cell("objects", 4)
+                        }
+                        art.paint(sprite, sx, sy - 6f, 26f, 24f)
+                    }
+                    batch.color = Color.WHITE
                 }
-                val key = (col.toLong() shl 32) or (row.toLong() and 0xffffffffL)
-                val occluded = Hd2dSceneRules.isPlayerOccludedByCanopy(px, py, col.toFloat(), row.toFloat())
-                val nextFade = Hd2dSceneRules.stepOcclusionFade(
-                    canopyFades[key] ?: Hd2dSceneRules.OcclusionFadeState(),
-                    occluded = occluded,
-                    dtSec = lastDt
-                )
-                if (nextFade.alpha >= 1f && nextFade.recoveryTimerSec == 0f) {
-                    canopyFades.remove(key)
-                } else {
-                    canopyFades[key] = nextFade
+            }
+        }
+        if (eavesTex != null) {
+            layout.assoc?.let { b ->
+                val dx = x(b.door.x.toFloat())
+                val dy = y(b.door.y.toFloat())
+                if (dx in -90f..360f && dy in -80f..560f) {
+                    val under = Hd2dSceneRules.isPlayerUnderBuildingEaves(
+                        px, py, b.door.x, b.door.y, b.rect.x, b.rect.y, b.rect.w, b.rect.h
+                    )
+                    val next = Hd2dSceneRules.stepOcclusionFade(
+                        eavesFades["association"] ?: Hd2dSceneRules.OcclusionFadeState(),
+                        occluded = under,
+                        dtSec = lastDt
+                    )
+                    if (next.alpha >= 1f && next.recoveryTimerSec == 0f) {
+                        eavesFades.remove("association")
+                    } else {
+                        eavesFades["association"] = next
+                    }
+                    val eavesW = b.rect.w * TILE * 1.08f
+                    val eavesH = eavesW * 0.5f
+                    batch.setColor(1f, 1f, 1f, next.alpha)
+                    batch.draw(eavesTex, dx - eavesW * 0.5f, dy + 2f, eavesW, eavesH)
+                    batch.color = Color.WHITE
                 }
-                batch.setColor(1f, 1f, 1f, nextFade.alpha)
-                art.paint(sprite, sx, sy - 6f, 26f, 24f)
-                batch.color = Color.WHITE
             }
         }
         batch.end()
@@ -485,5 +565,7 @@ internal class WorldMapRenderer : Disposable {
         mapTextures.clear()
         exteriorTextures.values.filterNotNull().forEach { it.dispose() }
         exteriorTextures.clear()
+        hd2dTextures.values.filterNotNull().forEach { it.dispose() }
+        hd2dTextures.clear()
     }
 }
