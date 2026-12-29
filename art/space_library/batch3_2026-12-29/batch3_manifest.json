@@ -1,0 +1,162 @@
+[
+ {
+  "id": 172,
+  "name": "trainer walk_down",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 278594,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/172_trainer_walk_down.webp",
+  "sheet": "sheet_trainer.webp",
+  "cell": 0
+ },
+ {
+  "id": 173,
+  "name": "trainer walk_up",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 257600,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/173_trainer_walk_up.webp",
+  "sheet": "sheet_trainer.webp",
+  "cell": 1
+ },
+ {
+  "id": 174,
+  "name": "trainer walk_left",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 309718,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/174_trainer_walk_left.webp",
+  "sheet": "sheet_trainer.webp",
+  "cell": 2
+ },
+ {
+  "id": 175,
+  "name": "trainer walk_right",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 308096,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/175_trainer_walk_right.webp",
+  "sheet": "sheet_trainer.webp",
+  "cell": 3
+ },
+ {
+  "id": 176,
+  "name": "kimi walk_down",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 282350,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/176_kimi_walk_down.webp",
+  "sheet": "sheet_kimi.webp",
+  "cell": 0
+ },
+ {
+  "id": 177,
+  "name": "kimi walk_up",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 239130,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/177_kimi_walk_up.webp",
+  "sheet": "sheet_kimi.webp",
+  "cell": 1
+ },
+ {
+  "id": 178,
+  "name": "kimi walk_left",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 242390,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/178_kimi_walk_left.webp",
+  "sheet": "sheet_kimi.webp",
+  "cell": 2
+ },
+ {
+  "id": 179,
+  "name": "kimi walk_right",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 243236,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/179_kimi_walk_right.webp",
+  "sheet": "sheet_kimi.webp",
+  "cell": 3
+ },
+ {
+  "id": 180,
+  "name": "doubao walk_down",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 243510,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/180_doubao_walk_down.webp",
+  "sheet": "sheet_doubao.webp",
+  "cell": 0
+ },
+ {
+  "id": 181,
+  "name": "doubao walk_up",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 186380,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/181_doubao_walk_up.webp",
+  "sheet": "sheet_doubao.webp",
+  "cell": 1
+ },
+ {
+  "id": 182,
+  "name": "doubao walk_left",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 211170,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/182_doubao_walk_left.webp",
+  "sheet": "sheet_doubao.webp",
+  "cell": 2
+ },
+ {
+  "id": 183,
+  "name": "doubao walk_right",
+  "group": "行走精灵组",
+  "size": "512x768",
+  "bytes": 210646,
+  "path": "art/space_library/batch3_2026-12-29/行走精灵组/183_doubao_walk_right.webp",
+  "sheet": "sheet_doubao.webp",
+  "cell": 3
+ },
+ {
+  "id": 184,
+  "name": "广场分层 tree_trunk",
+  "group": "地图分层组",
+  "size": "512x768",
+  "bytes": 242002,
+  "path": "art/space_library/batch3_2026-12-29/地图分层组/184_plaza_tree_trunk.webp",
+  "sheet": "sheet_plaza.webp",
+  "cell": 0
+ },
+ {
+  "id": 185,
+  "name": "广场分层 tree_canopy",
+  "group": "地图分层组",
+  "size": "512x768",
+  "bytes": 304906,
+  "path": "art/space_library/batch3_2026-12-29/地图分层组/185_plaza_tree_canopy.webp",
+  "sheet": "sheet_plaza.webp",
+  "cell": 1
+ },
+ {
+  "id": 186,
+  "name": "广场分层 roof_eave",
+  "group": "地图分层组",
+  "size": "512x768",
+  "bytes": 216420,
+  "path": "art/space_library/batch3_2026-12-29/地图分层组/186_plaza_roof_eave.webp",
+  "sheet": "sheet_plaza.webp",
+  "cell": 2
+ },
+ {
+  "id": 187,
+  "name": "广场分层 lamp_post",
+  "group": "地图分层组",
+  "size": "512x768",
+  "bytes": 143836,
+  "path": "art/space_library/batch3_2026-12-29/地图分层组/187_plaza_lamp_post.webp",
+  "sheet": "sheet_plaza.webp",
+  "cell": 3
+ }
+]
