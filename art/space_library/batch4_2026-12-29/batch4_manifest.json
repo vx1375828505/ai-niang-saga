@@ -1,0 +1,4875 @@
+{
+ "batch": "batch4_2026-12-29",
+ "repo": "vx1375828505/ai-niang-saga",
+ "branch": "ai/muse/ai-niang-art-batch1",
+ "path": "art/space_library/batch4_2026-12-29/",
+ "note": "只美术,不改生产代码,不合main。原图并非统一4行x5列,按实际格数切分,未硬凑160帧;方向命名按行位置,个别帧实际朝向与行名不符见各表anomaly。",
+ "expected_if_4x5": 160,
+ "actual_frames": 152,
+ "canvas": [
+  512,
+  768
+ ],
+ "alignment": "脚底对齐画布底边(y=768),水平居中,原尺寸粘贴不缩放(gpt walk_up_04除外)",
+ "keying": "品红#FF00FF抠底:min(R,B)-G<=40不透明,>=140透明,中间渐变+去品红溢色",
+ "duplicates_excluded": [
+  "raw/kimi_walk_01-05.webp (=175_kimi.webp同sha256)",
+  "raw/deepseek_walk_01-05.webp (=176_deepseek.webp同sha256)"
+ ],
+ "raw": [
+  {
+   "id": 172,
+   "label": "plaza tree_canopy",
+   "file": "raw/172_plaza.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 643782,
+   "sha256": "05ebf384b6fc214831fccc0e1c7b5ee554eb2903b4095d893a89e5f8f137af01",
+   "decode_ok": true
+  },
+  {
+   "id": 173,
+   "label": "plaza tree_trunk",
+   "file": "raw/173_plaza.webp",
+   "size": [
+    1152,
+    2048
+   ],
+   "mode": "RGB",
+   "bytes": 750066,
+   "sha256": "780e251ff885e432faf0e61ecb99c0b6389938837f6b71f50d88eeb8d099266e",
+   "decode_ok": true
+  },
+  {
+   "id": 174,
+   "label": "plaza association_eaves",
+   "file": "raw/174_plaza.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 679066,
+   "sha256": "46a14844e1d0dd761c1c6560a527d4b05b0d38ebf9a89046a5425965b83367bf",
+   "decode_ok": true
+  },
+  {
+   "id": 175,
+   "label": "kimi",
+   "file": "raw/175_kimi.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 420670,
+   "sha256": "5bcb8edb42c01dcabba8d9d2c1db2eb94ea3a721bb809801b0191ecc4f91c56b",
+   "decode_ok": true
+  },
+  {
+   "id": 176,
+   "label": "deepseek",
+   "file": "raw/176_deepseek.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 380466,
+   "sha256": "848ae202c5ce16cbe3e22331ed72fa7d92f436480068199d6afe17ce35b52191",
+   "decode_ok": true
+  },
+  {
+   "id": 177,
+   "label": "claude",
+   "file": "raw/177_claude.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 486266,
+   "sha256": "c40d442a758b9a7738ad900b77e61a1be122e449f302ea681c62dca288eb85d2",
+   "decode_ok": true
+  },
+  {
+   "id": 178,
+   "label": "doubao",
+   "file": "raw/178_doubao.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 452702,
+   "sha256": "537d925e9853f278f1367353091321997958ecd857e618c04bc92ad1b5083be5",
+   "decode_ok": true
+  },
+  {
+   "id": 179,
+   "label": "gpt",
+   "file": "raw/179_gpt.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 564358,
+   "sha256": "181b4e17d08785946ec7d9020912ef81689ec5330e5df78bdeb1804bd2123a96",
+   "decode_ok": true
+  },
+  {
+   "id": 180,
+   "label": "trainer",
+   "file": "raw/180_trainer.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 431490,
+   "sha256": "38ede03998dcaf56db7851c4e160bbd9d4aac0b81c2a4086b8ee92b79e901914",
+   "decode_ok": true
+  },
+  {
+   "id": 181,
+   "label": "gemini",
+   "file": "raw/181_gemini.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 514314,
+   "sha256": "2fe4ee6004de2660496694296e8ee190cf095025fc64edbb9d2acbb08e919ca6",
+   "decode_ok": true
+  },
+  {
+   "id": 182,
+   "label": "qianwen",
+   "file": "raw/182_qianwen.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "mode": "RGB",
+   "bytes": 358242,
+   "sha256": "d0728c94267d88fc2261c390cf1292eab11a79f01c8d9b01634dbc525c685e4e",
+   "decode_ok": true
+  }
+ ],
+ "plaza": [
+  {
+   "id": 172,
+   "name": "tree_canopy",
+   "source": "raw/172_plaza.webp",
+   "file": "plaza/tree_canopy.png",
+   "target_path": "art/world/hd2d/plaza/tree_canopy.png",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "size": [
+    1612,
+    1118
+   ],
+   "crop_box": [
+    225,
+    29,
+    1837,
+    1147
+   ],
+   "bytes": 2959170,
+   "sha256": "bf6508abcf36172be5116a41adc70f496e798e508ac08a429a5e53b837a61fa9"
+  },
+  {
+   "id": 173,
+   "name": "tree_trunk",
+   "source": "raw/173_plaza.webp",
+   "file": "plaza/tree_trunk.png",
+   "target_path": "art/world/hd2d/plaza/tree_trunk.png",
+   "source_size": [
+    1152,
+    2048
+   ],
+   "size": [
+    1152,
+    1855
+   ],
+   "crop_box": [
+    0,
+    109,
+    1152,
+    1964
+   ],
+   "bytes": 3581134,
+   "sha256": "14edf78b452a2af2c27753e4ea4b5b6d528601c6a10c46ef9e296a75b166704f"
+  },
+  {
+   "id": 174,
+   "name": "association_eaves",
+   "source": "raw/174_plaza.webp",
+   "file": "plaza/association_eaves.png",
+   "target_path": "art/world/hd2d/plaza/association_eaves.png",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "size": [
+    1897,
+    1054
+   ],
+   "crop_box": [
+    85,
+    53,
+    1982,
+    1107
+   ],
+   "bytes": 3267209,
+   "sha256": "47c3398a47074d0cc9046b914c3d7540e11bd862946b45ce5a5da00ed9fb28be"
+  }
+ ],
+ "sheets": [
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "source": "raw/175_kimi.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left"
+   ],
+   "cols_per_row": [
+    5,
+    5,
+    5
+   ],
+   "frame_count": 15,
+   "anomaly": "3行x5列(非4x5,无right行);up_01实际朝左,left_03..05实际朝右",
+   "row_y_bounds": [
+    0,
+    390,
+    771,
+    1152
+   ]
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "source": "raw/176_deepseek.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left"
+   ],
+   "cols_per_row": [
+    5,
+    5,
+    5
+   ],
+   "frame_count": 15,
+   "anomaly": "3行x5列(非4x5,无right行);up_05实际朝右,left行实际朝右",
+   "row_y_bounds": [
+    0,
+    383,
+    765,
+    1152
+   ]
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "source": "raw/177_claude.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left"
+   ],
+   "cols_per_row": [
+    7,
+    7,
+    7
+   ],
+   "frame_count": 21,
+   "anomaly": "3行x7列(非4x5,无right行);up_05..07实际朝右,left行实际朝右",
+   "row_y_bounds": [
+    0,
+    384,
+    770,
+    1152
+   ]
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "source": "raw/178_doubao.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left",
+    "right"
+   ],
+   "cols_per_row": [
+    7,
+    5,
+    5,
+    5
+   ],
+   "frame_count": 22,
+   "anomaly": "4行,down7帧/up5/left5/right5;right_01..02实际朝左",
+   "row_y_bounds": [
+    0,
+    337,
+    569,
+    807,
+    1152
+   ]
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "source": "raw/179_gpt.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left",
+    "right"
+   ],
+   "cols_per_row": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "frame_count": 27,
+   "anomaly": "4行x7列但left_04缺失(up_04放大版占位,已缩至h=350);源图行间重叠:up行腿部被left行遮挡,up帧止于斗篷下摆,left_03/05/06/07混入up行下半身,建议重生该表",
+   "row_y_bounds": [
+    0,
+    351,
+    573,
+    805,
+    1152
+   ]
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "source": "raw/180_trainer.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left"
+   ],
+   "cols_per_row": [
+    6,
+    5,
+    5
+   ],
+   "frame_count": 16,
+   "anomaly": "down6帧/up5/left5(非4x5,无right行);up行与left行方向混杂(up_01朝左,up_03/05朝右,left_04为背面,其余朝右)",
+   "row_y_bounds": [
+    0,
+    393,
+    770,
+    1152
+   ]
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "source": "raw/181_gemini.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left"
+   ],
+   "cols_per_row": [
+    7,
+    7,
+    7
+   ],
+   "frame_count": 21,
+   "anomaly": "3行x7列(非4x5,无right行);left行实际朝右",
+   "row_y_bounds": [
+    0,
+    378,
+    760,
+    1152
+   ]
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "source": "raw/182_qianwen.webp",
+   "source_size": [
+    2048,
+    1152
+   ],
+   "rows": [
+    "down",
+    "up",
+    "left"
+   ],
+   "cols_per_row": [
+    5,
+    5,
+    5
+   ],
+   "frame_count": 15,
+   "anomaly": "3行x5列(非4x5,无right行);up_01..02实际朝左,left_02..05实际朝右",
+   "row_y_bounds": [
+    0,
+    366,
+    789,
+    1152
+   ]
+  }
+ ],
+ "frames": [
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/kimi/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    333,
+    390
+   ],
+   "sprite_bbox_in_cell": [
+    69,
+    4,
+    333,
+    388
+   ],
+   "sprite_size": [
+    264,
+    384
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 129391,
+   "sha256": "6e1902faac59cc0c93e8d381a902c1fe7fc403a839b814f3869e9cf8d63d4cb0"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/kimi/walk_down_02.png",
+   "cell": [
+    333,
+    0,
+    742,
+    390
+   ],
+   "sprite_bbox_in_cell": [
+    147,
+    4,
+    409,
+    388
+   ],
+   "sprite_size": [
+    262,
+    384
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 129899,
+   "sha256": "af2d88228eebb616eee536c318fb8066ab4dd3612cbb0b2a0d61e914c43cf957"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/kimi/walk_down_03.png",
+   "cell": [
+    742,
+    0,
+    1154,
+    390
+   ],
+   "sprite_bbox_in_cell": [
+    150,
+    4,
+    411,
+    390
+   ],
+   "sprite_size": [
+    261,
+    386
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 132707,
+   "sha256": "d0bc824cba57d67918a052c6afa9b7305b6c39466cbf64707c07cb90637fb22f"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/kimi/walk_down_04.png",
+   "cell": [
+    1154,
+    0,
+    1565,
+    390
+   ],
+   "sprite_bbox_in_cell": [
+    147,
+    4,
+    410,
+    377
+   ],
+   "sprite_size": [
+    263,
+    373
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 130464,
+   "sha256": "a465127fd41fbb41c6830e570eb03f0ea697ffc9462bfae6e58f7ed48da49d36"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/kimi/walk_down_05.png",
+   "cell": [
+    1565,
+    0,
+    2048,
+    390
+   ],
+   "sprite_bbox_in_cell": [
+    143,
+    4,
+    408,
+    377
+   ],
+   "sprite_size": [
+    265,
+    373
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 130303,
+   "sha256": "0abc6ba1245245b9d5fbc61823ff400ca57f0a23f4caeb0d4b0348283ae6c3e8"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/kimi/walk_up_01.png",
+   "cell": [
+    0,
+    390,
+    298,
+    771
+   ],
+   "sprite_bbox_in_cell": [
+    112,
+    0,
+    298,
+    372
+   ],
+   "sprite_size": [
+    186,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 104181,
+   "sha256": "de715bced8f17638a54d17bc933c345c8e8f8ed8fc79c740107558627e0645ee"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/kimi/walk_up_02.png",
+   "cell": [
+    298,
+    390,
+    743,
+    771
+   ],
+   "sprite_bbox_in_cell": [
+    182,
+    0,
+    445,
+    376
+   ],
+   "sprite_size": [
+    263,
+    376
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 108052,
+   "sha256": "43ff3ef296aa580511e1fdbcaa64948990c9b5b2d2060521c7ae842098485d62"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/kimi/walk_up_03.png",
+   "cell": [
+    743,
+    390,
+    1152,
+    771
+   ],
+   "sprite_bbox_in_cell": [
+    148,
+    0,
+    409,
+    376
+   ],
+   "sprite_size": [
+    261,
+    376
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 107948,
+   "sha256": "2fcec085a182691631ba746e987e3370be9540bebdd901c80ce059e839055132"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/kimi/walk_up_04.png",
+   "cell": [
+    1152,
+    390,
+    1564,
+    771
+   ],
+   "sprite_bbox_in_cell": [
+    148,
+    0,
+    412,
+    378
+   ],
+   "sprite_size": [
+    264,
+    378
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 106718,
+   "sha256": "47478104d1d1620aea5232794e4681a827f92727e3fc289539cff0f8444c1b6e"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/kimi/walk_up_05.png",
+   "cell": [
+    1564,
+    390,
+    2048,
+    771
+   ],
+   "sprite_bbox_in_cell": [
+    149,
+    0,
+    412,
+    381
+   ],
+   "sprite_size": [
+    263,
+    381
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 108434,
+   "sha256": "c35e5b2e9c16ee873af4ea9055fa4bbf50a836936a4cb1fc9e5163b157bdff84"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/kimi/walk_left_01.png",
+   "cell": [
+    0,
+    771,
+    298,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    112,
+    0,
+    298,
+    379
+   ],
+   "sprite_size": [
+    186,
+    379
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105318,
+   "sha256": "7b02a4ccd89392c3218ce100759b2797bd670eb462b0f1f3b14f7a69c053082c"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/kimi/walk_left_02.png",
+   "cell": [
+    298,
+    771,
+    716,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    227,
+    2,
+    418,
+    381
+   ],
+   "sprite_size": [
+    191,
+    379
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105100,
+   "sha256": "1cab0a3e5fd8e89248eaf5dc081fa358bd2f3b2b87eccd80bafc0e7f5735061b"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/kimi/walk_left_03.png",
+   "cell": [
+    716,
+    771,
+    1111,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    213,
+    1,
+    395,
+    379
+   ],
+   "sprite_size": [
+    182,
+    378
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 99532,
+   "sha256": "25ed4887163e998693795731d4530272b1282f4ef451c430de9cc5921c8949dc"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "left",
+   "index": 4,
+   "file": "chars/kimi/walk_left_04.png",
+   "cell": [
+    1111,
+    771,
+    1530,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    163,
+    3,
+    419,
+    375
+   ],
+   "sprite_size": [
+    256,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 106939,
+   "sha256": "ad75170b63e81cf6e222f164f1cfec27feb82e19a2b2779c1973956c94bd3b46"
+  },
+  {
+   "char": "kimi",
+   "source_id": 175,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/kimi/walk_left_05.png",
+   "cell": [
+    1530,
+    771,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    156,
+    3,
+    412,
+    375
+   ],
+   "sprite_size": [
+    256,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 108581,
+   "sha256": "4bf5a2ad88cdf26937b19125118e1b4cf3694677f0763d7354a05fd48a6fb05b"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/deepseek/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    315,
+    383
+   ],
+   "sprite_bbox_in_cell": [
+    85,
+    7,
+    315,
+    378
+   ],
+   "sprite_size": [
+    230,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 113854,
+   "sha256": "2c229aac919745998cf0c82ff95d762670a45acbf5b7686f0c42deefc7db09a9"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/deepseek/walk_down_02.png",
+   "cell": [
+    315,
+    0,
+    730,
+    383
+   ],
+   "sprite_bbox_in_cell": [
+    185,
+    7,
+    415,
+    382
+   ],
+   "sprite_size": [
+    230,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 116741,
+   "sha256": "e953df0f46ba4401e3ee6bbe7893bbd1d69a06f3a77ac70bc2e3927ac434c630"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/deepseek/walk_down_03.png",
+   "cell": [
+    730,
+    0,
+    1132,
+    383
+   ],
+   "sprite_bbox_in_cell": [
+    171,
+    6,
+    402,
+    380
+   ],
+   "sprite_size": [
+    231,
+    374
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 122455,
+   "sha256": "743fb1dc0dbe11d1d32955fe0888c2fe29f04cc7bf7765ab1c223595fc3f25c3"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/deepseek/walk_down_04.png",
+   "cell": [
+    1132,
+    0,
+    1546,
+    383
+   ],
+   "sprite_bbox_in_cell": [
+    184,
+    7,
+    414,
+    383
+   ],
+   "sprite_size": [
+    230,
+    376
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 118521,
+   "sha256": "f3d340b29fbf435f89326963b9b606e2546c97c8cbfe463583a56af44073aa6d"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/deepseek/walk_down_05.png",
+   "cell": [
+    1546,
+    0,
+    2048,
+    383
+   ],
+   "sprite_bbox_in_cell": [
+    170,
+    7,
+    404,
+    383
+   ],
+   "sprite_size": [
+    234,
+    376
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 122278,
+   "sha256": "36889219b785aa49e56d0d36792e9c5609152b7821c7b8d082d200344b7c199f"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/deepseek/walk_up_01.png",
+   "cell": [
+    0,
+    383,
+    316,
+    765
+   ],
+   "sprite_bbox_in_cell": [
+    89,
+    9,
+    316,
+    377
+   ],
+   "sprite_size": [
+    227,
+    368
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 88269,
+   "sha256": "0ff360187896248283148336dab77e4967ece97bfc4054eb0f1c5d5f57b3ea4a"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/deepseek/walk_up_02.png",
+   "cell": [
+    316,
+    383,
+    730,
+    765
+   ],
+   "sprite_bbox_in_cell": [
+    188,
+    8,
+    414,
+    381
+   ],
+   "sprite_size": [
+    226,
+    373
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 86875,
+   "sha256": "1a58e9206cf26147a1d3c386c60006987d5820ec5fc13e1744c3b22c57d12df3"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/deepseek/walk_up_03.png",
+   "cell": [
+    730,
+    383,
+    1132,
+    765
+   ],
+   "sprite_bbox_in_cell": [
+    188,
+    11,
+    402,
+    382
+   ],
+   "sprite_size": [
+    214,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 89246,
+   "sha256": "2d727b7ef931b3c9f95598704c3b9751c11dc87055e92ed21e2949810b3e59c2"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/deepseek/walk_up_04.png",
+   "cell": [
+    1132,
+    383,
+    1535,
+    765
+   ],
+   "sprite_bbox_in_cell": [
+    190,
+    9,
+    403,
+    380
+   ],
+   "sprite_size": [
+    213,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 88213,
+   "sha256": "cdb83f255abebd3117ed486f4d258a734a74210cb1ea99cf9328e4813f0ea03f"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/deepseek/walk_up_05.png",
+   "cell": [
+    1535,
+    383,
+    2048,
+    765
+   ],
+   "sprite_bbox_in_cell": [
+    205,
+    10,
+    449,
+    381
+   ],
+   "sprite_size": [
+    244,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105414,
+   "sha256": "a226a8e1ea9f4f8f3627d942e6e1cd4102880749b80d05ece6689f9ffef4528a"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/deepseek/walk_left_01.png",
+   "cell": [
+    0,
+    765,
+    314,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    106,
+    13,
+    314,
+    383
+   ],
+   "sprite_size": [
+    208,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 90959,
+   "sha256": "60502b23562143c72e6273cd64afcfb605f154f4a1793dacac16e4d9f8623d08"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/deepseek/walk_left_02.png",
+   "cell": [
+    314,
+    765,
+    712,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    184,
+    13,
+    398,
+    382
+   ],
+   "sprite_size": [
+    214,
+    369
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94615,
+   "sha256": "cb0a2e5b4cabc4eb409b6dbd9b17adbc5c19f955db73b67b929fc5e77f11c160"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/deepseek/walk_left_03.png",
+   "cell": [
+    712,
+    765,
+    1112,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    186,
+    15,
+    400,
+    385
+   ],
+   "sprite_size": [
+    214,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 95197,
+   "sha256": "2c60d4a506550c856daf41c3021225aff786af4a3eca845e899b54b287d4d010"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "left",
+   "index": 4,
+   "file": "chars/deepseek/walk_left_04.png",
+   "cell": [
+    1112,
+    765,
+    1524,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    181,
+    15,
+    412,
+    383
+   ],
+   "sprite_size": [
+    231,
+    368
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 106055,
+   "sha256": "e289237f856324f573f0634036ff1d07d7a08adda776423739e7adddb6e47cda"
+  },
+  {
+   "char": "deepseek",
+   "source_id": 176,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/deepseek/walk_left_05.png",
+   "cell": [
+    1524,
+    765,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    161,
+    13,
+    420,
+    382
+   ],
+   "sprite_size": [
+    259,
+    369
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 111323,
+   "sha256": "5a1ca047198891eb5610fe893148bd507d083eaa0682bee7564cd0d8066dd1ac"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/claude/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    258,
+    384
+   ],
+   "sprite_bbox_in_cell": [
+    36,
+    9,
+    258,
+    384
+   ],
+   "sprite_size": [
+    222,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 110298,
+   "sha256": "66bdd51f61a08152f3bc7a355a39565a7238a835de6af3bff49fb71e96423c83"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/claude/walk_down_02.png",
+   "cell": [
+    258,
+    0,
+    552,
+    384
+   ],
+   "sprite_bbox_in_cell": [
+    70,
+    9,
+    294,
+    384
+   ],
+   "sprite_size": [
+    224,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 110631,
+   "sha256": "20d3154cbe9d3067e1f6de55501d6c34ecf554125dc051827a4433e8c5076a1a"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/claude/walk_down_03.png",
+   "cell": [
+    552,
+    0,
+    837,
+    384
+   ],
+   "sprite_bbox_in_cell": [
+    58,
+    9,
+    285,
+    384
+   ],
+   "sprite_size": [
+    227,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 110572,
+   "sha256": "1a65185d513952e70a895be6310567bcc659f00c48851a677dbdfb1bffc4c718"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/claude/walk_down_04.png",
+   "cell": [
+    837,
+    0,
+    1122,
+    384
+   ],
+   "sprite_bbox_in_cell": [
+    89,
+    9,
+    285,
+    384
+   ],
+   "sprite_size": [
+    196,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 107439,
+   "sha256": "1679c18b576b9bd8912ce85e27d2e798ad2ba081c6e7f532c77d17389b10e3f9"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/claude/walk_down_05.png",
+   "cell": [
+    1122,
+    0,
+    1412,
+    384
+   ],
+   "sprite_bbox_in_cell": [
+    96,
+    9,
+    290,
+    384
+   ],
+   "sprite_size": [
+    194,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 107811,
+   "sha256": "d89367792366bb7eca791df3bb247c8e4998db82c6a1c6cd130fa70fe1cab5a2"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "down",
+   "index": 6,
+   "file": "chars/claude/walk_down_06.png",
+   "cell": [
+    1412,
+    0,
+    1718,
+    384
+   ],
+   "sprite_bbox_in_cell": [
+    78,
+    9,
+    306,
+    384
+   ],
+   "sprite_size": [
+    228,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 110923,
+   "sha256": "f29803198402fcee9e3a44ef4ea4f33dd78efe2b273abc161d175e2fdd27c537"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "down",
+   "index": 7,
+   "file": "chars/claude/walk_down_07.png",
+   "cell": [
+    1718,
+    0,
+    2048,
+    384
+   ],
+   "sprite_bbox_in_cell": [
+    68,
+    9,
+    295,
+    384
+   ],
+   "sprite_size": [
+    227,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 111323,
+   "sha256": "f41fa19809950e9ae490f0eb9846431125f3e84f885795253932395aa1d7478d"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/claude/walk_up_01.png",
+   "cell": [
+    0,
+    384,
+    242,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    45,
+    14,
+    241,
+    386
+   ],
+   "sprite_size": [
+    196,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 75782,
+   "sha256": "8faa0da49657457a59937f8d4d93c2d7619da0408cdfee23ef7b118d51a6d519"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/claude/walk_up_02.png",
+   "cell": [
+    242,
+    384,
+    535,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    102,
+    14,
+    293,
+    386
+   ],
+   "sprite_size": [
+    191,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 76187,
+   "sha256": "e07c043fbcad86302ed921b7f5ea65f4678780e957ffa290d4c399a4164d7e5e"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/claude/walk_up_03.png",
+   "cell": [
+    535,
+    384,
+    834,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    107,
+    14,
+    299,
+    385
+   ],
+   "sprite_size": [
+    192,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 76777,
+   "sha256": "514738245401fa1261de5f4e9fe23deeb3aae1689ff3899c4ee5b73a8b9b0c1b"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/claude/walk_up_04.png",
+   "cell": [
+    834,
+    384,
+    1116,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    96,
+    14,
+    282,
+    386
+   ],
+   "sprite_size": [
+    186,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 75817,
+   "sha256": "f5db278c825cc09d507ee8f9331c6486c5b32302c4d6485e1c9c72fb9ca88d46"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/claude/walk_up_05.png",
+   "cell": [
+    1116,
+    384,
+    1410,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    109,
+    16,
+    294,
+    384
+   ],
+   "sprite_size": [
+    185,
+    368
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 104820,
+   "sha256": "ac3db3465a0ed4605c4971459d389dadf30e490d24c3a283f08640676db07cd2"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "up",
+   "index": 6,
+   "file": "chars/claude/walk_up_06.png",
+   "cell": [
+    1410,
+    384,
+    1693,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    80,
+    14,
+    283,
+    378
+   ],
+   "sprite_size": [
+    203,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94914,
+   "sha256": "912bc5a000bb232ce2c1af12c15e7f703ff64eb480f2ed01fff6c1de1b789e90"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "up",
+   "index": 7,
+   "file": "chars/claude/walk_up_07.png",
+   "cell": [
+    1693,
+    384,
+    2048,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    89,
+    14,
+    296,
+    379
+   ],
+   "sprite_size": [
+    207,
+    365
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94718,
+   "sha256": "08f1da572bf9d74973689c9b3b3f0464721866be25ab27ec3f555de89cdec974"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/claude/walk_left_01.png",
+   "cell": [
+    0,
+    770,
+    263,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    54,
+    10,
+    262,
+    374
+   ],
+   "sprite_size": [
+    208,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 95558,
+   "sha256": "0e1c61543859fa8e3b01151e8f9262d51ec2b45da7524ca0b51f1e5c1d1783c7"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/claude/walk_left_02.png",
+   "cell": [
+    263,
+    770,
+    556,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    85,
+    10,
+    293,
+    374
+   ],
+   "sprite_size": [
+    208,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 95497,
+   "sha256": "294a143a3c631adc8ec072f54e57ca78bf00a54fad9e7f44d63da0bdae17835f"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/claude/walk_left_03.png",
+   "cell": [
+    556,
+    770,
+    820,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    57,
+    10,
+    264,
+    374
+   ],
+   "sprite_size": [
+    207,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 95140,
+   "sha256": "d76333c720a872e0864eb01339c91c228f1c5d001ba96423807fead080bf9d91"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "left",
+   "index": 4,
+   "file": "chars/claude/walk_left_04.png",
+   "cell": [
+    820,
+    770,
+    1118,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    86,
+    10,
+    298,
+    374
+   ],
+   "sprite_size": [
+    212,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 96040,
+   "sha256": "73d5c2ceed4f9bd5ae30cfb5ae459b6dc359670108b96f40dccffb632d015aa5"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/claude/walk_left_05.png",
+   "cell": [
+    1118,
+    770,
+    1409,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    81,
+    10,
+    291,
+    374
+   ],
+   "sprite_size": [
+    210,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94721,
+   "sha256": "60617b5624e5c111a9922a1a4c285116d391f8022990d83a92453de3bdbc5be8"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "left",
+   "index": 6,
+   "file": "chars/claude/walk_left_06.png",
+   "cell": [
+    1409,
+    770,
+    1697,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    82,
+    10,
+    288,
+    374
+   ],
+   "sprite_size": [
+    206,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94667,
+   "sha256": "3125e1256a0804b8467a58bb835a9156b7da9d79d004d2327cfb118400941302"
+  },
+  {
+   "char": "claude",
+   "source_id": 177,
+   "direction": "left",
+   "index": 7,
+   "file": "chars/claude/walk_left_07.png",
+   "cell": [
+    1697,
+    770,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    87,
+    10,
+    293,
+    374
+   ],
+   "sprite_size": [
+    206,
+    364
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94683,
+   "sha256": "5b247efd91c680b7dd1d7268eb1a865bc15027029503ae3850fc5198085e338b"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/doubao/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    317,
+    337
+   ],
+   "sprite_bbox_in_cell": [
+    82,
+    8,
+    317,
+    337
+   ],
+   "sprite_size": [
+    235,
+    329
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105970,
+   "sha256": "6cf42e35c4a48271e638fefef31f243b62196269e3c0ec31558404f91572899b"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/doubao/walk_down_02.png",
+   "cell": [
+    317,
+    0,
+    606,
+    337
+   ],
+   "sprite_bbox_in_cell": [
+    78,
+    12,
+    289,
+    336
+   ],
+   "sprite_size": [
+    211,
+    324
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 99602,
+   "sha256": "bb16ded4f1f88e8c69e5f0fc17195abb50aa3e2a79e03629a5596547ea06afd5"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/doubao/walk_down_03.png",
+   "cell": [
+    606,
+    0,
+    842,
+    337
+   ],
+   "sprite_bbox_in_cell": [
+    24,
+    12,
+    236,
+    336
+   ],
+   "sprite_size": [
+    212,
+    324
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 100309,
+   "sha256": "c45b4bee97081c21c7127ea1b11a2890b538c5f3e7e9e5231d28a4c7ac69e198"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/doubao/walk_down_04.png",
+   "cell": [
+    842,
+    0,
+    1141,
+    337
+   ],
+   "sprite_bbox_in_cell": [
+    63,
+    8,
+    299,
+    337
+   ],
+   "sprite_size": [
+    236,
+    329
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105026,
+   "sha256": "f387dae35f42a1b8b060a9068706aa5ce9331eac071577ba8372721f53656023"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/doubao/walk_down_05.png",
+   "cell": [
+    1141,
+    0,
+    1418,
+    337
+   ],
+   "sprite_bbox_in_cell": [
+    65,
+    12,
+    277,
+    335
+   ],
+   "sprite_size": [
+    212,
+    323
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 98563,
+   "sha256": "4abe4bd6a00a50a4fd6ead1de4c6befa70c219185aa7ea8d46f5d80cba58264b"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "down",
+   "index": 6,
+   "file": "chars/doubao/walk_down_06.png",
+   "cell": [
+    1418,
+    0,
+    1652,
+    337
+   ],
+   "sprite_bbox_in_cell": [
+    20,
+    12,
+    234,
+    334
+   ],
+   "sprite_size": [
+    214,
+    322
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 103275,
+   "sha256": "adb015185d30a4a7c6e357fa3297b603dcd1317c21a44758706910618f8cdc51"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "down",
+   "index": 7,
+   "file": "chars/doubao/walk_down_07.png",
+   "cell": [
+    1652,
+    0,
+    2048,
+    337
+   ],
+   "sprite_bbox_in_cell": [
+    78,
+    8,
+    303,
+    336
+   ],
+   "sprite_size": [
+    225,
+    328
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105571,
+   "sha256": "fe912adcd707d16c2ee516bbcb9198591541f6849bab2ad5d4d5162542612f01"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/doubao/walk_up_01.png",
+   "cell": [
+    0,
+    337,
+    325,
+    569
+   ],
+   "sprite_bbox_in_cell": [
+    86,
+    5,
+    325,
+    232
+   ],
+   "sprite_size": [
+    239,
+    227
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 62498,
+   "sha256": "14737e2d31d7d0ae288783ce7271f2a8f527d3ff9e433a2e4dde146b966c4f4f"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/doubao/walk_up_02.png",
+   "cell": [
+    325,
+    337,
+    735,
+    569
+   ],
+   "sprite_bbox_in_cell": [
+    186,
+    2,
+    410,
+    232
+   ],
+   "sprite_size": [
+    224,
+    230
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 60884,
+   "sha256": "cb93e0fd30018bacdd7e7c8a3ad9ea1d5188702caf2a3ccfaab7d3746cdbad5e"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/doubao/walk_up_03.png",
+   "cell": [
+    735,
+    337,
+    1133,
+    569
+   ],
+   "sprite_bbox_in_cell": [
+    179,
+    1,
+    398,
+    232
+   ],
+   "sprite_size": [
+    219,
+    231
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 59147,
+   "sha256": "e9ce18f5cf5ec946cd06b538f408d93d72e74595e7bce01643ed6ed72aaa4ae1"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/doubao/walk_up_04.png",
+   "cell": [
+    1133,
+    337,
+    1544,
+    569
+   ],
+   "sprite_bbox_in_cell": [
+    190,
+    3,
+    410,
+    231
+   ],
+   "sprite_size": [
+    220,
+    228
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 63082,
+   "sha256": "f83361f2f249ba9859dbcbee890370aa24a8ad70c37e78b4bf138ac0db3af08d"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/doubao/walk_up_05.png",
+   "cell": [
+    1544,
+    337,
+    2048,
+    569
+   ],
+   "sprite_bbox_in_cell": [
+    173,
+    5,
+    416,
+    228
+   ],
+   "sprite_size": [
+    243,
+    223
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 77109,
+   "sha256": "e481ca43b26c1869fcdd6984c57b482cb6cc7867d9826289d1e17dd0a2bb0a1d"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/doubao/walk_left_01.png",
+   "cell": [
+    0,
+    569,
+    313,
+    807
+   ],
+   "sprite_bbox_in_cell": [
+    124,
+    1,
+    313,
+    238
+   ],
+   "sprite_size": [
+    189,
+    237
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 63251,
+   "sha256": "dbd9fe28a61582a7e41a03d36c5a132153b29ce3e248387f87b82e8e1805c68a"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/doubao/walk_left_02.png",
+   "cell": [
+    313,
+    569,
+    741,
+    807
+   ],
+   "sprite_bbox_in_cell": [
+    215,
+    2,
+    428,
+    238
+   ],
+   "sprite_size": [
+    213,
+    236
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 64215,
+   "sha256": "5d9df67b1e428a07ffd0f77d7e2923789798ec305a5ba2c3711cf6f78e542cc6"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/doubao/walk_left_03.png",
+   "cell": [
+    741,
+    569,
+    1122,
+    807
+   ],
+   "sprite_bbox_in_cell": [
+    194,
+    0,
+    381,
+    238
+   ],
+   "sprite_size": [
+    187,
+    238
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 62750,
+   "sha256": "897c093246880d0cb25400035f8397e55a5f85c414e76fadce9d3a584da79670"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "left",
+   "index": 4,
+   "file": "chars/doubao/walk_left_04.png",
+   "cell": [
+    1122,
+    569,
+    1534,
+    807
+   ],
+   "sprite_bbox_in_cell": [
+    226,
+    0,
+    412,
+    238
+   ],
+   "sprite_size": [
+    186,
+    238
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 61526,
+   "sha256": "b5151347b0695ed7b6baaf39c12633ab8fb764ec9848b89704529a5c1010f8ed"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/doubao/walk_left_05.png",
+   "cell": [
+    1534,
+    569,
+    2048,
+    807
+   ],
+   "sprite_bbox_in_cell": [
+    213,
+    0,
+    399,
+    238
+   ],
+   "sprite_size": [
+    186,
+    238
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 61520,
+   "sha256": "822485a1e4cb421d7d3385a76c132491bd12da328e4190c4d4660acb4b802726"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "right",
+   "index": 1,
+   "file": "chars/doubao/walk_right_01.png",
+   "cell": [
+    0,
+    807,
+    314,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    116,
+    0,
+    314,
+    335
+   ],
+   "sprite_size": [
+    198,
+    335
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 89846,
+   "sha256": "df56c5532ef60f1e4b26758d03d9859f5f404df20b0c45762e4ba28c54bf7aa5"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "right",
+   "index": 2,
+   "file": "chars/doubao/walk_right_02.png",
+   "cell": [
+    314,
+    807,
+    723,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    211,
+    0,
+    409,
+    335
+   ],
+   "sprite_size": [
+    198,
+    335
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 90365,
+   "sha256": "1eb116cc2e1ec609511bb4f91e2b34e42451ce1ad5676c0a6260a69c04df596d"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "right",
+   "index": 3,
+   "file": "chars/doubao/walk_right_03.png",
+   "cell": [
+    723,
+    807,
+    1106,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    195,
+    1,
+    381,
+    335
+   ],
+   "sprite_size": [
+    186,
+    334
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 87940,
+   "sha256": "3fcb412aadbf704ca942a300a71baf6941bb38168615f0615c799f7facd3f6ba"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "right",
+   "index": 4,
+   "file": "chars/doubao/walk_right_04.png",
+   "cell": [
+    1106,
+    807,
+    1519,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    228,
+    1,
+    413,
+    335
+   ],
+   "sprite_size": [
+    185,
+    334
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 87757,
+   "sha256": "12532385bbe3144503827aa534b0d8b416500a748b8866790259c02318d05019"
+  },
+  {
+   "char": "doubao",
+   "source_id": 178,
+   "direction": "right",
+   "index": 5,
+   "file": "chars/doubao/walk_right_05.png",
+   "cell": [
+    1519,
+    807,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    223,
+    1,
+    408,
+    335
+   ],
+   "sprite_size": [
+    185,
+    334
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 87755,
+   "sha256": "31d003cc33f338f1a3b706531ad735a226368f635143a02445f0ad4022b0c56c"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/gpt/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    234,
+    351
+   ],
+   "sprite_bbox_in_cell": [
+    43,
+    6,
+    234,
+    351
+   ],
+   "sprite_size": [
+    191,
+    345
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 103320,
+   "sha256": "39e5746fefe10240a00d9bed75b8dffc351e649f4545bb1c7b30d1b2d917faf8"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/gpt/walk_down_02.png",
+   "cell": [
+    234,
+    0,
+    529,
+    351
+   ],
+   "sprite_bbox_in_cell": [
+    104,
+    6,
+    295,
+    351
+   ],
+   "sprite_size": [
+    191,
+    345
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 103917,
+   "sha256": "fd78c382d2d061fa737e95463e7cd1d504ff0209130db1ccc9f9e2ec557c62d2"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/gpt/walk_down_03.png",
+   "cell": [
+    529,
+    0,
+    816,
+    351
+   ],
+   "sprite_bbox_in_cell": [
+    96,
+    6,
+    287,
+    351
+   ],
+   "sprite_size": [
+    191,
+    345
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 103223,
+   "sha256": "a61e9826c4c228883867d0142a4cd6c157cee27d55bc82d0e937cdd3b2c57721"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/gpt/walk_down_04.png",
+   "cell": [
+    816,
+    0,
+    1111,
+    351
+   ],
+   "sprite_bbox_in_cell": [
+    104,
+    6,
+    295,
+    351
+   ],
+   "sprite_size": [
+    191,
+    345
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 103296,
+   "sha256": "c32c72d70a30c122619ba54b200b0bfdbffc805433877820dc18524e23f9aec7"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/gpt/walk_down_05.png",
+   "cell": [
+    1111,
+    0,
+    1420,
+    351
+   ],
+   "sprite_bbox_in_cell": [
+    121,
+    6,
+    309,
+    351
+   ],
+   "sprite_size": [
+    188,
+    345
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 103841,
+   "sha256": "a09ac01c78ffc048ef8ecb93afd3e5e4c5aad69393c05f597f27e633e275c4f0"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "down",
+   "index": 6,
+   "file": "chars/gpt/walk_down_06.png",
+   "cell": [
+    1420,
+    0,
+    1718,
+    351
+   ],
+   "sprite_bbox_in_cell": [
+    109,
+    6,
+    298,
+    351
+   ],
+   "sprite_size": [
+    189,
+    345
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 106233,
+   "sha256": "8fe9ce3ad8ebfd3c9e5ede41ca9b00b32e1ea38ace96916274838a9ecd999bd9"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "down",
+   "index": 7,
+   "file": "chars/gpt/walk_down_07.png",
+   "cell": [
+    1718,
+    0,
+    2048,
+    351
+   ],
+   "sprite_bbox_in_cell": [
+    104,
+    6,
+    295,
+    351
+   ],
+   "sprite_size": [
+    191,
+    345
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 107269,
+   "sha256": "2f8fa8b3985b5f9fcea9aa83d7982fb65dc849a8372057548ebbeae647f527dd"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/gpt/walk_up_01.png",
+   "cell": [
+    0,
+    351,
+    234,
+    573
+   ],
+   "sprite_bbox_in_cell": [
+    47,
+    0,
+    234,
+    222
+   ],
+   "sprite_size": [
+    187,
+    222
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 59140,
+   "sha256": "337cb06a31e1e319d115e6637c2ca31c2a5342bc534bec5212d1f5721cbbda6f"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/gpt/walk_up_02.png",
+   "cell": [
+    234,
+    351,
+    526,
+    573
+   ],
+   "sprite_bbox_in_cell": [
+    106,
+    1,
+    292,
+    222
+   ],
+   "sprite_size": [
+    186,
+    221
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 60566,
+   "sha256": "32926a253585df9497d15deac09af2b484bb3cb4915d7e929df59e482c73d60c"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/gpt/walk_up_03.png",
+   "cell": [
+    526,
+    351,
+    813,
+    573
+   ],
+   "sprite_bbox_in_cell": [
+    102,
+    1,
+    287,
+    222
+   ],
+   "sprite_size": [
+    185,
+    221
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 59253,
+   "sha256": "87037ae5962a7df8636ceda5fcd363ffbb04ff0ee12299850f0e3fcc77ab100f"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/gpt/walk_up_04.png",
+   "cell": [
+    813,
+    351,
+    1119,
+    820
+   ],
+   "sprite_bbox_in_cell": [
+    83,
+    4,
+    306,
+    469
+   ],
+   "sprite_size": [
+    168,
+    350
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 73972,
+   "sha256": "3fc94b73d614758bdd0b7b4d18718c4fdf23cc5c0a10923cd961046c0f7dc009",
+   "note": "oversized source sprite scaled to h=350 (row median)"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/gpt/walk_up_05.png",
+   "cell": [
+    1119,
+    351,
+    1406,
+    573
+   ],
+   "sprite_bbox_in_cell": [
+    103,
+    2,
+    287,
+    222
+   ],
+   "sprite_size": [
+    184,
+    220
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 61575,
+   "sha256": "d3e70e4d3fad443a232552774b57f36d102880f5bd4e6860e97656f7aaceec84"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "up",
+   "index": 6,
+   "file": "chars/gpt/walk_up_06.png",
+   "cell": [
+    1406,
+    351,
+    1707,
+    573
+   ],
+   "sprite_bbox_in_cell": [
+    115,
+    3,
+    301,
+    222
+   ],
+   "sprite_size": [
+    186,
+    219
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 64155,
+   "sha256": "d8fefe447a78ce86106c35d9c9111d7a2aff1b4f7ff4e16f9fbe6abdf47d068b"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "up",
+   "index": 7,
+   "file": "chars/gpt/walk_up_07.png",
+   "cell": [
+    1707,
+    351,
+    2048,
+    573
+   ],
+   "sprite_bbox_in_cell": [
+    112,
+    3,
+    301,
+    222
+   ],
+   "sprite_size": [
+    189,
+    219
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 64165,
+   "sha256": "bbd16a233dfc7b788de9f2fb24b777bbcdb627a61262adfd8b00aa12ebefbb53"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/gpt/walk_left_01.png",
+   "cell": [
+    0,
+    573,
+    235,
+    805
+   ],
+   "sprite_bbox_in_cell": [
+    74,
+    0,
+    235,
+    232
+   ],
+   "sprite_size": [
+    161,
+    232
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 64224,
+   "sha256": "85b1bab627e0eb85f459e57f2134491062b6d8052777d2f4491a49c59a81ed1e"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/gpt/walk_left_02.png",
+   "cell": [
+    235,
+    573,
+    527,
+    805
+   ],
+   "sprite_bbox_in_cell": [
+    131,
+    0,
+    292,
+    232
+   ],
+   "sprite_size": [
+    161,
+    232
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 63975,
+   "sha256": "1fb98f9d3931c79072c2983fd1347a4faa2ca9633a28c330efd936342cc3a590"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/gpt/walk_left_03.png",
+   "cell": [
+    527,
+    573,
+    824,
+    805
+   ],
+   "sprite_bbox_in_cell": [
+    122,
+    0,
+    297,
+    232
+   ],
+   "sprite_size": [
+    175,
+    232
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 57472,
+   "sha256": "4780f823f589255f4076c6c07023aab33660faa67d7ebbf62d8c37f3449bc872"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/gpt/walk_left_05.png",
+   "cell": [
+    1128,
+    573,
+    1409,
+    805
+   ],
+   "sprite_bbox_in_cell": [
+    92,
+    0,
+    281,
+    232
+   ],
+   "sprite_size": [
+    189,
+    232
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 52328,
+   "sha256": "83c4d1950c493c01c31f4a79d51980efb113db1a2168374184aad58d0a865560"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "left",
+   "index": 6,
+   "file": "chars/gpt/walk_left_06.png",
+   "cell": [
+    1409,
+    573,
+    1699,
+    805
+   ],
+   "sprite_bbox_in_cell": [
+    114,
+    0,
+    290,
+    229
+   ],
+   "sprite_size": [
+    176,
+    229
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 54469,
+   "sha256": "0bc310f08f8eb6712add8a375fbfbef5be2287b26537e7e0687a6cbc59b64be7"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "left",
+   "index": 7,
+   "file": "chars/gpt/walk_left_07.png",
+   "cell": [
+    1699,
+    573,
+    2048,
+    805
+   ],
+   "sprite_bbox_in_cell": [
+    118,
+    0,
+    296,
+    230
+   ],
+   "sprite_size": [
+    178,
+    230
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 54132,
+   "sha256": "d095fc605a097306c68792417f039788c690ee851f79cd7db0044217e9fa607c"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "right",
+   "index": 1,
+   "file": "chars/gpt/walk_right_01.png",
+   "cell": [
+    0,
+    805,
+    232,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    42,
+    9,
+    232,
+    340
+   ],
+   "sprite_size": [
+    190,
+    331
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 92762,
+   "sha256": "67436f334dce8eae0bdff1102ebb74954da5efb5e5c184420d95e001b80b3def"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "right",
+   "index": 2,
+   "file": "chars/gpt/walk_right_02.png",
+   "cell": [
+    232,
+    805,
+    525,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    94,
+    3,
+    293,
+    336
+   ],
+   "sprite_size": [
+    199,
+    333
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 98230,
+   "sha256": "883ad296373ea78ba5233113d235b23bbc4e18092a5c47e7ef21974903b76374"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "right",
+   "index": 3,
+   "file": "chars/gpt/walk_right_03.png",
+   "cell": [
+    525,
+    805,
+    812,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    87,
+    1,
+    287,
+    336
+   ],
+   "sprite_size": [
+    200,
+    335
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 98366,
+   "sha256": "7749f9534e11bb44aa9ee5e05719269d84e6c867142cc07222e3956a35462a21"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "right",
+   "index": 4,
+   "file": "chars/gpt/walk_right_04.png",
+   "cell": [
+    812,
+    805,
+    1099,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    87,
+    2,
+    287,
+    336
+   ],
+   "sprite_size": [
+    200,
+    334
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 98537,
+   "sha256": "3ba5fea05332b0967c035e5defd72f1a96f10d58b717e66cd725b88bece91a7c"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "right",
+   "index": 5,
+   "file": "chars/gpt/walk_right_05.png",
+   "cell": [
+    1099,
+    805,
+    1406,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    107,
+    0,
+    307,
+    336
+   ],
+   "sprite_size": [
+    200,
+    336
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 98576,
+   "sha256": "509ea3e4817037f3667aa7cfe73562c57a45e73a7c40a13cc69aa850ba03d88b"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "right",
+   "index": 6,
+   "file": "chars/gpt/walk_right_06.png",
+   "cell": [
+    1406,
+    805,
+    1703,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    96,
+    1,
+    297,
+    336
+   ],
+   "sprite_size": [
+    201,
+    335
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 99286,
+   "sha256": "c2fd6e74306b994f5fa28d772fb59ec74aeb1a340933ad3e966a5b9c09e0669c"
+  },
+  {
+   "char": "gpt",
+   "source_id": 179,
+   "direction": "right",
+   "index": 7,
+   "file": "chars/gpt/walk_right_07.png",
+   "cell": [
+    1703,
+    805,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    96,
+    1,
+    297,
+    336
+   ],
+   "sprite_size": [
+    201,
+    335
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 99147,
+   "sha256": "ddd1ae9bf47e15b97d7108489d11073d5c4a59e245ce68bb3a5bcabf26b96fee"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/trainer/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    333,
+    393
+   ],
+   "sprite_bbox_in_cell": [
+    98,
+    12,
+    333,
+    393
+   ],
+   "sprite_size": [
+    235,
+    381
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 127312,
+   "sha256": "b61ccf04f4c529d776c6809faa0c871a73852b6e3999f669fa2dcc5cde3f73be"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/trainer/walk_down_02.png",
+   "cell": [
+    333,
+    0,
+    643,
+    393
+   ],
+   "sprite_bbox_in_cell": [
+    75,
+    12,
+    310,
+    393
+   ],
+   "sprite_size": [
+    235,
+    381
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 127130,
+   "sha256": "1a337d80f7fe6877faa8c1861c42c82f11cf88bc439dfd9384365a9b9036fe13"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/trainer/walk_down_03.png",
+   "cell": [
+    643,
+    0,
+    932,
+    393
+   ],
+   "sprite_bbox_in_cell": [
+    53,
+    12,
+    289,
+    392
+   ],
+   "sprite_size": [
+    236,
+    380
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 129080,
+   "sha256": "908af982a4c6b2b3cf07901f019f21ff8903caf73c2cdadcb49673d62ea6204d"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/trainer/walk_down_04.png",
+   "cell": [
+    932,
+    0,
+    1276,
+    393
+   ],
+   "sprite_bbox_in_cell": [
+    100,
+    11,
+    343,
+    384
+   ],
+   "sprite_size": [
+    243,
+    373
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 125709,
+   "sha256": "b084cb07e314676c607f2cf6e84296930cca616afe336a72ce6d44d5c906bff9"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/trainer/walk_down_05.png",
+   "cell": [
+    1276,
+    0,
+    1601,
+    393
+   ],
+   "sprite_bbox_in_cell": [
+    100,
+    13,
+    325,
+    391
+   ],
+   "sprite_size": [
+    225,
+    378
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 126344,
+   "sha256": "caad46e966827cb7d3a922711d81623d477473b47f7f967be17c00c8a24f3bf6"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "down",
+   "index": 6,
+   "file": "chars/trainer/walk_down_06.png",
+   "cell": [
+    1601,
+    0,
+    2048,
+    393
+   ],
+   "sprite_bbox_in_cell": [
+    95,
+    12,
+    335,
+    392
+   ],
+   "sprite_size": [
+    240,
+    380
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 127911,
+   "sha256": "08c21b78016f436ae5424b61e2005ce0de7ba5b2eef1c254fb3016b5670904a2"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/trainer/walk_up_01.png",
+   "cell": [
+    0,
+    393,
+    334,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    120,
+    1,
+    334,
+    373
+   ],
+   "sprite_size": [
+    214,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 108640,
+   "sha256": "2fd1df5761124b8a6e97ea1429dfad8e252e9e88bd20d8a80f3cea42a81b2f09"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/trainer/walk_up_02.png",
+   "cell": [
+    334,
+    393,
+    759,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    193,
+    2,
+    425,
+    377
+   ],
+   "sprite_size": [
+    232,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 114026,
+   "sha256": "6670f365f5aeddb45ad2d10180089e80a4dd948111aee384e5548351e0063b82"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/trainer/walk_up_03.png",
+   "cell": [
+    759,
+    393,
+    1153,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    164,
+    1,
+    394,
+    376
+   ],
+   "sprite_size": [
+    230,
+    375
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 116516,
+   "sha256": "eeb69dc6658288d449d269b71832c561bde8afbf72cf6388934f6b864636e42f"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/trainer/walk_up_04.png",
+   "cell": [
+    1153,
+    393,
+    1549,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    182,
+    1,
+    396,
+    374
+   ],
+   "sprite_size": [
+    214,
+    373
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 102968,
+   "sha256": "0308c67b4c02fc40f9a3841763549c165a84af704a5a5d6c2254e93c7d2d09a7"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/trainer/walk_up_05.png",
+   "cell": [
+    1549,
+    393,
+    2048,
+    770
+   ],
+   "sprite_bbox_in_cell": [
+    172,
+    2,
+    389,
+    375
+   ],
+   "sprite_size": [
+    217,
+    373
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 110588,
+   "sha256": "85f4c64bed7d138dfba2c6b60ad06aca9bddd15b84cb6759be65426debd8fb72"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/trainer/walk_left_01.png",
+   "cell": [
+    0,
+    770,
+    341,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    127,
+    2,
+    341,
+    374
+   ],
+   "sprite_size": [
+    214,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 109375,
+   "sha256": "069b4ef3662a18d99dab7c63f210a2198948999a0076a91d02a78e8c709fdeb5"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/trainer/walk_left_02.png",
+   "cell": [
+    341,
+    770,
+    740,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    187,
+    2,
+    399,
+    373
+   ],
+   "sprite_size": [
+    212,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 111669,
+   "sha256": "8bf0b930213652065cac730bab258a4fb43ee92069ebfe7e93d894e9811627c8"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/trainer/walk_left_03.png",
+   "cell": [
+    740,
+    770,
+    1152,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    195,
+    2,
+    412,
+    378
+   ],
+   "sprite_size": [
+    217,
+    376
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 114047,
+   "sha256": "6410cbf2dd84bf58fb69cb8c0cb452dbc4db579130aa1974b771eb8427c238fa"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "left",
+   "index": 4,
+   "file": "chars/trainer/walk_left_04.png",
+   "cell": [
+    1152,
+    770,
+    1550,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    183,
+    1,
+    398,
+    374
+   ],
+   "sprite_size": [
+    215,
+    373
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 103593,
+   "sha256": "d516a0650a944ef98ea41c7bb4283aab862109c11bc332380675e116433a1e79"
+  },
+  {
+   "char": "trainer",
+   "source_id": 180,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/trainer/walk_left_05.png",
+   "cell": [
+    1550,
+    770,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    172,
+    2,
+    384,
+    373
+   ],
+   "sprite_size": [
+    212,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 111783,
+   "sha256": "808d4ff9e381d23d454f1b456e2235c9845df40f77c0852dcb42217515b72c95"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/gemini/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    254,
+    378
+   ],
+   "sprite_bbox_in_cell": [
+    28,
+    6,
+    254,
+    373
+   ],
+   "sprite_size": [
+    226,
+    367
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 107212,
+   "sha256": "694dd1e28a056724301d55d2fa2bbc2f0d74675585b41031733d8663571fdbeb"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/gemini/walk_down_02.png",
+   "cell": [
+    254,
+    0,
+    548,
+    378
+   ],
+   "sprite_bbox_in_cell": [
+    70,
+    6,
+    294,
+    372
+   ],
+   "sprite_size": [
+    224,
+    366
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 108309,
+   "sha256": "f9dc8c1e636f232a691ae4f278d66377b5f56307b68ea21e5467c6bf36fd07d3"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/gemini/walk_down_03.png",
+   "cell": [
+    548,
+    0,
+    841,
+    378
+   ],
+   "sprite_bbox_in_cell": [
+    70,
+    6,
+    293,
+    377
+   ],
+   "sprite_size": [
+    223,
+    371
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 109320,
+   "sha256": "77d63f5815d5cfda9c28993bba4537c9a6af37083f29b579de3e8056a2e829ca"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/gemini/walk_down_04.png",
+   "cell": [
+    841,
+    0,
+    1132,
+    378
+   ],
+   "sprite_bbox_in_cell": [
+    68,
+    6,
+    291,
+    378
+   ],
+   "sprite_size": [
+    223,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 108650,
+   "sha256": "0dcd9015b860a8b61b0b105c56d5ef2ba119394559d70bb75c5c20b89a07a8b8"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/gemini/walk_down_05.png",
+   "cell": [
+    1132,
+    0,
+    1427,
+    378
+   ],
+   "sprite_bbox_in_cell": [
+    77,
+    5,
+    295,
+    374
+   ],
+   "sprite_size": [
+    218,
+    369
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105649,
+   "sha256": "20b08525a47d592a4c27132bbe9beec6b0eb45cda556a5ea5f7f546b297a2a79"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "down",
+   "index": 6,
+   "file": "chars/gemini/walk_down_06.png",
+   "cell": [
+    1427,
+    0,
+    1720,
+    378
+   ],
+   "sprite_bbox_in_cell": [
+    70,
+    5,
+    293,
+    377
+   ],
+   "sprite_size": [
+    223,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 107522,
+   "sha256": "e64408dd11deda2d303256616527f9127afcaecbe820c807a925378fec2efbd0"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "down",
+   "index": 7,
+   "file": "chars/gemini/walk_down_07.png",
+   "cell": [
+    1720,
+    0,
+    2048,
+    378
+   ],
+   "sprite_bbox_in_cell": [
+    69,
+    6,
+    294,
+    375
+   ],
+   "sprite_size": [
+    225,
+    369
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 109000,
+   "sha256": "20d59861edb50b6b1bcbc4e5abc39153839e4e79af4ebce45770c0ee541c3a03"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/gemini/walk_up_01.png",
+   "cell": [
+    0,
+    378,
+    256,
+    760
+   ],
+   "sprite_bbox_in_cell": [
+    25,
+    12,
+    256,
+    382
+   ],
+   "sprite_size": [
+    231,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94886,
+   "sha256": "fedc58d8d5d70102883e8d329ff8e2fb18d534d086c0f12af233967b30f65049"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/gemini/walk_up_02.png",
+   "cell": [
+    256,
+    378,
+    550,
+    760
+   ],
+   "sprite_bbox_in_cell": [
+    64,
+    12,
+    294,
+    382
+   ],
+   "sprite_size": [
+    230,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 95042,
+   "sha256": "1202901a6a5aaf373847799c2c7d6d57d42a810ad574f74a18600aa42bbca267"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/gemini/walk_up_03.png",
+   "cell": [
+    550,
+    378,
+    844,
+    760
+   ],
+   "sprite_bbox_in_cell": [
+    64,
+    12,
+    294,
+    382
+   ],
+   "sprite_size": [
+    230,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94970,
+   "sha256": "07256ca081483892b2f8a2329ab965193299d91c6e26b6424cb7df13659b440a"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/gemini/walk_up_04.png",
+   "cell": [
+    844,
+    378,
+    1139,
+    760
+   ],
+   "sprite_bbox_in_cell": [
+    57,
+    12,
+    295,
+    382
+   ],
+   "sprite_size": [
+    238,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 95673,
+   "sha256": "eda13893b36407fb1b13c2a9ec1c64be511e26dac4e6587f3a79391c62d37dc6"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/gemini/walk_up_05.png",
+   "cell": [
+    1139,
+    378,
+    1436,
+    760
+   ],
+   "sprite_bbox_in_cell": [
+    55,
+    12,
+    297,
+    382
+   ],
+   "sprite_size": [
+    242,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 96685,
+   "sha256": "7419538088844d7e57e3f40d1912dd6763cc823d597b38859f9e042140cd0483"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "up",
+   "index": 6,
+   "file": "chars/gemini/walk_up_06.png",
+   "cell": [
+    1436,
+    378,
+    1729,
+    760
+   ],
+   "sprite_bbox_in_cell": [
+    51,
+    12,
+    293,
+    382
+   ],
+   "sprite_size": [
+    242,
+    370
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 98510,
+   "sha256": "b375d49db96f7184b1b167f97090c980d64f827137888d9e8e05e108c3b72159"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "up",
+   "index": 7,
+   "file": "chars/gemini/walk_up_07.png",
+   "cell": [
+    1729,
+    378,
+    2048,
+    760
+   ],
+   "sprite_bbox_in_cell": [
+    53,
+    12,
+    296,
+    381
+   ],
+   "sprite_size": [
+    243,
+    369
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 102537,
+   "sha256": "4b1aeb2a0439c4612aa47702fc94fb9724a46b7829a33fdc729344a7781ab269"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/gemini/walk_left_01.png",
+   "cell": [
+    0,
+    760,
+    227,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    49,
+    8,
+    227,
+    382
+   ],
+   "sprite_size": [
+    178,
+    374
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 86414,
+   "sha256": "f3a91bb351927d692783905a898bc0e19b6ff0adb55c09f10558818a2e6f13d4"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/gemini/walk_left_02.png",
+   "cell": [
+    227,
+    760,
+    521,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    115,
+    8,
+    294,
+    382
+   ],
+   "sprite_size": [
+    179,
+    374
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 86174,
+   "sha256": "159d49320a03379656d55d8c67dd6bff592c2fc8d38ab522dc69c3c68018b5c6"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/gemini/walk_left_03.png",
+   "cell": [
+    521,
+    760,
+    814,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    115,
+    8,
+    293,
+    382
+   ],
+   "sprite_size": [
+    178,
+    374
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 86706,
+   "sha256": "4b8443f7cf88d52fe6774fcf624f2ad9724a8da86312b0b42ffd3158067817ae"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "left",
+   "index": 4,
+   "file": "chars/gemini/walk_left_04.png",
+   "cell": [
+    814,
+    760,
+    1106,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    122,
+    12,
+    292,
+    384
+   ],
+   "sprite_size": [
+    170,
+    372
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 84406,
+   "sha256": "b20eabce8a69116dd9058c08ee1b889e367ec158741d007c4277e8664e59b621"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/gemini/walk_left_05.png",
+   "cell": [
+    1106,
+    760,
+    1406,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    123,
+    8,
+    300,
+    382
+   ],
+   "sprite_size": [
+    177,
+    374
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 89018,
+   "sha256": "01fbe74eff63aae73f181da4216b8b18701b09790378c4d9b4adf9c6905d0e2d"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "left",
+   "index": 6,
+   "file": "chars/gemini/walk_left_06.png",
+   "cell": [
+    1406,
+    760,
+    1700,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    116,
+    8,
+    293,
+    382
+   ],
+   "sprite_size": [
+    177,
+    374
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 88724,
+   "sha256": "45745924421215be390a9ce651147d3df0de14a14e3b2c334e054683a1447bd8"
+  },
+  {
+   "char": "gemini",
+   "source_id": 181,
+   "direction": "left",
+   "index": 7,
+   "file": "chars/gemini/walk_left_07.png",
+   "cell": [
+    1700,
+    760,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    119,
+    8,
+    297,
+    382
+   ],
+   "sprite_size": [
+    178,
+    374
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 88745,
+   "sha256": "7c2a692a5eb57c06325771a63ba63802c8b928f2916f1397e0af11c050fea992"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "down",
+   "index": 1,
+   "file": "chars/qianwen/walk_down_01.png",
+   "cell": [
+    0,
+    0,
+    306,
+    366
+   ],
+   "sprite_bbox_in_cell": [
+    80,
+    6,
+    306,
+    366
+   ],
+   "sprite_size": [
+    226,
+    360
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105789,
+   "sha256": "8904c879cc0421c7d23008a9abcc32c3a543dc90c282284ab9aae3ba5e5f8f69"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "down",
+   "index": 2,
+   "file": "chars/qianwen/walk_down_02.png",
+   "cell": [
+    306,
+    0,
+    723,
+    366
+   ],
+   "sprite_bbox_in_cell": [
+    190,
+    6,
+    417,
+    366
+   ],
+   "sprite_size": [
+    227,
+    360
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105504,
+   "sha256": "532df7acc90c2e5c163efd2195fbb988ee7fd46b13a1b77137f4ed94d3b3174f"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "down",
+   "index": 3,
+   "file": "chars/qianwen/walk_down_03.png",
+   "cell": [
+    723,
+    0,
+    1133,
+    366
+   ],
+   "sprite_bbox_in_cell": [
+    181,
+    6,
+    409,
+    366
+   ],
+   "sprite_size": [
+    228,
+    360
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105924,
+   "sha256": "e7b0cca4561117bbb6f15718f55be38d9c34a5602f234f145704947b4a6a99b6"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "down",
+   "index": 4,
+   "file": "chars/qianwen/walk_down_04.png",
+   "cell": [
+    1133,
+    0,
+    1555,
+    366
+   ],
+   "sprite_bbox_in_cell": [
+    195,
+    6,
+    422,
+    366
+   ],
+   "sprite_size": [
+    227,
+    360
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 105115,
+   "sha256": "62b61c37349e753b4a1278cb793daae5eb9874634a91e8b010402566d7076b31"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "down",
+   "index": 5,
+   "file": "chars/qianwen/walk_down_05.png",
+   "cell": [
+    1555,
+    0,
+    2048,
+    366
+   ],
+   "sprite_bbox_in_cell": [
+    179,
+    6,
+    405,
+    366
+   ],
+   "sprite_size": [
+    226,
+    360
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 106336,
+   "sha256": "ef0cf0b35493c089c1b528df37e1ffb54a0c9921edf0c378b436ffc8537f2793"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "up",
+   "index": 1,
+   "file": "chars/qianwen/walk_up_01.png",
+   "cell": [
+    0,
+    366,
+    283,
+    789
+   ],
+   "sprite_bbox_in_cell": [
+    112,
+    0,
+    283,
+    420
+   ],
+   "sprite_size": [
+    171,
+    420
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 99740,
+   "sha256": "cf204a4c8205fe7aa4229548e704bad3153f2e045d823423fcd864bf84822c3d"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "up",
+   "index": 2,
+   "file": "chars/qianwen/walk_up_02.png",
+   "cell": [
+    283,
+    366,
+    696,
+    789
+   ],
+   "sprite_bbox_in_cell": [
+    234,
+    0,
+    413,
+    422
+   ],
+   "sprite_size": [
+    179,
+    422
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 101272,
+   "sha256": "d79268596e528406f821675342d23afc8f4f0f784c856890aaf29985c5712b09"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "up",
+   "index": 3,
+   "file": "chars/qianwen/walk_up_03.png",
+   "cell": [
+    696,
+    366,
+    1112,
+    789
+   ],
+   "sprite_bbox_in_cell": [
+    244,
+    3,
+    416,
+    423
+   ],
+   "sprite_size": [
+    172,
+    420
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 92885,
+   "sha256": "e16b525a9a397472c1f09571dbbd0857ccfd2ca46bb79d8cb5a60f204c85ed8a"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "up",
+   "index": 4,
+   "file": "chars/qianwen/walk_up_04.png",
+   "cell": [
+    1112,
+    366,
+    1531,
+    789
+   ],
+   "sprite_bbox_in_cell": [
+    247,
+    0,
+    419,
+    423
+   ],
+   "sprite_size": [
+    172,
+    423
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 94642,
+   "sha256": "08f2f0fa6e5ac8c9a25efd6768f667fd12e2da7e12335c95b0e1e4ab4814aa3c"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "up",
+   "index": 5,
+   "file": "chars/qianwen/walk_up_05.png",
+   "cell": [
+    1531,
+    366,
+    2048,
+    789
+   ],
+   "sprite_bbox_in_cell": [
+    232,
+    3,
+    405,
+    423
+   ],
+   "sprite_size": [
+    173,
+    420
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 95955,
+   "sha256": "e00d04b69863cecaff3a8910c2b9c9e89668517baf5aef36d876ed22fc20974e"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "left",
+   "index": 1,
+   "file": "chars/qianwen/walk_left_01.png",
+   "cell": [
+    0,
+    789,
+    285,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    112,
+    1,
+    285,
+    360
+   ],
+   "sprite_size": [
+    173,
+    359
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 90666,
+   "sha256": "74739ecff7d39d05a0e110f8ceac282c3334efbb0ce63b25f508d60fb1460eb5"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "left",
+   "index": 2,
+   "file": "chars/qianwen/walk_left_02.png",
+   "cell": [
+    285,
+    789,
+    710,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    234,
+    1,
+    424,
+    358
+   ],
+   "sprite_size": [
+    190,
+    357
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 97696,
+   "sha256": "3ca266afd1815af0222eb74d7acb87fe86775630e5cbfba15a52ce3fd53f607f"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "left",
+   "index": 3,
+   "file": "chars/qianwen/walk_left_03.png",
+   "cell": [
+    710,
+    789,
+    1121,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    221,
+    1,
+    411,
+    358
+   ],
+   "sprite_size": [
+    190,
+    357
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 97513,
+   "sha256": "7cccd12dc7f4bd1ea12b76be1ad970acfaa4db91522e62d0e84f9e63e6e79372"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "left",
+   "index": 4,
+   "file": "chars/qianwen/walk_left_04.png",
+   "cell": [
+    1121,
+    789,
+    1544,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    233,
+    1,
+    423,
+    358
+   ],
+   "sprite_size": [
+    190,
+    357
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 97546,
+   "sha256": "6e41f7a304e9a0b687596948554e764a151b897245cca6949d30f9ef52beead2"
+  },
+  {
+   "char": "qianwen",
+   "source_id": 182,
+   "direction": "left",
+   "index": 5,
+   "file": "chars/qianwen/walk_left_05.png",
+   "cell": [
+    1544,
+    789,
+    2048,
+    1152
+   ],
+   "sprite_bbox_in_cell": [
+    216,
+    1,
+    406,
+    358
+   ],
+   "sprite_size": [
+    190,
+    357
+   ],
+   "canvas": [
+    512,
+    768
+   ],
+   "bytes": 97403,
+   "sha256": "ab85bdbbed705f2b26c97f127ffca4970d7fe8e2b1b84742519541af1712ddbd"
+  }
+ ],
+ "contact": {
+  "file": "contact_batch4.jpg",
+  "bytes": 882940,
+  "sha256": "03df9a991e528a77dabf4058059f5aa5e6b90df5a9499c50d8b7ad705965582e"
+ }
+}
