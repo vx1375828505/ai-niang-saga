@@ -1,0 +1,2168 @@
+{
+ "repo": "vx1375828505/ai-niang-saga",
+ "branch": "ai/muse/ai-niang-art-batch1",
+ "count": 144,
+ "note": "Drift-fix walk frames trainer/gpt/doubao/qianwen/kimi/deepseek, 24 each, 512x768 RGBA transparent PNG, feet at bottom edge, centered, no duplicate frames (144 unique sha256). Overwrites same paths. Identity locks per batch3; residual gait-phase notes in handoff message.",
+ "files": [
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_down_00.png",
+   "bytes": 469260,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "200a294689921209a0db936211e69642238b3b524a382bd00355778e66320950",
+   "git_blob_sha": "b89fd51f8a347834032e864599d84b2fdf601039",
+   "alpha_bbox": [
+    40,
+    30,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_down_01.png",
+   "bytes": 469993,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "2332a06aa9dce771786bcb275242bd30b4c717ef4326abbed32a97fdfe091751",
+   "git_blob_sha": "acc1dd31b5993e6096a4b22ac1680091abc3bccd",
+   "alpha_bbox": [
+    40,
+    41,
+    472,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_down_02.png",
+   "bytes": 464302,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "94f1b8921cd97b8097eb431a4e92ba98ebf2bb7297236b0931d95edfe556b6ff",
+   "git_blob_sha": "7bbad3cb86c3606cf680e470f54db7860349ac69",
+   "alpha_bbox": [
+    43,
+    30,
+    469,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_down_03.png",
+   "bytes": 467781,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "07facdfe7f31d8300be859d37289801a86f7d421662ba5d99369494e41ba525a",
+   "git_blob_sha": "c14dc44b28decfd34ec2501b6b3584833f20c243",
+   "alpha_bbox": [
+    42,
+    46,
+    470,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_down_04.png",
+   "bytes": 471281,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "0a55daf529b1072f362340d6990a9fe57b3dcfabd78ef8bda1df2da05e6182f0",
+   "git_blob_sha": "b05d4dabf8cbdf0e0605ab4b20fbd0a8701a0b45",
+   "alpha_bbox": [
+    41,
+    31,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_down_05.png",
+   "bytes": 471611,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "6390d86a36762c49e5d6d43c81187ad499f3f56087199644240671cba0b677df",
+   "git_blob_sha": "472176f5aed365bc532bba4fda621ddff478da1b",
+   "alpha_bbox": [
+    39,
+    28,
+    472,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_left_00.png",
+   "bytes": 407476,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "41a44f9bf74372500bb9d252829427728d4c46768902a8ad9d014d34172fbf5a",
+   "git_blob_sha": "639edb26d33416e62256f932833926abc6d9f9af",
+   "alpha_bbox": [
+    27,
+    34,
+    484,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_left_01.png",
+   "bytes": 400962,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "f92130d6e67d5587f9fae49dbeb66891d66e7caec8ebc7a3fc8d7fa9ad0e0a55",
+   "git_blob_sha": "6187a72a6331b093b8aa29e34b53c29330e607a8",
+   "alpha_bbox": [
+    42,
+    33,
+    469,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_left_02.png",
+   "bytes": 403426,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "5d8d8786d9a4075d60ff9a1353e5abf3ae4e4aff73a21aec3a35081b0fb79b40",
+   "git_blob_sha": "42fa19fc33600908ae87d743f2a942abc4397186",
+   "alpha_bbox": [
+    34,
+    34,
+    477,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_left_03.png",
+   "bytes": 382071,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "09380ad5f09d398c1ea95c1b81aa3e98fb461889012b559e6c730adcc8eb0fe6",
+   "git_blob_sha": "fe6f2565d127534f7e53de038c9a97dfe423bfe1",
+   "alpha_bbox": [
+    44,
+    28,
+    468,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_left_04.png",
+   "bytes": 405382,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "85c44f870126b7813d394cbb95ea6f735e40138bd8119372fcca3b8cc3738a57",
+   "git_blob_sha": "9a3e21e4d52cf578c5bf63d78a371173830f2075",
+   "alpha_bbox": [
+    32,
+    33,
+    479,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_left_05.png",
+   "bytes": 385365,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "11a48af623036352afd997da4fdb89d7ee1257ff3fa507bf6b9e45a02ff1ead6",
+   "git_blob_sha": "f3e17dca57cad6eb2517e60ab259b1fea7444ad2",
+   "alpha_bbox": [
+    40,
+    28,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_right_00.png",
+   "bytes": 421874,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "0ad46b4e6841496ec634ecabbd4c8d540f2daa39055e741fd3488c23076a3235",
+   "git_blob_sha": "246ecbba9f06d485ac27edc02ab062dd25924dfe",
+   "alpha_bbox": [
+    30,
+    33,
+    482,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_right_01.png",
+   "bytes": 409663,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "8828b2fab12802dcf67006118511fcab0712e76e0386b2471c65db4495d863e2",
+   "git_blob_sha": "5b64da70f01c8975e4442a79445d049d3da416d1",
+   "alpha_bbox": [
+    52,
+    28,
+    460,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_right_02.png",
+   "bytes": 415791,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "6cdba74cb2a2948e3a08e2d01d8fbfe77f59da91b4a496ceba6d7c41319b26b1",
+   "git_blob_sha": "b6e7b576b903c88ab109a0b19f9ea46ad31d7d38",
+   "alpha_bbox": [
+    34,
+    32,
+    478,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_right_03.png",
+   "bytes": 407746,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "d7733376ec821178296392c5bb0dc46acc3ac76ba12a5fc67724aa3d4fe65b33",
+   "git_blob_sha": "580312f7a1cb365c8d3f21159281ad5f39a7d3eb",
+   "alpha_bbox": [
+    50,
+    28,
+    461,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_right_04.png",
+   "bytes": 417830,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "37f5c9649402148bb7bdec3ef706169ba12ebc08869f4daf04175e3edd94ee8b",
+   "git_blob_sha": "b83ff6a432cde6924b019bcb316984df63df6efa",
+   "alpha_bbox": [
+    33,
+    32,
+    478,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_right_05.png",
+   "bytes": 419528,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "03c5c7eee3a5205777961fa3778c24befe6716d9819f98a0a63edf591becc82c",
+   "git_blob_sha": "00e43f2d76b0b8098a06aff21fb63b456b05ad04",
+   "alpha_bbox": [
+    30,
+    32,
+    482,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_up_00.png",
+   "bytes": 418282,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "036228e708384b6e6673284798331dc5ca854cf967df661207c5701f4e6f03de",
+   "git_blob_sha": "70cde596f91826a5f3137c48031634d1f9f40b0f",
+   "alpha_bbox": [
+    17,
+    33,
+    495,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_up_01.png",
+   "bytes": 403260,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "5335022e92532e5aaabe8836764435e615ddb235755e0a634b9690a1565260a1",
+   "git_blob_sha": "1873d12e04f4651096b545d91131328fc8d48df4",
+   "alpha_bbox": [
+    17,
+    33,
+    495,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_up_02.png",
+   "bytes": 418817,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "b43f2e67dbec1404f0d8c2cfbf8acbade130682eb380c0a20ec08bf728a79b27",
+   "git_blob_sha": "e518859504c468eda3d4f203eb1ee0ad037450e4",
+   "alpha_bbox": [
+    17,
+    40,
+    494,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_up_03.png",
+   "bytes": 419027,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "abefac1c22150ca1a369a362aeaa2f6cfc72dc69be483e685ce86c96e7307bc4",
+   "git_blob_sha": "c3eebcd7a9705e7bf53469ee5aa7b7cb21a0aaf8",
+   "alpha_bbox": [
+    16,
+    34,
+    496,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_up_04.png",
+   "bytes": 419542,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "cfc73e957b1f34fa4457f3fd9f7d1aa03f3b817b51419b303aa06443ca4a0161",
+   "git_blob_sha": "767d332310f16d4192cc4f589995c9fd188489a6",
+   "alpha_bbox": [
+    16,
+    34,
+    496,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/deepseek/walk_up_05.png",
+   "bytes": 412891,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "f20bf41e1392dc4f40ba51bad5ff0a8528c10c491013a1732505f8f4689c3333",
+   "git_blob_sha": "c04ae1a45279a812299a1b2a452ed951050d78fe",
+   "alpha_bbox": [
+    16,
+    32,
+    495,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_down_00.png",
+   "bytes": 416392,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "d7841878f751d5792535c913e4134e849e75ec468e65593eb74b1be1797d7f58",
+   "git_blob_sha": "127e63e6dd2adcb13b43ce2268e19d4f7e9ba36f",
+   "alpha_bbox": [
+    32,
+    29,
+    480,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_down_01.png",
+   "bytes": 404168,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "b5f2e25b7ee0c8c96fa0d06dc3747ec252761757b31df1a9bcc9ef058db0e790",
+   "git_blob_sha": "1c790d692285f039d9848b5b16de56d33aba3ee8",
+   "alpha_bbox": [
+    37,
+    32,
+    475,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_down_02.png",
+   "bytes": 406991,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "2846f125c29b089ee5ed39734e16ebc6ac5012dffa03f6f830732a62f4ec1376",
+   "git_blob_sha": "1b5b8dc5c3cde368e536a6105c296a5a4ad5330f",
+   "alpha_bbox": [
+    37,
+    31,
+    474,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_down_03.png",
+   "bytes": 411614,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "31d14f0a2299311980833e8e3cb4375bfc57985bf4e3699b94c2872a9f56e02d",
+   "git_blob_sha": "b1c53bea6e000e02ff4fce307f372b18c15d8d1e",
+   "alpha_bbox": [
+    42,
+    28,
+    469,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_down_04.png",
+   "bytes": 408434,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "1c9f24336a860446ac6cd93ebc5c5e5ef343e0be6831808032b68361927849f0",
+   "git_blob_sha": "15bc48ce622fce1100dcdbc2a96dab7f96f30a0d",
+   "alpha_bbox": [
+    38,
+    31,
+    474,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_down_05.png",
+   "bytes": 413370,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "2f8cc5a60806aee6a28395c78cdb0d9bc68dad3bc53bbcab611e07bb2a5c9486",
+   "git_blob_sha": "ae39042c715b2d111f6428d7788127d0c3df39f0",
+   "alpha_bbox": [
+    41,
+    28,
+    470,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_left_00.png",
+   "bytes": 387150,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "6dde4c629f14227f5ea18daec5fc2222be33c872fc6dd42854cae8686009f98c",
+   "git_blob_sha": "f7f1ae459a0de4687656d5948b829aede6500643",
+   "alpha_bbox": [
+    24,
+    31,
+    487,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_left_01.png",
+   "bytes": 374869,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "2c2372c0074fa080bfa47ece1b371d09a6e3bf54f6fb5b07f70ed8f3f3acb11b",
+   "git_blob_sha": "cba65735d0def1dfb7267b245d12bec3d15e752b",
+   "alpha_bbox": [
+    40,
+    29,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_left_02.png",
+   "bytes": 385513,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "7d753fe8521eb532295241a319f4d2bac9470bb0e6858bef813f01b79890215f",
+   "git_blob_sha": "3f48d7528a3408b0e0a62b813ac0f72a4f9fd703",
+   "alpha_bbox": [
+    24,
+    31,
+    488,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_left_03.png",
+   "bytes": 373922,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "04f1aba96b860f6a0c369a36600a8e0c205fb421eb50b14ff26fc05316ca35a1",
+   "git_blob_sha": "8ebba286b76bd8c6131ab9ee04f7e7d007be28a9",
+   "alpha_bbox": [
+    40,
+    29,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_left_04.png",
+   "bytes": 387019,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "502ea6b7d8c3ef79e467ff971695e70dbdcbbb683fe03e51ce979c25a93dd9f5",
+   "git_blob_sha": "2efac9ebe5500079ff74930ed31d8d0f75c499e0",
+   "alpha_bbox": [
+    25,
+    31,
+    486,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_left_05.png",
+   "bytes": 383583,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "49b526b9853d346370433dcc2a16ef3ec85eff593248cac08945d5667b08948e",
+   "git_blob_sha": "643e55da78bbebf299ab516fef1620393cb82a7c",
+   "alpha_bbox": [
+    40,
+    28,
+    472,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_right_00.png",
+   "bytes": 383519,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "4306c7a35a4d0515ae8de0cf8f69ac2114e201d78c7bed0345b0f50b5d95452a",
+   "git_blob_sha": "b3cee11c7a7159732d83106bf85a3b6cd552d55a",
+   "alpha_bbox": [
+    27,
+    30,
+    484,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_right_01.png",
+   "bytes": 365351,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "b14427f054a3815f9097a1f7f793f00b13f2afbaadc5f422eca4a30a9b7ab364",
+   "git_blob_sha": "2843f292a61378623a02eeeadfa793849ea1fc8a",
+   "alpha_bbox": [
+    51,
+    30,
+    460,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_right_02.png",
+   "bytes": 379966,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "3a851134f76318d37ee0a4c8f079ea6f1f15ec5d5eae59c2fb9dcd638e7a69e1",
+   "git_blob_sha": "9805f7d719cf8004b12c7318ae339d84bef1a5c4",
+   "alpha_bbox": [
+    31,
+    30,
+    480,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_right_03.png",
+   "bytes": 380901,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "6038f5dadc548bf5aad19f92931924bc08121d7859cf02127898ac33997f2d9d",
+   "git_blob_sha": "299955b85d23bb4004c0b6b957766ec3eac6d957",
+   "alpha_bbox": [
+    31,
+    30,
+    481,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_right_04.png",
+   "bytes": 370193,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "e53b76f202291278c639197a2f584986509e5ce5ebe88514748e211e405ee1c2",
+   "git_blob_sha": "30df0537b109a0d8e27646814996ef79f204bd1e",
+   "alpha_bbox": [
+    49,
+    30,
+    462,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_right_05.png",
+   "bytes": 388721,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "d620e9b328f0fcdadd9c3cd018ca789cc04cde2ad8d705f570693410320e91b2",
+   "git_blob_sha": "919f5cd151e56a5b0e7560c252a2ca12006c6f5d",
+   "alpha_bbox": [
+    16,
+    33,
+    496,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_up_00.png",
+   "bytes": 324495,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "6ffd647286238f1c4691baf0f83a8079e74d8178c9ef57ba239bf0eda8df369b",
+   "git_blob_sha": "97cf7882f496266d9da74e37acb0323cc6752363",
+   "alpha_bbox": [
+    55,
+    28,
+    456,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_up_01.png",
+   "bytes": 295744,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "679413862eb194bec7c2257436baefd8f3e9f6665a100eda3a83b6ad0a28c817",
+   "git_blob_sha": "39eb69a8bb07695178c97e1ce067f13b31338884",
+   "alpha_bbox": [
+    94,
+    28,
+    417,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_up_02.png",
+   "bytes": 307059,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "adb00aad426e2e0f08c7e97fa3fad1b9571559d780ecbb0c1af8cd4041576797",
+   "git_blob_sha": "e7815801211759e794002b9e817351d43e7a421e",
+   "alpha_bbox": [
+    74,
+    31,
+    437,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_up_03.png",
+   "bytes": 295229,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "92819eeb9e7ddbfa3d3141708c7c584611eb24d2cb046b3b2eeed7a0fd5d78dd",
+   "git_blob_sha": "2da16d1ad3115821a8807467b05ede8e7dedda43",
+   "alpha_bbox": [
+    94,
+    30,
+    417,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_up_04.png",
+   "bytes": 320105,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "5079ff936ffdc390354757076e237fb191d29fd0eb76c6b85e82f45a58a40f27",
+   "git_blob_sha": "af75427b78b081c0f510604886529aa23560c94c",
+   "alpha_bbox": [
+    60,
+    31,
+    451,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/doubao/walk_up_05.png",
+   "bytes": 313925,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "21c8caed6d1140c5dc0616ef55110c8c8c44a40bf4c50e013fad30f00509b866",
+   "git_blob_sha": "b0ac6ffebb35925835eb0357f2d706d50670dc0d",
+   "alpha_bbox": [
+    65,
+    28,
+    447,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_down_00.png",
+   "bytes": 411204,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "d88a38393c0bb7e6bf37b46598acd617e5ecae365abed55e01487a227d9901a7",
+   "git_blob_sha": "df4da075b1085760592c9fa316c7781a95f64f5b",
+   "alpha_bbox": [
+    54,
+    28,
+    458,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_down_01.png",
+   "bytes": 395608,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "8674803079bfddbf6e603982da1777cdda2f9ec76379c276d32698f8600ed59a",
+   "git_blob_sha": "a5e9b826d3fb2d86f3dfcb6e085855b88161cdcf",
+   "alpha_bbox": [
+    68,
+    35,
+    443,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_down_02.png",
+   "bytes": 393428,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "3b2beb78fb27f755b0b1efa3c65563ac3f8b34416ff5213fe69cacddc1d8f976",
+   "git_blob_sha": "fcb358c2ce97bd5f51d47fb90207bce595d163e4",
+   "alpha_bbox": [
+    67,
+    33,
+    445,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_down_03.png",
+   "bytes": 398783,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "23d823d82fe36aa49603fdc79ee3ca895e9feb4196a4f497c8470b299f307525",
+   "git_blob_sha": "f7383c889edce48952229584c2f647fdddfc2702",
+   "alpha_bbox": [
+    63,
+    33,
+    449,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_down_04.png",
+   "bytes": 392420,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "128c50d30b72c0971ff19ddb7a55eeab1296dc65e2251e6d17b7a65aad221cb1",
+   "git_blob_sha": "0c7af2cb81db597df743a019feb7576b439bc58b",
+   "alpha_bbox": [
+    68,
+    32,
+    443,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_down_05.png",
+   "bytes": 394292,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "877d1add1ed8c016891526571e5bf93658cd6b18de5bc2f7c6e9ecee73cd7300",
+   "git_blob_sha": "9c19bf6878bb83d8fd6d1f685a6d891f3d456db6",
+   "alpha_bbox": [
+    71,
+    30,
+    440,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_left_00.png",
+   "bytes": 462226,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "f1d1c07a642b8290627e1373d9e20110c13b18207a43f65293a6939bef391987",
+   "git_blob_sha": "931385e767b2555e4b564542d3fa31c07c908504",
+   "alpha_bbox": [
+    31,
+    30,
+    481,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_left_01.png",
+   "bytes": 448627,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "710a07ffffbe75fd821e799b29626cae846dc58a807de2c2bb3c9a39a216fc0b",
+   "git_blob_sha": "c2bd8eb96ca93000408c7e75b3b6d2c5375d02e3",
+   "alpha_bbox": [
+    34,
+    28,
+    478,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_left_02.png",
+   "bytes": 461713,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "529dbe39f89e5766bd68da54ecb20971fda92d3302e41fc237f35d7a355ec1f3",
+   "git_blob_sha": "14059acf97a6453ae8774248fcdcb87209d60fdd",
+   "alpha_bbox": [
+    32,
+    28,
+    480,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_left_03.png",
+   "bytes": 464599,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "49f0480277df26395e65c9d4fd01a9e0c94f8c139df6ccdb6905cc5ed07ef92a",
+   "git_blob_sha": "186c0b827fe44d9a2aa8245d549ed5f742461e16",
+   "alpha_bbox": [
+    30,
+    32,
+    482,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_left_04.png",
+   "bytes": 460882,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "3c989d60ac219601864d699f43fc9418fbc2ec6cb589ea181cf67e2bdce73afa",
+   "git_blob_sha": "86c1592487dbb7d77db7381165a0abe96184f3ff",
+   "alpha_bbox": [
+    29,
+    29,
+    482,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_left_05.png",
+   "bytes": 465522,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "0a697207e6d821be36d474a3e1601ddad19f4f97ef2b3699b404a41ecf155a04",
+   "git_blob_sha": "da98a4c4b8106c664066a321ff6c9f747ca8945b",
+   "alpha_bbox": [
+    30,
+    31,
+    481,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_right_00.png",
+   "bytes": 491155,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "aa5c9cf42fa2301d298c53445521d926d3edb7c18ed6d3db7bc72f35e92b8011",
+   "git_blob_sha": "af5db9f9c72810a17b74e7bf433ad79e4f94b1c2",
+   "alpha_bbox": [
+    40,
+    29,
+    472,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_right_01.png",
+   "bytes": 486228,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "da527d5b2b5e4b4215c49e1ebecbbe6c490565587703322191a298c4bb756442",
+   "git_blob_sha": "bede6e2a5e77595b3e8da0daea32f7ad14be5d8e",
+   "alpha_bbox": [
+    41,
+    30,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_right_02.png",
+   "bytes": 493228,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "7da22c2d832d9af1a0b37bdcfc0d87753f0002acc07e18683f2ccf6ed7b4e1ba",
+   "git_blob_sha": "05a797cfb7aeec655048b0ff2c5876384fe61b92",
+   "alpha_bbox": [
+    41,
+    28,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_right_03.png",
+   "bytes": 491849,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "00ff1249f0b8872cfad288320edb49f87c5c1424d9dc24aed4d3fade0ea23cdf",
+   "git_blob_sha": "f6950ef57806fce6e321329dcaff73d3772caad9",
+   "alpha_bbox": [
+    41,
+    29,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_right_04.png",
+   "bytes": 492331,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "107e44c1d475c39127f0f0f0c47818d6690a31639a81f36e606cec196f827dea",
+   "git_blob_sha": "7d2907942ed974c78779e90e806d379886d1eaaa",
+   "alpha_bbox": [
+    41,
+    28,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_right_05.png",
+   "bytes": 491640,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "75de94a6100e102fc5099fb32ddff576f0a35c23079ee04364c8c09cf6723def",
+   "git_blob_sha": "d5b1649f433e4298fb11c3b9400c5a99a3338ae5",
+   "alpha_bbox": [
+    40,
+    28,
+    471,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_up_00.png",
+   "bytes": 418880,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "06d2c1e0b06d5db4aa7c35fad8e4262f457b815af9045d2a1772c6b9727eac14",
+   "git_blob_sha": "cb01c3c58e1fe9b0b446a098e56e3f77f6523bef",
+   "alpha_bbox": [
+    51,
+    34,
+    461,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_up_01.png",
+   "bytes": 425811,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "0a009ab7c99776d1a5fc4ad422fd4d00d86c80254d794794233733d64cf1b65c",
+   "git_blob_sha": "980f17e699cb1145cfc4d3c2381966ce35e1194b",
+   "alpha_bbox": [
+    50,
+    34,
+    461,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_up_02.png",
+   "bytes": 425690,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "49096cc4cc8cdda2f8b0e8a21fbdea8888a3154a110f0fa36729ade3c143e475",
+   "git_blob_sha": "2de012157c0733c8b6418d1cdf4484ecfaf82777",
+   "alpha_bbox": [
+    48,
+    34,
+    463,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_up_03.png",
+   "bytes": 427090,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "bbbace0e61565a02dc90a3f4d4eecd684b29144f783a17cc118cc38fbf120180",
+   "git_blob_sha": "17c648e8440145bbc1daf648000e536a327e5148",
+   "alpha_bbox": [
+    49,
+    30,
+    462,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_up_04.png",
+   "bytes": 428122,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "cb181a8ddd1dba9f9cfb85480e5183b708d5311512b20834d83b282ae8a7b8d8",
+   "git_blob_sha": "1a49e7fb96a973675455f7ef17dce364e4a1f6c7",
+   "alpha_bbox": [
+    50,
+    31,
+    462,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/gpt/walk_up_05.png",
+   "bytes": 433987,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "cc83e7e36cb7d4b7b8e9c6a51ccc876a5e1111e5682fd92befdd4eb99a3d0208",
+   "git_blob_sha": "181c6cf65f79a2e06c06f9a0a09c489eb69973f4",
+   "alpha_bbox": [
+    48,
+    28,
+    464,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_down_00.png",
+   "bytes": 399250,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "16e0ad043cfd0ad6a4df88876d77e324423ab98811eaf8bb9739dfb8f214b6a6",
+   "git_blob_sha": "2629e11dafe4b7e98764836efb1b9f644ba41261",
+   "alpha_bbox": [
+    64,
+    28,
+    448,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_down_01.png",
+   "bytes": 405058,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "da8041657fe218ebfdc3fa0939228cec0a8e64419e154f8c654858886a36788c",
+   "git_blob_sha": "235aff2455c0bba975f1bd27c5897e60df0e0bf1",
+   "alpha_bbox": [
+    47,
+    28,
+    465,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_down_02.png",
+   "bytes": 400415,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "ee422789cba3b3920e6516be6afa11d5d09e14925dfd9837c80336220b2e93dc",
+   "git_blob_sha": "da2a01c07eca3d6ffa9019cb77feb9bfb9e0104a",
+   "alpha_bbox": [
+    49,
+    28,
+    462,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_down_03.png",
+   "bytes": 401877,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "3b4451763c716ceb0c934cc1c503048ca431018e79a7f80ed793f65e9fbb43f6",
+   "git_blob_sha": "26e537f56cbf91569adc4723e458ae1c1f3e6441",
+   "alpha_bbox": [
+    47,
+    28,
+    465,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_down_04.png",
+   "bytes": 405604,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "f41e54a815969ae714c61042d314baa22de957d1b693c349c6d98cf623002b7e",
+   "git_blob_sha": "e96e8ead7cb17c00b62b1ac679046f32e356a031",
+   "alpha_bbox": [
+    47,
+    28,
+    464,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_down_05.png",
+   "bytes": 412843,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "0cf235c0140c64af71cba80a700e894231dfd1661700081a7ae11b2681d53bb9",
+   "git_blob_sha": "764eac4e4ee94d3150d6e26cd778094aed000a26",
+   "alpha_bbox": [
+    51,
+    28,
+    460,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_left_00.png",
+   "bytes": 354201,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "dd437bf2302e5891cc74a481ff3a825fd0768ae3d0711825f228d468099ff509",
+   "git_blob_sha": "238dc8920c712f64ef3529de2c8001f25928fcfc",
+   "alpha_bbox": [
+    45,
+    28,
+    466,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_left_01.png",
+   "bytes": 325663,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "a44e98550b6b536f92e0a082723857965d6084a9186ac6990f0ef9ef9de1e61a",
+   "git_blob_sha": "cc1ff878c01f509e2ff6d1bf89ec9de43104a906",
+   "alpha_bbox": [
+    88,
+    28,
+    424,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_left_02.png",
+   "bytes": 357027,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "006ea2cff9fdb54cf9d62388346dac16132c2d240493781f3d7ff2d23c23446f",
+   "git_blob_sha": "fdfd04f5b64fccf86c4396474d275187d83635d7",
+   "alpha_bbox": [
+    44,
+    28,
+    467,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_left_03.png",
+   "bytes": 334051,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "359a34898d8fe2f816652426c2caa8c284c47a1ae8733b79f6854e737250fd46",
+   "git_blob_sha": "93aab5c2cb07f427eac9901f3d7ea2909d3b06f1",
+   "alpha_bbox": [
+    79,
+    28,
+    432,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_left_04.png",
+   "bytes": 336061,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "f74371c6e5dee2c8e74fcfd7f17a4f4989a919e92490bd6e02a4fe7034a5a8fc",
+   "git_blob_sha": "63ba1e746dbee40c8cfd4e406f9b769194e85a7c",
+   "alpha_bbox": [
+    75,
+    28,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_left_05.png",
+   "bytes": 337813,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "e44c88cfb065f6494e9de7d01e59792a06e48c144f3d4d41010be413d7014dd5",
+   "git_blob_sha": "8fbf941a14bd73e4d24b97bc793a81e10f4a7413",
+   "alpha_bbox": [
+    67,
+    28,
+    444,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_right_00.png",
+   "bytes": 347292,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "5b729d9dab394340de08d3f501f0f3d73c7afc28179954803ea9dea76f2ba2f7",
+   "git_blob_sha": "c5203c6f86405b6f69ba5d06f1cd89902777e91d",
+   "alpha_bbox": [
+    46,
+    28,
+    466,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_right_01.png",
+   "bytes": 329229,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "6f0a53bc05734e71d4c6d6dfcac4880f4ac14137ddfdcd6c0b069793f0427917",
+   "git_blob_sha": "970e53d1016e1af128272793f8301c52d2cfe23b",
+   "alpha_bbox": [
+    77,
+    28,
+    434,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_right_02.png",
+   "bytes": 349703,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "23a23da42f35e97140025bb3c48a0cc16cf3bf1dd3aa819c06302d57a5e9a974",
+   "git_blob_sha": "577e176fc355c1302ff8b5263909c7a971600a9f",
+   "alpha_bbox": [
+    50,
+    28,
+    461,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_right_03.png",
+   "bytes": 344034,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "229487a41893244a0e8e8f6b31e40226cc397c69e60bcce833813c34a1a79232",
+   "git_blob_sha": "ab9a3399881f2fd8271322634199e2db799fd52f",
+   "alpha_bbox": [
+    53,
+    28,
+    458,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_right_04.png",
+   "bytes": 347952,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "ad078591072eb34f016f8eff84a1b72bf6c80bd557a906e79ab4a3bce5b48b5b",
+   "git_blob_sha": "4e481e32ed4e7c92482900c3f7871abfb8369596",
+   "alpha_bbox": [
+    49,
+    28,
+    463,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_right_05.png",
+   "bytes": 344670,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "b20a5057f30a208c3315143514bd5cde76f7d56fa280ae3b4cedacf9904256cc",
+   "git_blob_sha": "30c35505b5306ee414dba1ad428b91b1e8652dfb",
+   "alpha_bbox": [
+    61,
+    28,
+    451,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_up_00.png",
+   "bytes": 335400,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "cb82ed4fe22f6deaa3d5fa88dd1b1095ca51170791b94412cb7ac1b7ee6bbf9f",
+   "git_blob_sha": "a7eb111f81d6a70977f64c4f4b21d8026147099f",
+   "alpha_bbox": [
+    72,
+    28,
+    440,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_up_01.png",
+   "bytes": 332539,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "bdd6a9e2bd180b2c662057ab4c94ead64f0490052cf8f21f03ac5969506b98f5",
+   "git_blob_sha": "601451413b8263b077587370426e6889ceed0284",
+   "alpha_bbox": [
+    76,
+    28,
+    435,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_up_02.png",
+   "bytes": 341944,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "c84ab632f38361808cffb51899866d39749837557803e8878a20d6d9cfe8df87",
+   "git_blob_sha": "146b8b3a98788f58793f14fab21e8c453267ca0c",
+   "alpha_bbox": [
+    72,
+    28,
+    439,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_up_03.png",
+   "bytes": 334759,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "28a4c9a8876f55ca58c6485ff0a5153ef0a52e81503ba5eeed2bec268f88da73",
+   "git_blob_sha": "d9d591730b2a5b8cbcfa3b4893299385652c549b",
+   "alpha_bbox": [
+    76,
+    28,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_up_04.png",
+   "bytes": 340637,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "53f523fa3a3d22721acbacbf1bd6212804402951f4c1a8b6bd76f449c3c8b58d",
+   "git_blob_sha": "0d13432b6a3c525ad858d3a6f265c5bbf44eb20d",
+   "alpha_bbox": [
+    63,
+    28,
+    449,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/kimi/walk_up_05.png",
+   "bytes": 345866,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "f1df4faa8ac1b5934b8976ce10165ecb307aa18b823e9fd96521ef090acde774",
+   "git_blob_sha": "4068d6a6be9ddfa87b50e103bcda2b056c3addba",
+   "alpha_bbox": [
+    62,
+    28,
+    450,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_down_00.png",
+   "bytes": 411790,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "7bf8f6ace8276b9f44e5e42d54c376044c83824f631858a0f4f6e7bcff61cee6",
+   "git_blob_sha": "5b900b54e003aabd63a152775914b5badd2406ba",
+   "alpha_bbox": [
+    17,
+    60,
+    495,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_down_01.png",
+   "bytes": 413956,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "0d376fa3f125e05188abb3225c72bd93ae6338ad388688121ba2dee1c13ff36a",
+   "git_blob_sha": "e9e847b7a02c76d8c48b9bb464bacac7cb543d2f",
+   "alpha_bbox": [
+    17,
+    54,
+    495,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_down_02.png",
+   "bytes": 413918,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "71d528eaade1784cedb5abfd08093ec9231b27fbdca20a5b88c080edb07c8814",
+   "git_blob_sha": "48f840cf5836df7acd1667bbe9e0f0a6e785e8dd",
+   "alpha_bbox": [
+    16,
+    55,
+    495,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_down_03.png",
+   "bytes": 413296,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "b4d5fb583e3e22912434ef3e272b4a9aa90ca3bd24cb290e7a4f7ed31ff8228f",
+   "git_blob_sha": "b1ab8e58ee4d050c7a2b03742e0aa20af04a0919",
+   "alpha_bbox": [
+    19,
+    57,
+    493,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_down_04.png",
+   "bytes": 418276,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "14288f3fbab6e553b3b3dffc3b6254d653e99f4838ae522efa94491e5b91b930",
+   "git_blob_sha": "6086bbffc17356fbb6ee623e9329936acacd9f21",
+   "alpha_bbox": [
+    17,
+    56,
+    495,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_down_05.png",
+   "bytes": 420117,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "3644f8611155f673ac4910b836285fffb7a7f83c3cb972c9dffc96a16e9563b4",
+   "git_blob_sha": "3710a526a5f6f8c46a629c5e41e44f6a3a9a311e",
+   "alpha_bbox": [
+    16,
+    57,
+    496,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_left_00.png",
+   "bytes": 342355,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "a4dd495cf16e31956184d18203f2f90cfea9b9d0645bba126471aef9bd8a2fce",
+   "git_blob_sha": "6b27494c577a7389f6c724265aac3d08161a674f",
+   "alpha_bbox": [
+    69,
+    30,
+    442,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_left_01.png",
+   "bytes": 340048,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "b7b225522492527310f5e63291f5774f87a0d819573ceda4b16446cfcd02640b",
+   "git_blob_sha": "b2a822ef29b7de90847889b6462b13510345de41",
+   "alpha_bbox": [
+    70,
+    29,
+    441,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_left_02.png",
+   "bytes": 334945,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "a5f0003fba7b0ac245962a87915227b1db970d551e133ca1be32e2bfe85e22d1",
+   "git_blob_sha": "1ba7b81a538403e977cebdff37acd9ebfaf746c2",
+   "alpha_bbox": [
+    69,
+    28,
+    442,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_left_03.png",
+   "bytes": 341832,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "9607e17af47d11f2fe37fbd7603c8a53460a5a2f63049d1fba92811581abdbdf",
+   "git_blob_sha": "74ec58c5067c192730848127ea4dd25d96186820",
+   "alpha_bbox": [
+    69,
+    31,
+    442,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_left_04.png",
+   "bytes": 341062,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "08b1702dfd3ec5917ef53d2fe9403852b126d2358406435cd55054ee3ac906ca",
+   "git_blob_sha": "fdfc2897b88e05f0681045d86e522c73e413bddf",
+   "alpha_bbox": [
+    69,
+    31,
+    442,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_left_05.png",
+   "bytes": 341894,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "913d337bf4c1748a79fc904b333a3b9c84fed380cf1a3485ff91ad5a12731d3f",
+   "git_blob_sha": "ff8ec1b41d12691ac0e9648d8d5b6c7342a002fc",
+   "alpha_bbox": [
+    70,
+    31,
+    441,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_right_00.png",
+   "bytes": 351175,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "7566bf789f7d829a194093bcdfb5b905a93c9d9bdac9251afd6128517fd460e1",
+   "git_blob_sha": "68b97f55a9fc7d369de2a44a39ea0544cc6a831b",
+   "alpha_bbox": [
+    63,
+    30,
+    448,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_right_01.png",
+   "bytes": 334436,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "e417fdeb56b318f74669f846882a606b8ffb4eb4ee646724bdb503c1a68c2197",
+   "git_blob_sha": "dce3b5ccedb1ea1cd0ae2ead2b1eb00f551d4dea",
+   "alpha_bbox": [
+    77,
+    28,
+    435,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_right_02.png",
+   "bytes": 341153,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "5248b0bfdfff0d2622112ce4c4e6c7ec08d530de6942b67656cef7f041a29fad",
+   "git_blob_sha": "8c84cba1b7e122cbd5b99bdf78e1e53018c6ba8c",
+   "alpha_bbox": [
+    78,
+    28,
+    434,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_right_03.png",
+   "bytes": 348408,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "15ecfe3c7fbb609a688f6af28bce54bea17646a6b0947ec2c148028ed06ea0f4",
+   "git_blob_sha": "b1fb8181e49be2a7e95d135722674a1163eaaad9",
+   "alpha_bbox": [
+    67,
+    30,
+    444,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_right_04.png",
+   "bytes": 336456,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "18181a94dda88ee7a2e34462235afcde72726da4d64b821d2625a5f2fb8fa99e",
+   "git_blob_sha": "1d3e8f3039a7c033d070fb98b4aa2dc6d30128c8",
+   "alpha_bbox": [
+    80,
+    30,
+    431,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_right_05.png",
+   "bytes": 348281,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "7f5cdb46c0e35097fba93742c9742dc3812d416459569fb59880ab035a67b547",
+   "git_blob_sha": "23694b955dae7322cb0be4584ae6d96a66589558",
+   "alpha_bbox": [
+    65,
+    31,
+    446,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_up_00.png",
+   "bytes": 378655,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "03240ca9724c41b032caca61d82de2f24f0ded671a266316547ff3b4f2768fdf",
+   "git_blob_sha": "12a4159d8a559524342656d8a3740daff80f99fb",
+   "alpha_bbox": [
+    37,
+    31,
+    475,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_up_01.png",
+   "bytes": 381018,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "1d5a7e049515ff00359ba2dae0233cbe3a1b18568e9ca566a3a7de49292c3e0d",
+   "git_blob_sha": "2f8bbfd597c1ac92aa1bd622a25097772cd2a5e7",
+   "alpha_bbox": [
+    35,
+    28,
+    476,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_up_02.png",
+   "bytes": 379735,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "c5c12304fc2d9b0e0ce90df714dcfb35ddb997eb34b22cc12e2b55e3d0e5b47c",
+   "git_blob_sha": "9dd60da66149f3288551325d0de8cf4af829d16d",
+   "alpha_bbox": [
+    35,
+    29,
+    476,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_up_03.png",
+   "bytes": 379117,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "16a64634b455202e4eeff6d545976ddb874ebe4ba21edb177e8cbb391e4bc181",
+   "git_blob_sha": "06865126c1069f3cd14cf9bdbc34bb8f61b11ce8",
+   "alpha_bbox": [
+    37,
+    31,
+    475,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_up_04.png",
+   "bytes": 376718,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "347020996aea067a77c1671023ae339d6097d4fed51035d53480edd4fe758559",
+   "git_blob_sha": "db47eb90acb1a5c5ca4c19a17da3779e783cf257",
+   "alpha_bbox": [
+    38,
+    30,
+    474,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/qianwen/walk_up_05.png",
+   "bytes": 379899,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "7d7b2aaea8381b0c703834dd70900b7326a3ff1b20683fc50e688cf063231c58",
+   "git_blob_sha": "6b2256f676b297b20a34c209ae1737bd425e4bfb",
+   "alpha_bbox": [
+    37,
+    31,
+    475,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_down_00.png",
+   "bytes": 405201,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "332b69b74e46f27048fd81b666a1c1d06b542144a3190a841e070c7030172d4a",
+   "git_blob_sha": "e58c5d3c11db7f4589f1328a79782c8bf2d41870",
+   "alpha_bbox": [
+    75,
+    31,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_down_01.png",
+   "bytes": 405499,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "45d5e80da058b14609e22455dbdb3999601963147343da178b165477f7d7a726",
+   "git_blob_sha": "a47b02d6ccad54bd9142add1ddca061b28b06d2a",
+   "alpha_bbox": [
+    75,
+    30,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_down_02.png",
+   "bytes": 407181,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "d22b2e56d8e169eb56f7713518fa95cfa885fdb19d39402ed05539f18819bfa4",
+   "git_blob_sha": "140ccda19f07ad122e6fbe091605954b8fffa76c",
+   "alpha_bbox": [
+    75,
+    30,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_down_03.png",
+   "bytes": 412968,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "a02e1b8e6a7fddeac976c27a8f4513579945e82894fba857ae77ecd3b65533a9",
+   "git_blob_sha": "e2a3d1eb487e6d7985d6480309d34519968c5e95",
+   "alpha_bbox": [
+    76,
+    28,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_down_04.png",
+   "bytes": 404912,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "3a68d33ecd0ac06346ca179c8727c153222049e1df05ba393ce355f6c4954247",
+   "git_blob_sha": "8f1dbe6b1775b7e3c180822bc9ee1fa239c6c36d",
+   "alpha_bbox": [
+    76,
+    29,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_down_05.png",
+   "bytes": 412625,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "806e9cdb864c841a92e952d9d97dd48324e75ea6ce00bdad6b778128dfc17b9c",
+   "git_blob_sha": "6d49476c8a96949e71328a4cfeeaaac4f7700794",
+   "alpha_bbox": [
+    76,
+    29,
+    436,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_left_00.png",
+   "bytes": 441559,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "4c20ebb3b5d4ec540df76d6127466098da2f2de037cd273c812dc9edf37002bb",
+   "git_blob_sha": "9b320f5724fe78bc299ed6398576aa9c7df19bca",
+   "alpha_bbox": [
+    51,
+    28,
+    461,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_left_01.png",
+   "bytes": 412495,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "1e10a67ffae3a42ff04dea160b5e8af2852b33e962ea086c5b70a4316ca1ae33",
+   "git_blob_sha": "b9b6abf2b2aac086b4abf0d9a8fcc0e179296004",
+   "alpha_bbox": [
+    73,
+    30,
+    439,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_left_02.png",
+   "bytes": 414748,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "32b56704a4d46bc60a7fd2b8653adb574d3e141b9cdd9c26f38895648880c349",
+   "git_blob_sha": "32d678009333f758a1e42df1107229f96e8f8ac2",
+   "alpha_bbox": [
+    70,
+    32,
+    441,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_left_03.png",
+   "bytes": 436920,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "10a9d5a608b78d6b770cb3d6576da90c6eb62fae2349de69b3fe453c60a8091e",
+   "git_blob_sha": "e7dd3f5056158360984d973dc7c1f8af3e7dcf01",
+   "alpha_bbox": [
+    54,
+    30,
+    457,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_left_04.png",
+   "bytes": 417835,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "5862c32f614e0462a3c08a9f03aa632743c965b2fe3caaa60482624806953596",
+   "git_blob_sha": "ee4624857164e0d9c6e6c0ede6983d0c7f4aae6c",
+   "alpha_bbox": [
+    71,
+    30,
+    441,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_left_05.png",
+   "bytes": 416756,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "49ffbd50d34e7c3876cee29cca34c8a069493c20146560526aed142ae114a394",
+   "git_blob_sha": "d0937d10382022cd1058c319d9c652cbde9f07af",
+   "alpha_bbox": [
+    71,
+    32,
+    440,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_right_00.png",
+   "bytes": 459267,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "1cff0589f27aa940fa5574d67220b745f76b84c213eb50c329feb1b12dbc1795",
+   "git_blob_sha": "06b49aa1167baf6103cf5505965e55cee43df4ba",
+   "alpha_bbox": [
+    45,
+    28,
+    466,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_right_01.png",
+   "bytes": 388581,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "aa4835ec65cf45903fa8235a5b1c777b404255a9f8a0170cecdddb641bd345d9",
+   "git_blob_sha": "5f4645b063b65a2b7f82522ce32fce9d8a80e916",
+   "alpha_bbox": [
+    76,
+    32,
+    435,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_right_02.png",
+   "bytes": 392257,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "d76ef9bf4b2a067266da7d98822f6e4ed511b05bb21ad4046393230c4b2556ff",
+   "git_blob_sha": "712b354956649ef779ffd1438f36760abf5e4c0e",
+   "alpha_bbox": [
+    72,
+    31,
+    439,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_right_03.png",
+   "bytes": 414513,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "39525fe4f1ce9fefe34e9f44b6bf72ef10ac0fc163947c50ec479482ed0fea89",
+   "git_blob_sha": "d381faaebfeb2cbf02a14bcf886ff84d19e3b849",
+   "alpha_bbox": [
+    62,
+    30,
+    450,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_right_04.png",
+   "bytes": 388847,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "ec43326252649b3e19cdee5ee4f499569638d041bcc5937e5df00d2c49dcf161",
+   "git_blob_sha": "55bebfcca365e7a6b48c6bba2794bc1fb2687449",
+   "alpha_bbox": [
+    75,
+    30,
+    437,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_right_05.png",
+   "bytes": 396720,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "b52a1633ca53ee96754f6c5953b43cd7d2bf71be643915bab804ec5e7d61e4df",
+   "git_blob_sha": "07febfb7b6f1f790cfc45720d9a2850d77bf7ec7",
+   "alpha_bbox": [
+    72,
+    30,
+    439,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_up_00.png",
+   "bytes": 386372,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "fdc63a8103157d04f1dfab756920b9d3a0162a8c3e1cc67df940e4effbe067d2",
+   "git_blob_sha": "7dcc19aa9fa636d5403efe5185404f981013755b",
+   "alpha_bbox": [
+    78,
+    28,
+    434,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_up_01.png",
+   "bytes": 379217,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "6cd0b2257c10f2456f6809f85df107a23e8785fa366c9c8f964924ed654d1574",
+   "git_blob_sha": "b9bf350b92ad66856bc22c9ecc9c908820abf988",
+   "alpha_bbox": [
+    78,
+    32,
+    434,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_up_02.png",
+   "bytes": 379856,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "01fe34dc86a386e342461bf7511d8fa7da7650b935a1dc31f3ada48e44a09401",
+   "git_blob_sha": "aa49962cb190d93e8e394c3d72608a1af33a3fbc",
+   "alpha_bbox": [
+    78,
+    35,
+    434,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_up_03.png",
+   "bytes": 386676,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "33b4c4eed0e55c89cf62602131a7845e5cd267dc10f4e75453f238325818e356",
+   "git_blob_sha": "0691d59be91199275ebdd447389a1afbb4bc7be5",
+   "alpha_bbox": [
+    78,
+    28,
+    434,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_up_04.png",
+   "bytes": 381895,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "55eb29b112c7001a67e671a0d77b3d71c06fab3e30e6ce6b3dedffb2fa20b97f",
+   "git_blob_sha": "a5d31c9a524540f1937553465f5a5f1c7b8e35dd",
+   "alpha_bbox": [
+    77,
+    29,
+    434,
+    768
+   ]
+  },
+  {
+   "path": "art/world/hd2d/chars/trainer/walk_up_05.png",
+   "bytes": 387787,
+   "width": 512,
+   "height": 768,
+   "mode": "RGBA",
+   "sha256": "08021b697db05ff19ddcebd11b5b15b5f8fa257cdd0c97851233730ec5824a27",
+   "git_blob_sha": "af7b643630c7c6804a75002360ad108d33e4fb96",
+   "alpha_bbox": [
+    78,
+    29,
+    434,
+    768
+   ]
+  }
+ ]
+}
