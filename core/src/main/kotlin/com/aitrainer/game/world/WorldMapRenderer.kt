@@ -102,7 +102,7 @@ internal class WorldMapRenderer : Disposable {
         return null
     }
 
-    private val CLAUDE_LEFT = arrayOf("left_00","left_01","left_02","right_03","right_04","right_05")
+    private val CLAUDE_LEFT = arrayOf("left_00","left_01","right_02","right_03","right_04","right_05")
     private val CLAUDE_RIGHT = arrayOf("right_00","left_03","left_04","left_05","up_04","up_05")
     private val CLAUDE_UP = arrayOf("up_00","up_01","up_02","up_00","up_01","up_02")
     private val GEMINI_DOWN = arrayOf("down_00","down_01","down_02","down_04","down_02","down_01")
@@ -231,6 +231,34 @@ internal class WorldMapRenderer : Disposable {
 
         batch.begin()
         if (customBg != null) {
+            // The camera follows the player even at portals. Extend only the
+            // decorative paving under exposed edges, without moving the hit grid.
+            val left = x(-0.5f)
+            val bottom = y(layout.h - 0.5f)
+            val right = left + layout.w * TILE
+            val top = y(-0.5f)
+            val view = batch.projectionMatrix
+            val halfW = 1f / abs(view.getValues()[0])
+            val halfH = 1f / abs(view.getValues()[5])
+            val minX = (-1f - view.getValues()[12]) * halfW
+            val minY = (-1f - view.getValues()[13]) * halfH
+            val maxX = minX + 2f * halfW
+            val maxY = minY + 2f * halfH
+            if (left > minX || bottom > minY || right < maxX || top < maxY) {
+                val tint = branchTint(node.branch)
+                batch.setColor(tint.r * .48f, tint.g * .48f, tint.b * .55f, 1f)
+                val block = TILE * 9f
+                val startX = left + floor((minX - left) / block) * block
+                val startY = bottom + floor((minY - bottom) / block) * block
+                for (c in 0 until ceil((maxX - startX) / block).toInt()) {
+                    for (r in 0 until ceil((maxY - startY) / block).toInt()) {
+                        val tx = startX + c * block
+                        val ty = startY + r * block
+                        if (tx < left || ty < bottom || tx + block > right || ty + block > top)
+                            batch.draw(ground, tx, ty, block, block)
+                    }
+                }
+            }
             // 与 MapLayouts.TILE_PX=60 一比一对齐整个底图矩形
             batch.color = Color.WHITE
             batch.draw(customBg, x(-0.5f), y(layout.h - 0.5f), layout.w * TILE, layout.h * TILE)
