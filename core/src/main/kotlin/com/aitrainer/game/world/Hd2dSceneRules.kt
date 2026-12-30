@@ -9,8 +9,9 @@ import kotlin.math.sin
 
 /**
  * 第二阶段（AI娘-HD2D-01）纯 Kotlin 场景渲染规则模块：
- * - 零 libGDX / 画面类依赖，负责竖屏上帝视角样板区开关、画质档位预算、Y 轴景深排序、
- *   树冠/屋檐遮挡淡出状态机与死区平滑镜头跟随；
+ * - 零 libGDX / 画面类依赖，负责竖屏上帝视角全地图 HD-2D 扩展开关、阵营光影配置、
+ *   画质档位预算、Y 轴景深排序、树冠/屋檐遮挡淡出状态机、死区平滑镜头跟随、
+ *   资源路径解析链与有界 LRU 显存淘汰策略；
  * - 仅影响表现层参数，严禁修改碰撞、寻路、遇敌、战斗、存档或导演规则。
  */
 object Hd2dSceneRules {
@@ -25,16 +26,191 @@ object Hd2dSceneRules {
     const val CAMERA_DEADZONE_TILES = 0.35f
 
     const val WALK_FRAMES_PER_DIR = 6
+    const val ACTOR_TEXTURE_LRU_CAPACITY = 96
+
     const val PLAZA_TREE_TRUNK_PATH = "art/world/hd2d/plaza/tree_trunk.png"
     const val PLAZA_TREE_CANOPY_PATH = "art/world/hd2d/plaza/tree_canopy.png"
     const val PLAZA_ASSOC_EAVES_PATH = "art/world/hd2d/plaza/association_eaves.png"
 
     /**
-     * 先在训练师协会中央广场样板区启用 HD-2D 分层光影与遮挡规则，其余地图保留按图 ID 回退能力。
+     * 全地图 HD-2D 启用判定：覆盖 WorldTree.WORLD 全部 32 张地图及后续沿径向树扩展的新节点，
+     * 未知地图 ID 保持安全回退。
      */
-    private val enabledSampleMaps = setOf(WorldTree.PLAZA)
+    fun isHd2dEnabled(mapId: String): Boolean = WorldTree.has(mapId)
 
-    fun isHd2dEnabled(mapId: String): Boolean = mapId in enabledSampleMaps
+    /**
+     * 标识中央广场样板枢纽（用于保留广场大喷泉等专属地标光影）。
+     */
+    fun isHd2dSampleMap(mapId: String): Boolean = mapId == WorldTree.PLAZA
+
+    data class BranchVisualProfile(
+        val branch: String,
+        val obliqueLightR: Float,
+        val obliqueLightG: Float,
+        val obliqueLightB: Float,
+        val obliqueLightAlpha: Float,
+        val doorGlowR: Float,
+        val doorGlowG: Float,
+        val doorGlowB: Float,
+        val doorGlowAlpha: Float,
+        val shadowAlpha: Float,
+        val organicCanopyFallback: Boolean
+    )
+
+    private val defaultProfile = BranchVisualProfile(
+        branch = "default",
+        obliqueLightR = 0.96f,
+        obliqueLightG = 0.90f,
+        obliqueLightB = 0.78f,
+        obliqueLightAlpha = 0.06f,
+        doorGlowR = 1.00f,
+        doorGlowG = 0.84f,
+        doorGlowB = 0.48f,
+        doorGlowAlpha = 0.14f,
+        shadowAlpha = 0.32f,
+        organicCanopyFallback = false
+    )
+
+    private val branchProfiles: Map<String, BranchVisualProfile> = mapOf(
+        "hub" to BranchVisualProfile(
+            branch = "hub",
+            obliqueLightR = 1.00f, obliqueLightG = 0.88f, obliqueLightB = 0.66f, obliqueLightAlpha = 0.06f,
+            doorGlowR = 1.00f, doorGlowG = 0.84f, doorGlowB = 0.48f, doorGlowAlpha = 0.14f,
+            shadowAlpha = 0.34f,
+            organicCanopyFallback = true
+        ),
+        "openai" to BranchVisualProfile(
+            branch = "openai",
+            obliqueLightR = 0.76f, obliqueLightG = 0.95f, obliqueLightB = 1.00f, obliqueLightAlpha = 0.07f,
+            doorGlowR = 0.68f, doorGlowG = 0.94f, doorGlowB = 1.00f, doorGlowAlpha = 0.15f,
+            shadowAlpha = 0.32f,
+            organicCanopyFallback = false
+        ),
+        "opensource" to BranchVisualProfile(
+            branch = "opensource",
+            obliqueLightR = 0.76f, obliqueLightG = 0.96f, obliqueLightB = 0.80f, obliqueLightAlpha = 0.07f,
+            doorGlowR = 0.62f, doorGlowG = 0.96f, doorGlowB = 0.76f, doorGlowAlpha = 0.14f,
+            shadowAlpha = 0.35f,
+            organicCanopyFallback = true
+        ),
+        "frontier" to BranchVisualProfile(
+            branch = "frontier",
+            obliqueLightR = 1.00f, obliqueLightG = 0.86f, obliqueLightB = 0.70f, obliqueLightAlpha = 0.07f,
+            doorGlowR = 1.00f, doorGlowG = 0.82f, doorGlowB = 0.56f, doorGlowAlpha = 0.14f,
+            shadowAlpha = 0.33f,
+            organicCanopyFallback = true
+        ),
+        "compute" to BranchVisualProfile(
+            branch = "compute",
+            obliqueLightR = 0.84f, obliqueLightG = 0.82f, obliqueLightB = 1.00f, obliqueLightAlpha = 0.07f,
+            doorGlowR = 0.98f, doorGlowG = 0.82f, doorGlowB = 0.44f, doorGlowAlpha = 0.15f,
+            shadowAlpha = 0.34f,
+            organicCanopyFallback = false
+        ),
+        "cn_bigtech" to BranchVisualProfile(
+            branch = "cn_bigtech",
+            obliqueLightR = 0.80f, obliqueLightG = 0.88f, obliqueLightB = 1.00f, obliqueLightAlpha = 0.06f,
+            doorGlowR = 0.96f, doorGlowG = 0.84f, doorGlowB = 0.52f, doorGlowAlpha = 0.14f,
+            shadowAlpha = 0.32f,
+            organicCanopyFallback = false
+        ),
+        "cn_startup" to BranchVisualProfile(
+            branch = "cn_startup",
+            obliqueLightR = 0.96f, obliqueLightG = 0.80f, obliqueLightB = 0.98f, obliqueLightAlpha = 0.07f,
+            doorGlowR = 1.00f, doorGlowG = 0.76f, doorGlowB = 0.88f, doorGlowAlpha = 0.14f,
+            shadowAlpha = 0.33f,
+            organicCanopyFallback = false
+        ),
+        "creative" to BranchVisualProfile(
+            branch = "creative",
+            obliqueLightR = 1.00f, obliqueLightG = 0.84f, obliqueLightB = 0.88f, obliqueLightAlpha = 0.07f,
+            doorGlowR = 1.00f, doorGlowG = 0.80f, doorGlowB = 0.68f, doorGlowAlpha = 0.14f,
+            shadowAlpha = 0.32f,
+            organicCanopyFallback = true
+        ),
+        "devtools" to BranchVisualProfile(
+            branch = "devtools",
+            obliqueLightR = 0.74f, obliqueLightG = 0.96f, obliqueLightB = 0.92f, obliqueLightAlpha = 0.06f,
+            doorGlowR = 0.64f, doorGlowG = 0.94f, doorGlowB = 0.90f, doorGlowAlpha = 0.14f,
+            shadowAlpha = 0.32f,
+            organicCanopyFallback = false
+        )
+    )
+
+    fun profileForBranch(branch: String): BranchVisualProfile =
+        branchProfiles[branch] ?: defaultProfile
+
+    /**
+     * 全地图 HD-2D 树干贴图解析链（单图覆写 -> 阵营通用 -> 中央广场 P0 兜底）。
+     */
+    fun treeTrunkCandidates(mapId: String, branch: String): List<String> = linkedSetOf(
+        "art/world/hd2d/maps/$mapId/tree_trunk.png",
+        "art/world/hd2d/branches/$branch/tree_trunk.png",
+        PLAZA_TREE_TRUNK_PATH
+    ).toList()
+
+    /**
+     * 全地图 HD-2D 前景树冠贴图解析链（单图覆写 -> 阵营通用 -> 中央广场 P0 兜底）。
+     */
+    fun treeCanopyCandidates(mapId: String, branch: String): List<String> = linkedSetOf(
+        "art/world/hd2d/maps/$mapId/tree_canopy.png",
+        "art/world/hd2d/branches/$branch/tree_canopy.png",
+        PLAZA_TREE_CANOPY_PATH
+    ).toList()
+
+    /**
+     * 全地图 HD-2D 建筑前景屋檐解析链：
+     * - 训练师协会优先使用既有 P0 路径 `art/world/hd2d/plaza/association_eaves.png`；
+     * - 其余大厦按 `buildings/<buildingId>/eaves.png` -> `maps/<mapId>/eaves.png` -> `branches/<branch>/eaves.png` 解析。
+     */
+    fun buildingEavesCandidates(buildingId: String, mapId: String, branch: String): List<String> {
+        val list = LinkedHashSet<String>()
+        if (buildingId == "association") {
+            list.add(PLAZA_ASSOC_EAVES_PATH)
+        }
+        list.add("art/world/hd2d/buildings/$buildingId/eaves.png")
+        list.add("art/world/hd2d/maps/$mapId/eaves.png")
+        list.add("art/world/hd2d/branches/$branch/eaves.png")
+        return list.toList()
+    }
+
+    /**
+     * 判断资源路径是否属于单图局部资源（切图时应立即释放显存，避免 32 张地图常驻堆叠）。
+     */
+    fun isMapScopedAsset(path: String): Boolean =
+        path.startsWith("art/world/hd2d/maps/") || path.startsWith("art/world/hd2d/buildings/")
+
+    /**
+     * 有界 LRU 键淘汰追踪器（纯 Kotlin，供 WorldMapRenderer 控制角色序列帧显存预算）。
+     */
+    class LruKeyTracker(private val capacity: Int = ACTOR_TEXTURE_LRU_CAPACITY) {
+        private val order = LinkedHashSet<String>()
+
+        val size: Int get() = order.size
+
+        fun touch(key: String): List<String> {
+            order.remove(key)
+            order.add(key)
+            val limit = capacity.coerceAtLeast(1)
+            if (order.size <= limit) return emptyList()
+            val evicted = ArrayList<String>(order.size - limit)
+            val it = order.iterator()
+            while (order.size > limit && it.hasNext()) {
+                val oldest = it.next()
+                it.remove()
+                evicted.add(oldest)
+            }
+            return evicted
+        }
+
+        fun remove(key: String) {
+            order.remove(key)
+        }
+
+        fun clear() {
+            order.clear()
+        }
+    }
 
     enum class QualityTier(
         val targetShortSidePx: Int,
@@ -274,7 +450,7 @@ object Hd2dSceneRules {
     }
 
     /**
-     * 生成与美术 P0 规范一致的四向 Q 版行走精灵路径：
+     * 生成与美术规范一致的四向 Q 版行走精灵路径：
      * `art/world/hd2d/chars/<actorId>/walk_<down|up|left|right>_<00..05>.png`
      */
     fun walkSpritePath(actorId: String, facing: FacingDir, frameIndex: Int): String {
@@ -284,15 +460,22 @@ object Hd2dSceneRules {
     }
 
     /**
-     * 决定中央广场是否执行前景遮挡层绘制：
-     * - 一旦 P0 分层树冠或协会屋檐贴图入库，即使存在 plaza.jpg 底图也必须叠加前景遮挡；
+     * 决定当前地图是否执行前景遮挡层绘制：
+     * - 一旦分层树冠或建筑屋檐贴图入库，即使存在 map/<id>.jpg 底图也必须叠加前景遮挡；
      * - 贴图未入库前仅在无底图兜底模式下绘制旧像素树冠，保持零回归。
      */
-    fun shouldDrawPlazaCanopyLayer(
+    fun shouldDrawForegroundLayer(
         hasCustomBg: Boolean,
         hasHd2dCanopyTex: Boolean,
         hasHd2dEavesTex: Boolean
     ): Boolean = hasHd2dCanopyTex || hasHd2dEavesTex || !hasCustomBg
+
+    /** 兼容既有广场判定调用名 */
+    fun shouldDrawPlazaCanopyLayer(
+        hasCustomBg: Boolean,
+        hasHd2dCanopyTex: Boolean,
+        hasHd2dEavesTex: Boolean
+    ): Boolean = shouldDrawForegroundLayer(hasCustomBg, hasHd2dCanopyTex, hasHd2dEavesTex)
 
     /**
      * 判断树冠/前景物体是否位于角色南侧（屏幕更靠下），需要放在角色之后的前景遮挡层绘制。

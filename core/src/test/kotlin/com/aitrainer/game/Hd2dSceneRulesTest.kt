@@ -1,6 +1,7 @@
 package com.aitrainer.game
 
 import com.aitrainer.game.world.Hd2dSceneRules
+import com.aitrainer.game.world.MapLayouts
 import com.aitrainer.game.world.WorldTree
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,10 +10,87 @@ import org.junit.Test
 
 class Hd2dSceneRulesTest {
     @Test
-    fun sampleZoneToggleEnablesPlazaAndPreservesFallbackForOtherMaps() {
-        assertTrue(Hd2dSceneRules.isHd2dEnabled(WorldTree.PLAZA))
-        assertFalse(Hd2dSceneRules.isHd2dEnabled("openai"))
-        assertFalse(Hd2dSceneRules.isHd2dEnabled("deepseek"))
+    fun fullMapToggleEnablesAllWorldTreeMapsAndRejectsUnknownIds() {
+        assertTrue(Hd2dSceneRules.isHd2dSampleMap(WorldTree.PLAZA))
+        assertFalse(Hd2dSceneRules.isHd2dSampleMap("launch"))
+
+        assertEquals(32, WorldTree.WORLD.size)
+        for (node in WorldTree.WORLD) {
+            assertTrue("Expected HD-2D enabled for ${node.id}", Hd2dSceneRules.isHd2dEnabled(node.id))
+            val profile = Hd2dSceneRules.profileForBranch(node.branch)
+            assertTrue("Shadow alpha out of range for ${node.branch}", profile.shadowAlpha in 0.1f..0.8f)
+            assertTrue("Oblique alpha out of range for ${node.branch}", profile.obliqueLightAlpha in 0.01f..0.3f)
+        }
+        assertFalse(Hd2dSceneRules.isHd2dEnabled("nonexistent_future_map"))
+    }
+
+    @Test
+    fun fullMapAssetResolutionChainsPreserveP0PathsAndFallbackOrder() {
+        assertEquals(
+            listOf(
+                "art/world/hd2d/maps/plaza/tree_trunk.png",
+                "art/world/hd2d/branches/hub/tree_trunk.png",
+                "art/world/hd2d/plaza/tree_trunk.png"
+            ),
+            Hd2dSceneRules.treeTrunkCandidates(WorldTree.PLAZA, "hub")
+        )
+        assertEquals(
+            listOf(
+                "art/world/hd2d/maps/launch/tree_canopy.png",
+                "art/world/hd2d/branches/openai/tree_canopy.png",
+                "art/world/hd2d/plaza/tree_canopy.png"
+            ),
+            Hd2dSceneRules.treeCanopyCandidates("launch", "openai")
+        )
+        assertEquals(
+            listOf(
+                "art/world/hd2d/plaza/association_eaves.png",
+                "art/world/hd2d/buildings/association/eaves.png",
+                "art/world/hd2d/maps/plaza/eaves.png",
+                "art/world/hd2d/branches/hub/eaves.png"
+            ),
+            Hd2dSceneRules.buildingEavesCandidates("association", WorldTree.PLAZA, "hub")
+        )
+        assertEquals(
+            listOf(
+                "art/world/hd2d/buildings/hq/eaves.png",
+                "art/world/hd2d/maps/hq/eaves.png",
+                "art/world/hd2d/branches/openai/eaves.png"
+            ),
+            Hd2dSceneRules.buildingEavesCandidates("hq", "hq", "openai")
+        )
+    }
+
+    @Test
+    fun lruKeyTrackerAndMapScopedClassificationPreventVramBloat() {
+        assertTrue(Hd2dSceneRules.isMapScopedAsset("art/world/hd2d/maps/hq/tree_canopy.png"))
+        assertTrue(Hd2dSceneRules.isMapScopedAsset("art/world/hd2d/buildings/hq/eaves.png"))
+        assertFalse(Hd2dSceneRules.isMapScopedAsset("art/world/hd2d/branches/openai/tree_canopy.png"))
+        assertFalse(Hd2dSceneRules.isMapScopedAsset("art/world/hd2d/plaza/tree_canopy.png"))
+        assertFalse(Hd2dSceneRules.isMapScopedAsset("art/world/hd2d/chars/claude/walk_down_00.png"))
+
+        val lru = Hd2dSceneRules.LruKeyTracker(capacity = 3)
+        assertTrue(lru.touch("a").isEmpty())
+        assertTrue(lru.touch("b").isEmpty())
+        assertTrue(lru.touch("c").isEmpty())
+        assertTrue(lru.touch("a").isEmpty()) // a 刷新到最新，最旧为 b
+        assertEquals(listOf("b"), lru.touch("d"))
+        assertEquals(3, lru.size)
+        lru.remove("c")
+        assertEquals(2, lru.size)
+    }
+
+    @Test
+    fun cameraClampProducesValidBoundsAcrossAll32MapLayouts() {
+        assertEquals(32, MapLayouts.ALL.size)
+        for (layout in MapLayouts.ALL) {
+            val topLeft = Hd2dSceneRules.snapCamera(0f, 0f, layout.w, layout.h)
+            val bottomRight = Hd2dSceneRules.snapCamera(layout.w.toFloat(), layout.h.toFloat(), layout.w, layout.h)
+            assertTrue("Invalid X on ${layout.id}", topLeft.x >= 0f && topLeft.x <= layout.w.toFloat())
+            assertTrue("Invalid Y on ${layout.id}", topLeft.y >= 0f && topLeft.y <= layout.h.toFloat())
+            assertTrue("Invalid X2 on ${layout.id}", bottomRight.x >= topLeft.x)
+            assertTrue("Invalid Y2 on ${layout.id}", bottomRight.y >= topLeft.y)
+        }
     }
 
     @Test
@@ -184,5 +262,7 @@ class Hd2dSceneRulesTest {
         assertTrue(Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg = true, hasHd2dCanopyTex = true, hasHd2dEavesTex = false))
         assertTrue(Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg = true, hasHd2dCanopyTex = false, hasHd2dEavesTex = true))
         assertTrue(Hd2dSceneRules.shouldDrawPlazaCanopyLayer(hasCustomBg = false, hasHd2dCanopyTex = false, hasHd2dEavesTex = false))
+        assertFalse(Hd2dSceneRules.shouldDrawForegroundLayer(hasCustomBg = true, hasHd2dCanopyTex = false, hasHd2dEavesTex = false))
+        assertTrue(Hd2dSceneRules.shouldDrawForegroundLayer(hasCustomBg = true, hasHd2dCanopyTex = true, hasHd2dEavesTex = false))
     }
 }
