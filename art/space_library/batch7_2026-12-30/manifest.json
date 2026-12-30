@@ -1,0 +1,512 @@
+[
+  {
+    "path": "art/world/hd2d/branches/openai/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.1686,
+    "bbox": [
+      117,
+      44,
+      394,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 144752,
+    "sha256": "dbc12193a459666df674d5712fbe9e4d5f0bd162ffd9ddc2af0ec41dc3ebaa0c"
+  },
+  {
+    "path": "art/world/hd2d/branches/opensource/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.2739,
+    "bbox": [
+      103,
+      44,
+      408,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 219032,
+    "sha256": "64fc4e40f12b3423c2bfae11c1db97e959a431553383c8ebaefd159de99f2821"
+  },
+  {
+    "path": "art/world/hd2d/branches/frontier/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.2732,
+    "bbox": [
+      108,
+      44,
+      404,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 220607,
+    "sha256": "e256f47ee1690bd065f023b14f1eeab2cb9e11206dc1f72866833ff1a927943e"
+  },
+  {
+    "path": "art/world/hd2d/branches/compute/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.2338,
+    "bbox": [
+      108,
+      44,
+      403,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 174290,
+    "sha256": "8cee018b8e38cd4982a17e01a0670ae718cb6255df2ad900138d8a74c6a29fbb"
+  },
+  {
+    "path": "art/world/hd2d/branches/cn_bigtech/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.269,
+    "bbox": [
+      104,
+      44,
+      407,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 210190,
+    "sha256": "cd5476c6fa1b86d83ccadf0ed3ba33a2a66ff0f7d5fbf83d6e1a28303051b6ea"
+  },
+  {
+    "path": "art/world/hd2d/branches/cn_startup/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.2583,
+    "bbox": [
+      107,
+      44,
+      404,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 211820,
+    "sha256": "ffc1d2b9bfd6d5e3ea17388f0eb6e991119177112a7b28c3e3f326dbd5e0de68"
+  },
+  {
+    "path": "art/world/hd2d/branches/creative/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.2357,
+    "bbox": [
+      110,
+      44,
+      401,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 181704,
+    "sha256": "189afbe9d84bbd90183622a4a832a17c51058194d723f9b0e439013d1a731d39"
+  },
+  {
+    "path": "art/world/hd2d/branches/devtools/tree_trunk.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.267,
+    "bbox": [
+      108,
+      44,
+      404,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 188244,
+    "sha256": "ad2ce16f17f1a48df743235dc7c688087c3a9f1e68cff0ea7ca39e8ba721ca72"
+  },
+  {
+    "path": "art/world/hd2d/branches/openai/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.5436,
+    "bbox": [
+      28,
+      38,
+      484,
+      474
+    ],
+    "edge_margin": 28,
+    "bytes": 386818,
+    "sha256": "fe59a58719c5f875338f4388f819959744ce4a46b64e4753d521d20dd8e97353"
+  },
+  {
+    "path": "art/world/hd2d/branches/opensource/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.5707,
+    "bbox": [
+      28,
+      39,
+      484,
+      472
+    ],
+    "edge_margin": 28,
+    "bytes": 383272,
+    "sha256": "bea6cf4602f92a65c25bd47ac75e87b982ce086c522f07e1cde2b03f1cdbb287"
+  },
+  {
+    "path": "art/world/hd2d/branches/frontier/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.561,
+    "bbox": [
+      28,
+      37,
+      484,
+      474
+    ],
+    "edge_margin": 28,
+    "bytes": 426232,
+    "sha256": "9e90cfd5d9adf205f4475e41b853faa47768c31bbf9b56efa75da9ff583b68e5"
+  },
+  {
+    "path": "art/world/hd2d/branches/compute/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.5474,
+    "bbox": [
+      28,
+      44,
+      484,
+      467
+    ],
+    "edge_margin": 28,
+    "bytes": 375793,
+    "sha256": "5d7d43b3cf952c573713ae5db06778fac2f3b9fccc374334d22488139c3981be"
+  },
+  {
+    "path": "art/world/hd2d/branches/cn_bigtech/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.5347,
+    "bbox": [
+      28,
+      46,
+      484,
+      465
+    ],
+    "edge_margin": 28,
+    "bytes": 358422,
+    "sha256": "c2406251296f9e0888762e46b29093ed0aed8890dbed4e647ae29d61fe1a9d74"
+  },
+  {
+    "path": "art/world/hd2d/branches/cn_startup/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.5482,
+    "bbox": [
+      28,
+      42,
+      484,
+      470
+    ],
+    "edge_margin": 28,
+    "bytes": 386989,
+    "sha256": "fdbcfd966e20a465650656a908e7e039fefe09996531ef8736edaeb718c00f82"
+  },
+  {
+    "path": "art/world/hd2d/branches/creative/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.5382,
+    "bbox": [
+      28,
+      46,
+      484,
+      465
+    ],
+    "edge_margin": 28,
+    "bytes": 381541,
+    "sha256": "53453869538cbf13b3ff1c367edd5c70716e0603bbf8deabb6c18025f8045868"
+  },
+  {
+    "path": "art/world/hd2d/branches/devtools/tree_canopy.png",
+    "size": "512x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.5605,
+    "bbox": [
+      28,
+      45,
+      484,
+      467
+    ],
+    "edge_margin": 28,
+    "bytes": 383345,
+    "sha256": "aee95db2075b2595215c25391c671fb6259f66d58d877f1a5aa667344ee1b38b"
+  },
+  {
+    "path": "art/world/hd2d/branches/openai/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3394,
+    "bbox": [
+      37,
+      137,
+      988,
+      499
+    ],
+    "edge_margin": 13,
+    "bytes": 408651,
+    "sha256": "9b36a0d3613235ada5ef666cdb3c4d850884031cf08645b05955e46da15d680e"
+  },
+  {
+    "path": "art/world/hd2d/branches/opensource/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3794,
+    "bbox": [
+      36,
+      86,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 466611,
+    "sha256": "fd8b96cfacadf580b73cb1d760664ee7b997a4d0c378917415b4990d11c7348b"
+  },
+  {
+    "path": "art/world/hd2d/branches/frontier/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3129,
+    "bbox": [
+      76,
+      60,
+      947,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 492730,
+    "sha256": "33840661fd62d090f418ba79356728f3ced07860bd259bb9f79d131e927bd163"
+  },
+  {
+    "path": "art/world/hd2d/branches/compute/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3619,
+    "bbox": [
+      36,
+      95,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 473130,
+    "sha256": "cc29c3efc1ca2d357f7a34adca4fc550f58a5d594ef4f6461213f7c9319903df"
+  },
+  {
+    "path": "art/world/hd2d/branches/cn_bigtech/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3198,
+    "bbox": [
+      88,
+      60,
+      936,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 435627,
+    "sha256": "a63458182048be8d5e99fe8c5467d5972c21f63d2559e1509c22b5b1be3fc2ca"
+  },
+  {
+    "path": "art/world/hd2d/branches/cn_startup/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3847,
+    "bbox": [
+      36,
+      143,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 377478,
+    "sha256": "e7367867b9a9859314ee7d38aa926308c10f9fbdd7d1b0f4457a52805a493e22"
+  },
+  {
+    "path": "art/world/hd2d/branches/creative/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3799,
+    "bbox": [
+      56,
+      60,
+      968,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 482568,
+    "sha256": "64e2872c5fa185aa5c367fce7ac4ace3337166f7a8148c5a1cd4c6768102f66f"
+  },
+  {
+    "path": "art/world/hd2d/branches/devtools/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.4218,
+    "bbox": [
+      43,
+      60,
+      981,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 500030,
+    "sha256": "b8f73ad104ad7bcb0f46c33ddc2776d4e3449fd0d958ffaf26dc6c1d177a7cee"
+  },
+  {
+    "path": "art/world/hd2d/buildings/launch/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3503,
+    "bbox": [
+      36,
+      170,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 450121,
+    "sha256": "8be1d07b61ed0e55899efa0930829dfaf398839c1290eca76ca48c58a3fb50fb"
+  },
+  {
+    "path": "art/world/hd2d/buildings/hq/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.4042,
+    "bbox": [
+      36,
+      74,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 558779,
+    "sha256": "1b42506f78c59d68d9ab6096008e4bccb494741276e2dd2a5ef0da5e3a4fabc3"
+  },
+  {
+    "path": "art/world/hd2d/buildings/datacenter/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.356,
+    "bbox": [
+      36,
+      225,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 447380,
+    "sha256": "c53756524e56f124c8835f289fd14ae6db973d7fa3d58f1ab065e01382dfc367"
+  },
+  {
+    "path": "art/world/hd2d/buildings/valley/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.343,
+    "bbox": [
+      36,
+      158,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 472802,
+    "sha256": "de855dcd109e0cb32b425ac41e1437bb55b053ee384411b08507ade4b27bc190"
+  },
+  {
+    "path": "art/world/hd2d/buildings/xhq/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.3839,
+    "bbox": [
+      36,
+      90,
+      988,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 534396,
+    "sha256": "459785fb551959587e1cdc043fa571503eb9bd2db6711776587f5652acbc2086"
+  },
+  {
+    "path": "art/world/hd2d/buildings/exchange/eaves.png",
+    "size": "1024x512",
+    "mode": "RGBA",
+    "alpha_min": 0,
+    "alpha_max": 255,
+    "coverage": 0.4718,
+    "bbox": [
+      46,
+      60,
+      978,
+      500
+    ],
+    "edge_margin": 12,
+    "bytes": 613314,
+    "sha256": "920e9b419772e0fff4affb9330c2d4e695016e4de303e16df7a1771b3edbc4a2"
+  }
+]
