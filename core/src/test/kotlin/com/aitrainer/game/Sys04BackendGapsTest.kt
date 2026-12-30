@@ -1,7 +1,6 @@
 package com.aitrainer.game
 
-import com.aitrainer.game.director.ApiHttpRequest
-import com.aitrainer.game.director.ApiHttpResponse
+import com.aitrainer.game.director.ApiRawResponse
 import com.aitrainer.game.director.ApiTransport
 import com.aitrainer.game.director.ApplyResult
 import com.aitrainer.game.director.DirectorConfig
@@ -80,7 +79,7 @@ class Sys04BackendGapsTest {
                     ByteArrayInputStream("<html><body>Official release note</body></html>".toByteArray())
                 )
             },
-            apiTransport = ApiTransport { _: ApiHttpRequest -> ApiHttpResponse(200, body) },
+            apiTransport = ApiTransport { _, _ -> ApiRawResponse(200, body) },
             resolver = publicResolver
         )
     }
@@ -180,17 +179,17 @@ class Sys04BackendGapsTest {
     @Test
     fun all26BossesTicketReplayAndLossStreakAreConsistent() {
         assertEquals(26, AiBosses.ALL.size)
-        val baseWorld = WorldState.EMPTY
+        val baseWorld = WorldState()
 
         for (boss in AiBosses.ALL) {
             assertTrue("Boss node must exist in WorldTree: ${boss.nodeId}", WorldTree.has(boss.nodeId))
             assertTrue("Boss threshold must be positive: ${boss.nodeId}", boss.thresholdUsd > 0L)
 
-            val firstTicket = Economy.ticketNano(boss.nodeId, baseWorld, cleared = false)
+            val firstTicket = Economy.ticketNano(boss.nodeId, baseWorld, false)
             assertEquals(boss.thresholdUsd * Market.USD, firstTicket)
 
             val clearedWorld = baseWorld.copy(beaten = setOf(boss.nodeId))
-            val replayTicket = Economy.ticketNano(boss.nodeId, clearedWorld, cleared = true)
+            val replayTicket = Economy.ticketNano(boss.nodeId, clearedWorld, true)
             assertEquals(firstTicket / 5L, replayTicket)
 
             // Loss streak stacks 0..5 (+10% per loss, capped at 5).
@@ -210,7 +209,7 @@ class Sys04BackendGapsTest {
             assertEquals(boss.stars, gate.stars)
 
             val firstCheck = BossGates.check(gate.nodeId, Story.QUESTS.size, gate.thresholdNano, baseWorld)!!
-            assertEquals(Economy.ticketNano(gate.nodeId, baseWorld, cleared = true), firstCheck.thresholdNano)
+            assertEquals(Economy.ticketNano(gate.nodeId, baseWorld, true), firstCheck.thresholdNano)
         }
     }
 
