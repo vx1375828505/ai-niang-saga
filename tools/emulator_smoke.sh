@@ -172,13 +172,15 @@ else:
         raise SystemExit("FAIL: plaza not visible, refusing to record a tutorial")
 PY
     adb shell rm -f /sdcard/hd2d_plaza_walk.mp4 || true
-    adb shell screenrecord --bit-rate 2000000 --time-limit 12 /sdcard/hd2d_plaza_walk.mp4 >/dev/null 2>&1 &
+    adb shell screenrecord --size 540x1200 --bit-rate 2000000 --time-limit 20 /sdcard/hd2d_plaza_walk.mp4 >/dev/null 2>&1 &
     local rec_pid=$!
     sleep 1
     adb shell input tap 540 1330
     sleep 2
+    adb exec-out screencap -p > build/emulator_evidence/walk-step-1.png
     adb shell input tap 430 1300
     sleep 2
+    adb exec-out screencap -p > build/emulator_evidence/walk-step-2.png
     adb shell input tap 640 1300
     sleep 2
     adb shell input tap 540 1300

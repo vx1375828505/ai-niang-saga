@@ -94,7 +94,7 @@ internal class WorldMapRenderer : Disposable {
         return tex
     }
 
-    private fun loadFirstHd2dProp(candidates: List<String>): Texture? {
+    internal fun loadFirstHd2dProp(candidates: List<String>): Texture? {
         for (path in candidates) {
             val tex = loadHd2dProp(path)
             if (tex != null) return tex

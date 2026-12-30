@@ -1,5 +1,6 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.world.Hd2dSceneRules as ArtRules
 import com.badlogic.gdx.ApplicationAdapter
 import com.badlogic.gdx.Files
 import com.badlogic.gdx.Gdx
@@ -462,6 +463,41 @@ object SeasonSmoke {
                         }
                         capture("art02-$id")
                     }
+                    // Exercise the actual resolver and GPU loader. Compare with the expected
+                    // cached texture so a plaza fallback cannot count as a passing branch.
+                    val branches = listOf("openai", "opensource", "frontier", "compute", "cn_bigtech", "cn_startup", "creative", "devtools")
+                    val bosses = listOf("launch", "hq", "datacenter", "valley", "xhq", "exchange")
+                    val hidden = ArtRules.stepOcclusionFade(ArtRules.OcclusionFadeState(), true, 0.2f)
+                    check(hidden.alpha == ArtRules.OCCLUSION_MIN_ALPHA)
+                    check(ArtRules.stepOcclusionFade(hidden, false, 0.05f).alpha == hidden.alpha)
+                    check(ArtRules.stepOcclusionFade(hidden, false, 0.4f).alpha == 1f)
+                    fun drawProp(paths: List<String>, expected: String, col: Int, row: Int, wide: Boolean) {
+                        val tex = checkNotNull(renderer.loadFirstHd2dProp(paths)) { expected }
+                        check(tex === renderer.loadFirstHd2dProp(listOf(expected))) { "Fallback for $expected" }
+                        check(tex.height == 512 && tex.width == (if (wide) 1024 else 512))
+                        val w = if (wide) 166f else 96f
+                        sprites.begin()
+                        sprites.setColor(1f, 1f, 1f, if (col == 2) hidden.alpha else 1f)
+                        sprites.draw(tex, 90f + col * 180f - w / 2, 840f - row * 116f, w, if (wide) 83f else 96f)
+                        sprites.end()
+                    }
+                    Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                    branches.forEachIndexed { i, branch ->
+                        val prefix = "art/world/hd2d/branches/$branch/"
+                        drawProp(ArtRules.treeTrunkCandidates("sample", branch), prefix + "tree_trunk.png", 0, i, false)
+                        drawProp(ArtRules.treeCanopyCandidates("sample", branch), prefix + "tree_canopy.png", 1, i, false)
+                        drawProp(ArtRules.buildingEavesCandidates("sample", "sample", branch), prefix + "eaves.png", 2, i, true)
+                    }
+                    capture("art02-branches")
+                    Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                    bosses.forEachIndexed { i, id ->
+                        for (col in listOf(0, 2)) {
+                            drawProp(ArtRules.buildingEavesCandidates(id, id, "openai"),
+                                "art/world/hd2d/buildings/$id/eaves.png", col, i, true)
+                        }
+                    }
+                    capture("art02-boss-eaves")
+                    println("ART-02: 30 P1 textures verified with priority and fade checks")
                 } finally {
                     sprites.dispose()
                     renderer.dispose()
