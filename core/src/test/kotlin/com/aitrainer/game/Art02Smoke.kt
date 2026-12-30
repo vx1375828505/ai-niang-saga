@@ -1,0 +1,121 @@
+package com.aitrainer.game
+
+import com.aitrainer.game.world.Cell
+import com.aitrainer.game.world.Hd2dSceneRules as Rules
+import com.aitrainer.game.world.Layouts
+import com.aitrainer.game.world.WorldMapRenderer
+import com.aitrainer.game.world.WorldTree
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Pixmap
+import java.io.File
+import java.security.MessageDigest
+
+/** Desktop-only probes. No access to a user's save and no shortcuts in the shipped game. */
+internal object Art02Smoke {
+    fun assets() {
+        val rows = listOf("ART02_SAMPLE", "ART02_P1").flatMap { name ->
+            File("docs/$name.md").readLines().filter { it.startsWith("| art/") }.map {
+                val fields = it.trim('|').split('|')
+                fields.first().trim() to fields.last().trim()
+            }
+        }
+        check(rows.size == 225 && rows.toMap().size == rows.size)
+        val digest = MessageDigest.getInstance("SHA-256")
+        for ((path, hash) in rows) {
+            val actual = digest.digest(Gdx.files.internal(path).readBytes())
+            check(actual.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') } == hash) { path }
+        }
+        for (id in listOf("trainer", "claude", "gemini", "deepseek", "doubao", "kimi", "qianwen", "gpt")) {
+            val seen = mutableSetOf<List<Byte>>()
+            for (dir in Rules.FacingDir.values()) for (frame in 0 until Rules.WALK_FRAMES_PER_DIR) {
+                val path = Rules.walkSpritePath(id, dir, frame)
+                val image = Pixmap(Gdx.files.internal(path))
+                try {
+                    check(image.width == 512 && image.height == 768) { path }
+                    digest.update(image.pixels.duplicate().apply { rewind() })
+                    check(seen.add(digest.digest().toList())) { "Repeated pixels: $path" }
+                    val padding = (0 until image.height).first { offset ->
+                        (0 until image.width).any { x ->
+                            (image.getPixel(x, image.height - 1 - offset) and 255) >= 96
+                        }
+                    }
+                    check(kotlin.math.abs(padding - Rules.walkFootPadding(id, dir, frame)) <= 1) {
+                        "$path foot margin changed to $padding"
+                    }
+                } finally {
+                    image.dispose()
+                }
+            }
+        }
+        println("ART-02: 225 checksums and 192 walk frames verified")
+    }
+
+    fun maps(game: AiTrainerGame, travel: (String) -> Unit, capture: (String) -> Unit) {
+        val type = AiTrainerGame::class.java
+        fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        val px = field("px")
+        val py = field("py")
+        val move = type.getDeclaredMethod("movePlayer", Integer.TYPE, Integer.TYPE).apply { isAccessible = true }
+        val renderer = field("worldMap").get(game) as WorldMapRenderer
+        fun fades(name: String) = renderer.javaClass.getDeclaredField(name)
+            .apply { isAccessible = true }.get(renderer) as Map<*, *>
+        val trees = fades("canopyFades")
+        val roofs = fades("eavesFades")
+        fun frames(n: Int) = repeat(n) { game.renderFrame(.1f) }
+        var treeCount = 0
+        var roofCount = 0
+        for (node in WorldTree.WORLD) {
+            val id = node.id
+            val layout = checkNotNull(Layouts.of(id))
+            travel(id)
+            check(game.world.currentMapId == id)
+            fun safe(c: Cell) = layout.walkable(c.x, c.y) && layout.tile(c) in ".=,o" &&
+                layout.npcs.none { it.at == c } && layout.spawns.none { it.rect.contains(c) } &&
+                layout.board?.use != c && layout.reservedPads.none { it.at == c }
+            fun probe(label: String, start: Cell, end: Cell, states: Map<*, *>, key: Any) {
+                // Seed only the starting cell. Both steps use real encounters, animation and rendering.
+                px.setInt(game, start.x)
+                py.setInt(game, start.y)
+                field("fromX").setInt(game, start.x)
+                field("fromY").setInt(game, start.y)
+                fun alpha() = (states[key] as? Rules.OcclusionFadeState)?.alpha ?: 1f
+                fun step(from: Cell, to: Cell) {
+                    move.invoke(game, to.x - from.x, to.y - from.y)
+                    check(px.getInt(game) == to.x && py.getInt(game) == to.y && game.world.currentMapId == id) {
+                        "$label failed to move from $from to $to"
+                    }
+                }
+                frames(4)
+                check(alpha() == 1f) { "$label started faded" }
+                step(start, end)
+                frames(4)
+                check(alpha() == Rules.OCCLUSION_MIN_ALPHA) { "$label stayed at ${alpha()} at $end" }
+                capture("$label-in")
+                step(end, start)
+                frames(5)
+                check(alpha() == 1f) { "$label failed to recover" }
+                capture("$label-out")
+                println("ART-02 $label $start -> $end -> $start, alpha 1 -> ${Rules.OCCLUSION_MIN_ALPHA} -> 1")
+            }
+            val tree = (2 until layout.h - 1).asSequence().flatMap { y ->
+                (1 until layout.w - 1).asSequence().map { x -> Cell(x, y) }
+            }.first { c ->
+                layout.tile(c) == '#' && safe(Cell(c.x, c.y - 2)) && safe(Cell(c.x, c.y - 1))
+            }
+            probe("art02-$id-tree", Cell(tree.x, tree.y - 2), Cell(tree.x, tree.y - 1),
+                trees, (tree.x.toLong() shl 32) or tree.y.toLong())
+            treeCount++
+            for (building in listOfNotNull(layout.assoc, layout.building)) {
+                val door = building.door
+                val (start, end) = listOf(Cell(0, 1), Cell(-1, 0), Cell(1, 0)).map { d ->
+                    Cell(door.x + d.x * 2, door.y + d.y * 2) to Cell(door.x + d.x, door.y + d.y)
+                }.first { safe(it.first) && safe(it.second) }
+                val key = if (building == layout.assoc) "association" else id
+                probe("art02-$id-eaves", start, end, roofs, key)
+                roofCount++
+            }
+        }
+        check(treeCount >= 32 && roofCount >= 7)
+        println("ART-02 PASS: $treeCount maps with canopy, $roofCount eaves")
+    }
+}

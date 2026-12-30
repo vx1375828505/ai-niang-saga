@@ -1,10 +1,12 @@
-# ART-02 · 首批独立拼装
+# ART-02 · 独立拼装与复核
 
 程序基线 #99 92dad94ff6eab7b0af72b142ee51a0de8c0bfafa，美术来源 ai/muse/ai-niang-art-batch1 1baff7e4。所有文件沿用原 Git blob，未修改美术源文件。Android syncGameAssets 已包含 world/**。
 
-51 张 P0 及 144 张行走帧。Claude 和 Gemini 部分帧方向混排，WorldMapRenderer 按实际朝向取帧。Claude 背面只有三帧，Gemini 正面四帧，暂时循环，待补真帧。GPT 改用 Muse 的 art/space_library/batch6_2026-12-29/walk/ 整组 24 帧，背面已逐张核对，侧向发束与步态待真机确认。广场三张 512×768 和预期树木方形、屋檐宽图有差异，需实机确认。另有 30 张遮挡图，详见 ART02_P1.md。
+51 张 P0、144 张行走帧，另有 30 张遮挡图，合计 225 张。第三轮按 Muse b0e30f1873ea00062d23b361ff80c21a1ca54734 补入 Claude 背向 03–05 与 Gemini 正向 03、05。两人的侧向帧按第二轮实际播放顺序从 392d6f99 重新排入对应文件名，保留原先借用的侧向图。四向现在各读六个独立文件。Claude 背面斗篷纹样与 Gemini 袖口仍需美术复核。脚底锚点按 alpha ≥ 96 的最下行校准，允许 1 源像素取整误差。
 
-下表只表示源图核验和拼装范围，不代表运行验收。运行时需复核行走、伙伴、遮挡、过图和存档。
+GPT 改用 Muse 的 art/space_library/batch6_2026-12-29/walk/ 整组 24 帧，背面已逐张核对，侧向发束与步态待真机确认。广场三张 512×768 和预期树木方形、屋檐宽图有差异，需实机确认。遮挡图详见 ART02_P1.md。
+
+下表只表示源图核验和拼装范围，不代表运行验收。SeasonSmoke 逐图抽查一处可走树冠边界，并检查有建筑地图的门前屋檐。测试定位到起步格后调用实际移动和渲染逻辑，截图与状态检查不覆盖所有路线或真机表现。
 
 | 资源 | SHA256 |
 |---|---|
@@ -16,22 +18,22 @@
 | art/world/hd2d/chars/claude/walk_down_05.png | 9a5d8b9bf244c94a097c1acca4419069cfa62147e57765d5be7173f8c5cb6be7 |
 | art/world/hd2d/chars/claude/walk_left_00.png | 9d8f08d5ff0833cfeb1452993e4c9225d85e58ee60c7acf7e9a6bf7f49c6e6f8 |
 | art/world/hd2d/chars/claude/walk_left_01.png | 76f72c7a2e34ef74da5104d58d522bad73111d03fff4b127cbbca0cc7280707b |
-| art/world/hd2d/chars/claude/walk_left_02.png | 1e0a0534f7962ca8dc1b5c718b5b5fac6b073c8612f8140fd8cf4cdb58d8921d |
-| art/world/hd2d/chars/claude/walk_left_03.png | 4b5d80f8c7bdc6d4c92c9611f79ad98b9116dace52e7c8b5445df5aa713d91ce |
-| art/world/hd2d/chars/claude/walk_left_04.png | 0cc29954ffd515dce680769a50054e5fddcbded891f1f7ff254ac5cab5972ad7 |
-| art/world/hd2d/chars/claude/walk_left_05.png | d536622a543dccab506d186ee2215a5b9dace464e0fa0ebefc1b29a8a11e5100 |
+| art/world/hd2d/chars/claude/walk_left_02.png | 9b7a617d86d7bdb42ea822048e816a7b45dcb6ac90ff3e821bc2484ddebe9af9 |
+| art/world/hd2d/chars/claude/walk_left_03.png | 136e5280fda6906729b8e3bf3b82eed20f7f8460f17ba4b9d8ae8fef1df9ad1a |
+| art/world/hd2d/chars/claude/walk_left_04.png | 932543ce10a5ff40c48c4a8737e2fd17d46bc87b3bafd72e128eea854fbc4140 |
+| art/world/hd2d/chars/claude/walk_left_05.png | 0958468e74a51b3ecbacf38a81f08099b6277186fc569cf869f7cc90dab4def6 |
 | art/world/hd2d/chars/claude/walk_right_00.png | 3f9ef46237f03c2a48d55da04a6308bae047e1c19d8d38b1dd46bd4fbb076be0 |
-| art/world/hd2d/chars/claude/walk_right_01.png | 76d4c6fc3be438a5578f0d5a20e87116ef95245ffb05e1360b85b50ec5331784 |
-| art/world/hd2d/chars/claude/walk_right_02.png | 9b7a617d86d7bdb42ea822048e816a7b45dcb6ac90ff3e821bc2484ddebe9af9 |
-| art/world/hd2d/chars/claude/walk_right_03.png | 136e5280fda6906729b8e3bf3b82eed20f7f8460f17ba4b9d8ae8fef1df9ad1a |
-| art/world/hd2d/chars/claude/walk_right_04.png | 932543ce10a5ff40c48c4a8737e2fd17d46bc87b3bafd72e128eea854fbc4140 |
-| art/world/hd2d/chars/claude/walk_right_05.png | 0958468e74a51b3ecbacf38a81f08099b6277186fc569cf869f7cc90dab4def6 |
+| art/world/hd2d/chars/claude/walk_right_01.png | 4b5d80f8c7bdc6d4c92c9611f79ad98b9116dace52e7c8b5445df5aa713d91ce |
+| art/world/hd2d/chars/claude/walk_right_02.png | 0cc29954ffd515dce680769a50054e5fddcbded891f1f7ff254ac5cab5972ad7 |
+| art/world/hd2d/chars/claude/walk_right_03.png | d536622a543dccab506d186ee2215a5b9dace464e0fa0ebefc1b29a8a11e5100 |
+| art/world/hd2d/chars/claude/walk_right_04.png | f3def542e5f8c9bba7227b142bd7157bde777a139a1e801c81b789225f3205dc |
+| art/world/hd2d/chars/claude/walk_right_05.png | ff89071bd9ae938b31b63d1e8c07d226c786a5b535cba464f5d4ded19cc8aa63 |
 | art/world/hd2d/chars/claude/walk_up_00.png | 5c085671df994e06d883946eb7fabae3806c8ff43994a260bfec8728107d107d |
 | art/world/hd2d/chars/claude/walk_up_01.png | 0731cded4e2a4d5574ed815154f2cfceacfd196f9acfaa206a92913155f3d871 |
 | art/world/hd2d/chars/claude/walk_up_02.png | 2923566d8766d1cd95300372951686beac368c57959cf6aaffb43a24620f9f7a |
-| art/world/hd2d/chars/claude/walk_up_03.png | abbfdfba194df41da5cbe057551f6d22623058e90c842885f53e1bd267bbf34b |
-| art/world/hd2d/chars/claude/walk_up_04.png | f3def542e5f8c9bba7227b142bd7157bde777a139a1e801c81b789225f3205dc |
-| art/world/hd2d/chars/claude/walk_up_05.png | ff89071bd9ae938b31b63d1e8c07d226c786a5b535cba464f5d4ded19cc8aa63 |
+| art/world/hd2d/chars/claude/walk_up_03.png | eb7ae2e783874b6ccac5f46f9659e1f36c68702735fa73c293871acf5e5300a8 |
+| art/world/hd2d/chars/claude/walk_up_04.png | 403a09292b0719eee1298ff776a096cba5f613396d8125800d965bf8d03d2d62 |
+| art/world/hd2d/chars/claude/walk_up_05.png | 0ac379bcb678c03fc6a7300874e3fd39d9076907f7bcfe85b80d6673f2660189 |
 | art/world/hd2d/chars/deepseek/walk_down_00.png | 200a294689921209a0db936211e69642238b3b524a382bd00355778e66320950 |
 | art/world/hd2d/chars/deepseek/walk_down_01.png | 2332a06aa9dce771786bcb275242bd30b4c717ef4326abbed32a97fdfe091751 |
 | art/world/hd2d/chars/deepseek/walk_down_02.png | 94f1b8921cd97b8097eb431a4e92ba98ebf2bb7297236b0931d95edfe556b6ff |
@@ -83,21 +85,21 @@
 | art/world/hd2d/chars/gemini/walk_down_00.png | e3dd2c87e4705281adce558fff44161aefc10ce1f9bed2a0fbee807b78a5d807 |
 | art/world/hd2d/chars/gemini/walk_down_01.png | ec4f62022d6d9dcb1fe2e5aed84ae72cad0e2297e8b412f39a88214d746006cf |
 | art/world/hd2d/chars/gemini/walk_down_02.png | 3752829a4398dfc92bec1def9358ed2d26e4f3d35daf7159fae985048dbd1f33 |
-| art/world/hd2d/chars/gemini/walk_down_03.png | 25cab67b2071b26eeb555fcde1a9ca8ef472697d66695f0d2c36b6910059eee4 |
+| art/world/hd2d/chars/gemini/walk_down_03.png | 6d04d946103f979bef78ef81efdd969cf4f590c3c8421087f283ff6992f2188a |
 | art/world/hd2d/chars/gemini/walk_down_04.png | f78593940d9ef7ce4b6634558dc1fc90110362a5fb7d38a5582051cf098ff514 |
-| art/world/hd2d/chars/gemini/walk_down_05.png | 91ac0cc28028f9873ae6f01ce063552f6df3ba1057a17187d22237f181f5ca50 |
+| art/world/hd2d/chars/gemini/walk_down_05.png | dff0b35df57d701c860cee95594a87478b9c93c7d1c492ad920bc3e5b71a4228 |
 | art/world/hd2d/chars/gemini/walk_left_00.png | 53483ce06cc6695b33364948a6132d28c470ebd63f1dfd5598801d0d2eeb5e96 |
 | art/world/hd2d/chars/gemini/walk_left_01.png | eccf5360c0fc3ab1dc1b28fbd2e3a4cc8b30b53e3c8bd9f41b0de6042e030d2f |
 | art/world/hd2d/chars/gemini/walk_left_02.png | 0c7b66f9b332bf2154eac07fa9a1af8828fd44b034f6abee7ddd95daf422b306 |
-| art/world/hd2d/chars/gemini/walk_left_03.png | 2bf214ea24a28a266e8b37368705fc95f82154de2e9f96f9f58bd8da6f33230c |
-| art/world/hd2d/chars/gemini/walk_left_04.png | 4bfdffbe08859e9351dcd827591f3811c73b97204b1d83b03108f0bf6ba38a58 |
-| art/world/hd2d/chars/gemini/walk_left_05.png | 1c3c49dd625c223785ccb063a65ab6dd30fcfb79d5a9fd4bd62e7763506f28a5 |
+| art/world/hd2d/chars/gemini/walk_left_03.png | 25cab67b2071b26eeb555fcde1a9ca8ef472697d66695f0d2c36b6910059eee4 |
+| art/world/hd2d/chars/gemini/walk_left_04.png | 7861f07e1f6925b35953a0401d7e619b8c0ad193db8193eb197cf6aa5dcb6d96 |
+| art/world/hd2d/chars/gemini/walk_left_05.png | 91ac0cc28028f9873ae6f01ce063552f6df3ba1057a17187d22237f181f5ca50 |
 | art/world/hd2d/chars/gemini/walk_right_00.png | fb299965cdb19d69eb3b13d500dbca11f1cb6f6fc1368cce67908d8e8e09c3e4 |
 | art/world/hd2d/chars/gemini/walk_right_01.png | 26d6fd44f3ca70afa448201abb14b4512d26852051c8d9e55d69460f616e5995 |
 | art/world/hd2d/chars/gemini/walk_right_02.png | cea10cd370d632572589ddb94d27c3cdb4d72bef7bfd7dc8e10de866edb82995 |
-| art/world/hd2d/chars/gemini/walk_right_03.png | 78879575bd8579180db0f48c50c5c868eb66caf74dc04fb8d48d1396cbca687f |
-| art/world/hd2d/chars/gemini/walk_right_04.png | 7861f07e1f6925b35953a0401d7e619b8c0ad193db8193eb197cf6aa5dcb6d96 |
-| art/world/hd2d/chars/gemini/walk_right_05.png | 639b3b076c6a1d2081eb26f5fbd44a166213e847e365334b324ed93187a066bb |
+| art/world/hd2d/chars/gemini/walk_right_03.png | 2bf214ea24a28a266e8b37368705fc95f82154de2e9f96f9f58bd8da6f33230c |
+| art/world/hd2d/chars/gemini/walk_right_04.png | 4bfdffbe08859e9351dcd827591f3811c73b97204b1d83b03108f0bf6ba38a58 |
+| art/world/hd2d/chars/gemini/walk_right_05.png | 1c3c49dd625c223785ccb063a65ab6dd30fcfb79d5a9fd4bd62e7763506f28a5 |
 | art/world/hd2d/chars/gemini/walk_up_00.png | 4060c34cb9add280946322938e6c716743bdcc108b5ac03537df38c58d269aa1 |
 | art/world/hd2d/chars/gemini/walk_up_01.png | 2cdf9f36e677fd11a6cb241d45356f76b8ebf5b6b47f312e372f496621824fff |
 | art/world/hd2d/chars/gemini/walk_up_02.png | c1abb98083de21d84b14785fe0b0501ff865ddb84d2f6fda7dada37abfd867c0 |

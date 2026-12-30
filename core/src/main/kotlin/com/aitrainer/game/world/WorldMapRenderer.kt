@@ -102,13 +102,6 @@ internal class WorldMapRenderer : Disposable {
         return null
     }
 
-    private val CLAUDE_LEFT = arrayOf("left_00","left_01","right_02","right_03","right_04","right_05")
-    private val CLAUDE_RIGHT = arrayOf("right_00","left_03","left_04","left_05","up_04","up_05")
-    private val CLAUDE_UP = arrayOf("up_00","up_01","up_02","up_00","up_01","up_02")
-    private val GEMINI_DOWN = arrayOf("down_00","down_01","down_02","down_04","down_02","down_01")
-    private val GEMINI_LEFT = arrayOf("left_00","left_01","left_02","down_03","right_04","down_05")
-    private val GEMINI_RIGHT = arrayOf("right_00","right_01","right_02","left_03","left_04","left_05")
-
     private fun loadActorSprite(exactPath: String): Texture? {
         if (exactPath in hd2dActorTextures) {
             val existing = hd2dActorTextures[exactPath]
@@ -142,34 +135,17 @@ internal class WorldMapRenderer : Disposable {
         footY: Float,
         targetHeight: Float
     ): Boolean {
-        // ART-02: the P0 sheets have mixed directions. Keep source PNGs intact.
-        val index = frameIndex.coerceIn(0, 5)
-        val dir = Hd2dSceneRules.facingDirKey(facing)
-        val source = when (actorId) {
-            "claude" -> when (dir) {
-                "left" -> CLAUDE_LEFT[index]
-                "right" -> CLAUDE_RIGHT[index]
-                "up" -> CLAUDE_UP[index]
-                else -> null
-            }
-            "gemini" -> when (dir) {
-                "down" -> GEMINI_DOWN[index]
-                "left" -> GEMINI_LEFT[index]
-                "right" -> GEMINI_RIGHT[index]
-                else -> null
-            }
-            else -> null
-        }
-        val path = source?.let { "art/world/hd2d/chars/$actorId/walk_$it.png" }
-            ?: Hd2dSceneRules.walkSpritePath(actorId, facing, frameIndex)
-        val fallbackTex = if (source == null && frameIndex != 0) {
+        val path = Hd2dSceneRules.walkSpritePath(actorId, facing, frameIndex)
+        val frame = loadActorSprite(path)
+        val tex = frame ?: (if (frameIndex != 0) {
             loadActorSprite(Hd2dSceneRules.walkSpritePath(actorId, facing, 0))
-        } else null
-        val tex = loadActorSprite(path) ?: fallbackTex ?: return false
+        } else null) ?: return false
+        val padding = Hd2dSceneRules.walkFootPadding(actorId, facing, if (frame == null) 0 else frameIndex)
+        val bottom = footY - padding * targetHeight / tex.height
         val aspect = if (tex.height > 0) tex.width.toFloat() / tex.height.toFloat() else 1f
         val drawW = targetHeight * aspect
         batch.color = Color.WHITE
-        batch.draw(tex, footCenterX - drawW * 0.5f, footY, drawW, targetHeight)
+        batch.draw(tex, footCenterX - drawW * 0.5f, bottom, drawW, targetHeight)
         return true
     }
 

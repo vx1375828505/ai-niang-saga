@@ -446,6 +446,7 @@ object SeasonSmoke {
                 capture("42-t72-retreat-healed")
                 check(!game.smokeShowFired(EnergyMappings.BossShowKind.INTRO))
                 println("T72 PASS: injured party healed to full on Boss retreat, Boss re-entry reset, meta losses=2, beaten & ledger preserved")
+                Art02Smoke.assets()
                 // ART-02: real GL uploads and draws across the actor LRU boundary.
                 val renderer = com.aitrainer.game.world.WorldMapRenderer()
                 val sprites = com.badlogic.gdx.graphics.g2d.SpriteBatch()
@@ -522,6 +523,7 @@ object SeasonSmoke {
                         check(game.world.currentMapId == target) { "Map lost after reload" }
                     }
                 }
+                Art02Smoke.maps(game, { travel.invoke(game, it) }, { capture(it) })
                 println("ART-02 PASS: GL walk cycles, map round trip and saved map reload")
                 Gdx.app.exit()
             }
