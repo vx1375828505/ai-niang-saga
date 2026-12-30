@@ -2,6 +2,7 @@ package com.aitrainer.game
 
 import com.aitrainer.game.world.Cell
 import com.aitrainer.game.world.Hd2dSceneRules as Rules
+import com.aitrainer.game.world.MapNavigation
 import com.aitrainer.game.world.Layouts
 import com.aitrainer.game.world.WorldMapRenderer
 import com.aitrainer.game.world.WorldTree
@@ -48,6 +49,55 @@ internal object Art02Smoke {
             }
         }
         println("ART-02: 225 checksums and 192 walk frames verified")
+    }
+
+    /** Seed the approach, never the encounter, battle state or resulting save. */
+    fun encounter(game: AiTrainerGame, press: (String) -> Boolean, capture: (String) -> Unit): Cell {
+        val layout = checkNotNull(Layouts.of("plaza"))
+        check(game.world.currentMapId == layout.id)
+        val zone = layout.spawns.first { it.id == "plaza_w1" }
+        val (x, y) = checkNotNull(MapNavigation.zoneAnchor(layout, zone))
+        check((y..y + 2).all { layout.walkable(x, it) })
+        val type = AiTrainerGame::class.java
+        fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        fun state(name: String) = field(name).get(game)
+        val move = type.getDeclaredMethod("movePlayer", Integer.TYPE, Integer.TYPE).apply { isAccessible = true }
+        val renderer = state("worldMap") as WorldMapRenderer
+        fun draw() = game.renderFrame(.1f)
+        for (key in listOf("px", "fromX")) field(key).setInt(game, x)
+        for (key in listOf("py", "fromY")) field(key).setInt(game, y + 2)
+        draw()
+        val start = renderer.y((y + 1).toFloat())
+        move.invoke(game, 0, -1)
+        draw()
+        val middle = renderer.y((y + 1).toFloat())
+        draw()
+        val end = renderer.y((y + 1).toFloat())
+        check(start > middle && middle > end && renderer.at(135f, 249f) == Cell(x, y + 1)) {
+            "Camera did not interpolate the approach: $start, $middle, $end"
+        }
+        capture("art02-wild-1-approach")
+        move.invoke(game, 0, -1)
+        repeat(4) { draw() }
+        check(state("choice") != null && state("py") == y)
+        capture("art02-wild-2-prompt")
+        check(press("btn.fight")) { "Wild encounter did not offer a fight" }
+        check(state("scene") == "BATTLE" && state("activeSpawnZoneId") == zone.id)
+        check(state("foe") != null && (state("introT") as Float) > 0f)
+        repeat(4) { draw() }
+        capture("art02-wild-3-intro")
+        repeat(18) { draw() }
+        check(state("scene") == "BATTLE" && state("introT") == 0f)
+        capture("art02-wild-4-battle")
+        check(press("btn.run")) { "Retreat missing" }
+        repeat(4) { draw() }
+        check(state("scene") == "MAP" && state("activeSpawnZoneId") == null && state("foe") == null)
+        val back = Cell(x, y + 1)
+        check(game.world.currentMapId == layout.id && renderer.at(135f, 249f) == back)
+        check(game.world.mapX == back.x && game.world.mapY == back.y && !game.world.inInterior)
+        capture("art02-wild-5-return")
+        println("ART-02 wild encounter: camera $start -> $middle -> $end, ${zone.id} -> battle -> $back")
+        return back
     }
 
     fun maps(game: AiTrainerGame, travel: (String) -> Unit, capture: (String) -> Unit) {

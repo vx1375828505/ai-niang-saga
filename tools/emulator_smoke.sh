@@ -190,8 +190,18 @@ PY
     adb pull /sdcard/hd2d_plaza_walk.mp4 build/emulator_evidence/hd2d_plaza_walk.mp4 >/dev/null 2>&1
     test -s build/emulator_evidence/hd2d_plaza_walk.mp4
     ls -lh build/emulator_evidence/ || true
+    # Keep video encoding and repeated screenshots out of the timed interval.
+    adb shell log -p i -t Art02Frames walk-begin
+    for x in 430 650 430 650 430 650; do
+      adb shell input tap "$x" 1200
+      sleep 2
+    done
+    adb shell log -p i -t Art02Frames walk-end
+    adb logcat -d -v raw -s Art02Frames:I > build/emulator_evidence/render_frames.txt
+    adb exec-out screencap -p > build/emulator_evidence/after-perf-walk.png
     echo "=== [$label] Emulator gfxinfo & meminfo snapshot (non-blocking telemetry) ==="
     {
+      python3 tools/art02_frame_summary.py build/emulator_evidence/render_frames.txt
       echo "=== gfxinfo ($label) ==="
       adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames|percentile" || true
       echo "=== meminfo ($label) ==="
@@ -235,6 +245,7 @@ write_prefs <<'EOF'
     <string name="party">gpt:7:120|doubao:7:120</string>
 </map>
 EOF
+adb shell "run-as $PKG mkdir -p files && run-as $PKG touch files/art02-frames"
 run_scenario "zh-Hans-existing-save-MAP" "yes"
 
 echo "ALL EMULATOR SMOKE SCENARIOS PASSED!"

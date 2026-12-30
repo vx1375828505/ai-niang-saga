@@ -22,7 +22,7 @@ class AndroidLauncher : AndroidApplication() {
         // 存档文件（保存到「下载/AI训练师」、用选文件窗口读取）
         val platform = AndroidPlatform(this, errorLog)
         errorLog.markBoot("03:before_initialize")
-        initialize(AiTrainerGame(platform), config)
+        initialize(withFrameProbe(AiTrainerGame(platform), filesDir), config)
         errorLog.markBoot("04:after_initialize")
         setApplicationLogger(errorLog.wrap(getApplicationLogger()))
     }

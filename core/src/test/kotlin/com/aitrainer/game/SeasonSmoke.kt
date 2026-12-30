@@ -523,6 +523,22 @@ object SeasonSmoke {
                         check(game.world.currentMapId == target) { "Map lost after reload" }
                     }
                 }
+                val retreatAt = Art02Smoke.encounter(game, ::press) { capture(it) }
+                val afterRetreat = com.aitrainer.game.world.WorldState.decode(
+                    prefs.getString("world", ""), prefs.getInteger("q", 0))
+                check(afterRetreat.currentMapId == "plaza" &&
+                    afterRetreat.mapX == retreatAt.x && afterRetreat.mapY == retreatAt.y)
+                game.dispose()
+                game = AiTrainerGame(files, kotlin.random.Random(20261213))
+                game.create()
+                game.resize(540, 960)
+                draw()
+                tap(130, 85)
+                repeat(3) { draw() }
+                check(game.world.currentMapId == "plaza" && game.world.mapX == retreatAt.x &&
+                    game.world.mapY == retreatAt.y && !game.world.inInterior)
+                capture("art02-wild-6-reload")
+                println("ART-02 PASS: wild battle, retreat and reload at $retreatAt")
                 Art02Smoke.maps(game, { travel.invoke(game, it) }, { capture(it) })
                 println("ART-02 PASS: GL walk cycles, map round trip and saved map reload")
                 Gdx.app.exit()
