@@ -1,0 +1,117 @@
+[
+ {
+  "file": "art/space_library/batch6_2026-12-29/walk/art/world/hd2d/chars/gpt/walk_left_00.png",
+  "size": [
+   512,
+   768
+  ],
+  "mode": "RGBA",
+  "alpha_bbox": [
+   52,
+   112,
+   460,
+   758
+  ],
+  "corners_alpha": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "sha256": "c0f5e01adb610d2c3040e89edb39e6e1b9e33d9a1dbe57496dd9c8c62fd0e428",
+  "before_sha256": "ea39de7447762c3b9f97268e8a636445de4a510c00a217d633dc2b6565e8d893",
+  "bytes": 318308
+ },
+ {
+  "file": "art/space_library/batch6_2026-12-29/walk/art/world/hd2d/chars/gpt/walk_left_01.png",
+  "size": [
+   512,
+   768
+  ],
+  "mode": "RGBA",
+  "alpha_bbox": [
+   63,
+   110,
+   449,
+   758
+  ],
+  "corners_alpha": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "sha256": "c28ebecc1cea2e0cd0fda658fd003e54640cf6528ae5938909f7a12019b4c2ca",
+  "before_sha256": "8d2585eb71ea9ca3d618d0e102b1591d4fdd65cbb1cad6ff44a1e3d3bcd24b4d",
+  "bytes": 302389
+ },
+ {
+  "file": "art/space_library/batch6_2026-12-29/walk/art/world/hd2d/chars/gpt/walk_right_04.png",
+  "size": [
+   512,
+   768
+  ],
+  "mode": "RGBA",
+  "alpha_bbox": [
+   51,
+   109,
+   461,
+   758
+  ],
+  "corners_alpha": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "sha256": "81c5b03e2da12c4efaeb247ad6f4970a53bd79b9f68acb2d34ab550b5501c6c3",
+  "before_sha256": "aca1f41208f9ef016f4bf0c2e0132f5fd91120257b8a8c9cf12edaa19367950b",
+  "bytes": 311299
+ },
+ {
+  "file": "art/space_library/batch6_2026-12-29/walk/art/world/hd2d/chars/gpt/walk_right_05.png",
+  "size": [
+   512,
+   768
+  ],
+  "mode": "RGBA",
+  "alpha_bbox": [
+   52,
+   109,
+   460,
+   758
+  ],
+  "corners_alpha": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "sha256": "d8fe813470b248b378adc124617626e788b5003689ced8c14c419246be89e6e2",
+  "before_sha256": "588276653e6c0e82301f320c0bd816e3e8d0b11d7a9f3e83315eef03c099047c",
+  "bytes": 308930
+ },
+ {
+  "file": "art/space_library/batch6_2026-12-29/walk/art/world/hd2d/chars/gpt/walk_down_05.png",
+  "size": [
+   512,
+   768
+  ],
+  "mode": "RGBA",
+  "alpha_bbox": [
+   50,
+   108,
+   462,
+   757
+  ],
+  "corners_alpha": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "sha256": "46c4cfebb2ed93f8b5e6ff6566b0df96f4675fcdcd64f7bd4c5a8936d034f313",
+  "before_sha256": "f08630e9dd32806e762d13271caed5bd0bb1c53c12f61639c8fb0eceaaa3619a",
+  "bytes": 341593
+ }
+]
