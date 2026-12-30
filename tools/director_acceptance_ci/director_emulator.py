@@ -1092,20 +1092,33 @@ class Driver:
         self.dismiss_system_overlays("story")
         self.refresh_game_view()
         story_started = False
-        for attempt in range(3):
-            if not self.plaza_map_visible(f"12-before-follow-{attempt}"):
-                story_started = True
+        story_new = 0
+        log = before_story
+        for quest_try in range(3):
+            entered_attempt = False
+            for attempt in range(3):
+                if not self.plaza_map_visible(f"12-before-follow-{quest_try}-{attempt}"):
+                    entered_attempt = True
+                    break
+                self.tap_world(218, 417 + self.top_pad(), f"follow-quest-{quest_try}-{attempt}")
+                if self.wait_for_story_or_leave_map(before_story, seconds=28):
+                    entered_attempt = True
+                    break
+            story_started = story_started or entered_attempt
+            self.screenshot_checked(f"12-story-walk-{quest_try}")
+            if entered_attempt:
+                self.advance_story(before_story)
+            log = self.run_as_cat("files/director/director-run.jsonl")
+            story_new = log.count("STORY_PROGRESS") - before_story.count("STORY_PROGRESS")
+            if story_new > 0 and "arena2023:" in log:
                 break
-            self.tap_world(218, 417 + self.top_pad(), f"follow-quest-{attempt}")
-            if self.wait_for_story_or_leave_map(before_story, seconds=28):
-                story_started = True
-                break
-        self.screenshot_checked("12-story-walk")
-        if story_started:
-            self.advance_story(before_story)
+            if quest_try < 2:
+                print(
+                    f"arena quest retry {quest_try + 1}: returned to map before STORY_PROGRESS "
+                    f"(pos={self.save_position()})",
+                    flush=True,
+                )
         self.screenshot_checked("12-story-attempt")
-        log = self.run_as_cat("files/director/director-run.jsonl")
-        story_new = log.count("STORY_PROGRESS") - before_story.count("STORY_PROGRESS")
         if story_new > 0 and "arena2023:" in log:
             self.add("DIRECTOR_STORY_EVENTS", "PASS",
                      f"arena quest completed; STORY_PROGRESS events={story_new}")
