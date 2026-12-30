@@ -450,7 +450,7 @@ object SeasonSmoke {
                 val renderer = com.aitrainer.game.world.WorldMapRenderer()
                 val sprites = com.badlogic.gdx.graphics.g2d.SpriteBatch()
                 try {
-                    for (id in listOf("trainer","claude","gemini","deepseek","doubao","kimi","qianwen","trainer")) {
+                    for (id in listOf("trainer","claude","gemini","deepseek","doubao","kimi","qianwen","gpt","trainer")) {
                         Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
                         for (dir in com.aitrainer.game.world.Hd2dSceneRules.FacingDir.values()) {
                             for (frame in 0..5) {

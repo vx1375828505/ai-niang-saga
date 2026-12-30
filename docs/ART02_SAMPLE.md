@@ -2,7 +2,7 @@
 
 程序基线 #99 92dad94ff6eab7b0af72b142ee51a0de8c0bfafa，美术来源 ai/muse/ai-niang-art-batch1 1baff7e4。所有文件沿用原 Git blob，未修改美术源文件。Android syncGameAssets 已包含 world/**。
 
-51 张 P0 及 120 张修正帧。Claude 和 Gemini 部分帧方向混排，WorldMapRenderer 按实际朝向取帧。Claude 背面只有三帧，Gemini 正面四帧，暂时循环，待补真帧。GPT 的 up 全组为侧向，整组暂缓。广场三张 512×768 和预期树木方形、屋檐宽图有差异，需实机确认。未含后续阵营/Boss 批次。
+51 张 P0 及 144 张行走帧。Claude 和 Gemini 部分帧方向混排，WorldMapRenderer 按实际朝向取帧。Claude 背面只有三帧，Gemini 正面四帧，暂时循环，待补真帧。GPT 改用 Muse 的 art/space_library/batch6_2026-12-29/walk/ 整组 24 帧，背面已逐张核对，侧向发束与步态待真机确认。广场三张 512×768 和预期树木方形、屋檐宽图有差异，需实机确认。另有 30 张遮挡图，详见 ART02_P1.md。
 
 下表只表示源图核验和拼装范围，不代表运行验收。运行时需复核行走、伙伴、遮挡、过图和存档。
 
@@ -179,3 +179,27 @@
 | art/world/hd2d/plaza/association_eaves.png | cbf8bbc16b9f307ae74a21836ee30f02de24e762a2acdd51414d029dde6e380b |
 | art/world/hd2d/plaza/tree_canopy.png | b3569dffa649389e94cb087d3dea2ce3b8b41cb2914a0318aed068d4bc85d31d |
 | art/world/hd2d/plaza/tree_trunk.png | 9d0786492b7006a06d3776023d46d2fa22d6f53a6a44c64a9910a18bdbd3b049 |
+| art/world/hd2d/chars/gpt/walk_down_00.png | 1104bfaff90fea62d447ad5a751cccf0e67e0be0728ae49f480a67cdf9faa9ff |
+| art/world/hd2d/chars/gpt/walk_down_01.png | d4abbadc182a91c56ec09ae14a4bdbb947d57ff0e3af94d27aa2450cbe928142 |
+| art/world/hd2d/chars/gpt/walk_down_02.png | 6406239800565c970463772b2d9fad006fd8f61bf29f97a7ac4050acab00bb08 |
+| art/world/hd2d/chars/gpt/walk_down_03.png | ac2339ff6e33abdb7dda511c3080e685a5990b18c3fa2d08b24bd95ba91799f0 |
+| art/world/hd2d/chars/gpt/walk_down_04.png | 7bfd1b50b7ddd562a9f85ffe1de3bdd4e6d4745de55c5e310f172256dda26ac6 |
+| art/world/hd2d/chars/gpt/walk_down_05.png | f08630e9dd32806e762d13271caed5bd0bb1c53c12f61639c8fb0eceaaa3619a |
+| art/world/hd2d/chars/gpt/walk_left_00.png | ea39de7447762c3b9f97268e8a636445de4a510c00a217d633dc2b6565e8d893 |
+| art/world/hd2d/chars/gpt/walk_left_01.png | 8d2585eb71ea9ca3d618d0e102b1591d4fdd65cbb1cad6ff44a1e3d3bcd24b4d |
+| art/world/hd2d/chars/gpt/walk_left_02.png | bcd510144911b8a600c562951ad03b06f699a35f548453ad4bfd22bbf6ca675c |
+| art/world/hd2d/chars/gpt/walk_left_03.png | 4ebbcf4bf3771d4ac9237e76ec080554ab39140f00509c35770e58022a044e0f |
+| art/world/hd2d/chars/gpt/walk_left_04.png | 9184b33ecd2b9f20131498b16094361eebb854f3012617d7fb138e27e505a1f1 |
+| art/world/hd2d/chars/gpt/walk_left_05.png | b6d521ff709251936c86e02ca7d4c5ecedda117cc02e6dd0badae9b3059ec498 |
+| art/world/hd2d/chars/gpt/walk_right_00.png | 4232318b562acc7d2b99debe6827d2fa76b2fc6dd60deefc4fb606beeb54bfb9 |
+| art/world/hd2d/chars/gpt/walk_right_01.png | 6a6be5ed621b3d6fc7c9a748c3d69783401963287c81b97d6a7754fe69be1916 |
+| art/world/hd2d/chars/gpt/walk_right_02.png | 95a0f5eb69d6a5798093469b21aaf2ff3fd586881366bc63ed80a5a52fe15f92 |
+| art/world/hd2d/chars/gpt/walk_right_03.png | 75e29369bc145f5c65c416fe8829bd5ef58883487f278707c6f82ddc8c3d58e7 |
+| art/world/hd2d/chars/gpt/walk_right_04.png | aca1f41208f9ef016f4bf0c2e0132f5fd91120257b8a8c9cf12edaa19367950b |
+| art/world/hd2d/chars/gpt/walk_right_05.png | 588276653e6c0e82301f320c0bd816e3e8d0b11d7a9f3e83315eef03c099047c |
+| art/world/hd2d/chars/gpt/walk_up_00.png | 1ffecb06fb5c8f8e1f902f0b516e171145e8c15f143b56f811bd8acb4823857e |
+| art/world/hd2d/chars/gpt/walk_up_01.png | 24b0ec3d5b00c7fe0a34e9bcde1cf59d82ca34e6a9af7783dda2a3e2a8745719 |
+| art/world/hd2d/chars/gpt/walk_up_02.png | b4546e2bf99ebc9c15beadd30f3bc04003cbf4cc9187e21a7067c28138d9ba98 |
+| art/world/hd2d/chars/gpt/walk_up_03.png | 4e8f08c301be85419182b90904867cc7c29a99587ee3fcb45ae6b76a7bca47dd |
+| art/world/hd2d/chars/gpt/walk_up_04.png | 9983b85f45d475a3d57ac3d1fc18e23bedee814db4e3868f14ea085b44d853e4 |
+| art/world/hd2d/chars/gpt/walk_up_05.png | 3ece49105613a647b4a7f535023e880a82b0e287fda69b0f26ef504a6b114ef8 |
