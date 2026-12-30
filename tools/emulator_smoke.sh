@@ -151,21 +151,42 @@ run_scenario() {
   if [ "$tap_center" = "yes" ]; then
     mkdir -p build/emulator_evidence
     echo "=== [$label] Recording plaza HD-2D walk & exercising MAP/UI rendering ==="
+    # AndroidLauncher can be alive on the tutorial or under an immersive overlay.
+    adb shell "run-as $PKG cat shared_prefs/ai_trainer_save.xml" | grep -q 'smoke-test-001' || {
+      echo "FAIL: smoke save was not installed"; exit 1;
+    }
+    python3 - "$APK" <<'PY'
+from pathlib import Path
+import sys
+from tools.director_acceptance_ci.director_emulator import Driver
+driver = Driver(Path(sys.argv[1]), Path("build/emulator_evidence"), "smoke", None, 0, 0)
+driver.dismiss_system_overlays("art02")
+driver.refresh_game_view()
+for attempt in range(5):
+    if driver.plaza_map_visible(f"before-walk-{attempt}"):
+        break
+    driver.dismiss_system_overlays("resume")
+    driver.tap_world(135, 91, "resume")
+else:
+    if not driver.plaza_map_visible("before-walk-final"):
+        raise SystemExit("FAIL: plaza not visible, refusing to record a tutorial")
+PY
     adb shell rm -f /sdcard/hd2d_plaza_walk.mp4 || true
     adb shell screenrecord --bit-rate 2000000 --time-limit 12 /sdcard/hd2d_plaza_walk.mp4 >/dev/null 2>&1 &
     local rec_pid=$!
     sleep 1
-    adb shell input tap 540 1100
+    adb shell input tap 540 1330
     sleep 2
-    adb shell input tap 380 1180
+    adb shell input tap 430 1300
     sleep 2
-    adb shell input tap 700 1240
+    adb shell input tap 640 1300
     sleep 2
     adb shell input tap 540 1300
     sleep 2
-    adb exec-out screencap -p > build/emulator_evidence/plaza_map.png || true
+    adb exec-out screencap -p > build/emulator_evidence/plaza_map.png
     wait "$rec_pid" 2>/dev/null || true
-    adb pull /sdcard/hd2d_plaza_walk.mp4 build/emulator_evidence/hd2d_plaza_walk.mp4 >/dev/null 2>&1 || true
+    adb pull /sdcard/hd2d_plaza_walk.mp4 build/emulator_evidence/hd2d_plaza_walk.mp4 >/dev/null 2>&1
+    test -s build/emulator_evidence/hd2d_plaza_walk.mp4
     ls -lh build/emulator_evidence/ || true
     echo "=== [$label] Emulator gfxinfo & meminfo snapshot (non-blocking telemetry) ==="
     {
@@ -180,7 +201,7 @@ run_scenario() {
 }
 
 write_prefs() {
-  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG mkdir -p shared_prefs" </dev/null
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/ai_trainer_save.xml'"
 }
 
