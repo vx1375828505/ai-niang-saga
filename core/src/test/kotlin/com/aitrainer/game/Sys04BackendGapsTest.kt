@@ -112,7 +112,7 @@ class Sys04BackendGapsTest {
 
     @Test
     fun saveFileRoundTripsZoneSpawnsAndKeepsLegacyCompatibility() {
-        val expectedSpawns = mapOf("plaza:0" to 24, "valley:1" to 120)
+        val expectedSpawns = mapOf("plaza_wild_0" to 24, "valley_elite_1" to 120)
         val encoded = ProgressCodec.encodeSpawns(expectedSpawns)
         val md = SaveFile.toMarkdown(sampleSave(zoneSpawns = encoded), "Kimi Lv8", "Era 1")
         assertTrue(md.contains("\"zoneSpawns\""))
@@ -183,14 +183,18 @@ class Sys04BackendGapsTest {
 
         for (boss in AiBosses.ALL) {
             assertTrue("Boss node must exist in WorldTree: ${boss.nodeId}", WorldTree.has(boss.nodeId))
-            assertTrue("Boss threshold must be positive: ${boss.nodeId}", boss.thresholdUsd > 0L)
+            if (boss.nodeId == "launch") {
+                assertEquals(0L, boss.thresholdNano)
+            } else {
+                assertTrue("Boss threshold must be positive: ${boss.nodeId}", boss.thresholdNano > 0L)
+            }
 
             val firstTicket = Economy.ticketNano(boss.nodeId, baseWorld, false)
-            assertEquals(boss.thresholdUsd * Market.USD, firstTicket)
+            assertEquals(boss.thresholdNano, firstTicket)
 
             val clearedWorld = baseWorld.copy(beaten = setOf(boss.nodeId))
             val replayTicket = Economy.ticketNano(boss.nodeId, clearedWorld, true)
-            assertEquals(firstTicket / 5L, replayTicket)
+            assertEquals(boss.thresholdNano * Economy.REPLAY_TICKET_PCT / 100L, replayTicket)
 
             // Loss streak stacks 0..5 (+10% per loss, capped at 5).
             var w = baseWorld
