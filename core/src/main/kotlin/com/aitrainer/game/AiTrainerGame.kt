@@ -182,6 +182,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private lateinit var spells: SpellStage
     private val staging by lazy { Staging(Gdx.files.internal("content/staging.json").readString("UTF-8")) }
     private val worldMap = WorldMapRenderer()
+    private var hd2dQualityTier = com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID
+    private var hd2dPerfEnabled = false
+    internal fun hd2dQualityTier(): com.aitrainer.game.world.Hd2dSceneRules.QualityTier = hd2dQualityTier
+    internal fun setHd2dQualityTier(tier: com.aitrainer.game.world.Hd2dSceneRules.QualityTier) {
+        hd2dQualityTier = tier
+        worldMap.setQualityTier(tier)
+        Gdx.app.getPreferences("ai_trainer_save").putString("hd2dQuality", tier.name).flush()
+    }
+    internal fun isHd2dPerfSamplingEnabled(): Boolean = hd2dPerfEnabled
+    internal fun setHd2dPerfSampling(enabled: Boolean) {
+        hd2dPerfEnabled = enabled
+        worldMap.setPerfSamplingEnabled(enabled)
+        Gdx.app.getPreferences("ai_trainer_save").putBoolean("hd2dPerf", enabled).flush()
+    }
+    internal fun hd2dPerfSnapshot(): com.aitrainer.game.world.Hd2dSceneRules.FramePerfSnapshot = worldMap.perfSnapshot()
     private var pad=0f
     private var fromX=0
     private var fromY=0
@@ -435,6 +450,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         soft = prefs.getBoolean("soft",true)
         motion = prefs.getBoolean("motion",true)
         fast = prefs.getBoolean("speed",false)
+        hd2dQualityTier = com.aitrainer.game.world.Hd2dSceneRules.QualityTier.entries.firstOrNull {
+            it.name == prefs.getString("hd2dQuality", com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID.name)
+        } ?: com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID
+        hd2dPerfEnabled = prefs.getBoolean("hd2dPerf", false)
+        worldMap.setQualityTier(hd2dQualityTier)
+        worldMap.setPerfSamplingEnabled(hd2dPerfEnabled)
         loadDirector()
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
@@ -2568,7 +2589,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             maxBalls = 0,
             story = SaveFile.StoryState(questIdx, teamLv, starter, drinks),
             world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds()).encode(),
-            weather = weatherState.encode()
+            weather = weatherState.encode(),
+            zoneSpawns = ProgressCodec.encodeSpawns(spawnCooldowns)
         )
         val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" } +
             (if (bench.isEmpty()) "" else "（" + t("team.bench", bench.size) + "）")
@@ -2655,6 +2677,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         bagShopMode = null
         weatherState = WeatherState.decode(d.weather)
         weatherOverlay.snap(currentWeatherVisuals())
+        spawnCooldowns.clear()
+        spawnCooldowns.putAll(ProgressCodec.decodeSpawns(d.zoneSpawns))
+        spawnPicks.clear()
         script.clear()
         talk = null
         choice = null
@@ -3917,6 +3942,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherState = weatherSys.onMapChange(weatherState, nodeId, weatherRandom)
         message = t("region.$nodeId") + "\n" + t("region.$nodeId.hint")
         saveProgress()
+        presentDirectorNodes(StoryTrigger(StoryTriggerType.ENTER_AREA, nodeId))
         rebuildButtons()
     }
 
@@ -3941,6 +3967,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             followQuest()
         } else {
             autoQuestId = null
+            presentDirectorNodes(StoryTrigger(StoryTriggerType.ENTER_AREA, dest))
             rebuildButtons()
         }
     }
@@ -3980,6 +4007,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherState = weatherSys.onMapChange(weatherState, d.nodeId, weatherRandom)
         activeDungeonId = d.id
         saveProgress()
+        presentDirectorNodes(StoryTrigger(StoryTriggerType.ENTER_AREA, d.nodeId))
         rebuildButtons()
     }
 

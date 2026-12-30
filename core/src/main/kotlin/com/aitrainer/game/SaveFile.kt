@@ -54,7 +54,9 @@ object SaveFile {
         /** 多地图状态（v1.5.x 起，WorldState.encode()）；老存档没有 → 空，读档时按主线进度迁移 */
         val world: String = "",
         /** 天气与昼夜状态（T39，WeatherState.encode()）；老存档没有 → 空，默认白天晴 */
-        val weather: String = ""
+        val weather: String = "",
+        /** 刷怪点冷却进度（ProgressCodec.encodeSpawns）；老存档没有 → 空，默认各点未冷却 */
+        val zoneSpawns: String = ""
     )
 
     sealed class Result {
@@ -176,7 +178,8 @@ object SaveFile {
                 bench = bench,
                 season = root.getString("season", ""),
                 world = root.getString("world", ""),
-                weather = root.getString("weather", "")
+                weather = root.getString("weather", ""),
+                zoneSpawns = root.getString("zoneSpawns", "")
             )
         )
     }
@@ -197,6 +200,7 @@ object SaveFile {
         append("  \"season\": ").append(esc(d.season)).append(",\n")
         if (d.world.isNotEmpty()) append("  \"world\": ").append(esc(d.world)).append(",\n")
         if (d.weather.isNotEmpty()) append("  \"weather\": ").append(esc(d.weather)).append(",\n")
+        if (d.zoneSpawns.isNotEmpty()) append("  \"zoneSpawns\": ").append(esc(d.zoneSpawns)).append(",\n")
         append("  \"field\": ").append(esc(d.field)).append(",\n")
         append("  \"look\": { \"hairStyle\": ").append(d.hairStyle)
             .append(", \"hairColor\": ").append(d.hairColor)

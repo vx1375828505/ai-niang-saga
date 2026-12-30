@@ -31,6 +31,7 @@ internal class WorldMapRenderer : Disposable {
     private val eavesFades = mutableMapOf<String, Hd2dSceneRules.OcclusionFadeState>()
     private val perfSampler = Hd2dSceneRules.FramePerfSampler(120)
     private var qualityTier = Hd2dSceneRules.QualityTier.MID
+    private var perfSamplingEnabled = true
     private var paving: TextureRegion? = null
     private val mapTextures = mutableMapOf<String, Texture?>()
     private val exteriorTextures = mutableMapOf<String, Texture?>()
@@ -43,6 +44,14 @@ internal class WorldMapRenderer : Disposable {
     fun setQualityTier(tier: Hd2dSceneRules.QualityTier) {
         qualityTier = tier
     }
+
+    fun qualityTier(): Hd2dSceneRules.QualityTier = qualityTier
+
+    fun setPerfSamplingEnabled(enabled: Boolean) {
+        perfSamplingEnabled = enabled
+    }
+
+    fun isPerfSamplingEnabled(): Boolean = perfSamplingEnabled
 
     fun perfSnapshot(): Hd2dSceneRules.FramePerfSnapshot = perfSampler.snapshot()
 
@@ -195,7 +204,7 @@ internal class WorldMapRenderer : Disposable {
         val dt = if (lastFrameTime < 0f || time < lastFrameTime) 0f else (time - lastFrameTime).coerceAtMost(0.1f)
         lastFrameTime = time
         lastDt = dt
-        perfSampler.record(dt)
+        if (perfSamplingEnabled) perfSampler.record(dt)
         val hd2dActive = Hd2dSceneRules.isHd2dEnabled(layout.id)
         val profile = Hd2dSceneRules.profileForBranch(node.branch)
         val ground = paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
