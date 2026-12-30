@@ -445,6 +445,48 @@ object SeasonSmoke {
                 capture("42-t72-retreat-healed")
                 check(!game.smokeShowFired(EnergyMappings.BossShowKind.INTRO))
                 println("T72 PASS: injured party healed to full on Boss retreat, Boss re-entry reset, meta losses=2, beaten & ledger preserved")
+                // ART-02: real GL uploads and draws across the actor LRU boundary.
+                val renderer = com.aitrainer.game.world.WorldMapRenderer()
+                val sprites = com.badlogic.gdx.graphics.g2d.SpriteBatch()
+                try {
+                    for (id in listOf("trainer","claude","gemini","deepseek","doubao","kimi","qianwen","trainer")) {
+                        Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                        for (dir in com.aitrainer.game.world.Hd2dSceneRules.FacingDir.values()) {
+                            for (frame in 0..5) {
+                                sprites.begin()
+                                val drawn = renderer.drawHd2dActor(sprites, id, dir, frame,
+                                    45f + frame * 90f, 25f + dir.ordinal * 220f, 126f)
+                                sprites.end()
+                                check(drawn) { "Missing ART-02 sprite $id $dir $frame" }
+                            }
+                        }
+                        capture("art02-$id")
+                    }
+                } finally {
+                    sprites.dispose()
+                    renderer.dispose()
+                }
+                // Invoke the production travel handler without introducing a game shortcut.
+                val travel = AiTrainerGame::class.java.getDeclaredMethod("travelToNode", String::class.java)
+                    .apply { isAccessible = true }
+                for (target in listOf("plaza", "launch", "plaza")) {
+                    travel.invoke(game, target)
+                    draw()
+                    check(game.world.currentMapId == target)
+                    val saved = com.aitrainer.game.world.WorldState.decode(prefs.getString("world", ""), prefs.getInteger("q", 0))
+                    check(saved.currentMapId == target && saved.mapX == game.world.mapX && saved.mapY == game.world.mapY)
+                    capture("art02-map-$target")
+                    if (target == "launch") {
+                        game.dispose()
+                        game = AiTrainerGame(files, kotlin.random.Random(20261213))
+                        game.create()
+                        game.resize(540,960)
+                        draw()
+                        tap(130,85)
+                        check(game.world.currentMapId == target) { "Map lost after reload" }
+                    }
+                }
+                println("ART-02 PASS: GL walk cycles, map round trip and saved map reload")
                 Gdx.app.exit()
             }
             override fun dispose() = game.dispose()
