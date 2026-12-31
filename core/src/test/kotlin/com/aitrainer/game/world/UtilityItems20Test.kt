@@ -1,7 +1,8 @@
 package com.aitrainer.game.world
 
 import com.aitrainer.game.battle.Fighter
-import kotlin.test.*
+import org.junit.Assert.*
+import org.junit.Test
 
 class UtilityItems20Test {
     private val wealthy = WorldState(gold = 500_000_000L)
@@ -10,9 +11,7 @@ class UtilityItems20Test {
     fun goldShopContainsExactly20UtilityItems() {
         assertEquals(20, Economy.GOLD_SHOP.size)
         assertEquals(Items.UTILITY_IDS.toSet(), Economy.GOLD_SHOP.map { it.itemId }.toSet())
-        // None of the 20 utility items are sold in legacy USD shop
         assertTrue(Items.UTILITY_IDS.all { Economy.ware(it) == null })
-        // None of the 10 battle items are sold in gold shop
         assertTrue(Items.DEFS.filter { it.kind == Items.Kind.BATTLE }.all { Economy.goldWare(it.id) == null })
     }
 
@@ -39,7 +38,6 @@ class UtilityItems20Test {
         w = Economy.buyWithGold(Items.PORTAL_CORE, 1, w).world
         w = Economy.buyWithGold(Items.WARP_CHIP, 1, w).world
 
-        // Cannot activate unreached map portal
         val blocked = UtilityItems.use(
             Items.PORTAL_CORE, w,
             UtilityItems.Context(mapId = WorldTree.PLAZA, targetId = "google", reachedNodes = setOf(WorldTree.PLAZA))
@@ -47,7 +45,6 @@ class UtilityItems20Test {
         assertEquals(UtilityItems.Fail.NOT_REACHED, blocked.fail)
         assertEquals(1, blocked.world.bag.count(Items.PORTAL_CORE))
 
-        // Activate legally reached portal
         val activated = UtilityItems.use(
             Items.PORTAL_CORE, w,
             UtilityItems.Context(mapId = "google", targetId = "google", reachedNodes = setOf(WorldTree.PLAZA, "google"))
@@ -56,7 +53,6 @@ class UtilityItems20Test {
         w = activated.world
         assertTrue("google" in w.activatedPortals)
 
-        // Register beacon, return to plaza, return to beacon (clears beacon)
         val bcn = UtilityItems.use(Items.TEMP_BEACON, w, UtilityItems.Context(mapId = "google", x = 10, y = 12))
         assertNull(bcn.fail)
         w = bcn.world
@@ -88,13 +84,11 @@ class UtilityItems20Test {
             w = r.world
         }
         assertEquals(3, w.presetSlots)
-        // Extra purchase/use blocked
         val fullBuy = Economy.buyWithGold(Items.SQUAD_USB, 1, w)
         assertNull(fullBuy.fail)
         val capped = UtilityItems.use(Items.SQUAD_USB, fullBuy.world, UtilityItems.Context())
         assertEquals(UtilityItems.Fail.MAX_SLOTS, capped.fail)
 
-        // Warehouse extension (+10, max 2 times)
         w = Economy.buyWithGold(Items.WAREHOUSE_EXT, 3, w).world
         val e1 = UtilityItems.use(Items.WAREHOUSE_EXT, w, UtilityItems.Context(targetId = Items.GUILD_RETURN))
         assertNull(e1.fail)
@@ -106,7 +100,6 @@ class UtilityItems20Test {
         val e3 = UtilityItems.use(Items.WAREHOUSE_EXT, w, UtilityItems.Context(targetId = Items.GUILD_RETURN))
         assertEquals(UtilityItems.Fail.MAX_EXTENDED, e3.fail)
 
-        // Survey, memory, company pass, step counters, battle review, sandbox
         w = Economy.buyWithGold(Items.AREA_SURVEY, 1, w).world
         w = UtilityItems.use(Items.AREA_SURVEY, w, UtilityItems.Context(mapId = WorldTree.PLAZA)).world
         w = Economy.buyWithGold(Items.WILD_DETECTOR, 1, w).world
@@ -139,7 +132,7 @@ class UtilityItems20Test {
         val healRes = UtilityItems.use(Items.FIELD_MEDKIT, w, UtilityItems.Context(party = party))
         assertNull(healRes.fail)
         assertEquals(70, healRes.party[0].hp)
-        assertEquals(0, healRes.party[1].hp) // does not revive
+        assertEquals(0, healRes.party[1].hp)
         w = healRes.world
 
         w = Economy.buyWithGold(Items.LURE_SIGNAL, 2, w).world
