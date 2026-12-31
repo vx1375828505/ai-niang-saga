@@ -1242,5 +1242,21 @@
   "result.banner.victory": "战斗胜利",
   "result.banner.defeat": "挑战失败",
   "result.banner.recruit": "收服成功",
-  "result.banner.conquer": "大厦占领"
+  "result.banner.conquer": "大厦占领",
+  "graphics.short": "画质",
+  "graphics.title": "画质与性能",
+  "graphics.quality": "画质档位",
+  "graphics.tier.LOW": "流畅",
+  "graphics.tier.MID": "标准",
+  "graphics.tier.HIGH": "高清",
+  "graphics.specLine": "目标 {0} FPS · 短边 ≥{1}px",
+  "graphics.shadow": "接触阴影",
+  "graphics.light": "斜向光照",
+  "graphics.canopy": "树冠遮挡淡出",
+  "graphics.feature": "{0}：{1}",
+  "graphics.perf": "帧率采样",
+  "graphics.perfOff": "未开启采样：仅按当前画质运行，零额外统计。",
+  "graphics.perfWaiting": "采样已开启：回到地图移动后记录最近 120 帧数据。",
+  "graphics.perfStats": "平均 {0} FPS · P95 {1}ms\n最大 {2}ms · 样本 {3} 帧",
+  "graphics.note": "切换即时生效并自动保存；不影响战斗数值与存档进度。"
 }
