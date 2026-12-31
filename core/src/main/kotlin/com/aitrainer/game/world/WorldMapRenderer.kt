@@ -17,7 +17,9 @@ import kotlin.math.*
  *   自动按单图 -> 阵营 -> 广场兜底链按需加载；
  * - 切图时自动释放单图局部 HD-2D 纹理，角色四向序列帧采用有界 LRU 显存预算，避免 Android 常驻浪费。
  */
-internal class WorldMapRenderer : Disposable {
+internal class WorldMapRenderer(
+    actorCapacity: Int = Hd2dSceneRules.ACTOR_TEXTURE_LRU_CAPACITY
+) : Disposable {
     companion object {
         const val TILE = 24f
     }
@@ -38,8 +40,16 @@ internal class WorldMapRenderer : Disposable {
     private val hd2dMapTextures = mutableMapOf<String, Texture?>()
     private val hd2dSharedTextures = mutableMapOf<String, Texture?>()
     private val hd2dActorTextures = mutableMapOf<String, Texture?>()
-    private val actorLru = Hd2dSceneRules.LruKeyTracker(Hd2dSceneRules.ACTOR_TEXTURE_LRU_CAPACITY)
+    private val actorLru = Hd2dSceneRules.LruKeyTracker(actorCapacity)
     private val legacyLandmarks = listOf("assoc", "launch", "hq", "valley", "datacenter", "exchange")
+
+    internal fun liveTextureCounts(): Triple<Int, Int, Int> = Triple(
+        mapTextures.values.count { it != null },
+        hd2dMapTextures.values.count { it != null },
+        hd2dActorTextures.values.count { it != null }
+    )
+
+    internal fun hasCachedActorTexture(path: String): Boolean = hd2dActorTextures[path] != null
 
     fun setQualityTier(tier: Hd2dSceneRules.QualityTier) {
         qualityTier = tier
@@ -67,13 +77,22 @@ internal class WorldMapRenderer : Disposable {
         ((249f - screenY) / TILE + cy).roundToInt()
     )
 
-    private fun onMapChanged(newMapId: String) {
+    private fun disposeMapEntries(cache: MutableMap<String, Texture?>, batch: SpriteBatch?) {
+        val live = cache.values.filterNotNull()
+        if (live.isNotEmpty() && batch?.isDrawing == true) {
+            batch.flush()
+        }
+        live.forEach { it.dispose() }
+        cache.clear()
+    }
+
+    private fun onMapChanged(newMapId: String, batch: SpriteBatch? = null) {
         if (activeMapId == newMapId) return
         activeMapId = newMapId
         canopyFades.clear()
         eavesFades.clear()
-        hd2dMapTextures.values.filterNotNull().forEach { it.dispose() }
-        hd2dMapTextures.clear()
+        disposeMapEntries(hd2dMapTextures, batch)
+        disposeMapEntries(exteriorTextures, batch)
     }
 
     private fun loadOptional(cache: MutableMap<String, Texture?>, relNoExt: String): Texture? {
@@ -111,7 +130,7 @@ internal class WorldMapRenderer : Disposable {
         return null
     }
 
-    private fun loadActorSprite(exactPath: String): Texture? {
+    internal fun loadActorSprite(exactPath: String, batch: SpriteBatch? = null): Texture? {
         if (exactPath in hd2dActorTextures) {
             val existing = hd2dActorTextures[exactPath]
             if (existing != null) actorLru.touch(exactPath)
@@ -124,8 +143,12 @@ internal class WorldMapRenderer : Disposable {
         hd2dActorTextures[exactPath] = tex
         if (tex != null) {
             val evicted = actorLru.touch(exactPath)
-            for (oldKey in evicted) {
-                hd2dActorTextures.remove(oldKey)?.dispose()
+            if (evicted.isNotEmpty()) {
+                val victims = evicted.mapNotNull { hd2dActorTextures.remove(it) }
+                if (victims.isNotEmpty()) {
+                    if (batch?.isDrawing == true) batch.flush()
+                    victims.forEach { it.dispose() }
+                }
             }
         }
         return tex
@@ -145,10 +168,10 @@ internal class WorldMapRenderer : Disposable {
         targetHeight: Float
     ): Boolean {
         val path = Hd2dSceneRules.walkSpritePath(actorId, facing, frameIndex)
-        val fallbackTex = if (frameIndex != 0) {
-            loadActorSprite(Hd2dSceneRules.walkSpritePath(actorId, facing, 0))
-        } else null
-        val tex = loadActorSprite(path) ?: fallbackTex ?: return false
+        val frame = loadActorSprite(path, batch)
+        val tex = frame ?: (if (frameIndex != 0) {
+            loadActorSprite(Hd2dSceneRules.walkSpritePath(actorId, facing, 0), batch)
+        } else null) ?: return false
         val aspect = if (tex.height > 0) tex.width.toFloat() / tex.height.toFloat() else 1f
         val drawW = targetHeight * aspect
         batch.color = Color.WHITE
@@ -156,14 +179,13 @@ internal class WorldMapRenderer : Disposable {
         return true
     }
 
-    internal fun mapTexture(id: String): Texture? {
+    internal fun mapTexture(id: String, batch: SpriteBatch? = null): Texture? {
         val jpg = "art/world/map/$id.jpg"
         val png = "art/world/map/$id.png"
         val key = "art/world/map/$id"
         if (key in mapTextures) return mapTextures[key]
         // 32 张高清地图不应常驻显存。副本预览也复用当前地图。
-        mapTextures.values.filterNotNull().forEach { it.dispose() }
-        mapTextures.clear()
+        disposeMapEntries(mapTextures, batch)
         val handle = when {
             Gdx.files.internal(jpg).exists() -> Gdx.files.internal(jpg)
             Gdx.files.internal(png).exists() -> Gdx.files.internal(png)
@@ -199,7 +221,7 @@ internal class WorldMapRenderer : Disposable {
         dungeonStatus: (String) -> Dungeons.Status,
         hasSpawnAt: (SpawnZone) -> Boolean
     ) {
-        onMapChanged(layout.id)
+        onMapChanged(layout.id, batch)
         center(px, py)
         val dt = if (lastFrameTime < 0f || time < lastFrameTime) 0f else (time - lastFrameTime).coerceAtMost(0.1f)
         lastFrameTime = time
@@ -210,7 +232,7 @@ internal class WorldMapRenderer : Disposable {
         val ground = paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
             setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }).also { paving = it }
-        val customBg = mapTexture(layout.id)
+        val customBg = mapTexture(layout.id, batch)
 
         batch.begin()
         if (customBg != null) {
@@ -569,7 +591,7 @@ internal class WorldMapRenderer : Disposable {
         py: Float
     ) {
         if (!Hd2dSceneRules.isHd2dEnabled(layout.id) || !qualityTier.enableCanopyFade) return
-        val hasCustomBg = mapTexture(layout.id) != null
+        val hasCustomBg = mapTexture(layout.id, batch) != null
         val canopyTex = loadFirstHd2dProp(Hd2dSceneRules.treeCanopyCandidates(layout.id, node.branch))
         val assocEavesTex = layout.assoc?.let {
             loadFirstHd2dProp(Hd2dSceneRules.buildingEavesCandidates("association", layout.id, node.branch))

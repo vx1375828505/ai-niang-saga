@@ -41,4 +41,7 @@ object Wild {
     /** The same creature is drawn at map and battle scale, with independent appendage motion. */
     fun draw(s: ShapeRenderer, b: Beast, x: Float, floor: Float, r: Float, time: Float) =
         WildRenderer.draw(s, b, x, floor, r, time)
+
+    fun draw(s: ShapeRenderer, b: Beast, x: Float, floor: Float, r: Float, time: Float, flash: Float) =
+        WildRenderer.draw(s, b, x, floor, r, time, flash)
 }
