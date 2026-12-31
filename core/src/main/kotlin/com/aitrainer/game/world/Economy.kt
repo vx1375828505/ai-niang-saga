@@ -149,8 +149,29 @@ object Economy {
 
     data class GoldWare(val itemId: String, val priceGold: Long, val perPurchaseCap: Int = 99)
 
-    /** 金币商城货架（卡 3 写入 20 种功能道具；本卡保持统一接口） */
-    val GOLD_SHOP: List<GoldWare> = emptyList()
+    /** 金币商城货架（卡 3：20 种功能道具，建议初始金币价格，单位为整数金币） */
+    val GOLD_SHOP: List<GoldWare> = listOf(
+        GoldWare(Items.GUILD_RETURN, 2_500_000L),
+        GoldWare(Items.WARP_CHIP, 5_000_000L),
+        GoldWare(Items.TEMP_BEACON, 10_000_000L),
+        GoldWare(Items.BEACON_RETURN, 5_000_000L),
+        GoldWare(Items.ROUTE_INDEX, 2_500_000L),
+        GoldWare(Items.AREA_SURVEY, 10_000_000L),
+        GoldWare(Items.WILD_DETECTOR, 3_000_000L),
+        GoldWare(Items.SIGNAL_ISOLATOR, 5_000_000L),
+        GoldWare(Items.LURE_SIGNAL, 8_000_000L),
+        GoldWare(Items.FIELD_MEDKIT, 6_000_000L),
+        GoldWare(Items.CAMP_PERMIT, 4_000_000L),
+        GoldWare(Items.SQUAD_USB, 20_000_000L, perPurchaseCap = 3),
+        GoldWare(Items.MEMORY_CHIP, 12_000_000L),
+        GoldWare(Items.COMPANY_PASS, 15_000_000L),
+        GoldWare(Items.KEYNOTE_TICKET, 12_000_000L),
+        GoldWare(Items.BATTLE_REVIEW, 3_000_000L),
+        GoldWare(Items.CLUE_CARD, 4_000_000L),
+        GoldWare(Items.PORTAL_CORE, 30_000_000L),
+        GoldWare(Items.SIM_LICENSE, 10_000_000L),
+        GoldWare(Items.WAREHOUSE_EXT, 25_000_000L)
+    )
     fun goldWare(itemId: String, catalog: List<GoldWare> = GOLD_SHOP): GoldWare? =
         catalog.firstOrNull { it.itemId == itemId }
 
@@ -166,13 +187,14 @@ object Economy {
         val ware = goldWare(itemId, catalog) ?: return GoldBuy(w, 0, 0L, BuyFail.NOT_SOLD)
         if (n <= 0 || n > ware.perPurchaseCap) return GoldBuy(w, 0, 0L, BuyFail.BAD_COUNT)
         val def = Items.def(itemId) ?: return GoldBuy(w, 0, 0L, BuyFail.NOT_SOLD)
-        val room = (def.stackCap - w.bag.count(itemId)).coerceAtLeast(0)
+        val room = (w.effectiveStackCap(itemId) - w.bag.count(itemId)).coerceAtLeast(0)
         val k = minOf(n, room)
         if (k == 0) return GoldBuy(w, 0, 0L, BuyFail.BAG_FULL)
         if (ware.priceGold > MAX_SAFE_AMOUNT / k) return GoldBuy(w, 0, 0L, BuyFail.NO_MONEY)
         val cost = ware.priceGold * k
         val paid = payGold(w, cost) ?: return GoldBuy(w, 0, 0L, BuyFail.NO_MONEY)
-        return GoldBuy(paid.withBag(paid.bag.add(itemId, k).first), k, cost, null)
+        val extraCap = (w.effectiveStackCap(itemId) - def.stackCap).coerceAtLeast(0)
+        return GoldBuy(paid.withBag(paid.bag.add(itemId, k, extraCap).first), k, cost, null)
     }
 
     // ---------- AI 老板门票 ----------

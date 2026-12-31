@@ -60,6 +60,35 @@ object Items {
     const val WEAKNESS_SCANNER = "weakness_scanner"
     const val ULTIMATE_REASONER = "ultimate_reasoner"
 
+    // 卡 3：20 种金币商城功能道具（战斗外使用）
+    const val GUILD_RETURN = "guild_return"
+    const val WARP_CHIP = "warp_chip"
+    const val TEMP_BEACON = "temp_beacon"
+    const val BEACON_RETURN = "beacon_return"
+    const val ROUTE_INDEX = "route_index"
+    const val AREA_SURVEY = "area_survey"
+    const val WILD_DETECTOR = "wild_detector"
+    const val SIGNAL_ISOLATOR = "signal_isolator"
+    const val LURE_SIGNAL = "lure_signal"
+    const val FIELD_MEDKIT = "field_medkit"
+    const val CAMP_PERMIT = "camp_permit"
+    const val SQUAD_USB = "squad_usb"
+    const val MEMORY_CHIP = "memory_chip"
+    const val COMPANY_PASS = "company_pass"
+    const val KEYNOTE_TICKET = "keynote_ticket"
+    const val BATTLE_REVIEW = "battle_review"
+    const val CLUE_CARD = "clue_card"
+    const val PORTAL_CORE = "portal_core"
+    const val SIM_LICENSE = "sim_license"
+    const val WAREHOUSE_EXT = "warehouse_ext"
+
+    val UTILITY_IDS: List<String> = listOf(
+        GUILD_RETURN, WARP_CHIP, TEMP_BEACON, BEACON_RETURN, ROUTE_INDEX,
+        AREA_SURVEY, WILD_DETECTOR, SIGNAL_ISOLATOR, LURE_SIGNAL, FIELD_MEDKIT,
+        CAMP_PERMIT, SQUAD_USB, MEMORY_CHIP, COMPANY_PASS, KEYNOTE_TICKET,
+        BATTLE_REVIEW, CLUE_CARD, PORTAL_CORE, SIM_LICENSE, WAREHOUSE_EXT
+    )
+
     val BATTLE_EXTRA_IDS: List<String> = listOf(
         OVERCLOCK_CHIP,
         DEFENSE_PROTOCOL,
@@ -81,7 +110,27 @@ object Items {
         ItemDef(AUTO_REPAIR, Kind.BATTLE, Effect.Buff("auto_repair", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
         ItemDef(COMPUTE_SHIELD, Kind.BATTLE, Effect.Shield(20, 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
         ItemDef(WEAKNESS_SCANNER, Kind.BATTLE, Effect.Buff("weakness", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
-        ItemDef(ULTIMATE_REASONER, Kind.BATTLE, Effect.Buff("ultimate", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落"))
+        ItemDef(ULTIMATE_REASONER, Kind.BATTLE, Effect.Buff("ultimate", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(GUILD_RETURN, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(WARP_CHIP, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(TEMP_BEACON, Kind.FIELD, Effect.None, stackCap = 10, sources = listOf("金币商城")),
+        ItemDef(BEACON_RETURN, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(ROUTE_INDEX, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(AREA_SURVEY, Kind.FIELD, Effect.None, stackCap = 10, sources = listOf("金币商城")),
+        ItemDef(WILD_DETECTOR, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(SIGNAL_ISOLATOR, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(LURE_SIGNAL, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(FIELD_MEDKIT, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(CAMP_PERMIT, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(SQUAD_USB, Kind.FIELD, Effect.None, stackCap = 3, sources = listOf("金币商城")),
+        ItemDef(MEMORY_CHIP, Kind.FIELD, Effect.None, stackCap = 10, sources = listOf("金币商城")),
+        ItemDef(COMPANY_PASS, Kind.FIELD, Effect.None, stackCap = 10, sources = listOf("金币商城")),
+        ItemDef(KEYNOTE_TICKET, Kind.FIELD, Effect.None, stackCap = 10, sources = listOf("金币商城")),
+        ItemDef(BATTLE_REVIEW, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(CLUE_CARD, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(PORTAL_CORE, Kind.KEY, Effect.None, stackCap = 10, sources = listOf("金币商城")),
+        ItemDef(SIM_LICENSE, Kind.FIELD, Effect.None, stackCap = 20, sources = listOf("金币商城")),
+        ItemDef(WAREHOUSE_EXT, Kind.FIELD, Effect.None, stackCap = 10, sources = listOf("金币商城"))
     )
 
     private val byId = DEFS.associateBy { it.id }
@@ -93,11 +142,12 @@ data class Bag(val counts: Map<String, Int> = emptyMap()) {
     fun count(id: String) = counts[id] ?: 0
     fun has(id: String) = count(id) > 0
 
-    /** 加道具，超出上限的部分丢掉；返回新背包和实际加了几个 */
-    fun add(id: String, n: Int = 1): Pair<Bag, Int> {
+    /** 加道具，超出上限的部分丢掉；返回新背包和实际加了几个（支持仓库扩展模块提升上限） */
+    fun add(id: String, n: Int = 1, extraCap: Int = 0): Pair<Bag, Int> {
         val def = Items.def(id) ?: return this to 0
+        val cap = def.stackCap + extraCap.coerceAtLeast(0)
         val now = count(id)
-        val added = n.coerceAtLeast(0).coerceAtMost(def.stackCap - now).coerceAtLeast(0)
+        val added = n.coerceAtLeast(0).coerceAtMost(cap - now).coerceAtLeast(0)
         return if (added == 0) this to 0 else Bag(counts + (id to now + added)) to added
     }
 
