@@ -1,0 +1,4704 @@
+{
+ "batch": "batch9_walk",
+ "date": "2026-12-31",
+ "repo": "vx1375828505/ai-niang-saga",
+ "branch": "ai/muse/ai-niang-art-batch1",
+ "space_ids": "279-294 (per task handoff)",
+ "chars": [
+  "minimax",
+  "stepfun",
+  "hunyuan",
+  "ling"
+ ],
+ "frames_delivered": 96,
+ "frames_expected": 96,
+ "spec": "512x768 RGBA PNG, magenta key alpha=clip(255-(m-40)*4) m=min(R,B)-G, fringe despill R/B<=G+60, per-direction median height normalized to ~675px (actual 659-690), feet bottom margin 4px (alpha bbox bottom=764), horizontal center ~256, anchor (256,768)",
+ "sheets": [
+  {
+   "id": "minimax",
+   "dir": "down",
+   "sheet": "batch9_walk_minimax_down.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    351,
+    682,
+    1015,
+    1346,
+    1676,
+    2048
+   ],
+   "separator_projection_px": [
+    26,
+    36,
+    42,
+    49,
+    24
+   ],
+   "big_components_gt2000": 4,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "minimax",
+   "dir": "up",
+   "sheet": "batch9_walk_minimax_up.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    360,
+    699,
+    1028,
+    1362,
+    1694,
+    2048
+   ],
+   "separator_projection_px": [
+    183,
+    105,
+    54,
+    87,
+    0
+   ],
+   "big_components_gt2000": 3,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "minimax",
+   "dir": "left",
+   "sheet": "batch9_walk_minimax_left.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    385,
+    708,
+    1034,
+    1355,
+    1673,
+    2048
+   ],
+   "separator_projection_px": [
+    213,
+    200,
+    134,
+    109,
+    156
+   ],
+   "big_components_gt2000": 6,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "minimax",
+   "dir": "right",
+   "sheet": "batch9_walk_minimax_right.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    318,
+    600,
+    881,
+    1173,
+    1450,
+    1732,
+    2048
+   ],
+   "separator_projection_px": [
+    108,
+    87,
+    105,
+    132,
+    75,
+    91
+   ],
+   "big_components_gt2000": 6,
+   "visual_figure_count": 7,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 1
+  },
+  {
+   "id": "stepfun",
+   "dir": "down",
+   "sheet": "batch9_walk_stepfun_down.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    352,
+    679,
+    1012,
+    1345,
+    1675,
+    2048
+   ],
+   "separator_projection_px": [
+    336,
+    370,
+    315,
+    379,
+    300
+   ],
+   "big_components_gt2000": 1,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "stepfun",
+   "dir": "up",
+   "sheet": "batch9_walk_stepfun_up.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    385,
+    721,
+    1026,
+    1337,
+    1671,
+    2048
+   ],
+   "separator_projection_px": [
+    69,
+    81,
+    0,
+    115,
+    0
+   ],
+   "big_components_gt2000": 3,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "stepfun",
+   "dir": "left",
+   "sheet": "batch9_walk_stepfun_left.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    383,
+    725,
+    1067,
+    1387,
+    1718,
+    2048
+   ],
+   "separator_projection_px": [
+    86,
+    142,
+    108,
+    140,
+    131
+   ],
+   "big_components_gt2000": 4,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "stepfun",
+   "dir": "right",
+   "sheet": "batch9_walk_stepfun_right.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    339,
+    682,
+    1030,
+    1356,
+    1694,
+    2048
+   ],
+   "separator_projection_px": [
+    62,
+    40,
+    57,
+    12,
+    22
+   ],
+   "big_components_gt2000": 6,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "hunyuan",
+   "dir": "down",
+   "sheet": "batch9_walk_hunyuan_down.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    373,
+    697,
+    1024,
+    1354,
+    1683,
+    2048
+   ],
+   "separator_projection_px": [
+    297,
+    294,
+    0,
+    139,
+    170
+   ],
+   "big_components_gt2000": 2,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "hunyuan",
+   "dir": "up",
+   "sheet": "batch9_walk_hunyuan_up.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    353,
+    722,
+    1048,
+    1356,
+    1661,
+    2048
+   ],
+   "separator_projection_px": [
+    108,
+    93,
+    33,
+    44,
+    0
+   ],
+   "big_components_gt2000": 3,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "hunyuan",
+   "dir": "left",
+   "sheet": "batch9_walk_hunyuan_left.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    385,
+    718,
+    1057,
+    1353,
+    1678,
+    2048
+   ],
+   "separator_projection_px": [
+    289,
+    242,
+    55,
+    54,
+    168
+   ],
+   "big_components_gt2000": 2,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "hunyuan",
+   "dir": "right",
+   "sheet": "batch9_walk_hunyuan_right.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    379,
+    717,
+    1024,
+    1331,
+    1674,
+    2048
+   ],
+   "separator_projection_px": [
+    210,
+    26,
+    68,
+    66,
+    111
+   ],
+   "big_components_gt2000": 5,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "ling",
+   "dir": "down",
+   "sheet": "batch9_walk_ling_down.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    359,
+    690,
+    1016,
+    1342,
+    1673,
+    2048
+   ],
+   "separator_projection_px": [
+    168,
+    219,
+    205,
+    185,
+    132
+   ],
+   "big_components_gt2000": 1,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "ling",
+   "dir": "up",
+   "sheet": "batch9_walk_ling_up.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    362,
+    680,
+    1009,
+    1344,
+    1674,
+    2048
+   ],
+   "separator_projection_px": [
+    20,
+    0,
+    0,
+    0,
+    0
+   ],
+   "big_components_gt2000": 6,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "ling",
+   "dir": "left",
+   "sheet": "batch9_walk_ling_left.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    369,
+    688,
+    1013,
+    1320,
+    1672,
+    2048
+   ],
+   "separator_projection_px": [
+    122,
+    110,
+    89,
+    0,
+    70
+   ],
+   "big_components_gt2000": 3,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  },
+  {
+   "id": "ling",
+   "dir": "right",
+   "sheet": "batch9_walk_ling_right.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "separators": [
+    0,
+    385,
+    712,
+    1033,
+    1360,
+    1680,
+    2048
+   ],
+   "separator_projection_px": [
+    233,
+    161,
+    79,
+    130,
+    112
+   ],
+   "big_components_gt2000": 3,
+   "visual_figure_count": 6,
+   "sliced_frames": 6,
+   "surplus_figures_not_sliced": 0
+  }
+ ],
+ "validation": {
+  "minimax": {
+   "down": {
+    "adjacent_mean_abs_diff": [
+     14.67,
+     10.47,
+     14.6,
+     14.85,
+     23.59,
+     22.22
+    ],
+    "height_range": [
+     669,
+     678
+    ]
+   },
+   "up": {
+    "adjacent_mean_abs_diff": [
+     16.2,
+     18.91,
+     9.75,
+     15.86,
+     3.01,
+     24.24
+    ],
+    "height_range": [
+     665,
+     682
+    ]
+   },
+   "left": {
+    "adjacent_mean_abs_diff": [
+     27.11,
+     16.79,
+     14.91,
+     12.56,
+     23.72,
+     29.56
+    ],
+    "height_range": [
+     661,
+     682
+    ]
+   },
+   "right": {
+    "adjacent_mean_abs_diff": [
+     17.13,
+     12.86,
+     8.87,
+     16.03,
+     17.47,
+     13.71
+    ],
+    "height_range": [
+     670,
+     681
+    ]
+   },
+   "left_vs_mirrored_right_mean_abs_diff": [
+    30.87,
+    23.23,
+    20.68,
+    21.04,
+    21.59,
+    22.07
+   ]
+  },
+  "stepfun": {
+   "down": {
+    "adjacent_mean_abs_diff": [
+     15.64,
+     12.41,
+     8.23,
+     13.98,
+     18.69,
+     24.77
+    ],
+    "height_range": [
+     668,
+     676
+    ]
+   },
+   "up": {
+    "adjacent_mean_abs_diff": [
+     15.41,
+     15.84,
+     15.36,
+     17.82,
+     8.91,
+     28.36
+    ],
+    "height_range": [
+     663,
+     682
+    ]
+   },
+   "left": {
+    "adjacent_mean_abs_diff": [
+     11.4,
+     11.66,
+     12.16,
+     12.74,
+     13.2,
+     13.26
+    ],
+    "height_range": [
+     669,
+     681
+    ]
+   },
+   "right": {
+    "adjacent_mean_abs_diff": [
+     12.28,
+     19.0,
+     20.46,
+     14.11,
+     13.23,
+     17.59
+    ],
+    "height_range": [
+     663,
+     684
+    ]
+   },
+   "left_vs_mirrored_right_mean_abs_diff": [
+    22.3,
+    22.55,
+    22.89,
+    19.14,
+    22.7,
+    22.0
+   ]
+  },
+  "hunyuan": {
+   "down": {
+    "adjacent_mean_abs_diff": [
+     22.45,
+     15.57,
+     11.92,
+     12.56,
+     21.42,
+     27.73
+    ],
+    "height_range": [
+     668,
+     677
+    ]
+   },
+   "up": {
+    "adjacent_mean_abs_diff": [
+     28.09,
+     20.07,
+     14.74,
+     13.85,
+     23.62,
+     36.35
+    ],
+    "height_range": [
+     663,
+     690
+    ]
+   },
+   "left": {
+    "adjacent_mean_abs_diff": [
+     27.03,
+     18.19,
+     15.71,
+     13.93,
+     18.96,
+     33.32
+    ],
+    "height_range": [
+     666,
+     678
+    ]
+   },
+   "right": {
+    "adjacent_mean_abs_diff": [
+     25.45,
+     14.11,
+     12.44,
+     17.54,
+     17.35,
+     34.05
+    ],
+    "height_range": [
+     674,
+     677
+    ]
+   },
+   "left_vs_mirrored_right_mean_abs_diff": [
+    39.49,
+    25.91,
+    21.57,
+    20.19,
+    24.05,
+    30.68
+   ]
+  },
+  "ling": {
+   "down": {
+    "adjacent_mean_abs_diff": [
+     13.87,
+     6.6,
+     9.68,
+     7.45,
+     20.96,
+     17.71
+    ],
+    "height_range": [
+     670,
+     686
+    ]
+   },
+   "up": {
+    "adjacent_mean_abs_diff": [
+     20.08,
+     15.04,
+     13.97,
+     15.5,
+     15.08,
+     6.36
+    ],
+    "height_range": [
+     671,
+     679
+    ]
+   },
+   "left": {
+    "adjacent_mean_abs_diff": [
+     18.15,
+     8.07,
+     14.92,
+     15.72,
+     19.39,
+     19.67
+    ],
+    "height_range": [
+     670,
+     679
+    ]
+   },
+   "right": {
+    "adjacent_mean_abs_diff": [
+     24.8,
+     18.16,
+     16.38,
+     9.72,
+     15.28,
+     31.75
+    ],
+    "height_range": [
+     659,
+     677
+    ]
+   },
+   "left_vs_mirrored_right_mean_abs_diff": [
+    32.56,
+    25.87,
+    24.49,
+    28.58,
+    25.25,
+    27.06
+   ]
+  }
+ },
+ "residuals": [
+  "COUNT: minimax right sheet has 7 figures (not 6); first 6 sliced as walk_right_00..05, 7th surplus figure not sliced (original sheet in space_library). All other 15 sheets have exactly 6 figures. No copy/mirror placeholder anywhere; 96/96 sha256 unique.",
+  "TOUCHING FIGURES: most sheets have figures touching/overlapping neighbours (hands, sleeves, hair) with no clean gutter, esp. stepfun down (separator column projection 300-379px), hunyuan down/left, ling left/right, minimax up/left. Vertical separator + largest-component cleanup leaves some flat-cut sleeves/arms and small neighbour sleeve fragments (e.g. hunyuan left_01/02/04, stepfun left_04, ling left_04/right_00, hunyuan up_01/02, minimax up_02/03 hand fragment). Edge-touch flags per frame in JSON.",
+  "minimax: side views collapse twin-tails to a single ponytail; up coat is longer/wider than down top; left_00/02/05 rear foot slightly cut at separator; down/up/left/right identity (gold bows, laurel-moon chain, balance-scale belt, pink skirt) consistent, up faceless, left faces left, right faces right.",
+  "stepfun: right view eyes closed all 6 frames (left view eyes open/hidden); down arms/sleeves flat-cut where neighbours overlap; star clip + staircase clips + pink fur trim + oversized diamond belt gem consistent; up faceless.",
+  "hunyuan: pink streak viewer-right in down (correct), but also viewer-right in up (spec: viewer-left) and large pink panel visible in right profile (spec: mostly navy); left chest bow renders as pink flower with gem; right eyes closed; double buns + big pink bow consistent; up faceless.",
+  "ling: down/up/left/right bell+bow+shorts identity consistent; left ear device gains cyan blade-like part; some hand/sleeve cuts at separators (left_04, right_00); up faceless.",
+  "Gait: adjacent-frame diffs all >3 (min minimax up_04->05 = 3.01, near-static passing pair); left is not a mirror of right (mirror diff 19.1-39.5). In-game gait/frame-rate not tested; Codex assembly + Dot review pending. Not merged to main, no production code changed."
+ ],
+ "frames": [
+  {
+   "id": "minimax",
+   "dir": "down",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/minimax/walk_down_00.png",
+   "src_w": 332,
+   "src_h": 788,
+   "out_w": 284,
+   "out_h": 675,
+   "bbox": [
+    114,
+    89,
+    398,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     351
+    ],
+    "src_bbox_in_cell": [
+     19,
+     199,
+     351,
+     987
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 253227,
+   "sha256": "bd934eafc5963540f2818d87c952bf21507a1a4622c9d6cf26e466006108a7d7"
+  },
+  {
+   "id": "minimax",
+   "dir": "down",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/minimax/walk_down_01.png",
+   "src_w": 328,
+   "src_h": 789,
+   "out_w": 281,
+   "out_h": 676,
+   "bbox": [
+    115,
+    88,
+    396,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     351,
+     682
+    ],
+    "src_bbox_in_cell": [
+     3,
+     204,
+     331,
+     993
+    ]
+   },
+   "removed_islands_px": [
+    1192
+   ],
+   "bytes": 232629,
+   "sha256": "4adb205095d782ad906e571d39d3a600cd52310e7accdf6a2235128e3dcb3b54"
+  },
+  {
+   "id": "minimax",
+   "dir": "down",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/minimax/walk_down_02.png",
+   "src_w": 330,
+   "src_h": 791,
+   "out_w": 283,
+   "out_h": 678,
+   "bbox": [
+    114,
+    86,
+    397,
+    764
+   ],
+   "height": 678,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     682,
+     1015
+    ],
+    "src_bbox_in_cell": [
+     3,
+     200,
+     333,
+     991
+    ]
+   },
+   "removed_islands_px": [
+    829
+   ],
+   "bytes": 253648,
+   "sha256": "562987e63316c281835275eafb8e423e92591a8f462c272ceb7120b44b7a0676"
+  },
+  {
+   "id": "minimax",
+   "dir": "down",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/minimax/walk_down_03.png",
+   "src_w": 331,
+   "src_h": 788,
+   "out_w": 284,
+   "out_h": 675,
+   "bbox": [
+    114,
+    89,
+    398,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1015,
+     1346
+    ],
+    "src_bbox_in_cell": [
+     0,
+     201,
+     331,
+     989
+    ]
+   },
+   "removed_islands_px": [
+    1095
+   ],
+   "bytes": 239555,
+   "sha256": "f9b0c70a6402da6be9fe8a9267d0e827d57e23a96fc92fbf7889cb7efec2297e"
+  },
+  {
+   "id": "minimax",
+   "dir": "down",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/minimax/walk_down_04.png",
+   "src_w": 330,
+   "src_h": 781,
+   "out_w": 283,
+   "out_h": 669,
+   "bbox": [
+    114,
+    95,
+    397,
+    764
+   ],
+   "height": 669,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1346,
+     1676
+    ],
+    "src_bbox_in_cell": [
+     0,
+     199,
+     330,
+     980
+    ]
+   },
+   "removed_islands_px": [
+    1360
+   ],
+   "bytes": 248455,
+   "sha256": "fa18aeb8b962b5386fa1d0eca28909a6b85ac5ad6a3224450271ac08909999b8"
+  },
+  {
+   "id": "minimax",
+   "dir": "down",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/minimax/walk_down_05.png",
+   "src_w": 370,
+   "src_h": 788,
+   "out_w": 317,
+   "out_h": 675,
+   "bbox": [
+    97,
+    89,
+    414,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1676,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     2,
+     199,
+     372,
+     987
+    ]
+   },
+   "removed_islands_px": [
+    1279
+   ],
+   "bytes": 256413,
+   "sha256": "15b60c4cc5de0a5b1b4d1fb6263cf2843e7461548e35a88f226fda75ebb7e98c"
+  },
+  {
+   "id": "minimax",
+   "dir": "up",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/minimax/walk_up_00.png",
+   "src_w": 351,
+   "src_h": 912,
+   "out_w": 256,
+   "out_h": 665,
+   "bbox": [
+    128,
+    99,
+    384,
+    764
+   ],
+   "height": 665,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     360
+    ],
+    "src_bbox_in_cell": [
+     9,
+     120,
+     360,
+     1032
+    ]
+   },
+   "removed_islands_px": [
+    685
+   ],
+   "bytes": 211046,
+   "sha256": "8ce276d4801c5fcce3ff233caa119c2ed7d557f2f519c3a7b35289f52b1f848b"
+  },
+  {
+   "id": "minimax",
+   "dir": "up",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/minimax/walk_up_01.png",
+   "src_w": 339,
+   "src_h": 912,
+   "out_w": 247,
+   "out_h": 665,
+   "bbox": [
+    132,
+    99,
+    379,
+    764
+   ],
+   "height": 665,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     360,
+     699
+    ],
+    "src_bbox_in_cell": [
+     0,
+     119,
+     339,
+     1031
+    ]
+   },
+   "removed_islands_px": [
+    260,
+    889
+   ],
+   "bytes": 201838,
+   "sha256": "7a9fe4c7b1c1ecad3273a7aede121a85cfac7c70027d8121bdc65dc88c146cbb"
+  },
+  {
+   "id": "minimax",
+   "dir": "up",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/minimax/walk_up_02.png",
+   "src_w": 329,
+   "src_h": 925,
+   "out_w": 240,
+   "out_h": 675,
+   "bbox": [
+    136,
+    89,
+    376,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     699,
+     1028
+    ],
+    "src_bbox_in_cell": [
+     0,
+     119,
+     329,
+     1044
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 210662,
+   "sha256": "eaca59dbf4387eb76a6fa6a0c177b2988adb029ac8e7a3fd4396816241f82eab"
+  },
+  {
+   "id": "minimax",
+   "dir": "up",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/minimax/walk_up_03.png",
+   "src_w": 334,
+   "src_h": 926,
+   "out_w": 244,
+   "out_h": 675,
+   "bbox": [
+    134,
+    89,
+    378,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1028,
+     1362
+    ],
+    "src_bbox_in_cell": [
+     0,
+     118,
+     334,
+     1044
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 210220,
+   "sha256": "1bb24616d340f9d43a05f0915dfea4f867ebc999876689c6db5ff96fc8dbf05a"
+  },
+  {
+   "id": "minimax",
+   "dir": "up",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/minimax/walk_up_04.png",
+   "src_w": 331,
+   "src_h": 935,
+   "out_w": 241,
+   "out_h": 682,
+   "bbox": [
+    135,
+    82,
+    376,
+    764
+   ],
+   "height": 682,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1362,
+     1694
+    ],
+    "src_bbox_in_cell": [
+     1,
+     117,
+     332,
+     1052
+    ]
+   },
+   "removed_islands_px": [
+    1165,
+    242
+   ],
+   "bytes": 198463,
+   "sha256": "1094cbaa12c1ca8e3e9fed85dc6d4d72fb57350e1f782f1d697b7366e0d82e82"
+  },
+  {
+   "id": "minimax",
+   "dir": "up",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/minimax/walk_up_05.png",
+   "src_w": 332,
+   "src_h": 935,
+   "out_w": 242,
+   "out_h": 682,
+   "bbox": [
+    135,
+    82,
+    377,
+    764
+   ],
+   "height": 682,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1694,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     2,
+     117,
+     334,
+     1052
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 199471,
+   "sha256": "e0e40e0d262aa761ecd398b8ddfd8b90dda665d18e0505fe4c7985a604b52899"
+  },
+  {
+   "id": "minimax",
+   "dir": "left",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/minimax/walk_left_00.png",
+   "src_w": 380,
+   "src_h": 847,
+   "out_w": 297,
+   "out_h": 661,
+   "bbox": [
+    107,
+    103,
+    404,
+    764
+   ],
+   "height": 661,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     385
+    ],
+    "src_bbox_in_cell": [
+     5,
+     179,
+     385,
+     1026
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 237567,
+   "sha256": "d210bfb1ff2fadc546b0791e368dd3dc11786cdf6df360295b3f85232903539d"
+  },
+  {
+   "id": "minimax",
+   "dir": "left",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/minimax/walk_left_01.png",
+   "src_w": 322,
+   "src_h": 872,
+   "out_w": 251,
+   "out_h": 680,
+   "bbox": [
+    130,
+    84,
+    381,
+    764
+   ],
+   "height": 680,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     385,
+     708
+    ],
+    "src_bbox_in_cell": [
+     1,
+     176,
+     323,
+     1048
+    ]
+   },
+   "removed_islands_px": [
+    1051,
+    2568,
+    967,
+    2376,
+    1958
+   ],
+   "bytes": 213091,
+   "sha256": "bf2a0bcde88b26d1ad2272c43cd1383b7c32ae67433b2f12572ab7ffc7c12200"
+  },
+  {
+   "id": "minimax",
+   "dir": "left",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/minimax/walk_left_02.png",
+   "src_w": 326,
+   "src_h": 868,
+   "out_w": 254,
+   "out_h": 677,
+   "bbox": [
+    129,
+    87,
+    383,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     708,
+     1034
+    ],
+    "src_bbox_in_cell": [
+     0,
+     176,
+     326,
+     1044
+    ]
+   },
+   "removed_islands_px": [
+    1065
+   ],
+   "bytes": 237040,
+   "sha256": "e4eefb30e7f540cd528392df7173c4aa67c2534026e699a62580c4c6a0cdc783"
+  },
+  {
+   "id": "minimax",
+   "dir": "left",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/minimax/walk_left_03.png",
+   "src_w": 320,
+   "src_h": 862,
+   "out_w": 250,
+   "out_h": 673,
+   "bbox": [
+    131,
+    91,
+    381,
+    764
+   ],
+   "height": 673,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1034,
+     1355
+    ],
+    "src_bbox_in_cell": [
+     1,
+     178,
+     321,
+     1040
+    ]
+   },
+   "removed_islands_px": [
+    900,
+    856
+   ],
+   "bytes": 216786,
+   "sha256": "47b18649b66a4a6b46ed77a8d617d56b82c323bc0bfbec20596236287aa3cbfe"
+  },
+  {
+   "id": "minimax",
+   "dir": "left",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/minimax/walk_left_04.png",
+   "src_w": 317,
+   "src_h": 874,
+   "out_w": 247,
+   "out_h": 682,
+   "bbox": [
+    132,
+    82,
+    379,
+    764
+   ],
+   "height": 682,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1355,
+     1673
+    ],
+    "src_bbox_in_cell": [
+     1,
+     177,
+     318,
+     1051
+    ]
+   },
+   "removed_islands_px": [
+    1193,
+    1529,
+    316,
+    626
+   ],
+   "bytes": 207888,
+   "sha256": "a1067a5c51d0edff9886458ff448146924137801d5b28e5b8cbd276377d3319a"
+  },
+  {
+   "id": "minimax",
+   "dir": "left",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/minimax/walk_left_05.png",
+   "src_w": 375,
+   "src_h": 858,
+   "out_w": 293,
+   "out_h": 670,
+   "bbox": [
+    109,
+    94,
+    402,
+    764
+   ],
+   "height": 670,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1673,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     175,
+     375,
+     1033
+    ]
+   },
+   "removed_islands_px": [
+    1442
+   ],
+   "bytes": 239629,
+   "sha256": "63103caef1ea9e3b8f6a8af26fd55d686455a1a6e20f454a516ed8f4f0d3ef92"
+  },
+  {
+   "id": "minimax",
+   "dir": "right",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/minimax/walk_right_00.png",
+   "src_w": 302,
+   "src_h": 746,
+   "out_w": 273,
+   "out_h": 673,
+   "bbox": [
+    119,
+    91,
+    392,
+    764
+   ],
+   "height": 673,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     318
+    ],
+    "src_bbox_in_cell": [
+     16,
+     250,
+     318,
+     996
+    ]
+   },
+   "removed_islands_px": [
+    691
+   ],
+   "bytes": 224651,
+   "sha256": "617eb47d4ccbb88087dc35b2624d32679683c09e4ce6cc331940a28d76dbba55"
+  },
+  {
+   "id": "minimax",
+   "dir": "right",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/minimax/walk_right_01.png",
+   "src_w": 282,
+   "src_h": 751,
+   "out_w": 254,
+   "out_h": 678,
+   "bbox": [
+    129,
+    86,
+    383,
+    764
+   ],
+   "height": 678,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     318,
+     600
+    ],
+    "src_bbox_in_cell": [
+     0,
+     250,
+     282,
+     1001
+    ]
+   },
+   "removed_islands_px": [
+    557,
+    1793,
+    303
+   ],
+   "bytes": 210903,
+   "sha256": "b5484a7e20dc12b1ff2d25731c8fdd12f073b7943586b15ef5b3675810af4adb"
+  },
+  {
+   "id": "minimax",
+   "dir": "right",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/minimax/walk_right_02.png",
+   "src_w": 281,
+   "src_h": 750,
+   "out_w": 254,
+   "out_h": 677,
+   "bbox": [
+    129,
+    87,
+    383,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     600,
+     881
+    ],
+    "src_bbox_in_cell": [
+     0,
+     250,
+     281,
+     1000
+    ]
+   },
+   "removed_islands_px": [
+    302,
+    425
+   ],
+   "bytes": 222727,
+   "sha256": "0b3f63ce708cbf67562cfd58a608c81753b260bac4f7c682030756384c9d4b5e"
+  },
+  {
+   "id": "minimax",
+   "dir": "right",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/minimax/walk_right_03.png",
+   "src_w": 292,
+   "src_h": 746,
+   "out_w": 264,
+   "out_h": 673,
+   "bbox": [
+    124,
+    91,
+    388,
+    764
+   ],
+   "height": 673,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     881,
+     1173
+    ],
+    "src_bbox_in_cell": [
+     0,
+     249,
+     292,
+     995
+    ]
+   },
+   "removed_islands_px": [
+    659,
+    1358,
+    607
+   ],
+   "bytes": 223823,
+   "sha256": "ef785aeb0f64710ce5783a0354573be8964ff3999fc200d815524a7dd1f94871"
+  },
+  {
+   "id": "minimax",
+   "dir": "right",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/minimax/walk_right_04.png",
+   "src_w": 277,
+   "src_h": 755,
+   "out_w": 250,
+   "out_h": 681,
+   "bbox": [
+    131,
+    83,
+    381,
+    764
+   ],
+   "height": 681,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1173,
+     1450
+    ],
+    "src_bbox_in_cell": [
+     0,
+     249,
+     277,
+     1004
+    ]
+   },
+   "removed_islands_px": [
+    405,
+    541
+   ],
+   "bytes": 213785,
+   "sha256": "90294f5c6553571a83f9ce33a3d1824a78f203e799290a280fbede9b1c2c3c48"
+  },
+  {
+   "id": "minimax",
+   "dir": "right",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/minimax/walk_right_05.png",
+   "src_w": 282,
+   "src_h": 742,
+   "out_w": 254,
+   "out_h": 670,
+   "bbox": [
+    129,
+    94,
+    383,
+    764
+   ],
+   "height": 670,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1450,
+     1732
+    ],
+    "src_bbox_in_cell": [
+     0,
+     250,
+     282,
+     992
+    ]
+   },
+   "removed_islands_px": [
+    258,
+    1176
+   ],
+   "bytes": 212656,
+   "sha256": "7d8927f0bd8af240c519c8264e06855a4d55695712a81e5c9fd8168fdee5ad02"
+  },
+  {
+   "id": "stepfun",
+   "dir": "down",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/stepfun/walk_down_00.png",
+   "src_w": 352,
+   "src_h": 933,
+   "out_w": 255,
+   "out_h": 675,
+   "bbox": [
+    128,
+    89,
+    383,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     352
+    ],
+    "src_bbox_in_cell": [
+     0,
+     118,
+     352,
+     1051
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 247462,
+   "sha256": "8a3701c28dba23157fd667edea499f68cda9e25f73a21d74e15496cd3abc5574"
+  },
+  {
+   "id": "stepfun",
+   "dir": "down",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/stepfun/walk_down_01.png",
+   "src_w": 327,
+   "src_h": 923,
+   "out_w": 237,
+   "out_h": 668,
+   "bbox": [
+    137,
+    96,
+    374,
+    764
+   ],
+   "height": 668,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     352,
+     679
+    ],
+    "src_bbox_in_cell": [
+     0,
+     118,
+     327,
+     1041
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 244560,
+   "sha256": "2a880dfe2636044f8d72b045a7b0af925c2ed8758384c13bb69b4ca165425404"
+  },
+  {
+   "id": "stepfun",
+   "dir": "down",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/stepfun/walk_down_02.png",
+   "src_w": 333,
+   "src_h": 932,
+   "out_w": 241,
+   "out_h": 675,
+   "bbox": [
+    135,
+    89,
+    376,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     679,
+     1012
+    ],
+    "src_bbox_in_cell": [
+     0,
+     118,
+     333,
+     1050
+    ]
+   },
+   "removed_islands_px": [
+    78
+   ],
+   "bytes": 253903,
+   "sha256": "85d03f13a82e69516d8596306122fe76b56fa836bf311585dd459d69f1e66c39"
+  },
+  {
+   "id": "stepfun",
+   "dir": "down",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/stepfun/walk_down_03.png",
+   "src_w": 333,
+   "src_h": 934,
+   "out_w": 241,
+   "out_h": 676,
+   "bbox": [
+    135,
+    88,
+    376,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1012,
+     1345
+    ],
+    "src_bbox_in_cell": [
+     0,
+     118,
+     333,
+     1052
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 250630,
+   "sha256": "9d28e20012bb9a371ccc2c9da94b721aed2e99dc8f946a8cbeeace9f13d5f1ce"
+  },
+  {
+   "id": "stepfun",
+   "dir": "down",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/stepfun/walk_down_04.png",
+   "src_w": 330,
+   "src_h": 925,
+   "out_w": 239,
+   "out_h": 670,
+   "bbox": [
+    136,
+    94,
+    375,
+    764
+   ],
+   "height": 670,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1345,
+     1675
+    ],
+    "src_bbox_in_cell": [
+     0,
+     118,
+     330,
+     1043
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 248610,
+   "sha256": "57b576e6d947299af0c4d37e6aff743adad58ba83eeeb5b057e44365b1252e82"
+  },
+  {
+   "id": "stepfun",
+   "dir": "down",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/stepfun/walk_down_05.png",
+   "src_w": 373,
+   "src_h": 934,
+   "out_w": 270,
+   "out_h": 676,
+   "bbox": [
+    121,
+    88,
+    391,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1675,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     118,
+     373,
+     1052
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 252780,
+   "sha256": "f91bd56319e5416defce6fc54eadbb6316f1c00b1bad0e58dab81d0ddb05b880"
+  },
+  {
+   "id": "stepfun",
+   "dir": "up",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/stepfun/walk_up_00.png",
+   "src_w": 385,
+   "src_h": 838,
+   "out_w": 310,
+   "out_h": 675,
+   "bbox": [
+    101,
+    89,
+    411,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     385
+    ],
+    "src_bbox_in_cell": [
+     0,
+     161,
+     385,
+     999
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 213451,
+   "sha256": "49313cd5c829481a20d3b1045095e0628989aac7933a06d8ccedd6393621306c"
+  },
+  {
+   "id": "stepfun",
+   "dir": "up",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/stepfun/walk_up_01.png",
+   "src_w": 336,
+   "src_h": 832,
+   "out_w": 271,
+   "out_h": 670,
+   "bbox": [
+    120,
+    94,
+    391,
+    764
+   ],
+   "height": 670,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     385,
+     721
+    ],
+    "src_bbox_in_cell": [
+     0,
+     161,
+     336,
+     993
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 198330,
+   "sha256": "ecbc5946f9538f7aa236c3043bf52044f04aa306c330d59e19a5ac9c2d62fa78"
+  },
+  {
+   "id": "stepfun",
+   "dir": "up",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/stepfun/walk_up_02.png",
+   "src_w": 305,
+   "src_h": 823,
+   "out_w": 246,
+   "out_h": 663,
+   "bbox": [
+    133,
+    101,
+    379,
+    764
+   ],
+   "height": 663,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     721,
+     1026
+    ],
+    "src_bbox_in_cell": [
+     0,
+     174,
+     305,
+     997
+    ]
+   },
+   "removed_islands_px": [
+    163
+   ],
+   "bytes": 191147,
+   "sha256": "207d3307295460cd3e5f01870949bd3a48cefc620e5a99a7b874aa3227e8ccfb"
+  },
+  {
+   "id": "stepfun",
+   "dir": "up",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/stepfun/walk_up_03.png",
+   "src_w": 310,
+   "src_h": 838,
+   "out_w": 250,
+   "out_h": 675,
+   "bbox": [
+    131,
+    89,
+    381,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1026,
+     1337
+    ],
+    "src_bbox_in_cell": [
+     1,
+     163,
+     311,
+     1001
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 197648,
+   "sha256": "4a1fec0a88a4c2d9ebe3024b653a912ed500f760b32058436072087f9148bddd"
+  },
+  {
+   "id": "stepfun",
+   "dir": "up",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/stepfun/walk_up_04.png",
+   "src_w": 334,
+   "src_h": 841,
+   "out_w": 269,
+   "out_h": 677,
+   "bbox": [
+    121,
+    87,
+    390,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1337,
+     1671
+    ],
+    "src_bbox_in_cell": [
+     0,
+     159,
+     334,
+     1000
+    ]
+   },
+   "removed_islands_px": [
+    2937
+   ],
+   "bytes": 211349,
+   "sha256": "1cd6861121e2598fffe3f4ecec11da61e9561d639e5b32ad92d3e9d553d10cbd"
+  },
+  {
+   "id": "stepfun",
+   "dir": "up",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/stepfun/walk_up_05.png",
+   "src_w": 354,
+   "src_h": 847,
+   "out_w": 285,
+   "out_h": 682,
+   "bbox": [
+    113,
+    82,
+    398,
+    764
+   ],
+   "height": 682,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1671,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     4,
+     158,
+     358,
+     1005
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 220659,
+   "sha256": "1d63855aa2a5f610cd61c162470c60d31ae7b6b1110a10e24da8c634d9e0f8b4"
+  },
+  {
+   "id": "stepfun",
+   "dir": "left",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/stepfun/walk_left_00.png",
+   "src_w": 379,
+   "src_h": 1016,
+   "out_w": 252,
+   "out_h": 675,
+   "bbox": [
+    130,
+    89,
+    382,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     383
+    ],
+    "src_bbox_in_cell": [
+     4,
+     64,
+     383,
+     1080
+    ]
+   },
+   "removed_islands_px": [
+    1036
+   ],
+   "bytes": 180643,
+   "sha256": "59246a9e909a38e3a0b43b4dc72af403241fc650219ecebf23cb6490eda6dab8"
+  },
+  {
+   "id": "stepfun",
+   "dir": "left",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/stepfun/walk_left_01.png",
+   "src_w": 342,
+   "src_h": 1019,
+   "out_w": 227,
+   "out_h": 677,
+   "bbox": [
+    142,
+    87,
+    369,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     383,
+     725
+    ],
+    "src_bbox_in_cell": [
+     0,
+     64,
+     342,
+     1083
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 183284,
+   "sha256": "b7843aa2737c0aa79790020e94d2edb1b626e8ebb3920f844c1ed9bbedbc7e2e"
+  },
+  {
+   "id": "stepfun",
+   "dir": "left",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/stepfun/walk_left_02.png",
+   "src_w": 342,
+   "src_h": 1006,
+   "out_w": 227,
+   "out_h": 669,
+   "bbox": [
+    142,
+    95,
+    369,
+    764
+   ],
+   "height": 669,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     725,
+     1067
+    ],
+    "src_bbox_in_cell": [
+     0,
+     65,
+     342,
+     1071
+    ]
+   },
+   "removed_islands_px": [
+    123,
+    187,
+    150
+   ],
+   "bytes": 181142,
+   "sha256": "3ef93e5ecc34b822edbfe9ce0c71ac3e0aadf6cfe02f02217295e47dd1cca3bd"
+  },
+  {
+   "id": "stepfun",
+   "dir": "left",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/stepfun/walk_left_03.png",
+   "src_w": 320,
+   "src_h": 1006,
+   "out_w": 213,
+   "out_h": 669,
+   "bbox": [
+    149,
+    95,
+    362,
+    764
+   ],
+   "height": 669,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1067,
+     1387
+    ],
+    "src_bbox_in_cell": [
+     0,
+     76,
+     320,
+     1082
+    ]
+   },
+   "removed_islands_px": [
+    84,
+    991,
+    103,
+    695
+   ],
+   "bytes": 172463,
+   "sha256": "49a1dbd53fb3ffeffe7de58442198aa194904419d23efe940519410a1bae51f6"
+  },
+  {
+   "id": "stepfun",
+   "dir": "left",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/stepfun/walk_left_04.png",
+   "src_w": 331,
+   "src_h": 1024,
+   "out_w": 220,
+   "out_h": 681,
+   "bbox": [
+    146,
+    83,
+    366,
+    764
+   ],
+   "height": 681,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1387,
+     1718
+    ],
+    "src_bbox_in_cell": [
+     0,
+     61,
+     331,
+     1085
+    ]
+   },
+   "removed_islands_px": [
+    60,
+    710
+   ],
+   "bytes": 177677,
+   "sha256": "891c2382d0ba452c92701a8537d855856e538226d38a38d8e88595c76f42b3b0"
+  },
+  {
+   "id": "stepfun",
+   "dir": "left",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/stepfun/walk_left_05.png",
+   "src_w": 330,
+   "src_h": 1015,
+   "out_w": 219,
+   "out_h": 675,
+   "bbox": [
+    146,
+    89,
+    365,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1718,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     64,
+     330,
+     1079
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 176851,
+   "sha256": "a95b067571028242a1262c7a53300d5d06d0b0dd1743a2dc1d81fb63f59c31c0"
+  },
+  {
+   "id": "stepfun",
+   "dir": "right",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/stepfun/walk_right_00.png",
+   "src_w": 335,
+   "src_h": 849,
+   "out_w": 269,
+   "out_h": 682,
+   "bbox": [
+    121,
+    82,
+    390,
+    764
+   ],
+   "height": 682,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     339
+    ],
+    "src_bbox_in_cell": [
+     4,
+     168,
+     339,
+     1017
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 192906,
+   "sha256": "d88a7665f15856e1915c710fc24ee040fa5590001554d054f1f8a931e018689b"
+  },
+  {
+   "id": "stepfun",
+   "dir": "right",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/stepfun/walk_right_01.png",
+   "src_w": 342,
+   "src_h": 844,
+   "out_w": 275,
+   "out_h": 678,
+   "bbox": [
+    118,
+    86,
+    393,
+    764
+   ],
+   "height": 678,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     339,
+     682
+    ],
+    "src_bbox_in_cell": [
+     1,
+     167,
+     343,
+     1011
+    ]
+   },
+   "removed_islands_px": [
+    169,
+    1165
+   ],
+   "bytes": 191923,
+   "sha256": "68ad5db36af81ec16e1df467b0abebcde77d364cf5d9b6d5fe25bce4a6d2cd5e"
+  },
+  {
+   "id": "stepfun",
+   "dir": "right",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/stepfun/walk_right_02.png",
+   "src_w": 348,
+   "src_h": 825,
+   "out_w": 280,
+   "out_h": 663,
+   "bbox": [
+    116,
+    101,
+    396,
+    764
+   ],
+   "height": 663,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     682,
+     1030
+    ],
+    "src_bbox_in_cell": [
+     0,
+     168,
+     348,
+     993
+    ]
+   },
+   "removed_islands_px": [
+    293
+   ],
+   "bytes": 194453,
+   "sha256": "77eed64d08feb5128084c7d102709d794fafb7e380e4a6d4fc33aa9f32b8157d"
+  },
+  {
+   "id": "stepfun",
+   "dir": "right",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/stepfun/walk_right_03.png",
+   "src_w": 326,
+   "src_h": 851,
+   "out_w": 262,
+   "out_h": 684,
+   "bbox": [
+    125,
+    80,
+    387,
+    764
+   ],
+   "height": 684,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1030,
+     1356
+    ],
+    "src_bbox_in_cell": [
+     0,
+     166,
+     326,
+     1017
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 191778,
+   "sha256": "24e659e38fd59b2da82477a33bec968f0fbf2931df2e325cc8f4e981222e58ef"
+  },
+  {
+   "id": "stepfun",
+   "dir": "right",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/stepfun/walk_right_04.png",
+   "src_w": 338,
+   "src_h": 836,
+   "out_w": 272,
+   "out_h": 672,
+   "bbox": [
+    120,
+    92,
+    392,
+    764
+   ],
+   "height": 672,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1356,
+     1694
+    ],
+    "src_bbox_in_cell": [
+     0,
+     169,
+     338,
+     1005
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 189113,
+   "sha256": "dc95cd0d8644194ae1cf34c721fb8c2e1692f14bfa6bbc165392bdee08dd9795"
+  },
+  {
+   "id": "stepfun",
+   "dir": "right",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/stepfun/walk_right_05.png",
+   "src_w": 354,
+   "src_h": 835,
+   "out_w": 284,
+   "out_h": 671,
+   "bbox": [
+    114,
+    93,
+    398,
+    764
+   ],
+   "height": 671,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1694,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     168,
+     354,
+     1003
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 196307,
+   "sha256": "fc46d984fdc28ebe405dca4cd6116854f72f6821cdd87d92e781aa11ce4c2195"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "down",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/hunyuan/walk_down_00.png",
+   "src_w": 367,
+   "src_h": 870,
+   "out_w": 285,
+   "out_h": 676,
+   "bbox": [
+    113,
+    88,
+    398,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     373
+    ],
+    "src_bbox_in_cell": [
+     6,
+     153,
+     373,
+     1023
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 247733,
+   "sha256": "62fc527e85e54406c7cd89576b9b6419775b8bcde52f9323804b7a1a71b04bb7"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "down",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/hunyuan/walk_down_01.png",
+   "src_w": 324,
+   "src_h": 860,
+   "out_w": 252,
+   "out_h": 668,
+   "bbox": [
+    130,
+    96,
+    382,
+    764
+   ],
+   "height": 668,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     373,
+     697
+    ],
+    "src_bbox_in_cell": [
+     0,
+     154,
+     324,
+     1014
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 248212,
+   "sha256": "6a8ab02a5ebbf55ec0f7a7395f7a630133ba66b4d41cde8740edc8073887794f"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "down",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/hunyuan/walk_down_02.png",
+   "src_w": 327,
+   "src_h": 867,
+   "out_w": 254,
+   "out_h": 674,
+   "bbox": [
+    129,
+    90,
+    383,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     697,
+     1024
+    ],
+    "src_bbox_in_cell": [
+     0,
+     153,
+     327,
+     1020
+    ]
+   },
+   "removed_islands_px": [
+    97
+   ],
+   "bytes": 249131,
+   "sha256": "004b0e58a63228cd6315d3658f30f96a8e6eebb3df7ab0833a2f6cd1698f2191"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "down",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/hunyuan/walk_down_03.png",
+   "src_w": 328,
+   "src_h": 871,
+   "out_w": 255,
+   "out_h": 677,
+   "bbox": [
+    128,
+    87,
+    383,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1024,
+     1354
+    ],
+    "src_bbox_in_cell": [
+     2,
+     153,
+     330,
+     1024
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 248618,
+   "sha256": "aa28ca0375e78ce443793ad207af6c6869eade4e8ed0173425a22f0809e2eb62"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "down",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/hunyuan/walk_down_04.png",
+   "src_w": 329,
+   "src_h": 871,
+   "out_w": 256,
+   "out_h": 677,
+   "bbox": [
+    128,
+    87,
+    384,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1354,
+     1683
+    ],
+    "src_bbox_in_cell": [
+     0,
+     153,
+     329,
+     1024
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 256592,
+   "sha256": "e9928acc838cde03958991242a49850ae8a9688d427cd53cdd81f32ee39462ca"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "down",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/hunyuan/walk_down_05.png",
+   "src_w": 357,
+   "src_h": 867,
+   "out_w": 277,
+   "out_h": 674,
+   "bbox": [
+    117,
+    90,
+    394,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1683,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     153,
+     357,
+     1020
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 256511,
+   "sha256": "fa4c548916ff872bbb9897b6c6df98d133511d831fedf5e0b96a93d8fd17a06f"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "up",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/hunyuan/walk_up_00.png",
+   "src_w": 351,
+   "src_h": 734,
+   "out_w": 317,
+   "out_h": 663,
+   "bbox": [
+    97,
+    101,
+    414,
+    764
+   ],
+   "height": 663,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     353
+    ],
+    "src_bbox_in_cell": [
+     2,
+     230,
+     353,
+     964
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 231314,
+   "sha256": "4097ea0cf12beb8c886f39aa593750fe8767f4a3eff16a69deafb42cd0e9f9d3"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "up",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/hunyuan/walk_up_01.png",
+   "src_w": 369,
+   "src_h": 755,
+   "out_w": 333,
+   "out_h": 682,
+   "bbox": [
+    89,
+    82,
+    422,
+    764
+   ],
+   "height": 682,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     353,
+     722
+    ],
+    "src_bbox_in_cell": [
+     0,
+     231,
+     369,
+     986
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 242471,
+   "sha256": "dfad0899f94e22bf54a4390a4c7fe02b7458395064f699e0e6e4d7d5340cc37f"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "up",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/hunyuan/walk_up_02.png",
+   "src_w": 326,
+   "src_h": 741,
+   "out_w": 294,
+   "out_h": 669,
+   "bbox": [
+    109,
+    95,
+    403,
+    764
+   ],
+   "height": 669,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     722,
+     1048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     232,
+     326,
+     973
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 231581,
+   "sha256": "2c4ad520594cece75aef83da14101c400b2eeff55ec09a11c03c5efa6ae945df"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "up",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/hunyuan/walk_up_03.png",
+   "src_w": 308,
+   "src_h": 741,
+   "out_w": 278,
+   "out_h": 669,
+   "bbox": [
+    117,
+    95,
+    395,
+    764
+   ],
+   "height": 669,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1048,
+     1356
+    ],
+    "src_bbox_in_cell": [
+     0,
+     226,
+     308,
+     967
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 222104,
+   "sha256": "8006ab1fc42e4f341995ecfcfdf5e2ffbd9232b196b196e970f8bd139e73a573"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "up",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/hunyuan/walk_up_04.png",
+   "src_w": 303,
+   "src_h": 754,
+   "out_w": 274,
+   "out_h": 681,
+   "bbox": [
+    119,
+    83,
+    393,
+    764
+   ],
+   "height": 681,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1356,
+     1661
+    ],
+    "src_bbox_in_cell": [
+     0,
+     228,
+     303,
+     982
+    ]
+   },
+   "removed_islands_px": [
+    307
+   ],
+   "bytes": 219480,
+   "sha256": "bf918caa2036dc66037dd023416cf71c8984e80970fb6f26dd264179b15ca88b"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "up",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/hunyuan/walk_up_05.png",
+   "src_w": 376,
+   "src_h": 764,
+   "out_w": 340,
+   "out_h": 690,
+   "bbox": [
+    86,
+    74,
+    426,
+    764
+   ],
+   "height": 690,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1661,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     11,
+     224,
+     387,
+     988
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 244392,
+   "sha256": "3495ef4e61cd777c4d8fb3127ce93f579e70622a6677c24d5844dd5a52819613"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "left",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/hunyuan/walk_left_00.png",
+   "src_w": 382,
+   "src_h": 952,
+   "out_w": 271,
+   "out_h": 675,
+   "bbox": [
+    120,
+    89,
+    391,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     385
+    ],
+    "src_bbox_in_cell": [
+     3,
+     106,
+     385,
+     1058
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 212350,
+   "sha256": "ebd6b6d5d170233b99355f50e162aba895d4f0085f56aa25dd115e9e9ae95f2f"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "left",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/hunyuan/walk_left_01.png",
+   "src_w": 333,
+   "src_h": 953,
+   "out_w": 236,
+   "out_h": 676,
+   "bbox": [
+    138,
+    88,
+    374,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     385,
+     718
+    ],
+    "src_bbox_in_cell": [
+     0,
+     107,
+     333,
+     1060
+    ]
+   },
+   "removed_islands_px": [
+    519,
+    5823
+   ],
+   "bytes": 200523,
+   "sha256": "e62a2f128c981fc2c88b3e2d50228ec9625d2e5518f5d7158071205a9b812554"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "left",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/hunyuan/walk_left_02.png",
+   "src_w": 339,
+   "src_h": 939,
+   "out_w": 240,
+   "out_h": 666,
+   "bbox": [
+    136,
+    98,
+    376,
+    764
+   ],
+   "height": 666,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     718,
+     1057
+    ],
+    "src_bbox_in_cell": [
+     0,
+     107,
+     339,
+     1046
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 195115,
+   "sha256": "e29bd8094bbcca6beaf7e5ca7e4a2a2b4bd78cff218d3decf0a6937795cf40d6"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "left",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/hunyuan/walk_left_03.png",
+   "src_w": 296,
+   "src_h": 952,
+   "out_w": 210,
+   "out_h": 675,
+   "bbox": [
+    151,
+    89,
+    361,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1057,
+     1353
+    ],
+    "src_bbox_in_cell": [
+     0,
+     106,
+     296,
+     1058
+    ]
+   },
+   "removed_islands_px": [
+    105,
+    147
+   ],
+   "bytes": 193062,
+   "sha256": "261229daac74b40d7660a5edb12e8e4a9223c9be3f2f9d5bb50f8fcf751b1019"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "left",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/hunyuan/walk_left_04.png",
+   "src_w": 325,
+   "src_h": 956,
+   "out_w": 230,
+   "out_h": 678,
+   "bbox": [
+    141,
+    86,
+    371,
+    764
+   ],
+   "height": 678,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1353,
+     1678
+    ],
+    "src_bbox_in_cell": [
+     0,
+     106,
+     325,
+     1062
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 206869,
+   "sha256": "03d411446ffc4133bc45a18f7f83d4145d5996a06a6f4cf03da606de282b55c5"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "left",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/hunyuan/walk_left_05.png",
+   "src_w": 370,
+   "src_h": 950,
+   "out_w": 262,
+   "out_h": 674,
+   "bbox": [
+    125,
+    90,
+    387,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1678,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     107,
+     370,
+     1057
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 211425,
+   "sha256": "842f063729d3385a34d9c658c4dec6f7ed42a3031c99554eda0ea1b8c5b8ed47"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "right",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/hunyuan/walk_right_00.png",
+   "src_w": 379,
+   "src_h": 858,
+   "out_w": 298,
+   "out_h": 674,
+   "bbox": [
+    107,
+    90,
+    405,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     379
+    ],
+    "src_bbox_in_cell": [
+     0,
+     150,
+     379,
+     1008
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 255006,
+   "sha256": "fd0a9b510b475d022edb176d69a8da39723f50630eeb62b8e8847ba4f51431d2"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "right",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/hunyuan/walk_right_01.png",
+   "src_w": 323,
+   "src_h": 861,
+   "out_w": 254,
+   "out_h": 677,
+   "bbox": [
+    129,
+    87,
+    383,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     379,
+     717
+    ],
+    "src_bbox_in_cell": [
+     15,
+     150,
+     338,
+     1011
+    ]
+   },
+   "removed_islands_px": [
+    12897,
+    563
+   ],
+   "bytes": 219734,
+   "sha256": "13d84cb046469a1f45906d4a62621298b4448890bd6c0a8de174b79132503216"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "right",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/hunyuan/walk_right_02.png",
+   "src_w": 306,
+   "src_h": 858,
+   "out_w": 240,
+   "out_h": 674,
+   "bbox": [
+    136,
+    90,
+    376,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     717,
+     1024
+    ],
+    "src_bbox_in_cell": [
+     1,
+     152,
+     307,
+     1010
+    ]
+   },
+   "removed_islands_px": [
+    247
+   ],
+   "bytes": 208961,
+   "sha256": "d9ba82677bd029f8c63d6444d8c036c4d980862fe9adddad305749b7365b3af5"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "right",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/hunyuan/walk_right_03.png",
+   "src_w": 304,
+   "src_h": 858,
+   "out_w": 239,
+   "out_h": 674,
+   "bbox": [
+    136,
+    90,
+    375,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1024,
+     1331
+    ],
+    "src_bbox_in_cell": [
+     3,
+     152,
+     307,
+     1010
+    ]
+   },
+   "removed_islands_px": [
+    1617,
+    251
+   ],
+   "bytes": 223518,
+   "sha256": "67d5dee170b1bd00f7d51b2c8d197338a5b7c323ea61f804db16d1e746c05ac0"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "right",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/hunyuan/walk_right_04.png",
+   "src_w": 342,
+   "src_h": 860,
+   "out_w": 269,
+   "out_h": 676,
+   "bbox": [
+    121,
+    88,
+    390,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1331,
+     1674
+    ],
+    "src_bbox_in_cell": [
+     1,
+     152,
+     343,
+     1012
+    ]
+   },
+   "removed_islands_px": [
+    2147,
+    308
+   ],
+   "bytes": 249256,
+   "sha256": "f392901f73e3e4eadc728a71e50184905bff203b563f69c06e53cb3fe2956629"
+  },
+  {
+   "id": "hunyuan",
+   "dir": "right",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/hunyuan/walk_right_05.png",
+   "src_w": 374,
+   "src_h": 861,
+   "out_w": 294,
+   "out_h": 677,
+   "bbox": [
+    109,
+    87,
+    403,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1674,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     151,
+     374,
+     1012
+    ]
+   },
+   "removed_islands_px": [
+    95
+   ],
+   "bytes": 256861,
+   "sha256": "97491ee80852098bb123c3089066723aa7beb331d274aca4d3d2325d9217ca9b"
+  },
+  {
+   "id": "ling",
+   "dir": "down",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/ling/walk_down_00.png",
+   "src_w": 346,
+   "src_h": 967,
+   "out_w": 246,
+   "out_h": 686,
+   "bbox": [
+    133,
+    78,
+    379,
+    764
+   ],
+   "height": 686,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     359
+    ],
+    "src_bbox_in_cell": [
+     13,
+     105,
+     359,
+     1072
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 260915,
+   "sha256": "caa663e6673ff340cdb1e3eb2a0ab07547b2dd3522129846bcf32e75a0ae83b2"
+  },
+  {
+   "id": "ling",
+   "dir": "down",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/ling/walk_down_01.png",
+   "src_w": 331,
+   "src_h": 952,
+   "out_w": 235,
+   "out_h": 676,
+   "bbox": [
+    138,
+    88,
+    373,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     359,
+     690
+    ],
+    "src_bbox_in_cell": [
+     0,
+     108,
+     331,
+     1060
+    ]
+   },
+   "removed_islands_px": [
+    1267
+   ],
+   "bytes": 250531,
+   "sha256": "2dda042ec5b092bfe6b4d52e262722dfd7dcd129068330d74ca8f3b34b08be06"
+  },
+  {
+   "id": "ling",
+   "dir": "down",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/ling/walk_down_02.png",
+   "src_w": 326,
+   "src_h": 950,
+   "out_w": 231,
+   "out_h": 674,
+   "bbox": [
+    140,
+    90,
+    371,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     690,
+     1016
+    ],
+    "src_bbox_in_cell": [
+     0,
+     108,
+     326,
+     1058
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 247359,
+   "sha256": "3721ce34ab1f1e384a0fc7764ef2e841d5656205a3c3578d20c13bbde6be864d"
+  },
+  {
+   "id": "ling",
+   "dir": "down",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/ling/walk_down_03.png",
+   "src_w": 326,
+   "src_h": 945,
+   "out_w": 231,
+   "out_h": 671,
+   "bbox": [
+    140,
+    93,
+    371,
+    764
+   ],
+   "height": 671,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1016,
+     1342
+    ],
+    "src_bbox_in_cell": [
+     0,
+     108,
+     326,
+     1053
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 248399,
+   "sha256": "7792363812af30e39c471fc93b883df76d60909bab3fbf011d2ede6acb08e8c9"
+  },
+  {
+   "id": "ling",
+   "dir": "down",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/ling/walk_down_04.png",
+   "src_w": 331,
+   "src_h": 944,
+   "out_w": 235,
+   "out_h": 670,
+   "bbox": [
+    138,
+    94,
+    373,
+    764
+   ],
+   "height": 670,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1342,
+     1673
+    ],
+    "src_bbox_in_cell": [
+     0,
+     109,
+     331,
+     1053
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 253178,
+   "sha256": "281b7bb43953bbdf3f2dbaa5fcab4643dca6404df4630be561b547f25efedb15"
+  },
+  {
+   "id": "ling",
+   "dir": "down",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/ling/walk_down_05.png",
+   "src_w": 375,
+   "src_h": 967,
+   "out_w": 266,
+   "out_h": 686,
+   "bbox": [
+    123,
+    78,
+    389,
+    764
+   ],
+   "height": 686,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1673,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     105,
+     375,
+     1072
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 265542,
+   "sha256": "73b02ff77608867ed4de367e8114ffe118c7c74e94c5d514d3795b99524fc7d3"
+  },
+  {
+   "id": "ling",
+   "dir": "up",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/ling/walk_up_00.png",
+   "src_w": 331,
+   "src_h": 749,
+   "out_w": 297,
+   "out_h": 671,
+   "bbox": [
+    107,
+    93,
+    404,
+    764
+   ],
+   "height": 671,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     362
+    ],
+    "src_bbox_in_cell": [
+     31,
+     230,
+     362,
+     979
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 252751,
+   "sha256": "873d0ed873a1b00a03bf96aa5f2842e99d03860a89818b9da9a491612eacd4b0"
+  },
+  {
+   "id": "ling",
+   "dir": "up",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/ling/walk_up_01.png",
+   "src_w": 317,
+   "src_h": 754,
+   "out_w": 284,
+   "out_h": 676,
+   "bbox": [
+    114,
+    88,
+    398,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     362,
+     680
+    ],
+    "src_bbox_in_cell": [
+     1,
+     231,
+     318,
+     985
+    ]
+   },
+   "removed_islands_px": [
+    63
+   ],
+   "bytes": 232559,
+   "sha256": "ffd52f6981162e646e24582aae9a8d19264a2b46edda3226a04aa617f26cade7"
+  },
+  {
+   "id": "ling",
+   "dir": "up",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/ling/walk_up_02.png",
+   "src_w": 317,
+   "src_h": 758,
+   "out_w": 284,
+   "out_h": 679,
+   "bbox": [
+    114,
+    85,
+    398,
+    764
+   ],
+   "height": 679,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     680,
+     1009
+    ],
+    "src_bbox_in_cell": [
+     12,
+     230,
+     329,
+     988
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 241140,
+   "sha256": "c392b202e8c6c2486bd6217ea94853ad5fe601cdee43ec1d8f12441353803757"
+  },
+  {
+   "id": "ling",
+   "dir": "up",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/ling/walk_up_03.png",
+   "src_w": 317,
+   "src_h": 755,
+   "out_w": 284,
+   "out_h": 677,
+   "bbox": [
+    114,
+    87,
+    398,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1009,
+     1344
+    ],
+    "src_bbox_in_cell": [
+     18,
+     231,
+     335,
+     986
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 231995,
+   "sha256": "a9d8a6920179d33bea20041585eeefbf911fbc35817ef2e681074beff255f7cb"
+  },
+  {
+   "id": "ling",
+   "dir": "up",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/ling/walk_up_04.png",
+   "src_w": 316,
+   "src_h": 752,
+   "out_w": 283,
+   "out_h": 674,
+   "bbox": [
+    114,
+    90,
+    397,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1344,
+     1674
+    ],
+    "src_bbox_in_cell": [
+     14,
+     230,
+     330,
+     982
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 239354,
+   "sha256": "ad8393eceee9476f7f4b1865b9f3bddb77338ce8a5e334022d8cc9c26cb4a829"
+  },
+  {
+   "id": "ling",
+   "dir": "up",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/ling/walk_up_05.png",
+   "src_w": 336,
+   "src_h": 749,
+   "out_w": 301,
+   "out_h": 671,
+   "bbox": [
+    105,
+    93,
+    406,
+    764
+   ],
+   "height": 671,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1674,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     21,
+     230,
+     357,
+     979
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 251590,
+   "sha256": "d77181b1596498762996693ba6ff41856fcbf0bc038e3970c2ba94a92f987a67"
+  },
+  {
+   "id": "ling",
+   "dir": "left",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/ling/walk_left_00.png",
+   "src_w": 349,
+   "src_h": 827,
+   "out_w": 283,
+   "out_h": 670,
+   "bbox": [
+    114,
+    94,
+    397,
+    764
+   ],
+   "height": 670,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     369
+    ],
+    "src_bbox_in_cell": [
+     20,
+     183,
+     369,
+     1010
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 226082,
+   "sha256": "64f9a9bfaddc48d22c9d7a9434d3660cf294b559cad860d74c50331eef2be5db"
+  },
+  {
+   "id": "ling",
+   "dir": "left",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/ling/walk_left_01.png",
+   "src_w": 319,
+   "src_h": 834,
+   "out_w": 258,
+   "out_h": 675,
+   "bbox": [
+    127,
+    89,
+    385,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     369,
+     688
+    ],
+    "src_bbox_in_cell": [
+     0,
+     182,
+     319,
+     1016
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 223430,
+   "sha256": "cc2734e2bbca935f04ad82d58d01c97ac6c8a4098f81b4bbf05348822847f664"
+  },
+  {
+   "id": "ling",
+   "dir": "left",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/ling/walk_left_02.png",
+   "src_w": 325,
+   "src_h": 833,
+   "out_w": 263,
+   "out_h": 675,
+   "bbox": [
+    124,
+    89,
+    387,
+    764
+   ],
+   "height": 675,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     688,
+     1013
+    ],
+    "src_bbox_in_cell": [
+     0,
+     178,
+     325,
+     1011
+    ]
+   },
+   "removed_islands_px": [
+    366
+   ],
+   "bytes": 221424,
+   "sha256": "b86dbde4341d4a5dd2abf94bb1c52d48b9172975a64416e553b1b391d1f3fad5"
+  },
+  {
+   "id": "ling",
+   "dir": "left",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/ling/walk_left_03.png",
+   "src_w": 300,
+   "src_h": 838,
+   "out_w": 243,
+   "out_h": 679,
+   "bbox": [
+    134,
+    85,
+    377,
+    764
+   ],
+   "height": 679,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1013,
+     1320
+    ],
+    "src_bbox_in_cell": [
+     0,
+     176,
+     300,
+     1014
+    ]
+   },
+   "removed_islands_px": [
+    595
+   ],
+   "bytes": 220189,
+   "sha256": "d3d92979f91945085bddd7648078d566877022c92e7be8a93e2fb51e04e11c1e"
+  },
+  {
+   "id": "ling",
+   "dir": "left",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/ling/walk_left_04.png",
+   "src_w": 339,
+   "src_h": 835,
+   "out_w": 275,
+   "out_h": 676,
+   "bbox": [
+    118,
+    88,
+    393,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1320,
+     1672
+    ],
+    "src_bbox_in_cell": [
+     13,
+     175,
+     352,
+     1010
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 223109,
+   "sha256": "f2f446663305e9331c83b5c6493d26f1a955b5f2017426537150f7ac9a26c889"
+  },
+  {
+   "id": "ling",
+   "dir": "left",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/ling/walk_left_05.png",
+   "src_w": 374,
+   "src_h": 828,
+   "out_w": 303,
+   "out_h": 671,
+   "bbox": [
+    104,
+    93,
+    407,
+    764
+   ],
+   "height": 671,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1672,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     179,
+     374,
+     1007
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 226134,
+   "sha256": "5d58442f4d62518091ab1300c065e71e1adba541b87b9973a1d72d802c2d2fb1"
+  },
+  {
+   "id": "ling",
+   "dir": "right",
+   "frame": 0,
+   "path": "art/world/hd2d/chars/ling/walk_right_00.png",
+   "src_w": 363,
+   "src_h": 812,
+   "out_w": 295,
+   "out_h": 659,
+   "bbox": [
+    108,
+    105,
+    403,
+    764
+   ],
+   "height": 659,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     0,
+     385
+    ],
+    "src_bbox_in_cell": [
+     22,
+     188,
+     385,
+     1000
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 231137,
+   "sha256": "d794de3b3b6fce6a54bf17a6db7de51dacaa601af228533817c0caa12207d32b"
+  },
+  {
+   "id": "ling",
+   "dir": "right",
+   "frame": 1,
+   "path": "art/world/hd2d/chars/ling/walk_right_01.png",
+   "src_w": 327,
+   "src_h": 833,
+   "out_w": 265,
+   "out_h": 676,
+   "bbox": [
+    123,
+    88,
+    388,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     385,
+     712
+    ],
+    "src_bbox_in_cell": [
+     0,
+     179,
+     327,
+     1012
+    ]
+   },
+   "removed_islands_px": [
+    1219,
+    3174,
+    453
+   ],
+   "bytes": 212584,
+   "sha256": "38dd893d3f5b273678654988a6893800420a04455fbb3922c663c971d9682b3a"
+  },
+  {
+   "id": "ling",
+   "dir": "right",
+   "frame": 2,
+   "path": "art/world/hd2d/chars/ling/walk_right_02.png",
+   "src_w": 321,
+   "src_h": 831,
+   "out_w": 260,
+   "out_h": 674,
+   "bbox": [
+    126,
+    90,
+    386,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     712,
+     1033
+    ],
+    "src_bbox_in_cell": [
+     0,
+     178,
+     321,
+     1009
+    ]
+   },
+   "removed_islands_px": [
+    432,
+    315,
+    902
+   ],
+   "bytes": 207738,
+   "sha256": "725cc0e697dd99285db5cdf5f79f64b3378a08ebdb3244a36b4de7d01fcafb37"
+  },
+  {
+   "id": "ling",
+   "dir": "right",
+   "frame": 3,
+   "path": "art/world/hd2d/chars/ling/walk_right_03.png",
+   "src_w": 327,
+   "src_h": 831,
+   "out_w": 265,
+   "out_h": 674,
+   "bbox": [
+    123,
+    90,
+    388,
+    764
+   ],
+   "height": 674,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 255.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1033,
+     1360
+    ],
+    "src_bbox_in_cell": [
+     0,
+     180,
+     327,
+     1011
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 232598,
+   "sha256": "73d0a563f7a47b6e0a71bfb1c5cd32430f74cf95415ef96aa0602b7a92ef17bb"
+  },
+  {
+   "id": "ling",
+   "dir": "right",
+   "frame": 4,
+   "path": "art/world/hd2d/chars/ling/walk_right_04.png",
+   "src_w": 320,
+   "src_h": 834,
+   "out_w": 260,
+   "out_h": 677,
+   "bbox": [
+    126,
+    87,
+    386,
+    764
+   ],
+   "height": 677,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1360,
+     1680
+    ],
+    "src_bbox_in_cell": [
+     0,
+     178,
+     320,
+     1012
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 233709,
+   "sha256": "a1bdb46c18fd7777608f06fdcc1672d5ae841eae31ddd8f5afa48c8c7c9fed79"
+  },
+  {
+   "id": "ling",
+   "dir": "right",
+   "frame": 5,
+   "path": "art/world/hd2d/chars/ling/walk_right_05.png",
+   "src_w": 355,
+   "src_h": 833,
+   "out_w": 288,
+   "out_h": 676,
+   "bbox": [
+    112,
+    88,
+    400,
+    764
+   ],
+   "height": 676,
+   "foot_bottom": 764,
+   "bottom_margin": 4,
+   "center_x": 256.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_cell_x": [
+     1680,
+     2048
+    ],
+    "src_bbox_in_cell": [
+     0,
+     179,
+     355,
+     1012
+    ]
+   },
+   "removed_islands_px": [
+    766
+   ],
+   "bytes": 235293,
+   "sha256": "f7205034b26cfbb261e563b0e5d4a140b8151dfc4ea8234deed7d7163fe66bbf"
+  }
+ ],
+ "slice_log": [
+  "minimax down seps=[0, 351, 682, 1015, 1346, 1676, 2048] sepproj=[26, 36, 42, 49, 24] bigcomp=4",
+  "minimax down col1: removed islands [1192] main=148065",
+  "minimax down col2: removed islands [829] main=158377",
+  "minimax down col3: removed islands [1095] main=152315",
+  "minimax down col4: removed islands [1360] main=154682",
+  "minimax down col5: removed islands [1279] main=160866",
+  "minimax up seps=[0, 360, 699, 1028, 1362, 1694, 2048] sepproj=[183, 105, 54, 87, 0] bigcomp=3",
+  "minimax up col0: removed islands [685] main=205912",
+  "minimax up col1: removed islands [260, 889] main=199289",
+  "minimax up col4: removed islands [1165, 242] main=205424",
+  "minimax left seps=[0, 385, 708, 1034, 1355, 1673, 2048] sepproj=[213, 200, 134, 109, 156] bigcomp=6",
+  "minimax left col1: removed islands [1051, 2568, 967, 2376, 1958] main=171563",
+  "minimax left col2: removed islands [1065] main=187245",
+  "minimax left col3: removed islands [900, 856] main=174207",
+  "minimax left col4: removed islands [1193, 1529, 316, 626] main=170105",
+  "minimax left col5: removed islands [1442] main=188554",
+  "minimax right seps=[0, 318, 600, 881, 1173, 1450, 1732, 2048] sepproj=[108, 87, 105, 132, 75, 91] bigcomp=6",
+  "minimax right col0: removed islands [691] main=126678",
+  "minimax right col1: removed islands [557, 1793, 303] main=119334",
+  "minimax right col2: removed islands [302, 425] main=125693",
+  "minimax right col3: removed islands [659, 1358, 607] main=125871",
+  "minimax right col4: removed islands [405, 541] main=122740",
+  "minimax right col5: removed islands [258, 1176] main=119762",
+  "stepfun down seps=[0, 352, 679, 1012, 1345, 1675, 2048] sepproj=[336, 370, 315, 379, 300] bigcomp=1",
+  "stepfun down col2: removed islands [78] main=216745",
+  "stepfun up seps=[0, 385, 721, 1026, 1337, 1671, 2048] sepproj=[69, 81, 0, 115, 0] bigcomp=3",
+  "stepfun up col2: removed islands [163] main=156110",
+  "stepfun up col4: removed islands [2937] main=177656",
+  "stepfun left seps=[0, 383, 725, 1067, 1387, 1718, 2048] sepproj=[86, 142, 108, 140, 131] bigcomp=4",
+  "stepfun left col0: removed islands [1036] main=209747",
+  "stepfun left col2: removed islands [123, 187, 150] main=208257",
+  "stepfun left col3: removed islands [84, 991, 103, 695] main=195770",
+  "stepfun left col4: removed islands [60, 710] main=206178",
+  "stepfun right seps=[0, 339, 682, 1030, 1356, 1694, 2048] sepproj=[62, 40, 57, 12, 22] bigcomp=6",
+  "stepfun right col1: removed islands [169, 1165] main=163322",
+  "stepfun right col2: removed islands [293] main=167674",
+  "hunyuan down seps=[0, 373, 697, 1024, 1354, 1683, 2048] sepproj=[297, 294, 0, 139, 170] bigcomp=2",
+  "hunyuan down col2: removed islands [97] main=197384",
+  "hunyuan up seps=[0, 353, 722, 1048, 1356, 1661, 2048] sepproj=[108, 93, 33, 44, 0] bigcomp=3",
+  "hunyuan up col4: removed islands [307] main=148227",
+  "hunyuan left seps=[0, 385, 718, 1057, 1353, 1678, 2048] sepproj=[289, 242, 55, 54, 168] bigcomp=2",
+  "hunyuan left col1: removed islands [519, 5823] main=184543",
+  "hunyuan left col3: removed islands [105, 147] main=173506",
+  "hunyuan right seps=[0, 379, 717, 1024, 1331, 1674, 2048] sepproj=[210, 26, 68, 66, 111] bigcomp=5",
+  "hunyuan right col1: removed islands [12897, 563] main=166114",
+  "hunyuan right col2: removed islands [247] main=159421",
+  "hunyuan right col3: removed islands [1617, 251] main=166297",
+  "hunyuan right col4: removed islands [2147, 308] main=187842",
+  "hunyuan right col5: removed islands [95] main=194655",
+  "ling down seps=[0, 359, 690, 1016, 1342, 1673, 2048] sepproj=[168, 219, 205, 185, 132] bigcomp=1",
+  "ling down col1: removed islands [1267] main=204477",
+  "ling up seps=[0, 362, 680, 1009, 1344, 1674, 2048] sepproj=[20, 0, 0, 0, 0] bigcomp=6",
+  "ling up col1: removed islands [63] main=150052",
+  "ling left seps=[0, 369, 688, 1013, 1320, 1672, 2048] sepproj=[122, 110, 89, 0, 70] bigcomp=3",
+  "ling left col2: removed islands [366] main=152897",
+  "ling left col3: removed islands [595] main=151423",
+  "ling right seps=[0, 385, 712, 1033, 1360, 1680, 2048] sepproj=[233, 161, 79, 130, 112] bigcomp=3",
+  "ling right col1: removed islands [1219, 3174, 453] main=149709",
+  "ling right col2: removed islands [432, 315, 902] main=144997",
+  "ling right col5: removed islands [766] main=164136",
+  "minimax down median_src_h=788.0 max_src_w=370 scale=0.8566 src_h_range=781-791",
+  "minimax up median_src_h=925.5 max_src_w=351 scale=0.7293 src_h_range=912-935",
+  "minimax left median_src_h=865.0 max_src_w=380 scale=0.7803 src_h_range=847-874",
+  "minimax right median_src_h=748.0 max_src_w=302 scale=0.9024 src_h_range=742-755",
+  "stepfun down median_src_h=932.5 max_src_w=373 scale=0.7239 src_h_range=923-934",
+  "stepfun up median_src_h=838.0 max_src_w=385 scale=0.8055 src_h_range=823-847",
+  "stepfun left median_src_h=1015.5 max_src_w=379 scale=0.6647 src_h_range=1006-1024",
+  "stepfun right median_src_h=840.0 max_src_w=354 scale=0.8036 src_h_range=825-851",
+  "hunyuan down median_src_h=868.5 max_src_w=367 scale=0.7772 src_h_range=860-871",
+  "hunyuan up median_src_h=747.5 max_src_w=376 scale=0.9030 src_h_range=734-764",
+  "hunyuan left median_src_h=952.0 max_src_w=382 scale=0.7090 src_h_range=939-956",
+  "hunyuan right median_src_h=859.0 max_src_w=379 scale=0.7858 src_h_range=858-861",
+  "ling down median_src_h=951.0 max_src_w=375 scale=0.7098 src_h_range=944-967",
+  "ling up median_src_h=753.0 max_src_w=336 scale=0.8964 src_h_range=749-758",
+  "ling left median_src_h=833.5 max_src_w=374 scale=0.8098 src_h_range=827-838",
+  "ling right median_src_h=832.0 max_src_w=363 scale=0.8113 src_h_range=812-834"
+ ]
+}
