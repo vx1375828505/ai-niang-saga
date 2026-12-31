@@ -1,14 +1,33 @@
 package com.aitrainer.game.world
 
+import com.aitrainer.game.Market
 import com.aitrainer.game.Skill
 import com.aitrainer.game.battle.*
+import org.junit.Assert.*
+import org.junit.Test
 import kotlin.random.Random
-import kotlin.test.*
 
 class BattleItems10Test {
     private val rules = BattleRules(emptyMap(), 1f, emptySet(), emptySet())
-    private val attackSheet = SkillSheet("s1", 1, 0, 1, 50, "hit", 1f, 100L, false, MoveKit())
-    private val foeSkill = Skill("strike", "Strike", 40, "hit")
+    private val attackSheet = SkillSheet(
+        unitId = "ally",
+        skillId = "s1",
+        effort = 1,
+        tier = 1,
+        model = "test",
+        unitFee = 100L,
+        inputTokens = 10L,
+        outputTokens = 10L,
+        local = false,
+        power = 50,
+        scale = 1f,
+        effect = "hit",
+        move = Market.Move(10, 10, "hit", "hit"),
+        image = false,
+        techniqueTier = null,
+        kit = MoveKit.NONE
+    )
+    private val foeSkill = Skill("strike", "Strike", 40, 100, "hit", "", "")
 
     private fun ally(hp: Int = 100, hpMax: Int = 100, status: String? = null) =
         Fighter("ally", "text", hp, hpMax, 100, 100, status = status)
@@ -21,24 +40,21 @@ class BattleItems10Test {
         val battleDefs = Items.DEFS.filter { it.kind == Items.Kind.BATTLE }
         assertEquals(10, battleDefs.size)
         assertTrue(battleDefs.all { it.stackCap == 99 })
-        val expected = listOf(
+        val expected = setOf(
             Items.DRINK, Items.REVIVE, Items.OVERCLOCK_CHIP, Items.DEFENSE_PROTOCOL,
             Items.ANTIVIRUS_PATCH, Items.ISOLATION_SANDBOX, Items.AUTO_REPAIR,
             Items.COMPUTE_SHIELD, Items.WEAKNESS_SCANNER, Items.ULTIMATE_REASONER
         )
-        assertEquals(expected.toSet(), battleDefs.map { it.id }.toSet())
-        // None of the battle items are sold in the legacy USD shop
+        assertEquals(expected, battleDefs.map { it.id }.toSet())
         assertTrue(expected.all { Economy.ware(it) == null })
     }
 
     @Test
     fun lootExtraDropRatesAndSingleItemCap() {
-        // First clear dungeon/boss guarantees 1 extra new item
         val dFirst = Loot.roll(Loot.Source.DUNGEON_FIRST, Random(42))
         assertEquals(1, dFirst.count { it.item in Items.BATTLE_EXTRA_IDS })
         val bFirst = Loot.roll(Loot.Source.BOSS_FIRST, Random(99))
         assertEquals(1, bFirst.count { it.item in Items.BATTLE_EXTRA_IDS })
-        // Over many wild rolls, extra drop rate stays near 20% and never exceeds 1 per win
         val rng = Random(7)
         var extraWins = 0
         repeat(1000) {
@@ -47,7 +63,7 @@ class BattleItems10Test {
             assertTrue(extras.size <= 1)
             if (extras.isNotEmpty()) extraWins++
         }
-        assertTrue(extraWins in 150..250, "Expected ~200 extra wild drops, got $extraWins")
+        assertTrue("Expected ~200 extra wild drops, got $extraWins", extraWins in 150..250)
     }
 
     @Test
