@@ -464,6 +464,7 @@ object SeasonSmoke {
                         }
                         capture("art02-$id")
                     }
+                    Art02Smoke.previewBatch8(sprites) { capture(it) }
                     // Exercise the actual resolver and GPU loader. Compare with the expected
                     // cached texture so a plaza fallback cannot count as a passing branch.
                     val branches = listOf("openai", "opensource", "frontier", "compute", "cn_bigtech", "cn_startup", "creative", "devtools")

@@ -33,6 +33,7 @@ internal object Art02Smoke {
                 val image = Pixmap(Gdx.files.internal(path))
                 try {
                     check(image.width == 512 && image.height == 768) { path }
+                    if (id == "gpt") checkHair(path, image)
                     digest.update(image.pixels.duplicate().apply { rewind() })
                     check(seen.add(digest.digest().toList())) { "Repeated pixels: $path" }
                     val padding = (0 until image.height).first { offset ->
@@ -49,6 +50,71 @@ internal object Art02Smoke {
             }
         }
         println("ART-02: 225 checksums and 192 walk frames verified")
+    }
+
+    private fun checkHair(path: String, image: Pixmap) {
+        val rightEdge = when (path.substringAfterLast('/')) {
+            "walk_left_00.png", "walk_left_01.png" -> true
+            "walk_right_04.png", "walk_right_05.png", "walk_down_05.png" -> false
+            else -> return
+        }
+        val cols = if (rightEdge) image.width - 1 downTo 0 else 0 until image.width
+        fun edgePixels(x: Int) = (0 until 400).count { (image.getPixel(x, it) and 255) >= 96 }
+        val edge = cols.first { edgePixels(it) > 0 }
+        check(edgePixels(edge) <= 8) { "$path clipped hair at $edge" }
+        println("ART-02 hair $path column=$edge pixels=${edgePixels(edge)}")
+    }
+
+    // Review through the real renderer, without registering candidate art in shipping assets.
+    fun previewBatch8(sprites: com.badlogic.gdx.graphics.g2d.SpriteBatch, capture: (String) -> Unit) {
+        val paths = File("docs/ART02_BATCH8_REVIEW.md").readLines()
+            .filter { it.startsWith("| art/") }.associate {
+                val fields = it.trim('|').split('|')
+                fields.first().trim() to fields.last().trim()
+            }
+        check(paths.size == 96)
+        val original = Gdx.files
+        val renderer = WorldMapRenderer()
+        val loaded = mutableSetOf<String>()
+        val digest = MessageDigest.getInstance("SHA-256")
+        val pixels = mutableSetOf<List<Byte>>()
+        try {
+            Gdx.files = object : com.badlogic.gdx.Files by original {
+                override fun internal(path: String): com.badlogic.gdx.files.FileHandle {
+                    val expected = paths[path] ?: return original.internal(path)
+                    val file = original.classpath("art02-review/$path")
+                    val actual = digest.digest(file.readBytes())
+                    check(actual.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') } == expected) { path }
+                    if (loaded.add(path)) {
+                        val image = Pixmap(file)
+                        try {
+                            check(image.width == 512 && image.height == 768)
+                            digest.update(image.pixels.duplicate().apply { rewind() })
+                            check(pixels.add(digest.digest().toList())) { "Duplicate preview $path" }
+                        } finally {
+                            image.dispose()
+                        }
+                    }
+                    return file
+                }
+            }
+            for (id in listOf("cohere", "ernie", "glm", "grok")) {
+                Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                for (dir in Rules.FacingDir.values()) for (frame in 0..5) {
+                    sprites.begin()
+                    val ok = renderer.drawHd2dActor(sprites, id, dir, frame,
+                        45f + frame * 90f, 25f + dir.ordinal * 220f - 4f * 126f / 768f, 126f)
+                    sprites.end()
+                    check(ok && Rules.walkSpritePath(id, dir, frame) in loaded)
+                }
+                capture("art02-review-$id")
+            }
+            check(loaded.size == 96)
+            println("ART-02 review only: 96 unique batch8 images drawn")
+        } finally {
+            Gdx.files = original
+            renderer.dispose()
+        }
     }
 
     /** Seed the approach, never the encounter, battle state or resulting save. */

@@ -476,7 +476,12 @@ object Hd2dSceneRules {
                 FacingDir.WEST -> if (index == 3 || index == 5) 19 else 16
                 FacingDir.EAST -> 16
             }
-            "gpt" -> if (facing == FacingDir.WEST || facing == FacingDir.EAST) 11 else 4
+            "gpt" -> when (facing) {
+                FacingDir.WEST -> if (index < 2) 13 else 11
+                FacingDir.EAST -> if (index >= 4) 14 else 11
+                FacingDir.SOUTH -> if (index == 5) 15 else 4
+                FacingDir.NORTH -> 4
+            }
             else -> 0
         }
     }
