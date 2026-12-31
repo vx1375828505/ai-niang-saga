@@ -7,7 +7,8 @@ import kotlin.random.Random
 
 /**
  * 背包和特殊道具（2026-12-15，老板原话：「复活卡是从副本奖励或者野怪掉落」「增加一个背包系统和特殊道具系统，
- * 以后有别的特殊道具我会告诉你」「没有使用上限」）。全部数据驱动：加新道具 = 在 DEFS 加一行 + 掉落表加概率 + 三语 item.<id>。\n * 卡 2 扩展：保留能量饮料与复活卡，新增 8 种仅限战斗掉落的增益/净化/护盾道具，共 10 种战斗道具。
+ * 以后有别的特殊道具我会告诉你」「没有使用上限」）。全部数据驱动：加新道具 = 在 DEFS 加一行 + 掉落表加概率 + 三语 item.<id>。
+ * 卡 2 扩展：保留能量饮料与复活卡，新增 8 种仅限战斗掉落的增益/净化/护盾道具，共 10 种战斗道具。
  */
 object Items {
     enum class Kind {
@@ -102,7 +103,8 @@ data class Bag(val counts: Map<String, Int> = emptyMap()) {
 
     fun addAll(drops: List<Loot.Drop>): Pair<Bag, List<Loot.Drop>> {
         var b = this
-        val got = drops.mapNotNull { d -> val (nb, n) = b.add(d.item, d.count); b = nb; if (n > 0) Loot.Drop(d.item, n) else null }\n        return b to got
+        val got = drops.mapNotNull { d -> val (nb, n) = b.add(d.item, d.count); b = nb; if (n > 0) Loot.Drop(d.item, n) else null }
+        return b to got
     }
 
     fun take(id: String, n: Int = 1): Bag? {

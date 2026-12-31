@@ -28,6 +28,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import com.aitrainer.game.battle.BattleBilling
 import com.aitrainer.game.battle.BattleBridge
+import com.aitrainer.game.battle.BattleBuffs
 import com.aitrainer.game.battle.BattleEngine
 import com.aitrainer.game.battle.BattleSetup
 import com.aitrainer.game.battle.EnemyDirectorParams
@@ -359,6 +360,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var battleRegion = "plaza"
     private val bgs = mutableMapOf<String, Texture>()
     private var activeSpawnZoneId: String? = null
+    private var battleBuffs = BattleBuffs()
+    private var battleBagPage = 0
+    private var battleTargetItemId = Items.REVIVE
     private var foeElite = false
     private var foeDisplayId = ""
     private var foeVfxActor = ""
@@ -1798,6 +1802,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         battleRegion = venueQuest?.let { questLocation(it).first } ?: activeBossNodeId ?: world.currentMapId
         activeIdx = PartyRoster.firstAliveIndex(party, activeIdx)
         battleItemsUsed.clear()
+        battleBuffs = BattleBuffs()
+        battleBagPage = 0
         battleFielded.clear()
         party.getOrNull(activeIdx)?.let { battleFielded += it.def.id }
         feedback.readings.clear()
@@ -1965,7 +1971,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
         lastMove, parry, capital = activeBossCapital, capitalUsed = activeCapitalUsed,
         bossHit = activeBossHit, bossAtk0 = activeBossAtk0,
-        weather = weatherState, indoor = isBattleSheltered())
+        weather = weatherState, indoor = isBattleSheltered(), buffs = battleBuffs)
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
@@ -1982,6 +1988,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shield = s.shield
         recovery = s.recovery
         lastMove = s.lastMove
+        battleBuffs = s.buffs
     }
 
     private fun triggerHitFeedback(foeHit: Boolean, effort: Int, isUlt: Boolean) {
@@ -2266,11 +2273,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun useBattleItem(itemId: String, targetIdx: Int) {
         val def = Items.def(itemId) ?: return
         val targetMon = party.getOrNull(targetIdx) ?: return
-        val res = BattleItems.use(itemId, party.map(::fighter), targetIdx, world.bag, battleItemsUsed)
+        val res = BattleItems.useWithBuffs(itemId, party.map(::fighter), activeIdx, targetIdx, world.bag, battleItemsUsed, battleBuffs)
         if (res.fail != null) {
             message = when (res.fail) {
                 BattleItems.Fail.NONE_LEFT -> t("bag.out", t(def.nameKey))
                 BattleItems.Fail.FULL_HP -> t("bag.fullHp", name(targetMon))
+                BattleItems.Fail.NO_EFFECT -> t("bag.noEffect", t(def.nameKey))
+                BattleItems.Fail.ALREADY_ACTIVE -> t("bag.alreadyActive", t(def.nameKey))
                 BattleItems.Fail.NO_TARGET -> t("bag.noFallen")
                 else -> t("bag.out", t(def.nameKey))
             }
@@ -2283,12 +2292,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 m.statusTurn = f.statusTurn
             }
         }
+        battleBuffs = res.buffs
         world = world.withBag(res.bag)
         drinks = world.bag.count(Items.DRINK)
         battleItemsUsed.clear()
         battleItemsUsed.putAll(res.used)
         message = when (def.effect) {
             is Items.Effect.Revive -> t("bag.reviveOk", name(targetMon), res.healed)
+            is Items.Effect.Cleanse -> t("bag.cleanseOk", name(targetMon))
+            is Items.Effect.Buff, is Items.Effect.Shield -> t("bag.buffApplied", t(def.nameKey))
             else -> t("drink.ok", name(targetMon), res.healed)
         }
         saveProgress()
@@ -2467,6 +2479,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         statusTipMech = null
         statusTipT = 0f
         bossEnrageFlashed = false
+        battleBuffs = BattleBuffs()
+        battleBagPage = 0
         party.forEach { it.atk = it.atk0 }
         sideFight = false
         activeSpawnZoneId = null
@@ -2950,10 +2964,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     }
                 } else if (battleMenu == "BAG") {
                     val battleDefs = Items.DEFS.filter { it.kind == Items.Kind.BATTLE }
-                    battleDefs.take(2).forEachIndexed { idx, def ->
+                    val perPage = 4
+                    val pages = max(1, (battleDefs.size + perPage - 1) / perPage)
+                    if (battleBagPage >= pages) battleBagPage = 0
+                    val pageItems = battleDefs.drop(battleBagPage * perPage).take(perPage)
+                    pageItems.forEachIndexed { idx, def ->
                         val cnt = world.bag.count(def.id)
-                        val y = 104f - idx * 40f
-                        buttons.add(Btn(Rectangle(16f, y, 238f, 34f), "${t(def.nameKey)} ×$cnt", if (cnt > 0) 2 else 0) {
+                        val x = 16f + (idx % 2) * 122f
+                        val y = 104f - (idx / 2) * 38f
+                        buttons.add(Btn(Rectangle(x, y, 116f, 34f), "${t(def.nameKey)}\n×$cnt", if (cnt > 0) 2 else 0) {
                             when (def.effect) {
                                 is Items.Effect.Revive -> {
                                     if (cnt <= 0) {
@@ -2961,8 +2980,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                                     } else if (BattleItems.targets(def.id, party.map(::fighter), activeIdx).isEmpty()) {
                                         message = t("bag.noFallen")
                                     } else {
+                                        battleTargetItemId = def.id
                                         battleMenu = "BAG_TARGET"
                                         message = t("bag.pickRevive")
+                                    }
+                                    rebuildButtons()
+                                }
+                                is Items.Effect.Cleanse -> {
+                                    if (cnt <= 0) {
+                                        message = t("bag.out", t(def.nameKey))
+                                    } else if (BattleItems.targets(def.id, party.map(::fighter), activeIdx).isEmpty()) {
+                                        message = t("bag.noDebuff")
+                                    } else {
+                                        battleTargetItemId = def.id
+                                        battleMenu = "BAG_TARGET"
+                                        message = t("bag.pickCleanse")
                                     }
                                     rebuildButtons()
                                 }
@@ -2974,16 +3006,29 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                             }
                         })
                     }
-                    buttons.add(Btn(Rectangle(16f, 22f, 238f, 32f), t("btn.back"), 0) { battleMenu = "MAIN"; rebuildButtons() })
+                    if (pages > 1) {
+                        buttons.add(Btn(Rectangle(16f, 22f, 56f, 30f), "◀", 0) {
+                            battleBagPage = (battleBagPage - 1).mod(pages)
+                            rebuildButtons()
+                        })
+                        buttons.add(Btn(Rectangle(76f, 22f, 56f, 30f), "${battleBagPage + 1}/$pages ▶", 0) {
+                            battleBagPage = (battleBagPage + 1).mod(pages)
+                            rebuildButtons()
+                        })
+                        buttons.add(Btn(Rectangle(138f, 22f, 116f, 30f), t("btn.back"), 0) { battleMenu = "MAIN"; rebuildButtons() })
+                    } else {
+                        buttons.add(Btn(Rectangle(16f, 22f, 238f, 32f), t("btn.back"), 0) { battleMenu = "MAIN"; rebuildButtons() })
+                    }
                 } else if (battleMenu == "BAG_TARGET") {
-                    val fallen = BattleItems.targets(Items.REVIVE, party.map(::fighter), activeIdx)
-                    fallen.take(4).forEachIndexed { idx, pIdx ->
+                    val targetId = battleTargetItemId
+                    val targets = BattleItems.targets(targetId, party.map(::fighter), activeIdx)
+                    targets.take(4).forEachIndexed { idx, pIdx ->
                         val m = party[pIdx]
                         val x = 16f + (idx % 2) * 122f
                         val y = 104f - (idx / 2) * 38f
                         buttons.add(Btn(Rectangle(x, y, 116f, 32f), name(m), 2) {
                             battleMenu = "MAIN"
-                            useBattleItem(Items.REVIVE, pIdx)
+                            useBattleItem(targetId, pIdx)
                             if (scene == "BATTLE") rebuildButtons()
                         })
                     }
@@ -4119,16 +4164,26 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             t("world.gateFoe", cardName(d.id), run.foeLv)
         }
         steps += Step.Do {
+            val firstClear = d.id !in world.dungeonWins
             val res = Dungeons.win(d, world, ownedIds(), drinks)
             world = res.state
-            drinks += res.reward.drinks
+            val drops = Loot.roll(if (firstClear) Loot.Source.DUNGEON_FIRST else Loot.Source.DUNGEON_REPLAY, battleRandom)
+            val (newBag, gotDrops) = world.bag.addAll(drops)
+            world = world.withBag(newBag)
+            drinks = world.bag.count(Items.DRINK)
+            val dropSummary = gotDrops.joinToString("、") { dr ->
+                val nm = Items.def(dr.item)?.let { t(it.nameKey) } ?: dr.item
+                "$nm×${dr.count}"
+            }
             val recruitedId = res.recruit?.takeIf { it in cards && !recruited(it) }
             if (recruitedId != null) {
                 addPartner(recruitedId)
-                message = t("world.dungeonFirstWin", cardName(recruitedId))
+                message = t("world.dungeonFirstWin", cardName(recruitedId)) +
+                    if (dropSummary.isNotBlank()) t("bag.dropSuffix", dropSummary) else ""
             } else {
                 val wins = world.dungeonWins[d.id] ?: 0
-                message = t("world.dungeonReplayWin", cardName(d.id), res.reward.drinks, wins)
+                message = t("world.dungeonReplayWin", cardName(d.id), res.reward.drinks, wins) +
+                    if (dropSummary.isNotBlank()) t("bag.dropSuffix", dropSummary) else ""
             }
             saveProgress()
         }
