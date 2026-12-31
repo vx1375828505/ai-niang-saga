@@ -97,6 +97,7 @@ class LayerArchitectureTest {
             "Support.kt",
             "UnitStats.kt",
             "GamePlatform.kt",
+            "GraphicsSettings.kt",
             "AudioLevels.kt",
             "MarketMoment.kt"
         )
