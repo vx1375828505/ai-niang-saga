@@ -153,6 +153,7 @@ class BattleEngine(
         var capitalUsed = start.capitalUsed
         val weather = start.weather
         val indoor = start.indoor
+        var buffs = start.buffs
 
         /** 天气倍率（[WeatherBattle]）：按出手一方的属性算，不掷骰。没有天气、室内、老板战都是 1。 */
         fun weatherMul(attackerType: String): Float =
@@ -224,24 +225,43 @@ class BattleEngine(
         fun setMe(f: Fighter) { party[active] = f }
 
         /** 旧版公式：训练师指挥加成（我方打出 ×1.4，挨打 ×0.65），带一点随机。0 威力不掷骰。 */
-        fun calcDmg(pw: Int, src: Fighter, tgt: Fighter, allyAttacks: Boolean): Int {
+        fun calcDmg(pw: Int, src: Fighter, tgt: Fighter, allyAttacks: Boolean, defMul: Float = 1f): Int {
             if (pw <= 0) return 0
-            var d = pw * (src.atk.toFloat() / max(10, tgt.df)) * rules.dmgFactor * rules.typeMul(src.type, tgt.type)
+            val effDef = max(10, (tgt.df * defMul).roundToInt())
+            var d = pw * (src.atk.toFloat() / effDef) * rules.dmgFactor * rules.typeMul(src.type, tgt.type)
             d *= 0.9f + random.nextFloat() * 0.16f
             d *= weatherMul(src.type)
             d *= if (allyAttacks) 1.4f else 0.65f
             return max(1, d.roundToInt())
         }
 
+        /** 自动修复模块：自己行动回合回复 10% 最大生命（仅存活有效，不超过上限，不复活） */
+        fun tickAutoRepair(castId: Int) {
+            if (buffs.autoRepairTurns <= 0) return
+            if (me.hp > 0 && me.hp < me.hpMax) {
+                val gain = max(1, (me.hpMax * 0.10f).roundToInt())
+                val healed = min(me.hpMax, me.hp + gain)
+                beat(castId, Phase.START, me.id, Side.PLAYER, BeatKind.HEAL, healed - me.hp, me.hp, healed, "auto_repair")
+                setMe(me.copy(hp = healed))
+            }
+            buffs = buffs.copy(autoRepairTurns = buffs.autoRepairTurns - 1)
+        }
+
         fun playerTurn(move: PlayerMove, budgetLeft: Long): Settlement {
             val sheet = move.sheet
             val castId = casts.size
+            tickAutoRepair(castId)
             if (me.status == "ban") {
                 casts += Cast(castId, Side.PLAYER, me.id, sheet.skillId, sheet.tier, sheet.techniqueTier,
                     sheet.effort, sheet.effect, null, banned = true)
                 beat(castId, Phase.START, me.id, Side.PLAYER, BeatKind.STATUS, 0, me.hp, me.hp, "ban.clear")
                 setMe(me.copy(status = null))
                 log += LogLine(castId, "banned", me.id)
+                buffs = buffs.copy(
+                    overclockTurns = max(0, buffs.overclockTurns - 1),
+                    weaknessTurns = max(0, buffs.weaknessTurns - 1),
+                    ultimateTurns = max(0, buffs.ultimateTurns - 1)
+                )
                 reply(1f)
                 return finish(downCheck = true)
             }
@@ -268,7 +288,11 @@ class BattleEngine(
             }
             val boost = Support.bonus(supports(), turn, sheet.image, sheet.effort, id in rules.domestic)
             val shielded = shield && effect != "pierce"
-            fun hitDamage(pw: Int) = (calcDmg(pw, me, foe, true) * sheet.scale * bonus * (1f + boost) *
+            val atkMul = if (buffs.overclockTurns > 0) 1.20f else 1f
+            val defMul = if (buffs.weaknessTurns > 0 && sheet.power > 0) 0.80f else 1f
+            val ultSkillMul = if (buffs.ultimateTurns > 0 && sheet.power > 0) 1.35f else 1f
+            fun hitDamage(pw: Int) = (calcDmg(pw, me, foe, true, defMul) * sheet.scale * bonus * (1f + boost) *
+                atkMul * ultSkillMul *
                 (if (shielded) .65f else 1f) * (if (move.batchFee != null) 1.25f else 1f) * (move.tactic?.power ?: 1f) *
                 (if (focused) 1.3f else 1f) * (if (exposed) 1.2f else 1f)).roundToInt()
             val kit = sheet.kit
@@ -279,6 +303,12 @@ class BattleEngine(
             } else listOf(hitDamage(sheet.power))
             val hits = if (rolled.size > 1) landed(rolled, foe.hp) else rolled
             val dmg = hits.sum()
+            // 消耗/递减临时进攻类战斗道具增益（仅在有效命中时立刻消耗弱点扫描器/极限推理器）
+            buffs = buffs.copy(
+                overclockTurns = max(0, buffs.overclockTurns - 1),
+                weaknessTurns = if (sheet.power > 0 && dmg > 0 && buffs.weaknessTurns > 0) 0 else max(0, buffs.weaknessTurns - 1),
+                ultimateTurns = if (sheet.power > 0 && dmg > 0 && buffs.ultimateTurns > 0) 0 else max(0, buffs.ultimateTurns - 1)
+            )
             casts += Cast(castId, Side.PLAYER, id, sheet.skillId, sheet.tier, sheet.techniqueTier,
                 sheet.effort, effect, charge, dmg, boost, hits = hits.size)
 
@@ -366,6 +396,24 @@ class BattleEngine(
             if (guarded) dmg = (dmg * (ready?.block ?: Parry.BLOCK)).roundToInt()
             guarded = false
             parry = null
+            // 防御协议：有效敌方攻击伤害减免 25%（按受击次数消耗）
+            var defProtoUsed = false
+            if (sk.pw > 0 && dmg > 0 && buffs.defenseHits > 0) {
+                dmg = max(1, (dmg * 0.75f).roundToInt())
+                buffs = buffs.copy(defenseHits = buffs.defenseHits - 1)
+                defProtoUsed = true
+            }
+            // 算力护盾：吸收剩余敌方攻击伤害
+            var absorbed = 0
+            if (sk.pw > 0 && dmg > 0 && buffs.hasShield()) {
+                absorbed = min(dmg, buffs.computeShieldHp)
+                dmg -= absorbed
+                val leftShield = buffs.computeShieldHp - absorbed
+                buffs = buffs.copy(
+                    computeShieldHp = leftShield,
+                    computeShieldTurns = if (leftShield <= 0) 0 else buffs.computeShieldTurns
+                )
+            }
             val effect = when {
                 sk.pw == 0 && sk.eff == "heal" -> "heal"
                 sk.pw == 0 -> "guard"
@@ -386,6 +434,8 @@ class BattleEngine(
             } else {
                 if (blocked) beat(castId, Phase.IMPACT, foe.id, Side.PLAYER, BeatKind.SHIELD_BREAK, 0, me.hp, me.hp,
                     *(if (ready != null) arrayOf("guard", "parry") else arrayOf("guard")))
+                if (defProtoUsed) beat(castId, Phase.IMPACT, me.id, Side.PLAYER, BeatKind.SHIELD_BREAK, 0, me.hp, me.hp, "defense_protocol")
+                if (absorbed > 0) beat(castId, Phase.IMPACT, me.id, Side.PLAYER, BeatKind.SHIELD_BREAK, absorbed, me.hp, me.hp, "compute_shield")
                 val left = max(0, me.hp - dmg)
                 beat(castId, Phase.IMPACT, foe.id, Side.PLAYER, BeatKind.DAMAGE, dmg, me.hp, left,
                     *(if (accused) arrayOf("hit", "distill") else arrayOf("hit")))
@@ -397,9 +447,15 @@ class BattleEngine(
                 }
             }
             if (accused && sk.pw > 0 && me.hp > 0 && me.status == null && random.nextFloat() < 0.4f) {
-                beat(castId, Phase.AFTER, foe.id, Side.PLAYER, BeatKind.STATUS, 0, me.hp, me.hp, "ban")
-                setMe(me.copy(status = "ban"))
-                log += LogLine(castId, "distill", me.id)
+                if (buffs.sandboxTurns > 0) {
+                    buffs = buffs.copy(sandboxTurns = 0)
+                    beat(castId, Phase.AFTER, me.id, Side.PLAYER, BeatKind.SHIELD_BREAK, 0, me.hp, me.hp, "isolation_sandbox")
+                    log += LogLine(castId, "sandbox.block", me.id)
+                } else {
+                    beat(castId, Phase.AFTER, foe.id, Side.PLAYER, BeatKind.STATUS, 0, me.hp, me.hp, "ban")
+                    setMe(me.copy(status = "ban"))
+                    log += LogLine(castId, "distill", me.id)
+                }
             }
             endTurn()
         }
@@ -447,6 +503,16 @@ class BattleEngine(
                 healed += amount
             }
             if (healed > 0) log += LogLine(-1, "suno", "suno", healed)
+            if (buffs.sandboxTurns > 0) {
+                buffs = buffs.copy(sandboxTurns = buffs.sandboxTurns - 1)
+            }
+            if (buffs.computeShieldTurns > 0) {
+                val leftTurns = buffs.computeShieldTurns - 1
+                buffs = buffs.copy(
+                    computeShieldTurns = leftTurns,
+                    computeShieldHp = if (leftTurns <= 0) 0 else buffs.computeShieldHp
+                )
+            }
             turn++
             intent = planReply(foe, recovery, turn, mech)
             if (foe.hp <= 0) return
@@ -489,7 +555,7 @@ class BattleEngine(
         fun done(): Settlement {
             val after = BattleState(party.toList(), active, foe, bossId, mech, bossBack, sideFight, turn, intent,
                 focused, guarded, exposed, shield, recovery, lastMove, parry, capital, capitalUsed, bossHit, bossAtk0,
-                weather, indoor)
+                weather, indoor, buffs)
             return Settlement(BattleResult(turnAtStart, casts.toList(), beats.toList(), outcome, log.toList()), after)
         }
     }

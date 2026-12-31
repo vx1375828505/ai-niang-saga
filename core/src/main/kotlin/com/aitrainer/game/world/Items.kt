@@ -1,13 +1,13 @@
 package com.aitrainer.game.world
 
+import com.aitrainer.game.battle.BattleBuffs
 import com.aitrainer.game.battle.Fighter
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
  * 背包和特殊道具（2026-12-15，老板原话：「复活卡是从副本奖励或者野怪掉落」「增加一个背包系统和特殊道具系统，
- * 以后有别的特殊道具我会告诉你」「没有使用上限」）。全部数据驱动：加新道具 = 在 DEFS 加一行 + 掉落表加概率 + 三语 item.<id>。
- * 界面（背包页、战斗里用道具的按钮）归前端，接口见 docs/ITEMS.md。
+ * 以后有别的特殊道具我会告诉你」「没有使用上限」）。全部数据驱动：加新道具 = 在 DEFS 加一行 + 掉落表加概率 + 三语 item.<id>。\n * 卡 2 扩展：保留能量饮料与复活卡，新增 8 种仅限战斗掉落的增益/净化/护盾道具，共 10 种战斗道具。
  */
 object Items {
     enum class Kind {
@@ -24,6 +24,12 @@ object Items {
         data class Heal(val pct: Int) : Effect()
         /** 复活一位已倒下的 AI 娘，回到最大体力 × pct% */
         data class Revive(val pct: Int) : Effect()
+        /** 净化存活队友身上的 1 个可清除负面状态；无效果则不消耗 */
+        object Cleanse : Effect()
+        /** 施加临时战斗增益（同类不无限叠加，战后清空） */
+        data class Buff(val kind: String, val amount: Int = 3) : Effect()
+        /** 施加临时算力护盾（吸收最大生命 pct%，持续 turns 回合） */
+        data class Shield(val pct: Int, val turns: Int) : Effect()
         object None : Effect()
     }
 
@@ -44,10 +50,37 @@ object Items {
 
     const val DRINK = "drink"
     const val REVIVE = "revive"
+    const val OVERCLOCK_CHIP = "overclock_chip"
+    const val DEFENSE_PROTOCOL = "defense_protocol"
+    const val ANTIVIRUS_PATCH = "antivirus_patch"
+    const val ISOLATION_SANDBOX = "isolation_sandbox"
+    const val AUTO_REPAIR = "auto_repair"
+    const val COMPUTE_SHIELD = "compute_shield"
+    const val WEAKNESS_SCANNER = "weakness_scanner"
+    const val ULTIMATE_REASONER = "ultimate_reasoner"
+
+    val BATTLE_EXTRA_IDS: List<String> = listOf(
+        OVERCLOCK_CHIP,
+        DEFENSE_PROTOCOL,
+        ANTIVIRUS_PATCH,
+        ISOLATION_SANDBOX,
+        AUTO_REPAIR,
+        COMPUTE_SHIELD,
+        WEAKNESS_SCANNER,
+        ULTIMATE_REASONER
+    )
 
     val DEFS: List<ItemDef> = listOf(
         ItemDef(DRINK, Kind.BATTLE, Effect.Heal(40), stackCap = 99, sources = listOf("开局 3 罐", "野怪/精英怪掉落", "副本和 Boss 奖励")),
-        ItemDef(REVIVE, Kind.BATTLE, Effect.Revive(50), stackCap = 99, sources = listOf("野怪/精英怪掉落", "副本首胜和重打", "AI 老板首胜和重打"))
+        ItemDef(REVIVE, Kind.BATTLE, Effect.Revive(50), stackCap = 99, sources = listOf("野怪/精英怪掉落", "副本首胜和重打", "AI 老板首胜和重打")),
+        ItemDef(OVERCLOCK_CHIP, Kind.BATTLE, Effect.Buff("overclock", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(DEFENSE_PROTOCOL, Kind.BATTLE, Effect.Buff("defense", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(ANTIVIRUS_PATCH, Kind.BATTLE, Effect.Cleanse, stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(ISOLATION_SANDBOX, Kind.BATTLE, Effect.Buff("sandbox", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(AUTO_REPAIR, Kind.BATTLE, Effect.Buff("auto_repair", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(COMPUTE_SHIELD, Kind.BATTLE, Effect.Shield(20, 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(WEAKNESS_SCANNER, Kind.BATTLE, Effect.Buff("weakness", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落")),
+        ItemDef(ULTIMATE_REASONER, Kind.BATTLE, Effect.Buff("ultimate", 3), stackCap = 99, sources = listOf("战斗胜利额外掉落"))
     )
 
     private val byId = DEFS.associateBy { it.id }
@@ -69,8 +102,7 @@ data class Bag(val counts: Map<String, Int> = emptyMap()) {
 
     fun addAll(drops: List<Loot.Drop>): Pair<Bag, List<Loot.Drop>> {
         var b = this
-        val got = drops.mapNotNull { d -> val (nb, n) = b.add(d.item, d.count); b = nb; if (n > 0) Loot.Drop(d.item, n) else null }
-        return b to got
+        val got = drops.mapNotNull { d -> val (nb, n) = b.add(d.item, d.count); b = nb; if (n > 0) Loot.Drop(d.item, n) else null }\n        return b to got
     }
 
     fun take(id: String, n: Int = 1): Bag? {
@@ -98,6 +130,7 @@ data class Bag(val counts: Map<String, Int> = emptyMap()) {
 object Loot {
     data class Drop(val item: String, val count: Int)
     data class Chance(val item: String, val pct: Int, val min: Int = 1, val max: Int = min)
+    data class WeightedItem(val item: String, val weight: Int)
 
     enum class Source { WILD, ELITE, DUNGEON_FIRST, DUNGEON_REPLAY, BOSS_FIRST, BOSS_REPLAY }
 
@@ -110,50 +143,163 @@ object Loot {
         Source.BOSS_REPLAY to listOf(Chance(Items.DRINK, 100, 1), Chance(Items.REVIVE, 60))
     )
 
-    fun roll(source: Source, random: Random): List<Drop> = TABLE.getValue(source).mapNotNull { c ->
-        if (random.nextInt(100) >= c.pct) null else Drop(c.item, if (c.max > c.min) random.nextInt(c.min, c.max + 1) else c.min)
+    /** 新增 8 种战斗道具的额外单次触发概率（每场胜利最多额外掉 1 件） */
+    val EXTRA_DROP_PCT: Map<Source, Int> = mapOf(
+        Source.WILD to 20,
+        Source.ELITE to 45,
+        Source.DUNGEON_FIRST to 100,
+        Source.BOSS_FIRST to 100,
+        Source.DUNGEON_REPLAY to 50,
+        Source.BOSS_REPLAY to 50
+    )
+
+    /** 额外掉落池权重（按阶梯分配，总权重 100） */
+    val EXTRA_POOL: List<WeightedItem> = listOf(
+        WeightedItem(Items.OVERCLOCK_CHIP, 16),
+        WeightedItem(Items.DEFENSE_PROTOCOL, 16),
+        WeightedItem(Items.ANTIVIRUS_PATCH, 16),
+        WeightedItem(Items.AUTO_REPAIR, 16),
+        WeightedItem(Items.ISOLATION_SANDBOX, 10),
+        WeightedItem(Items.COMPUTE_SHIELD, 10),
+        WeightedItem(Items.WEAKNESS_SCANNER, 10),
+        WeightedItem(Items.ULTIMATE_REASONER, 6)
+    )
+
+    private val extraTotalWeight = EXTRA_POOL.sumOf { it.weight }
+
+    private fun rollExtra(source: Source, random: Random): Drop? {
+        val pct = EXTRA_DROP_PCT[source] ?: 0
+        if (pct <= 0 || random.nextInt(100) >= pct) return null
+        var pick = random.nextInt(extraTotalWeight)
+        for (entry in EXTRA_POOL) {
+            pick -= entry.weight
+            if (pick < 0) return Drop(entry.item, 1)
+        }
+        return Drop(EXTRA_POOL.last().item, 1)
+    }
+
+    fun roll(source: Source, random: Random): List<Drop> {
+        val base = TABLE.getValue(source).mapNotNull { c ->
+            if (random.nextInt(100) >= c.pct) null else Drop(c.item, if (c.max > c.min) random.nextInt(c.min, c.max + 1) else c.min)
+        }
+        val extra = rollExtra(source, random)
+        return if (extra == null) base else base + extra
     }
 
     /** 期望值（文档和测试用） */
-    fun expected(source: Source, item: String) = TABLE.getValue(source).filter { it.item == item }
-        .sumOf { it.pct / 100.0 * (it.min + it.max) / 2.0 }
+    fun expected(source: Source, item: String): Double {
+        val base = TABLE.getValue(source).filter { it.item == item }
+            .sumOf { it.pct / 100.0 * (it.min + it.max) / 2.0 }
+        val extraEntry = EXTRA_POOL.firstOrNull { it.item == item }
+        val extra = if (extraEntry == null) 0.0 else (EXTRA_DROP_PCT[source] ?: 0) / 100.0 * (extraEntry.weight.toDouble() / extraTotalWeight)
+        return base + extra
+    }
 }
 
 /**
- * 战斗中用道具。用掉一个回合：前端调 use 拿到新队伍，再让敌人出手（BattleEngine.settleReply）。
+ * 战斗中用道具。用掉一个回合：前端调 use / useWithBuffs 拿到新队伍和增益，再让敌人出手（BattleEngine.settleReply）。
  * 输赢不变：出战 AI 娘全部阵亡才算输；复活卡只能救已倒下的，不能在全灭后用（全灭即结束）。
  */
 object BattleItems {
-    enum class Fail { NONE_LEFT, UNKNOWN, NOT_BATTLE, LIMIT, NO_TARGET, FULL_HP }
+    enum class Fail { NONE_LEFT, UNKNOWN, NOT_BATTLE, LIMIT, NO_TARGET, FULL_HP, NO_EFFECT, ALREADY_ACTIVE }
 
-    data class Result(val party: List<Fighter>, val bag: Bag, val used: Map<String, Int>, val healed: Int, val fail: Fail? = null)
+    /** 可被杀毒补丁清除或被隔离沙箱抵挡的常规负面状态（不含剧本强制机制） */
+    val REMOVABLE_DEBUFFS: Set<String> = setOf("ban", "slow", "burn", "poison", "weaken", "corrupt", "debuff")
 
-    /** 能救的人：已倒下的（复活卡）或还站着且没满血的当前出战者（饮料） */
+    data class Result(
+        val party: List<Fighter>,
+        val bag: Bag,
+        val used: Map<String, Int>,
+        val healed: Int,
+        val fail: Fail? = null,
+        val buffs: BattleBuffs = BattleBuffs(),
+        val cleansed: String? = null
+    )
+
+    /** 判断某单位是否带有可清除的负面状态 */
+    fun hasRemovableDebuff(f: Fighter): Boolean = f.hp > 0 && f.status in REMOVABLE_DEBUFFS
+
+    /** 能用的目标：复活卡选已倒下的；饮料选还站着且没满血的当前出战者；杀毒补丁选带可清除负面的存活队友；其余作用当前出战者 */
     fun targets(itemId: String, party: List<Fighter>, active: Int): List<Int> = when (Items.def(itemId)?.effect) {
         is Items.Effect.Revive -> party.indices.filter { party[it].hp <= 0 }
-        is Items.Effect.Heal -> listOf(active).filter { party[it].hp in 1 until party[it].hpMax }
+        is Items.Effect.Heal -> listOf(active).filter { party.getOrNull(it)?.let { f -> f.hp in 1 until f.hpMax } == true }
+        is Items.Effect.Cleanse -> party.indices.filter { hasRemovableDebuff(party[it]) }
+        is Items.Effect.Buff, is Items.Effect.Shield -> listOf(active).filter { party.getOrNull(it)?.let { f -> f.hp > 0 } == true }
         else -> emptyList()
     }
 
+    /** 兼容旧调用签名（仅饮料/复活卡等无增益道具） */
+    fun use(itemId: String, party: List<Fighter>, target: Int, bag: Bag, used: Map<String, Int>): Result =
+        useWithBuffs(itemId, party, target, target, bag, used, BattleBuffs())
+
     /**
-     * @param used 本场每种道具已经用了几个（perFight 限制用；复活卡 perFight = 0 不限）
-     * @param target 队伍下标：复活卡选倒下的那位；饮料给当前出战者
+     * 完整战斗道具使用接口（支持 10 种战斗道具与临时增益）。
+     * 任何失败守卫都不扣除背包道具，也不计入本场已用次数。
      */
-    fun use(itemId: String, party: List<Fighter>, target: Int, bag: Bag, used: Map<String, Int>): Result {
-        fun fail(f: Fail) = Result(party, bag, used, 0, f)
+    fun useWithBuffs(
+        itemId: String,
+        party: List<Fighter>,
+        active: Int,
+        target: Int,
+        bag: Bag,
+        used: Map<String, Int>,
+        buffs: BattleBuffs
+    ): Result {
+        fun fail(f: Fail) = Result(party, bag, used, 0, f, buffs)
         val def = Items.def(itemId) ?: return fail(Fail.UNKNOWN)
         if (def.kind != Items.Kind.BATTLE) return fail(Fail.NOT_BATTLE)
         if (!bag.has(itemId)) return fail(Fail.NONE_LEFT)
         if (def.perFight > 0 && (used[itemId] ?: 0) >= def.perFight) return fail(Fail.LIMIT)
-        val f = party.getOrNull(target) ?: return fail(Fail.NO_TARGET)
-        val hp = when (val e = def.effect) {
-            is Items.Effect.Revive -> if (f.hp > 0) return fail(Fail.NO_TARGET) else (f.hpMax * e.pct / 100f).roundToInt().coerceAtLeast(1)
-            is Items.Effect.Heal -> if (f.hp <= 0) return fail(Fail.NO_TARGET) else if (f.hp >= f.hpMax) return fail(Fail.FULL_HP)
-                else (f.hp + (f.hpMax * e.pct / 100f).roundToInt()).coerceAtMost(f.hpMax)
-            Items.Effect.None -> return fail(Fail.NOT_BATTLE)
+
+        return when (val e = def.effect) {
+            is Items.Effect.Revive -> {
+                val f = party.getOrNull(target) ?: return fail(Fail.NO_TARGET)
+                if (f.hp > 0) return fail(Fail.NO_TARGET)
+                val hp = (f.hpMax * e.pct / 100f).roundToInt().coerceAtLeast(1)
+                val healed = hp
+                val p = party.toMutableList().also { it[target] = f.copy(hp = hp, status = null, statusTurn = 0) }
+                Result(p, bag.take(itemId)!!, used + (itemId to (used[itemId] ?: 0) + 1), healed, null, buffs)
+            }
+            is Items.Effect.Heal -> {
+                val f = party.getOrNull(target) ?: return fail(Fail.NO_TARGET)
+                if (f.hp <= 0) return fail(Fail.NO_TARGET)
+                if (f.hp >= f.hpMax) return fail(Fail.FULL_HP)
+                val hp = (f.hp + (f.hpMax * e.pct / 100f).roundToInt()).coerceAtMost(f.hpMax)
+                val healed = hp - f.hp
+                val p = party.toMutableList().also { it[target] = f.copy(hp = hp, status = null, statusTurn = 0) }
+                Result(p, bag.take(itemId)!!, used + (itemId to (used[itemId] ?: 0) + 1), healed, null, buffs)
+            }
+            is Items.Effect.Cleanse -> {
+                val f = party.getOrNull(target) ?: return fail(Fail.NO_TARGET)
+                if (f.hp <= 0) return fail(Fail.NO_TARGET)
+                if (f.status !in REMOVABLE_DEBUFFS) return fail(Fail.NO_EFFECT)
+                val old = f.status
+                val p = party.toMutableList().also { it[target] = f.copy(status = null, statusTurn = 0) }
+                Result(p, bag.take(itemId)!!, used + (itemId to (used[itemId] ?: 0) + 1), 0, null, buffs, cleansed = old)
+            }
+            is Items.Effect.Buff -> {
+                val me = party.getOrNull(active) ?: return fail(Fail.NO_TARGET)
+                if (me.hp <= 0) return fail(Fail.NO_TARGET)
+                val nextBuffs = when (e.kind) {
+                    "overclock" -> if (buffs.overclockTurns > 0) return fail(Fail.ALREADY_ACTIVE) else buffs.copy(overclockTurns = e.amount)
+                    "defense" -> if (buffs.defenseHits > 0) return fail(Fail.ALREADY_ACTIVE) else buffs.copy(defenseHits = e.amount)
+                    "sandbox" -> if (buffs.sandboxTurns > 0) return fail(Fail.ALREADY_ACTIVE) else buffs.copy(sandboxTurns = e.amount)
+                    "auto_repair" -> if (buffs.autoRepairTurns > 0) return fail(Fail.ALREADY_ACTIVE) else buffs.copy(autoRepairTurns = e.amount)
+                    "weakness" -> if (buffs.weaknessTurns > 0) return fail(Fail.ALREADY_ACTIVE) else buffs.copy(weaknessTurns = e.amount)
+                    "ultimate" -> if (buffs.ultimateTurns > 0) return fail(Fail.ALREADY_ACTIVE) else buffs.copy(ultimateTurns = e.amount)
+                    else -> return fail(Fail.UNKNOWN)
+                }
+                Result(party, bag.take(itemId)!!, used + (itemId to (used[itemId] ?: 0) + 1), 0, null, nextBuffs)
+            }
+            is Items.Effect.Shield -> {
+                val me = party.getOrNull(active) ?: return fail(Fail.NO_TARGET)
+                if (me.hp <= 0) return fail(Fail.NO_TARGET)
+                if (buffs.hasShield()) return fail(Fail.ALREADY_ACTIVE)
+                val shieldHp = (me.hpMax * e.pct / 100f).roundToInt().coerceAtLeast(1)
+                val nextBuffs = buffs.copy(computeShieldHp = shieldHp, computeShieldTurns = e.turns)
+                Result(party, bag.take(itemId)!!, used + (itemId to (used[itemId] ?: 0) + 1), 0, null, nextBuffs)
+            }
+            Items.Effect.None -> fail(Fail.NOT_BATTLE)
         }
-        val healed = hp - f.hp.coerceAtLeast(0)
-        val p = party.toMutableList().also { it[target] = f.copy(hp = hp, status = null, statusTurn = 0) }
-        return Result(p, bag.take(itemId)!!, used + (itemId to (used[itemId] ?: 0) + 1), healed)
     }
 }
