@@ -1,0 +1,1074 @@
+{
+ "batch": "batch13_feedback",
+ "frames": [
+  {
+   "id": "trainer",
+   "pose": "hurt",
+   "path": "art/space_library/batch13_feedback/transparent/trainer_hurt.png",
+   "src_w": 390,
+   "src_h": 834,
+   "out_w": 318,
+   "out_h": 680,
+   "bbox": [
+    225,
+    84,
+    543,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     0,
+     15,
+     390,
+     849
+    ],
+    "box": [
+     0,
+     200,
+     390,
+     1060
+    ]
+   },
+   "removed_islands_px": [
+    7
+   ],
+   "bytes": 236140,
+   "sha256": "a78294ef635e508610db076ca52bcbe1a472b333ca4b4f761ad30a27f9ff2578"
+  },
+  {
+   "id": "trainer",
+   "pose": "stumble",
+   "path": "art/space_library/batch13_feedback/transparent/trainer_stumble.png",
+   "src_w": 440,
+   "src_h": 830,
+   "out_w": 359,
+   "out_h": 677,
+   "bbox": [
+    204,
+    87,
+    563,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     0,
+     25,
+     440,
+     855
+    ],
+    "box": [
+     300,
+     140,
+     750,
+     1000
+    ]
+   },
+   "removed_islands_px": [
+    2,
+    3,
+    1,
+    10,
+    1,
+    8,
+    1,
+    48,
+    1,
+    29,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    8,
+    5,
+    4,
+    3,
+    1,
+    1,
+    3,
+    5,
+    4,
+    4,
+    17,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    1,
+    2,
+    1
+   ],
+   "bytes": 252420,
+   "sha256": "825a27b920e61af2b2533d75ab6b07f9df95b6f09b05e4731e242c5ca8cf66cb"
+  },
+  {
+   "id": "trainer",
+   "pose": "fly",
+   "path": "art/space_library/batch13_feedback/transparent/trainer_fly.png",
+   "src_w": 365,
+   "src_h": 584,
+   "out_w": 298,
+   "out_h": 476,
+   "bbox": [
+    235,
+    146,
+    533,
+    622
+   ],
+   "bottom": 622,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     0,
+     12,
+     365,
+     596
+    ],
+    "box": [
+     650,
+     220,
+     1050,
+     840
+    ]
+   },
+   "removed_islands_px": [
+    23,
+    1,
+    8,
+    2,
+    2,
+    4,
+    1,
+    1,
+    1,
+    5,
+    47,
+    1,
+    1,
+    1,
+    2,
+    13,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    8,
+    1,
+    6,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    13,
+    2,
+    1,
+    4,
+    1,
+    6,
+    2,
+    4,
+    9,
+    2,
+    2,
+    2,
+    1,
+    1,
+    2,
+    1,
+    1,
+    6,
+    1,
+    15,
+    2,
+    2,
+    1,
+    2,
+    1
+   ],
+   "bytes": 188151,
+   "sha256": "c6f62af9889fb5e72009d8f0c12221daad089ca768bad8a932bce7718a2e4d72"
+  },
+  {
+   "id": "trainer",
+   "pose": "land_flat",
+   "path": "art/space_library/batch13_feedback/transparent/trainer_land_flat.png",
+   "src_w": 437,
+   "src_h": 620,
+   "out_w": 356,
+   "out_h": 506,
+   "bbox": [
+    206,
+    258,
+    562,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": true,
+    "bottom": true,
+    "src_bbox_in_cell": [
+     0,
+     0,
+     437,
+     620
+    ],
+    "box": [
+     990,
+     260,
+     1430,
+     880
+    ]
+   },
+   "removed_islands_px": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    15,
+    2,
+    3,
+    6,
+    5,
+    3,
+    1,
+    9,
+    2,
+    1,
+    1,
+    1,
+    1,
+    5
+   ],
+   "bytes": 203954,
+   "sha256": "602b6c546cf3d00cee23f7053b5582b482d9259766cd2e5a071006b561099cdf"
+  },
+  {
+   "id": "trainer",
+   "pose": "getup_dizzy",
+   "path": "art/space_library/batch13_feedback/transparent/trainer_getup_dizzy.png",
+   "src_w": 385,
+   "src_h": 675,
+   "out_w": 314,
+   "out_h": 550,
+   "bbox": [
+    227,
+    214,
+    541,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     0,
+     10,
+     385,
+     685
+    ],
+    "box": [
+     1310,
+     270,
+     1695,
+     975
+    ]
+   },
+   "removed_islands_px": [
+    1,
+    1,
+    1,
+    11,
+    33
+   ],
+   "bytes": 227491,
+   "sha256": "abd414d1df806600a7a0aae833fa97744f42016c7e283ba60adc62d0e399c3e0"
+  },
+  {
+   "id": "trainer",
+   "pose": "victory_taunt",
+   "path": "art/space_library/batch13_feedback/transparent/trainer_victory_taunt.png",
+   "src_w": 348,
+   "src_h": 1023,
+   "out_w": 252,
+   "out_h": 740,
+   "bbox": [
+    258,
+    24,
+    510,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     25,
+     9,
+     373,
+     1032
+    ],
+    "box": [
+     1675,
+     50,
+     2048,
+     1090
+    ]
+   },
+   "removed_islands_px": [
+    32
+   ],
+   "bytes": 210364,
+   "sha256": "e08f089257297877397b136087abbca69759a958491b186d9a75786a30bb38b1"
+  },
+  {
+   "id": "claude",
+   "pose": "hurt",
+   "path": "art/space_library/batch13_feedback/transparent/claude_hurt.png",
+   "src_w": 420,
+   "src_h": 872,
+   "out_w": 328,
+   "out_h": 680,
+   "bbox": [
+    220,
+    84,
+    548,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     0,
+     1,
+     420,
+     873
+    ],
+    "box": [
+     0,
+     190,
+     420,
+     1070
+    ]
+   },
+   "removed_islands_px": [
+    24,
+    1,
+    4,
+    1
+   ],
+   "bytes": 303161,
+   "sha256": "efbc432edfa370838f405902976cc7d932ea28d3322aa045ad8b89fc387e228c"
+  },
+  {
+   "id": "claude",
+   "pose": "stumble",
+   "path": "art/space_library/batch13_feedback/transparent/claude_stumble.png",
+   "src_w": 670,
+   "src_h": 740,
+   "out_w": 522,
+   "out_h": 577,
+   "bbox": [
+    123,
+    187,
+    645,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": true,
+    "top": true,
+    "bottom": true,
+    "src_bbox_in_cell": [
+     0,
+     0,
+     670,
+     740
+    ],
+    "box": [
+     230,
+     120,
+     900,
+     860
+    ]
+   },
+   "removed_islands_px": [
+    33,
+    1,
+    1,
+    4,
+    1,
+    41,
+    4,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "bytes": 418394,
+   "sha256": "0804ac180e421a84c4d7588a5b73831a945159326b9aa5640c1771f3fce776d1"
+  },
+  {
+   "id": "claude",
+   "pose": "fly",
+   "path": "art/space_library/batch13_feedback/transparent/claude_fly.png",
+   "src_w": 728,
+   "src_h": 431,
+   "out_w": 568,
+   "out_h": 336,
+   "bbox": [
+    100,
+    216,
+    668,
+    552
+   ],
+   "bottom": 552,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     0,
+     5,
+     728,
+     436
+    ],
+    "box": [
+     740,
+     90,
+     1470,
+     535
+    ]
+   },
+   "removed_islands_px": [
+    1,
+    32,
+    28
+   ],
+   "bytes": 233260,
+   "sha256": "00d9d531e9648b1ccbd9e4948d9d777c9d6c08facf31b1182f4dfb47e1804b10"
+  },
+  {
+   "id": "claude",
+   "pose": "land_flat",
+   "path": "art/space_library/batch13_feedback/transparent/claude_land_flat.png",
+   "src_w": 641,
+   "src_h": 514,
+   "out_w": 500,
+   "out_h": 401,
+   "bbox": [
+    134,
+    363,
+    634,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": true,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     14,
+     0,
+     655,
+     514
+    ],
+    "box": [
+     690,
+     515,
+     1345,
+     1045
+    ]
+   },
+   "removed_islands_px": [
+    23,
+    7,
+    1,
+    3,
+    1,
+    1,
+    1,
+    1,
+    2,
+    44,
+    1,
+    1
+   ],
+   "bytes": 228812,
+   "sha256": "2cb99df2b55e85bf717b42b160955547df64f52c6e43ae79de35cf265e3d469b"
+  },
+  {
+   "id": "claude",
+   "pose": "getup_dizzy",
+   "path": "art/space_library/batch13_feedback/transparent/claude_getup_dizzy.png",
+   "src_w": 391,
+   "src_h": 663,
+   "out_w": 305,
+   "out_h": 517,
+   "bbox": [
+    231,
+    247,
+    536,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": true,
+    "src_bbox_in_cell": [
+     24,
+     2,
+     415,
+     665
+    ],
+    "box": [
+     1290,
+     360,
+     1705,
+     1025
+    ]
+   },
+   "removed_islands_px": [
+    26,
+    3,
+    6,
+    29
+   ],
+   "bytes": 223682,
+   "sha256": "3d23598626978c9280a3d0d6fd56b975b6ecc5ab7554957dab544ff20c2d12bb"
+  },
+  {
+   "id": "claude",
+   "pose": "victory_taunt",
+   "path": "art/space_library/batch13_feedback/transparent/claude_victory_taunt.png",
+   "src_w": 388,
+   "src_h": 920,
+   "out_w": 303,
+   "out_h": 717,
+   "bbox": [
+    232,
+    47,
+    535,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     40,
+     14,
+     428,
+     934
+    ],
+    "box": [
+     1620,
+     110,
+     2048,
+     1075
+    ]
+   },
+   "removed_islands_px": [],
+   "bytes": 324834,
+   "sha256": "489bc46ef4eea34fa054287135382711d7ab4b89569c255d82522ed5dbc5de84"
+  },
+  {
+   "id": "gemini",
+   "pose": "hurt",
+   "path": "art/space_library/batch13_feedback/transparent/gemini_hurt.png",
+   "src_w": 328,
+   "src_h": 972,
+   "out_w": 229,
+   "out_h": 680,
+   "bbox": [
+    269,
+    84,
+    498,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     6,
+     99,
+     334,
+     1071
+    ],
+    "components": 12
+   },
+   "removed_islands_px": [],
+   "bytes": 214229,
+   "sha256": "8b915c1cbcad009a99b41d59f90281c556d1054d8d5c208ae3bd97d8caf49218"
+  },
+  {
+   "id": "gemini",
+   "pose": "stumble",
+   "path": "art/space_library/batch13_feedback/transparent/gemini_stumble.png",
+   "src_w": 320,
+   "src_h": 930,
+   "out_w": 224,
+   "out_h": 651,
+   "bbox": [
+    272,
+    113,
+    496,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     352,
+     98,
+     672,
+     1028
+    ],
+    "components": 8
+   },
+   "removed_islands_px": [],
+   "bytes": 248744,
+   "sha256": "24b8ad9c4926721b7f74e1b4edd6b62d077e84207ebf1200b3e934bbb28b2038"
+  },
+  {
+   "id": "gemini",
+   "pose": "fly",
+   "path": "art/space_library/batch13_feedback/transparent/gemini_fly.png",
+   "src_w": 323,
+   "src_h": 582,
+   "out_w": 226,
+   "out_h": 407,
+   "bbox": [
+    271,
+    180,
+    497,
+    587
+   ],
+   "bottom": 587,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     691,
+     188,
+     1014,
+     770
+    ],
+    "components": 1
+   },
+   "removed_islands_px": [],
+   "bytes": 146152,
+   "sha256": "1502b89e5f278b83c94781f770b56c56da0d4054ca000be17da41014188bab2c"
+  },
+  {
+   "id": "gemini",
+   "pose": "land_flat",
+   "path": "art/space_library/batch13_feedback/transparent/gemini_land_flat.png",
+   "src_w": 323,
+   "src_h": 494,
+   "out_w": 226,
+   "out_h": 346,
+   "bbox": [
+    271,
+    418,
+    497,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     1033,
+     303,
+     1356,
+     797
+    ],
+    "components": 1
+   },
+   "removed_islands_px": [],
+   "bytes": 137479,
+   "sha256": "d8b7daae7961d367a27ea1703ecabcdb8c4907706938503ea4f133eab2e03e0a"
+  },
+  {
+   "id": "gemini",
+   "pose": "getup_dizzy",
+   "path": "art/space_library/batch13_feedback/transparent/gemini_getup_dizzy.png",
+   "src_w": 322,
+   "src_h": 733,
+   "out_w": 225,
+   "out_h": 513,
+   "bbox": [
+    271,
+    251,
+    496,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     1374,
+     211,
+     1696,
+     944
+    ],
+    "components": 8
+   },
+   "removed_islands_px": [],
+   "bytes": 210298,
+   "sha256": "17f1cd882460e57baf9dbaff5efe0067d42897b43e0fbd4ff062b29680e3f9b5"
+  },
+  {
+   "id": "gemini",
+   "pose": "victory_taunt",
+   "path": "art/space_library/batch13_feedback/transparent/gemini_victory_taunt.png",
+   "src_w": 327,
+   "src_h": 1020,
+   "out_w": 229,
+   "out_h": 714,
+   "bbox": [
+    269,
+    50,
+    498,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     1715,
+     85,
+     2042,
+     1105
+    ],
+    "components": 2
+   },
+   "removed_islands_px": [],
+   "bytes": 227439,
+   "sha256": "8da3c3c5dbdc8a96125ef9b07dbe877c3b4489e1242971618c5f9c418b568b9e"
+  },
+  {
+   "id": "gpt",
+   "pose": "hurt",
+   "path": "art/space_library/batch13_feedback/transparent/gpt_hurt.png",
+   "src_w": 332,
+   "src_h": 862,
+   "out_w": 262,
+   "out_h": 680,
+   "bbox": [
+    253,
+    84,
+    515,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     0,
+     184,
+     332,
+     1046
+    ],
+    "components": 9
+   },
+   "removed_islands_px": [],
+   "bytes": 300266,
+   "sha256": "82e7f6b64e8c0e7ac9f71837bf274ee54baddfe5785f6196c5abb03833457855"
+  },
+  {
+   "id": "gpt",
+   "pose": "stumble",
+   "path": "art/space_library/batch13_feedback/transparent/gpt_stumble.png",
+   "src_w": 323,
+   "src_h": 919,
+   "out_w": 255,
+   "out_h": 725,
+   "bbox": [
+    256,
+    39,
+    511,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     347,
+     140,
+     670,
+     1059
+    ],
+    "components": 6
+   },
+   "removed_islands_px": [],
+   "bytes": 298679,
+   "sha256": "2d3ec53aaf3576f0803a9dff309493b48c3b05f00f76492934d9b44ac7d27e8c"
+  },
+  {
+   "id": "gpt",
+   "pose": "fly",
+   "path": "art/space_library/batch13_feedback/transparent/gpt_fly.png",
+   "src_w": 332,
+   "src_h": 578,
+   "out_w": 262,
+   "out_h": 456,
+   "bbox": [
+    253,
+    156,
+    515,
+    612
+   ],
+   "bottom": 612,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     684,
+     232,
+     1016,
+     810
+    ],
+    "components": 3
+   },
+   "removed_islands_px": [],
+   "bytes": 240018,
+   "sha256": "d404bfc61adde0d7cbff58e8d2ad4925b1b9944e05c078efc299829d323c475f"
+  },
+  {
+   "id": "gpt",
+   "pose": "land_flat",
+   "path": "art/space_library/batch13_feedback/transparent/gpt_land_flat.png",
+   "src_w": 332,
+   "src_h": 567,
+   "out_w": 262,
+   "out_h": 447,
+   "bbox": [
+    253,
+    317,
+    515,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     1030,
+     341,
+     1362,
+     908
+    ],
+    "components": 3
+   },
+   "removed_islands_px": [],
+   "bytes": 217158,
+   "sha256": "ce5e62e94e6be84313edd1d758bc6982acd333e56b07dc09dbe59f214cf270c1"
+  },
+  {
+   "id": "gpt",
+   "pose": "getup_dizzy",
+   "path": "art/space_library/batch13_feedback/transparent/gpt_getup_dizzy.png",
+   "src_w": 325,
+   "src_h": 752,
+   "out_w": 256,
+   "out_h": 593,
+   "bbox": [
+    256,
+    171,
+    512,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 384.0,
+   "edge_touch_src": {
+    "left": false,
+    "right": false,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     1376,
+     217,
+     1701,
+     969
+    ],
+    "components": 9
+   },
+   "removed_islands_px": [],
+   "bytes": 306138,
+   "sha256": "5b0a91f24c0c0d9f60cff35d34427f043de32f0eec1360c7a262591bb77d16f9"
+  },
+  {
+   "id": "gpt",
+   "pose": "victory_taunt",
+   "path": "art/space_library/batch13_feedback/transparent/gpt_victory_taunt.png",
+   "src_w": 333,
+   "src_h": 976,
+   "out_w": 253,
+   "out_h": 740,
+   "bbox": [
+    257,
+    24,
+    510,
+    764
+   ],
+   "bottom": 764,
+   "center_x": 383.5,
+   "edge_touch_src": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false,
+    "src_bbox_in_cell": [
+     1715,
+     109,
+     2048,
+     1085
+    ],
+    "components": 4
+   },
+   "removed_islands_px": [],
+   "bytes": 324811,
+   "sha256": "9171ae330e5718c636d1293dfdbf38e567d1ae3f390f74b52c31d9ff38945090"
+  }
+ ],
+ "sheets": [
+  {
+   "id": "trainer",
+   "sheet": "batch13_feedback_trainer.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "method": "manual_boxes",
+   "visual_figure_count": 6
+  },
+  {
+   "id": "claude",
+   "sheet": "batch13_feedback_claude.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "method": "manual_boxes",
+   "visual_figure_count": 6
+  },
+  {
+   "id": "gemini",
+   "sheet": "batch13_feedback_gemini.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "method": "components",
+   "visual_figure_count": 6
+  },
+  {
+   "id": "gpt",
+   "sheet": "batch13_feedback_gpt.webp",
+   "size": [
+    2048,
+    1152
+   ],
+   "method": "components",
+   "visual_figure_count": 6
+  }
+ ],
+ "residuals": "- 通用：四表各恰6人、顺序hurt→stumble→fly→land_flat→getup_dizzy→victory_taunt、品红底、无文字、正常比例非Q版、破功表情（咬牙/张口/螺旋眼/吐舌/眨眼吐舌）到位；形象锁逐项核对无串脸（trainer棕乱短发+藏青金边兜帽+青手机+纸签包；claude直长藏青发粉青发尾+樱花饰+粉内衬宽袖+青宝石腰坠+百褶裙，无双马尾无金冠；gemini双马尾粉发尾+金星夹+粉短上衣+斗篷+星纹过膝袜+金靴；gpt波浪长发粉发尾+金冠樱花+青内衬宽袖袍+樱花裙，无双马尾）。\n- 切分方式修正：原投影谷值竖切会截断重叠人物（claude全表连通、trainer stumble/fly相连，claude_fly/land_flat被切碎），已改手检姿态框+邻帧排除矩形（trainer/claude）与连通域提取（gemini/gpt），逐格复核接触表24帧人物完整可辨；个别帧边缘仍有少量邻帧碎片/发丝残留（trainer_hurt/stumble/fly/victory边缘纸签碎片、claude_hurt右上粉发丝、claude_stumble左右邻帧袖/发、claude_getup左下小碎片），待Codex接入时裁切或Dot判断是否重生。\n- trainer_fly非横向横飞，为双手上举屈膝下坠；trainer_land_flat为头下脚上倒栽而非拍扁躺平。\n- claude_land_flat为坐地劈叉螺旋眼而非躺平；claude_getup_dizzy右脚被victory人物遮挡截断（原图重叠）；claude_fly腿部被宽袖遮挡、横飞感靠发丝/姿态。\n- gemini/gpt原表为面板式硬裁：gemini_fly双腿在原图已被面板截断、gemini_land_flat身体两侧被裁且为倒置非躺平、gemini_getup_dizzy闭眼咬牙无螺旋眼、gemini_stumble白色速度线较粗；gpt_fly下身长袍被面板裁边、gpt_land_flat倒栽头下脚上非躺平、gpt_victory_taunt闭眼微笑嘲讽感弱于眨眼吐舌。\n- land_flat四人均未真正拍扁躺平（倒栽/劈叉/倒置），fly仅claude/gemini/gpt接近横向；如需严格姿态须重生对应表，本批按原图回收不复制镜像凑数。"
+}
