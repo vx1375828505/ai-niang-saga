@@ -79,15 +79,9 @@ class BagShopUiTest {
     @Test fun shopRowsReflectPriceBalanceAndStackCap() {
         val market = loadMarket()
         val emptyWorld = WorldState()
-        val rowsPoor = BagShopLogic.shopRows(market, emptyWorld, "zh-Hans")
-        assertEquals(Economy.SHOP.size, rowsPoor.size)
-        assertTrue("零余额时不能买", rowsPoor.all { !it.canBuyOne && !it.canBuyFive })
-
-        val buyRes = Economy.buy(Items.REVIVE, 2, 10_000L * Market.USD, emptyWorld)
-        assertNull(buyRes.fail)
-        assertEquals(2, buyRes.bought)
-        assertEquals(2, buyRes.world.bag.count(Items.REVIVE))
-        assertEquals(4_000L * Market.USD, buyRes.costNano)
+        val rows = BagShopLogic.shopRows(market, emptyWorld, "zh-Hans")
+        assertEquals(Economy.SHOP.size, rows.size)
+        assertTrue("旧美元商店不再售卖战斗道具", rows.isEmpty())
 
         assertTrue(BagShopLogic.formatMoney(Economy.toNano(5_000_000_000L), "en").contains("B"))
         assertTrue(BagShopLogic.formatMoney(Economy.toNano(5_000_000_000L), "zh-Hans").contains("亿"))

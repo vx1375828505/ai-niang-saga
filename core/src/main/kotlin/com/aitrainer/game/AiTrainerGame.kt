@@ -210,6 +210,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var weakWarnNodeId: String? = null
     private var bagShopMode: BagShopMode? = null
     private var bagShopMsg: String = ""
+    private var guildQty: Long = 1L
     private var panelAiId: String? = null
     private var ticketConfirm: TicketConfirmSpec? = null
     private val battleItemsUsed = mutableMapOf<String, Int>()
@@ -1457,6 +1458,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (npc != null) {
             heldDir = null
             autoQuestId = null
+            if (npc.id == "guild") {
+                openBagShop(BagShopMode.GUILD)
+                return
+            }
             val q = curQuest()
             if (q != null && q.npc == npc.id) startQuest(q)
             else directorTalk(npc.id)
@@ -3831,9 +3836,59 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     rebuildButtons()
                 },
                 onOpenBag = { openBagShop(BagShopMode.BAG) },
+                onOpenGuild = { openBagShop(BagShopMode.GUILD) },
                 onClose = { closeBagShop() },
                 t = tr
             )
+            BagShopMode.GUILD -> {
+                val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
+                BagShopOverlay.guildButtons(
+                    preview = preview,
+                    onSelectQty = { q ->
+                        guildQty = q
+                        bagShopMsg = ""
+                        rebuildButtons()
+                    },
+                    onConfirm = {
+                        val res = Economy.exchangeGold(market.total(), world, guildQty)
+                        if (res.fail == null) {
+                            world = res.world
+                            saveProgress()
+                            bagShopMsg = t(
+                                "guild.ok",
+                                BagShopLogic.formatGold(res.goldGained, lang),
+                                BagShopLogic.formatMoney(res.costNano, lang)
+                            )
+                        } else {
+                            bagShopMsg = when (res.fail) {
+                                Economy.ExchangeFail.OVERFLOW -> t("guild.overflow")
+                                else -> t("guild.noMoney")
+                            }
+                        }
+                        rebuildButtons()
+                    },
+                    onConfirmAll = {
+                        val res = Economy.exchangeAllGold(market.total(), world)
+                        if (res.fail == null) {
+                            world = res.world
+                            saveProgress()
+                            bagShopMsg = t(
+                                "guild.ok",
+                                BagShopLogic.formatGold(res.goldGained, lang),
+                                BagShopLogic.formatMoney(res.costNano, lang)
+                            )
+                        } else {
+                            bagShopMsg = when (res.fail) {
+                                Economy.ExchangeFail.OVERFLOW -> t("guild.overflow")
+                                else -> t("guild.noMoney")
+                            }
+                        }
+                        rebuildButtons()
+                    },
+                    onCancel = { closeBagShop() },
+                    t = tr
+                )
+            }
             BagShopMode.PANEL -> {
                 val allIds = (party + bench).map { it.def.id }.distinct()
                 val curId = panelAiId?.takeIf { it in allIds } ?: allIds.firstOrNull()
@@ -3897,6 +3952,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 val spec = ticketConfirm ?: return
                 val preview = BagShopLogic.ticketPreview(spec.nodeId, questIdx, market.total(), world, lang) ?: return
                 BagShopOverlay.drawTicketConfirm(shapes, batch, hud, preview, tr)
+            }
+            BagShopMode.GUILD -> {
+                val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
+                BagShopOverlay.drawGuild(shapes, batch, hud, preview, bagShopMsg, tr)
             }
         }
     }
@@ -5060,7 +5119,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
                         stableId = "npc:${n.id}:${n.at.x}:${n.at.y}",
                         screenY = ny,
-                        payload = { display(if (n.id == "rival") "rival" else n.id, nx, ny, 35f, 32f) }
+                        payload = {
+                            if (n.id == "guild") {
+                                val badge = optionalWorldTex("ui/valuation")
+                                if (badge != null) {
+                                    batch.draw(badge, nx - 12f, ny, 24f, 24f)
+                                } else {
+                                    display("rival", nx, ny, 32f, 30f)
+                                }
+                            } else {
+                                display(if (n.id == "rival") "rival" else n.id, nx, ny, 35f, 32f)
+                            }
+                        }
                     )
                 )
             }
@@ -5117,6 +5187,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
         }
         l.board?.let { queueLabel(t("world.boardTag"), xx(it.use.x, it.use.y), yy(it.use.x, it.use.y) + 24f) }
+        l.npcs.firstOrNull { it.id == "guild" }?.let { queueLabel(t("npc.guild"), xx(it.at.x, it.at.y), yy(it.at.x, it.at.y) + 24f) }
         for (g in l.gates) {
             queueLabel(cardName(g.dungeon), xx(g.at.x, g.at.y), yy(g.at.x, g.at.y) + 22f)
         }
