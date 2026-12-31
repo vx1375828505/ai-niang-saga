@@ -1,0 +1,386 @@
+[
+  {
+    "name": "batch14_llama_victory",
+    "raw": "raw/batch14_llama_victory.webp",
+    "path": "transparent/batch14_llama_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      121,
+      36,
+      646,
+      988
+    ],
+    "src_edge_margin": 18,
+    "coverage": 0.3341,
+    "bytes": 560131,
+    "sha256": "072ee67644f6fb9520730aca2e033bae3d32dc86a257065995ca0a3af8ceed5e"
+  },
+  {
+    "name": "batch14_llama_cast",
+    "raw": "raw/batch14_llama_cast.webp",
+    "path": "transparent/batch14_llama_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      116,
+      36,
+      652,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.3569,
+    "bytes": 598114,
+    "sha256": "ee98eca25f22d75babea48d22afe1fdf4d0a41379b548ac8253084a5f53add99"
+  },
+  {
+    "name": "batch14_longcat_victory",
+    "raw": "raw/batch14_longcat_victory.webp",
+    "path": "transparent/batch14_longcat_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      109,
+      36,
+      659,
+      988
+    ],
+    "src_edge_margin": 14,
+    "coverage": 0.3277,
+    "bytes": 472533,
+    "sha256": "14c6b4fe3c8d7ae11b9753611d00d28110858f15825ac3bd213d4c99650ba5a3"
+  },
+  {
+    "name": "batch14_longcat_cast",
+    "raw": "raw/batch14_longcat_cast.webp",
+    "path": "transparent/batch14_longcat_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      109,
+      36,
+      658,
+      988
+    ],
+    "src_edge_margin": 34,
+    "coverage": 0.3562,
+    "bytes": 574006,
+    "sha256": "160f16f888ecb792b04092611f255bedb6ced5bbe390a537d6cac5b4244e2dcf"
+  },
+  {
+    "name": "batch14_unisound_victory",
+    "raw": "raw/batch14_unisound_victory.webp",
+    "path": "transparent/batch14_unisound_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      91,
+      36,
+      676,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.368,
+    "bytes": 544943,
+    "sha256": "99cc454f7439c3028f6edd1ab56fd78179d1425a4dfd3a2527cca887c57bcd84"
+  },
+  {
+    "name": "batch14_unisound_cast",
+    "raw": "raw/batch14_unisound_cast.webp",
+    "path": "transparent/batch14_unisound_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      93,
+      36,
+      674,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.4106,
+    "bytes": 539411,
+    "sha256": "4447b3342f71aecd3b860aa43d74e1c0a568233ad3d834ae02a560e2a132e3c7"
+  },
+  {
+    "name": "batch14_mistral_victory",
+    "raw": "raw/batch14_mistral_victory.webp",
+    "path": "transparent/batch14_mistral_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      74,
+      36,
+      693,
+      988
+    ],
+    "src_edge_margin": 2,
+    "coverage": 0.4298,
+    "bytes": 578465,
+    "sha256": "35a47d4761c7c47661c66baeb012986aa3fe37cb4c2421cbae8a8ad9dfcb4407"
+  },
+  {
+    "name": "batch14_mistral_cast",
+    "raw": "raw/batch14_mistral_cast.webp",
+    "path": "transparent/batch14_mistral_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      82,
+      36,
+      685,
+      988
+    ],
+    "src_edge_margin": 6,
+    "coverage": 0.4723,
+    "bytes": 613734,
+    "sha256": "2ac35e66a55b6e898317a224093c96713973e91a6f0b2e93809e10b12d5b31ce"
+  },
+  {
+    "name": "batch14_mimo_victory",
+    "raw": "raw/batch14_mimo_victory.webp",
+    "path": "transparent/batch14_mimo_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      97,
+      36,
+      671,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.4189,
+    "bytes": 674890,
+    "sha256": "81d55553cb0b655d6acc7a97694810fffc8694ae9f5481b7104248d7151332bf"
+  },
+  {
+    "name": "batch14_mimo_cast",
+    "raw": "raw/batch14_mimo_cast.webp",
+    "path": "transparent/batch14_mimo_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      96,
+      36,
+      671,
+      988
+    ],
+    "src_edge_margin": 5,
+    "coverage": 0.4603,
+    "bytes": 660601,
+    "sha256": "a1445cdc4672d585a92f509cfc94b9af0cc530228cba47be1c27d79a6acdb18e"
+  },
+  {
+    "name": "batch14_cursor_victory",
+    "raw": "raw/batch14_cursor_victory.webp",
+    "path": "transparent/batch14_cursor_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      90,
+      36,
+      677,
+      988
+    ],
+    "src_edge_margin": 12,
+    "coverage": 0.3803,
+    "bytes": 562058,
+    "sha256": "667cc9e402c1e8ad22586fd96940c3ea9115e95da2decc3b2aae06a24affbda2"
+  },
+  {
+    "name": "batch14_cursor_cast",
+    "raw": "raw/batch14_cursor_cast.webp",
+    "path": "transparent/batch14_cursor_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      89,
+      36,
+      679,
+      988
+    ],
+    "src_edge_margin": 24,
+    "coverage": 0.4249,
+    "bytes": 633621,
+    "sha256": "0a3ed6053260d8d28a95c9a5905336a93299039c34e1afcaa72244b1101b7ddb"
+  },
+  {
+    "name": "batch14_nemotron_victory",
+    "raw": "raw/batch14_nemotron_victory.webp",
+    "path": "transparent/batch14_nemotron_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      98,
+      36,
+      669,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.3866,
+    "bytes": 568672,
+    "sha256": "bdbde4c7557edf1305d356f64dcc303f542931f4d2d2ca1b41cf8bb2e2f70893"
+  },
+  {
+    "name": "batch14_nemotron_cast",
+    "raw": "raw/batch14_nemotron_cast.webp",
+    "path": "transparent/batch14_nemotron_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      82,
+      36,
+      685,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.4512,
+    "bytes": 630460,
+    "sha256": "c9fd362dcf85478957375754b686a7145498b2a06d58a109c3d6f6765d47389b"
+  },
+  {
+    "name": "batch14_rwkv_victory",
+    "raw": "raw/batch14_rwkv_victory.webp",
+    "path": "transparent/batch14_rwkv_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      88,
+      36,
+      679,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.3738,
+    "bytes": 568897,
+    "sha256": "83e45ad7b1c45ec9dd7371efa7431182e58f0c44fe4bda5dc16e04ac5994f49b"
+  },
+  {
+    "name": "batch14_rwkv_cast",
+    "raw": "raw/batch14_rwkv_cast.webp",
+    "path": "transparent/batch14_rwkv_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      104,
+      36,
+      664,
+      988
+    ],
+    "src_edge_margin": 0,
+    "coverage": 0.3793,
+    "bytes": 591740,
+    "sha256": "2b547c56c957f2154232cb67ecfbf02e5d8c49cada87976e5dedb769071b4b5f"
+  },
+  {
+    "name": "batch14_comfyui_victory",
+    "raw": "raw/batch14_comfyui_victory.webp",
+    "path": "transparent/batch14_comfyui_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      113,
+      36,
+      654,
+      988
+    ],
+    "src_edge_margin": 22,
+    "coverage": 0.317,
+    "bytes": 446467,
+    "sha256": "38e602296b7530a667f543f5905977b2bbb0bf439d58149fef4ceabdea89545e"
+  },
+  {
+    "name": "batch14_comfyui_cast",
+    "raw": "raw/batch14_comfyui_cast.webp",
+    "path": "transparent/batch14_comfyui_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      120,
+      36,
+      648,
+      988
+    ],
+    "src_edge_margin": 28,
+    "coverage": 0.372,
+    "bytes": 551406,
+    "sha256": "9b23e48682cf5d9800a69435326eb3dbbbd938803af6141b217a8db0ba53044d"
+  },
+  {
+    "name": "batch14_ollama_victory",
+    "raw": "raw/batch14_ollama_victory.webp",
+    "path": "transparent/batch14_ollama_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      121,
+      36,
+      646,
+      988
+    ],
+    "src_edge_margin": 36,
+    "coverage": 0.2994,
+    "bytes": 471874,
+    "sha256": "0c39f91f2082a9438b8580366fde0d5f114a0f932c5e075e6ab20d982da9d2de"
+  },
+  {
+    "name": "batch14_ollama_cast",
+    "raw": "raw/batch14_ollama_cast.webp",
+    "path": "transparent/batch14_ollama_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      117,
+      36,
+      651,
+      988
+    ],
+    "src_edge_margin": 29,
+    "coverage": 0.414,
+    "bytes": 617105,
+    "sha256": "4b3774d7cdf1698542df0399cdb7b389222bb59807031a1afe73358835a1ad0c"
+  },
+  {
+    "name": "batch14_moss_victory",
+    "raw": "raw/batch14_moss_victory.webp",
+    "path": "transparent/batch14_moss_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      108,
+      36,
+      660,
+      988
+    ],
+    "src_edge_margin": 19,
+    "coverage": 0.3657,
+    "bytes": 525451,
+    "sha256": "0413d94d4f2fca1fca79029b7e5dd8097ead3f60414be1734fb68bbfd0ad2b12"
+  },
+  {
+    "name": "batch14_moss_cast",
+    "raw": "raw/batch14_moss_cast.webp",
+    "path": "transparent/batch14_moss_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      108,
+      36,
+      660,
+      988
+    ],
+    "src_edge_margin": 22,
+    "coverage": 0.4453,
+    "bytes": 590347,
+    "sha256": "154d457e59bacc0596e45434266e64c71cbaccb38369062dc85eb59abeb7f17d"
+  },
+  {
+    "name": "batch14_suno_victory",
+    "raw": "raw/batch14_suno_victory.webp",
+    "path": "transparent/batch14_suno_victory.png",
+    "size": "768x1024",
+    "bbox": [
+      83,
+      36,
+      685,
+      988
+    ],
+    "src_edge_margin": 17,
+    "coverage": 0.3777,
+    "bytes": 579457,
+    "sha256": "966b730b5a0c094127ad7a64f65f00ec3060a5d2f20e96099d815b7615b807b6"
+  },
+  {
+    "name": "batch14_suno_cast",
+    "raw": "raw/batch14_suno_cast.webp",
+    "path": "transparent/batch14_suno_cast.png",
+    "size": "768x1024",
+    "bbox": [
+      99,
+      36,
+      669,
+      988
+    ],
+    "src_edge_margin": 14,
+    "coverage": 0.4148,
+    "bytes": 603732,
+    "sha256": "e98d387d18458c080d46298a3a6cc15b003bc46a95a3b4545d7fa4faab2e0edf"
+  }
+]
