@@ -122,6 +122,9 @@ tasks.register('syncGameAssets', Copy) {
         include '**/*.json'
     }
     from(rootProject.file('art')) {
+        ['m', 'c'].each { prefix ->
+            (1..10).each { n -> include "edition/stances/*/${prefix}${n.toString().padLeft(2, '0')}.png" }
+        }
         into 'art'
         // Ship battle VFX alongside the packed actors, original portraits, and future world/interior art.
         include 'vfx/*.png', 'vfx/*.txt', 'edition/packed/*', 'trainer/*.png', 'world/**', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt',

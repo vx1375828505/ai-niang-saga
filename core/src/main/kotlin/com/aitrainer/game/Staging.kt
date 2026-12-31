@@ -74,4 +74,36 @@ class Staging(raw: String) {
     }
 
     fun cast(id: String, skill: String): Cast? = actors[id]?.skills?.get(skill)
+
+    internal fun stancePath(id: String, tier: Int, key: String, exists: (String) -> Boolean): String? {
+        val form = image(id, tier, "")
+        if (form.isEmpty()) return null
+        val dir = "art/edition/stances/$form/"
+        val file = "$dir$key.png"
+        if (exists(file)) return file
+        // Only breathing frames are interchangeable. Keep the old attack and hit animations.
+        return if (key == "m02") "${dir}m01.png".takeIf(exists) else null
+    }
+
+    internal fun stance(id: String, skill: String?, frame: CastPose, hurt: Boolean, alternate: Boolean): String? {
+        if (hurt) return "m08"
+        if (skill == null || frame == CastPose.READY) return if (alternate) "m02" else "m01"
+        val release = frame == CastPose.RELEASE || frame == CastPose.EXTEND
+        if (skill == "signature") return when {
+            release -> "c09"
+            frame == CastPose.RECOVER -> "m01"
+            else -> "c08"
+        }
+        val motion = cast(id, skill)?.motion ?: return null
+        if (!release) return if (motion == Motion.dash && frame != CastPose.RECOVER) "m04" else "m01"
+        return when (motion) {
+            Motion.dash -> "c01"
+            Motion.chant -> "c02"
+            Motion.summon -> "c03"
+            Motion.slam -> "c04"
+            Motion.sweep -> "c05"
+            Motion.hex -> "c06"
+            Motion.ward -> "c07"
+        }
+    }
 }
