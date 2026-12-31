@@ -924,7 +924,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         batch.begin()
         hud.label(t("graphics.title"),16f,452f,238f,Color.WHITE,19f)
         hud.label(t("graphics.quality"),28f,414f,110f,Color.WHITE,13f,Align.left)
-        hud.label(t("graphics.specLine",spec.targetFps,spec.minShortSidePx),26f,366f,218f,hud.mint,11f,Align.left)
+        hud.label(t("graphics.specLine",spec.targetFps,spec.targetShortSidePx),26f,366f,218f,hud.mint,11f,Align.left)
         hud.label(t("graphics.feature",t("graphics.shadow"),toggleLabel(spec.contactShadows)),26f,340f,218f,Color.WHITE,11f,Align.left)
         hud.label(t("graphics.feature",t("graphics.light"),toggleLabel(spec.obliqueLighting)),26f,316f,218f,if (spec.obliqueLighting) Color.WHITE else hud.muted,11f,Align.left)
         hud.label(t("graphics.feature",t("graphics.canopy"),toggleLabel(spec.canopyFade)),26f,292f,218f,Color.WHITE,11f,Align.left)

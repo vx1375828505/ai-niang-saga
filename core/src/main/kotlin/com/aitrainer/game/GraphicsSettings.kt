@@ -21,7 +21,7 @@ object GraphicsSettings {
 
     data class FeatureSummary(
         val targetFps: Int,
-        val minShortSidePx: Int,
+        val targetShortSidePx: Int,
         val contactShadows: Boolean,
         val obliqueLighting: Boolean,
         val canopyFade: Boolean
@@ -55,7 +55,7 @@ object GraphicsSettings {
 
     fun describeTier(tier: Hd2dSceneRules.QualityTier): FeatureSummary = FeatureSummary(
         targetFps = tier.targetFps,
-        minShortSidePx = tier.minShortSidePx,
+        targetShortSidePx = tier.targetShortSidePx,
         contactShadows = tier.enableContactShadows,
         obliqueLighting = tier.enableObliqueLighting,
         canopyFade = tier.enableCanopyFade

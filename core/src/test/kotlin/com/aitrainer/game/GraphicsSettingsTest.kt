@@ -39,19 +39,19 @@ class GraphicsSettingsTest {
     fun describeTierReflectsActualQualityTierFlags() {
         val low = GraphicsSettings.describeTier(Hd2dSceneRules.QualityTier.LOW)
         assertEquals(30, low.targetFps)
-        assertEquals(720, low.minShortSidePx)
+        assertEquals(720, low.targetShortSidePx)
         assertTrue(low.contactShadows)
         assertFalse(low.obliqueLighting)
         assertTrue(low.canopyFade)
 
         val mid = GraphicsSettings.describeTier(Hd2dSceneRules.QualityTier.MID)
         assertEquals(60, mid.targetFps)
-        assertEquals(900, mid.minShortSidePx)
+        assertEquals(900, mid.targetShortSidePx)
         assertTrue(mid.obliqueLighting)
 
         val high = GraphicsSettings.describeTier(Hd2dSceneRules.QualityTier.HIGH)
         assertEquals(60, high.targetFps)
-        assertEquals(1080, high.minShortSidePx)
+        assertEquals(1080, high.targetShortSidePx)
         assertTrue(high.contactShadows && high.obliqueLighting && high.canopyFade)
     }
 
