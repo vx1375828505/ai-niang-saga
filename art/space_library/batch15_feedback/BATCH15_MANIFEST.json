@@ -1,0 +1,482 @@
+[
+ {
+  "id": "cohere",
+  "index": 0,
+  "expr": "calm",
+  "file": "transparent/cohere_feedback_00_calm.png",
+  "src_bbox": [
+   35,
+   250,
+   351,
+   710
+  ],
+  "out_bbox": [
+   90,
+   91,
+   422,
+   764
+  ],
+  "bytes": 270709,
+  "sha256": "0d33ab9ea9a2f05f96b52ff36138933b54cd396e707504f64b9db28c246b3ef5"
+ },
+ {
+  "id": "cohere",
+  "index": 1,
+  "expr": "surprised",
+  "file": "transparent/cohere_feedback_01_surprised.png",
+  "src_bbox": [
+   453,
+   249,
+   352,
+   711
+  ],
+  "out_bbox": [
+   89,
+   90,
+   423,
+   764
+  ],
+  "bytes": 275173,
+  "sha256": "38ffeec5b3eb55faf4e986e8c28b925126bb537d1291b535ce065ef944afae13"
+ },
+ {
+  "id": "cohere",
+  "index": 2,
+  "expr": "joy",
+  "file": "transparent/cohere_feedback_02_joy.png",
+  "src_bbox": [
+   827,
+   255,
+   439,
+   706
+  ],
+  "out_bbox": [
+   48,
+   94,
+   464,
+   764
+  ],
+  "bytes": 287547,
+  "sha256": "b77fd947317a4932fb00cffeacf2466f168420d253291ccfac08f5fc2ac87c18"
+ },
+ {
+  "id": "cohere",
+  "index": 3,
+  "expr": "shy",
+  "file": "transparent/cohere_feedback_03_shy.png",
+  "src_bbox": [
+   33,
+   1071,
+   345,
+   710
+  ],
+  "out_bbox": [
+   92,
+   91,
+   419,
+   764
+  ],
+  "bytes": 269189,
+  "sha256": "a93f54047378996a84dc7d88f580da8e7b436b57d37ff813d8e3df6bb3c675e1"
+ },
+ {
+  "id": "cohere",
+  "index": 4,
+  "expr": "pout",
+  "file": "transparent/cohere_feedback_04_pout.png",
+  "src_bbox": [
+   461,
+   1073,
+   347,
+   707
+  ],
+  "out_bbox": [
+   91,
+   94,
+   421,
+   764
+  ],
+  "bytes": 280329,
+  "sha256": "7cd62625c6d648c1f4a1763ac0adfdd1426834bbbcd2b9e48428dfadad89964c"
+ },
+ {
+  "id": "cohere",
+  "index": 5,
+  "expr": "wink",
+  "file": "transparent/cohere_feedback_05_wink.png",
+  "src_bbox": [
+   877,
+   1074,
+   347,
+   707
+  ],
+  "out_bbox": [
+   92,
+   94,
+   420,
+   764
+  ],
+  "bytes": 271633,
+  "sha256": "b18672360f1df5bb77bdaf94934bbd1ccd857646c6e4b102aaddbec4601efa32"
+ },
+ {
+  "id": "ernie",
+  "index": 0,
+  "expr": "calm",
+  "file": "transparent/ernie_feedback_00_calm.png",
+  "src_bbox": [
+   11,
+   268,
+   411,
+   637
+  ],
+  "out_bbox": [
+   40,
+   95,
+   472,
+   764
+  ],
+  "bytes": 306909,
+  "sha256": "951b125c07dfd1855f960c49f00fc8f6d3b678939115747f67c74e52da71aed3"
+ },
+ {
+  "id": "ernie",
+  "index": 1,
+  "expr": "surprised",
+  "file": "transparent/ernie_feedback_01_surprised.png",
+  "src_bbox": [
+   435,
+   267,
+   409,
+   637
+  ],
+  "out_bbox": [
+   41,
+   95,
+   471,
+   764
+  ],
+  "bytes": 294928,
+  "sha256": "cd5d85ad92114ebb081a08d04070ce672e445b467d2d570d34712d13005f58a4"
+ },
+ {
+  "id": "ernie",
+  "index": 2,
+  "expr": "joy",
+  "file": "transparent/ernie_feedback_02_joy.png",
+  "src_bbox": [
+   859,
+   271,
+   409,
+   635
+  ],
+  "out_bbox": [
+   41,
+   97,
+   471,
+   764
+  ],
+  "bytes": 301246,
+  "sha256": "4165b627d0a5f42a15f05a9ff420e044166d29c3c3088e0e37add305b81b9af0"
+ },
+ {
+  "id": "ernie",
+  "index": 3,
+  "expr": "shy",
+  "file": "transparent/ernie_feedback_03_shy.png",
+  "src_bbox": [
+   13,
+   1064,
+   402,
+   644
+  ],
+  "out_bbox": [
+   44,
+   88,
+   467,
+   764
+  ],
+  "bytes": 310865,
+  "sha256": "139e80d7a2c83f7873c702cc9e6395a88727263f618bcbeda45f1e0b8d21f7f9"
+ },
+ {
+  "id": "ernie",
+  "index": 4,
+  "expr": "pout",
+  "file": "transparent/ernie_feedback_04_pout.png",
+  "src_bbox": [
+   431,
+   1063,
+   414,
+   642
+  ],
+  "out_bbox": [
+   38,
+   91,
+   474,
+   764
+  ],
+  "bytes": 324124,
+  "sha256": "796f7ed1bf4cbfb100f921a427e4a6894e562427348d15da4d1fb732175ee79c"
+ },
+ {
+  "id": "ernie",
+  "index": 5,
+  "expr": "wink",
+  "file": "transparent/ernie_feedback_05_wink.png",
+  "src_bbox": [
+   854,
+   1063,
+   411,
+   644
+  ],
+  "out_bbox": [
+   39,
+   89,
+   472,
+   764
+  ],
+  "bytes": 315574,
+  "sha256": "dc8f01cf9f9989f3d2d13ca6da2dcecfbc851eb7c1527c7363663bca5284207a"
+ },
+ {
+  "id": "glm",
+  "index": 0,
+  "expr": "calm",
+  "file": "transparent/glm_feedback_00_calm.png",
+  "src_bbox": [
+   5,
+   320,
+   419,
+   604
+  ],
+  "out_bbox": [
+   19,
+   90,
+   493,
+   764
+  ],
+  "bytes": 374306,
+  "sha256": "883a7ee24fe02c73dc4a9b04a8efdc7126d2859943430571a6e4ba22bc391bc9"
+ },
+ {
+  "id": "glm",
+  "index": 1,
+  "expr": "surprised",
+  "file": "transparent/glm_feedback_01_surprised.png",
+  "src_bbox": [
+   428,
+   320,
+   419,
+   605
+  ],
+  "out_bbox": [
+   16,
+   88,
+   496,
+   764
+  ],
+  "bytes": 379656,
+  "sha256": "63dacc20425c28352c203bcd3e992f12a70e2e612b5f593a716197972bf57ac8"
+ },
+ {
+  "id": "glm",
+  "index": 2,
+  "expr": "joy",
+  "file": "transparent/glm_feedback_02_joy.png",
+  "src_bbox": [
+   851,
+   321,
+   424,
+   603
+  ],
+  "out_bbox": [
+   16,
+   91,
+   496,
+   764
+  ],
+  "bytes": 368907,
+  "sha256": "530c66a295237c29d012e58a97c10d2546c33b52ff51ffca8aae5907cfc792ae"
+ },
+ {
+  "id": "glm",
+  "index": 3,
+  "expr": "shy",
+  "file": "transparent/glm_feedback_03_shy.png",
+  "src_bbox": [
+   3,
+   1058,
+   416,
+   589
+  ],
+  "out_bbox": [
+   23,
+   107,
+   488,
+   764
+  ],
+  "bytes": 358246,
+  "sha256": "e9fc0aa151ec7cd30081e64717ec2ccc5731016a5d95f951fa393c8c30957d4f"
+ },
+ {
+  "id": "glm",
+  "index": 4,
+  "expr": "pout",
+  "file": "transparent/glm_feedback_04_pout.png",
+  "src_bbox": [
+   427,
+   1045,
+   421,
+   602
+  ],
+  "out_bbox": [
+   17,
+   93,
+   494,
+   764
+  ],
+  "bytes": 383813,
+  "sha256": "211abee716934ae2b6b4c05bdb3399bc086e6b1c01a00a8de99373548e2c62e0"
+ },
+ {
+  "id": "glm",
+  "index": 5,
+  "expr": "wink",
+  "file": "transparent/glm_feedback_05_wink.png",
+  "src_bbox": [
+   851,
+   1048,
+   429,
+   599
+  ],
+  "out_bbox": [
+   14,
+   95,
+   498,
+   764
+  ],
+  "bytes": 379037,
+  "sha256": "d5dfab99b12a7232cdcfe1d02e02b7e24f52a87d57c94b444715ffa732534456"
+ },
+ {
+  "id": "grok",
+  "index": 0,
+  "expr": "calm",
+  "file": "transparent/grok_feedback_00_calm.png",
+  "src_bbox": [
+   18,
+   327,
+   355,
+   582
+  ],
+  "out_bbox": [
+   49,
+   89,
+   463,
+   764
+  ],
+  "bytes": 353104,
+  "sha256": "d5e2f30f4bb456778fb51ce6885d4710f4914b95b20918ba5ebe6cffc3a8d08e"
+ },
+ {
+  "id": "grok",
+  "index": 1,
+  "expr": "surprised",
+  "file": "transparent/grok_feedback_01_surprised.png",
+  "src_bbox": [
+   426,
+   328,
+   379,
+   581
+  ],
+  "out_bbox": [
+   36,
+   89,
+   476,
+   764
+  ],
+  "bytes": 360982,
+  "sha256": "ca1866e797fc38be33c2fb0abeec4d718efb9f97f8916ea10d2590b7e72efab6"
+ },
+ {
+  "id": "grok",
+  "index": 2,
+  "expr": "joy",
+  "file": "transparent/grok_feedback_02_joy.png",
+  "src_bbox": [
+   846,
+   328,
+   429,
+   583
+  ],
+  "out_bbox": [
+   7,
+   87,
+   505,
+   764
+  ],
+  "bytes": 390428,
+  "sha256": "06eddc341ea411f0b7b903dcbcf2d9ab3306ffb637dce362828fdd18b32aa387"
+ },
+ {
+  "id": "grok",
+  "index": 3,
+  "expr": "shy",
+  "file": "transparent/grok_feedback_03_shy.png",
+  "src_bbox": [
+   22,
+   1076,
+   354,
+   576
+  ],
+  "out_bbox": [
+   50,
+   94,
+   462,
+   764
+  ],
+  "bytes": 360315,
+  "sha256": "a0ef36ae93aab8efd53d544d766e2b87e6febb354c617684c90f32d594ebeeaa"
+ },
+ {
+  "id": "grok",
+  "index": 4,
+  "expr": "pout",
+  "file": "transparent/grok_feedback_04_pout.png",
+  "src_bbox": [
+   434,
+   1074,
+   373,
+   576
+  ],
+  "out_bbox": [
+   40,
+   95,
+   472,
+   764
+  ],
+  "bytes": 372061,
+  "sha256": "d31768673ebcc35c04cf01a79b0b4a6bc812f9565d824f033a107f20e4eab830"
+ },
+ {
+  "id": "grok",
+  "index": 5,
+  "expr": "wink",
+  "file": "transparent/grok_feedback_05_wink.png",
+  "src_bbox": [
+   853,
+   1075,
+   408,
+   576
+  ],
+  "out_bbox": [
+   19,
+   94,
+   493,
+   764
+  ],
+  "bytes": 382550,
+  "sha256": "af19b4accbaa6f6cbe975d9039b1ddb4f19e564a1b0cb8c7ec752b9b7ecd8e8e"
+ }
+]
