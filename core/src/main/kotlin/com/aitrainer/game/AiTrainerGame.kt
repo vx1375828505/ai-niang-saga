@@ -188,13 +188,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     internal fun setHd2dQualityTier(tier: com.aitrainer.game.world.Hd2dSceneRules.QualityTier) {
         hd2dQualityTier = tier
         worldMap.setQualityTier(tier)
-        Gdx.app.getPreferences("ai_trainer_save").putString("hd2dQuality", tier.name).flush()
+        Gdx.app.getPreferences("ai_trainer_save").putString(GraphicsSettings.KEY_QUALITY, tier.name).flush()
     }
     internal fun isHd2dPerfSamplingEnabled(): Boolean = hd2dPerfEnabled
     internal fun setHd2dPerfSampling(enabled: Boolean) {
         hd2dPerfEnabled = enabled
         worldMap.setPerfSamplingEnabled(enabled)
-        Gdx.app.getPreferences("ai_trainer_save").putBoolean("hd2dPerf", enabled).flush()
+        Gdx.app.getPreferences("ai_trainer_save").putBoolean(GraphicsSettings.KEY_PERF_SAMPLING, enabled).flush()
     }
     internal fun hd2dPerfSnapshot(): com.aitrainer.game.world.Hd2dSceneRules.FramePerfSnapshot = worldMap.perfSnapshot()
     private var pad=0f
@@ -450,10 +450,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         soft = prefs.getBoolean("soft",true)
         motion = prefs.getBoolean("motion",true)
         fast = prefs.getBoolean("speed",false)
-        hd2dQualityTier = com.aitrainer.game.world.Hd2dSceneRules.QualityTier.entries.firstOrNull {
-            it.name == prefs.getString("hd2dQuality", com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID.name)
-        } ?: com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID
-        hd2dPerfEnabled = prefs.getBoolean("hd2dPerf", false)
+        val gfxState = GraphicsSettings.load(
+            getString = { key, default -> prefs.getString(key, default) },
+            getBoolean = { key, default -> prefs.getBoolean(key, default) }
+        )
+        hd2dQualityTier = gfxState.qualityTier
+        hd2dPerfEnabled = gfxState.perfSamplingEnabled
         worldMap.setQualityTier(hd2dQualityTier)
         worldMap.setPerfSamplingEnabled(hd2dPerfEnabled)
         loadDirector()
@@ -504,7 +506,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     posePointer=pointer
                     return true
                 }
-                if (settings && !directorPage && touchVec.x in 18f..252f &&
+                if (settings && !directorPage && !graphicsPage && touchVec.x in 18f..252f &&
                     (touchVec.y in 310f..350f || touchVec.y in 219f..259f)) {
                     dragPointer = pointer
                     dragMusic = touchVec.y > 300f
@@ -794,6 +796,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     // ---------- AI 导演（stage4/5 接线；未配置/未启用时零行为变化） ----------
     private var directorPage = false
+    private var graphicsPage = false
     private var directorHost: DirectorHost? = null
     private var directorConfig = DirectorConfig()
     private var directorRuntime: DirectorRuntime? = null
@@ -831,7 +834,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             directorButtons()
             return
         }
+        if (graphicsPage) {
+            graphicsButtons()
+            return
+        }
         fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        action(122,412,50,30,t("graphics.short"),0) {
+            graphicsPage = true
+            notice = ""
+            rebuildButtons()
+        }
         action(176,412,76,30,t("director.title"),0) {
             directorPage = true
             notice = ""
@@ -878,14 +890,62 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         action(18,17,234,40,t("btn.back"),2) {
             settings = false
             directorPage = false
+            graphicsPage = false
             saveMix()
             rebuildButtons()
         }
     }
 
+    private fun graphicsButtons() {
+        fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        action(140,398,112,32,t(GraphicsSettings.tierLabelKey(hd2dQualityTier)),1) {
+            setHd2dQualityTier(GraphicsSettings.nextTier(hd2dQualityTier))
+            rebuildButtons()
+        }
+        action(140,228,112,32,toggleLabel(hd2dPerfEnabled),if (hd2dPerfEnabled) 1 else 0) {
+            setHd2dPerfSampling(!hd2dPerfEnabled)
+            rebuildButtons()
+        }
+        action(18,17,234,40,t("btn.back"),2) {
+            graphicsPage = false
+            rebuildButtons()
+        }
+    }
+
+    private fun drawGraphicsSettings() {
+        fun toggleLabel(on: Boolean) = t(if (on) "prefs.on" else "prefs.off")
+        val spec = GraphicsSettings.describeTier(hd2dQualityTier)
+        val perf = GraphicsSettings.perfDisplay(hd2dPerfEnabled, hd2dPerfSnapshot())
+        studioLights()
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.plate(16f,272f,238f,114f,hud.line,hud.panel)
+        hud.plate(16f,128f,238f,88f,hud.line,hud.panel)
+        shapes.end()
+        batch.begin()
+        hud.label(t("graphics.title"),16f,452f,238f,Color.WHITE,19f)
+        hud.label(t("graphics.quality"),28f,414f,110f,Color.WHITE,13f,Align.left)
+        hud.label(t("graphics.specLine",spec.targetFps,spec.targetShortSidePx),26f,366f,218f,hud.mint,11f,Align.left)
+        hud.label(t("graphics.feature",t("graphics.shadow"),toggleLabel(spec.contactShadows)),26f,340f,218f,Color.WHITE,11f,Align.left)
+        hud.label(t("graphics.feature",t("graphics.light"),toggleLabel(spec.obliqueLighting)),26f,316f,218f,if (spec.obliqueLighting) Color.WHITE else hud.muted,11f,Align.left)
+        hud.label(t("graphics.feature",t("graphics.canopy"),toggleLabel(spec.canopyFade)),26f,292f,218f,Color.WHITE,11f,Align.left)
+        hud.label(t("graphics.perf"),28f,244f,110f,Color.WHITE,13f,Align.left)
+        val perfText = when (perf) {
+            GraphicsSettings.PerfDisplay.Disabled -> t("graphics.perfOff")
+            GraphicsSettings.PerfDisplay.Waiting -> t("graphics.perfWaiting")
+            is GraphicsSettings.PerfDisplay.Active -> t("graphics.perfStats",perf.avgFps,perf.p95Ms,perf.maxMs,perf.samples)
+        }
+        hud.paragraph(perfText,26f,196f,218f,56f,10.5f)
+        hud.paragraph(t("graphics.note"),22f,112f,226f,40f,10f)
+        batch.end()
+    }
+
     private fun drawSettings() {
         if (directorPage) {
             drawDirectorSettings()
+            return
+        }
+        if (graphicsPage) {
+            drawGraphicsSettings()
             return
         }
         studioLights()
@@ -904,7 +964,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         track(240f,effectsVolume,effectsOn,hud.amber)
         shapes.end()
         batch.begin()
-        hud.label(t("prefs.title"),16f,427f,150f,Color.WHITE,19f)
+        hud.label(t("prefs.title"),16f,427f,104f,Color.WHITE,18f,Align.left)
         hud.label(t("prefs.music"),28f,367f,102f,Color.WHITE,13f,Align.left)
         hud.label(t("prefs.effects"),28f,276f,102f,Color.WHITE,13f,Align.left)
         hud.label((musicVolume*100).roundToInt().toString()+"%",132f,367f,46f,hud.mint,12f)

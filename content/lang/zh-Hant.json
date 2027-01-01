@@ -1034,5 +1034,21 @@
   "result.banner.victory": "戰鬥勝利",
   "result.banner.defeat": "挑戰失敗",
   "result.banner.recruit": "收服成功",
-  "result.banner.conquer": "大廈佔領"
+  "result.banner.conquer": "大廈佔領",
+  "graphics.short": "畫質",
+  "graphics.title": "畫質與效能",
+  "graphics.quality": "畫質檔位",
+  "graphics.tier.LOW": "流暢",
+  "graphics.tier.MID": "標準",
+  "graphics.tier.HIGH": "高清",
+  "graphics.specLine": "目標 {0} FPS · 短邊 ≥{1}px",
+  "graphics.shadow": "接觸陰影",
+  "graphics.light": "斜向光照",
+  "graphics.canopy": "樹冠遮擋淡出",
+  "graphics.feature": "{0}：{1}",
+  "graphics.perf": "幀率採樣",
+  "graphics.perfOff": "未開啟採樣：僅按目前畫質執行，零額外統計。",
+  "graphics.perfWaiting": "採樣已開啟：回到地圖移動後記錄最近 120 幀資料。",
+  "graphics.perfStats": "平均 {0} FPS · P95 {1}ms\n最大 {2}ms · 樣本 {3} 幀",
+  "graphics.note": "切換即時生效並自動儲存；不影響戰鬥數值與存檔進度。"
 }

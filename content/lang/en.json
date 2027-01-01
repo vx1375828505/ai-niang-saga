@@ -1406,5 +1406,21 @@
   "result.banner.victory": "VICTORY",
   "result.banner.defeat": "DEFEAT",
   "result.banner.recruit": "RECRUITED",
-  "result.banner.conquer": "CONQUERED"
+  "result.banner.conquer": "CONQUERED",
+  "graphics.short": "GFX",
+  "graphics.title": "Graphics & Perf",
+  "graphics.quality": "Quality tier",
+  "graphics.tier.LOW": "Low",
+  "graphics.tier.MID": "Medium",
+  "graphics.tier.HIGH": "High",
+  "graphics.specLine": "Target {0} FPS · ≥{1}px",
+  "graphics.shadow": "Contact shadows",
+  "graphics.light": "Oblique lighting",
+  "graphics.canopy": "Canopy fade",
+  "graphics.feature": "{0}: {1}",
+  "graphics.perf": "FPS sampling",
+  "graphics.perfOff": "Sampling off: running quality preset with no stats overhead.",
+  "graphics.perfWaiting": "Sampling on: return to the map to record the last 120 frames.",
+  "graphics.perfStats": "Avg {0} FPS · P95 {1}ms\nMax {2}ms · {3} samples",
+  "graphics.note": "Changes apply and save immediately. Gameplay and saves are unaffected."
 }
