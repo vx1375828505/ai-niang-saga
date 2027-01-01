@@ -84,6 +84,27 @@ internal object Art02Smoke {
                 sprites.end()
             }
             capture("art02-reactions")
+            // Test classpath only. Left: shipped portrait. Right: Muse batch32.
+            val review = listOf("ling","minimax","hunyuan","stepfun","cohere","ascend")
+            review.chunked(3).forEachIndexed { page, ids ->
+                Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                ids.forEachIndexed { row, id ->
+                    val candidate = com.badlogic.gdx.graphics.Texture(Gdx.files.classpath("review32/$id.png"))
+                    try {
+                        val y = 650f - row * 300f
+                        val current = art.portrait(id)
+                        val sample = com.badlogic.gdx.graphics.g2d.TextureRegion(candidate)
+                        sprites.begin()
+                        art.paint(current, 135f, y, 246f, 226f)
+                        art.paint(sample, 405f, y, 246f, 226f)
+                        sprites.end()
+                    } finally {
+                        candidate.dispose()
+                    }
+                }
+                capture("art02-review32-$page")
+                println("ART-02 comparison only, top to bottom $ids")
+            }
             println("ART-02 rendered 4 revised down frames and 2 impact poses")
         } finally {
             art.dispose()
