@@ -12,21 +12,58 @@ import com.badlogic.gdx.utils.Disposable
 import kotlin.math.*
 
 /**
- * 32 张独立地图的网格渲染器（与 MapLayouts.TILE_PX = 60 一比一对齐）：
- * - 若 GPT 已放入 `art/world/map/<id>.jpg` 或 `art/world/building/<id>/outside.png`，自动优先加载并严丝合缝贴合格子坐标；
- * - 未放入前，用清晰赛博像素地砖、道路、传送阵、副本门楼与营地/排行榜地标兜底。
+ * 32 张独立地图的网格与 HD-2D 分层渲染器（与 MapLayouts.TILE_PX = 60 一比一对齐）：
+ * - 若已放入 `art/world/map/<id>.jpg`、`art/world/building/<id>/outside.png` 或 `art/world/hd2d/...`，
+ *   自动按单图 -> 阵营 -> 广场兜底链按需加载；
+ * - 切图时自动释放单图局部 HD-2D 纹理，角色四向序列帧采用有界 LRU 显存预算，避免 Android 常驻浪费。
  */
-internal class WorldMapRenderer : Disposable {
+internal class WorldMapRenderer(
+    actorCapacity: Int = Hd2dSceneRules.ACTOR_TEXTURE_LRU_CAPACITY
+) : Disposable {
     companion object {
         const val TILE = 24f
     }
 
     private var cx = 0f
     private var cy = 0f
+    private var activeMapId: String? = null
+    private var lastFrameTime = -1f
+    private var lastDt = 0f
+    private val canopyFades = mutableMapOf<Long, Hd2dSceneRules.OcclusionFadeState>()
+    private val eavesFades = mutableMapOf<String, Hd2dSceneRules.OcclusionFadeState>()
+    private val perfSampler = Hd2dSceneRules.FramePerfSampler(120)
+    private var qualityTier = Hd2dSceneRules.QualityTier.MID
+    private var perfSamplingEnabled = true
     private var paving: TextureRegion? = null
     private val mapTextures = mutableMapOf<String, Texture?>()
     private val exteriorTextures = mutableMapOf<String, Texture?>()
+    private val hd2dMapTextures = mutableMapOf<String, Texture?>()
+    private val hd2dSharedTextures = mutableMapOf<String, Texture?>()
+    private val hd2dActorTextures = mutableMapOf<String, Texture?>()
+    private val actorLru = Hd2dSceneRules.LruKeyTracker(actorCapacity)
     private val legacyLandmarks = listOf("assoc", "launch", "hq", "valley", "datacenter", "exchange")
+
+    internal fun liveTextureCounts(): Triple<Int, Int, Int> = Triple(
+        mapTextures.values.count { it != null },
+        hd2dMapTextures.values.count { it != null },
+        hd2dActorTextures.values.count { it != null }
+    )
+
+    internal fun hasCachedActorTexture(path: String): Boolean = hd2dActorTextures[path] != null
+
+    fun setQualityTier(tier: Hd2dSceneRules.QualityTier) {
+        qualityTier = tier
+    }
+
+    fun qualityTier(): Hd2dSceneRules.QualityTier = qualityTier
+
+    fun setPerfSamplingEnabled(enabled: Boolean) {
+        perfSamplingEnabled = enabled
+    }
+
+    fun isPerfSamplingEnabled(): Boolean = perfSamplingEnabled
+
+    fun perfSnapshot(): Hd2dSceneRules.FramePerfSnapshot = perfSampler.snapshot()
 
     fun center(px: Float, py: Float) {
         cx = px
@@ -39,6 +76,24 @@ internal class WorldMapRenderer : Disposable {
         ((screenX - 135f) / TILE + cx).roundToInt(),
         ((249f - screenY) / TILE + cy).roundToInt()
     )
+
+    private fun disposeMapEntries(cache: MutableMap<String, Texture?>, batch: SpriteBatch?) {
+        val live = cache.values.filterNotNull()
+        if (live.isNotEmpty() && batch?.isDrawing == true) {
+            batch.flush()
+        }
+        live.forEach { it.dispose() }
+        cache.clear()
+    }
+
+    private fun onMapChanged(newMapId: String, batch: SpriteBatch? = null) {
+        if (activeMapId == newMapId) return
+        activeMapId = newMapId
+        canopyFades.clear()
+        eavesFades.clear()
+        disposeMapEntries(hd2dMapTextures, batch)
+        disposeMapEntries(exteriorTextures, batch)
+    }
 
     private fun loadOptional(cache: MutableMap<String, Texture?>, relNoExt: String): Texture? {
         if (relNoExt in cache) return cache[relNoExt]
@@ -56,14 +111,81 @@ internal class WorldMapRenderer : Disposable {
         return tex
     }
 
-    internal fun mapTexture(id: String): Texture? {
+    private fun loadHd2dProp(exactPath: String): Texture? {
+        val cache = if (Hd2dSceneRules.isMapScopedAsset(exactPath)) hd2dMapTextures else hd2dSharedTextures
+        if (exactPath in cache) return cache[exactPath]
+        val handle = Gdx.files.internal(exactPath)
+        val tex = if (handle.exists()) {
+            Texture(handle).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        } else null
+        cache[exactPath] = tex
+        return tex
+    }
+
+    private fun loadFirstHd2dProp(candidates: List<String>): Texture? {
+        for (path in candidates) {
+            val tex = loadHd2dProp(path)
+            if (tex != null) return tex
+        }
+        return null
+    }
+
+    internal fun loadActorSprite(exactPath: String, batch: SpriteBatch? = null): Texture? {
+        if (exactPath in hd2dActorTextures) {
+            val existing = hd2dActorTextures[exactPath]
+            if (existing != null) actorLru.touch(exactPath)
+            return existing
+        }
+        val handle = Gdx.files.internal(exactPath)
+        val tex = if (handle.exists()) {
+            Texture(handle).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+        } else null
+        hd2dActorTextures[exactPath] = tex
+        if (tex != null) {
+            val evicted = actorLru.touch(exactPath)
+            if (evicted.isNotEmpty()) {
+                val victims = evicted.mapNotNull { hd2dActorTextures.remove(it) }
+                if (victims.isNotEmpty()) {
+                    if (batch?.isDrawing == true) batch.flush()
+                    victims.forEach { it.dispose() }
+                }
+            }
+        }
+        return tex
+    }
+
+    /**
+     * 尝试绘制高清四向 Q 版行走精灵（脚底贴底边对齐锚点，有界 LRU 显存管理）。
+     * 若该角色序列帧尚未入库，返回 false 由调用方无缝回退既有绘制。
+     */
+    fun drawHd2dActor(
+        batch: SpriteBatch,
+        actorId: String,
+        facing: Hd2dSceneRules.FacingDir,
+        frameIndex: Int,
+        footCenterX: Float,
+        footY: Float,
+        targetHeight: Float
+    ): Boolean {
+        val path = Hd2dSceneRules.walkSpritePath(actorId, facing, frameIndex)
+        val frame = loadActorSprite(path, batch)
+        val tex = frame ?: (if (frameIndex != 0) {
+            loadActorSprite(Hd2dSceneRules.walkSpritePath(actorId, facing, 0), batch)
+        } else null) ?: return false
+        val aspect = if (tex.height > 0) tex.width.toFloat() / tex.height.toFloat() else 1f
+        val drawW = targetHeight * aspect
+        batch.color = Color.WHITE
+        batch.draw(tex, footCenterX - drawW * 0.5f, footY, drawW, targetHeight)
+        return true
+    }
+
+    internal fun mapTexture(id: String, batch: SpriteBatch? = null): Texture? {
         val jpg = "art/world/map/$id.jpg"
         val png = "art/world/map/$id.png"
         val key = "art/world/map/$id"
         if (key in mapTextures) return mapTextures[key]
         // 32 张高清地图不应常驻显存。副本预览也复用当前地图。
-        mapTextures.values.filterNotNull().forEach { it.dispose() }
-        mapTextures.clear()
+        disposeMapEntries(mapTextures, batch)
         val handle = when {
             Gdx.files.internal(jpg).exists() -> Gdx.files.internal(jpg)
             Gdx.files.internal(png).exists() -> Gdx.files.internal(png)
@@ -99,11 +221,18 @@ internal class WorldMapRenderer : Disposable {
         dungeonStatus: (String) -> Dungeons.Status,
         hasSpawnAt: (SpawnZone) -> Boolean
     ) {
+        onMapChanged(layout.id, batch)
         center(px, py)
+        val dt = if (lastFrameTime < 0f || time < lastFrameTime) 0f else (time - lastFrameTime).coerceAtMost(0.1f)
+        lastFrameTime = time
+        lastDt = dt
+        if (perfSamplingEnabled) perfSampler.record(dt)
+        val hd2dActive = Hd2dSceneRules.isHd2dEnabled(layout.id)
+        val profile = Hd2dSceneRules.profileForBranch(node.branch)
         val ground = paving ?: TextureRegion(Texture(Gdx.files.internal("art/edition/packed/district.jpg")).apply {
             setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
         }).also { paving = it }
-        val customBg = mapTexture(layout.id)
+        val customBg = mapTexture(layout.id, batch)
 
         batch.begin()
         if (customBg != null) {
@@ -277,24 +406,102 @@ internal class WorldMapRenderer : Disposable {
             shapes.rectLine(gx - 9f * wScale, gy + 10f, gx + 9f * wScale, gy + 10f, if (g.big) 3f else 2f)
         }
 
+        // 第二阶段（全地图 HD-2D 扩展）：接触阴影 + 阵营化斜俯视暖光/冷影层次（零每帧贴图/FBO 分配）
+        if (hd2dActive && qualityTier.enableContactShadows) {
+            for (row in rMin..rMax) for (col in cMin..cMax) {
+                if (layout.tile(col, row) == '#') {
+                    val shadow = Hd2dSceneRules.contactShadow(
+                        x(col.toFloat()),
+                        y(row.toFloat()) - 5f,
+                        22f,
+                        10f,
+                        profile.shadowAlpha
+                    )
+                    shapes.setColor(0.02f, 0.04f, 0.10f, shadow.alpha)
+                    shapes.ellipse(shadow.x, shadow.y, shadow.width, shadow.height, 18)
+                }
+            }
+            if (Hd2dSceneRules.isHd2dSampleMap(layout.id)) {
+                val fountainShadow = Hd2dSceneRules.contactShadow(x(14.5f), y(19.5f) - 14f, 72f, 26f, 0.28f)
+                shapes.setColor(0.02f, 0.05f, 0.12f, fountainShadow.alpha)
+                shapes.ellipse(fountainShadow.x, fountainShadow.y, fountainShadow.width, fountainShadow.height, 28)
+            }
+
+            listOfNotNull(layout.building, layout.assoc).forEach { b ->
+                val bx = x(b.door.x.toFloat())
+                val by = y(b.door.y.toFloat())
+                if (bx in -90f..360f && by in -60f..540f) {
+                    val bShadow = Hd2dSceneRules.contactShadow(
+                        bx,
+                        by + 2f,
+                        b.rect.w * TILE * 0.96f,
+                        16f,
+                        (profile.shadowAlpha - 0.04f).coerceAtLeast(0.18f)
+                    )
+                    shapes.setColor(0.02f, 0.04f, 0.11f, bShadow.alpha)
+                    shapes.ellipse(bShadow.x, bShadow.y, bShadow.width, bShadow.height, 24)
+                }
+            }
+        }
+        if (hd2dActive && qualityTier.enableObliqueLighting) {
+            val shimmer = profile.obliqueLightAlpha + 0.02f * sin(time * 2.1f)
+            if (Hd2dSceneRules.isHd2dSampleMap(layout.id)) {
+                shapes.setColor(profile.obliqueLightR, profile.obliqueLightG, profile.obliqueLightB, shimmer)
+                shapes.ellipse(x(14.5f) - 48f, y(19.5f) - 24f, 96f, 48f, 28)
+            } else {
+                val cxMap = x(layout.entry.x.toFloat())
+                val cyMap = y(layout.entry.y.toFloat())
+                if (cxMap in -60f..330f && cyMap in -40f..520f) {
+                    shapes.setColor(profile.obliqueLightR, profile.obliqueLightG, profile.obliqueLightB, shimmer)
+                    shapes.ellipse(cxMap - 42f, cyMap - 21f, 84f, 42f, 24)
+                }
+            }
+            listOfNotNull(layout.building, layout.assoc).forEach { b ->
+                val dx = x(b.door.x.toFloat())
+                val dy = y(b.door.y.toFloat())
+                if (dx in -40f..310f && dy in 20f..480f) {
+                    shapes.setColor(profile.doorGlowR, profile.doorGlowG, profile.doorGlowB, profile.doorGlowAlpha)
+                    shapes.ellipse(dx - 18f, dy - 9f, 36f, 18f, 24)
+                }
+            }
+        }
+
         shapes.end()
 
         batch.begin()
+        val hd2dTrunkTex = if (hd2dActive) {
+            loadFirstHd2dProp(Hd2dSceneRules.treeTrunkCandidates(layout.id, node.branch))
+        } else null
+        if (hd2dTrunkTex != null) {
+            for (row in rMin..rMax) for (col in cMin..cMax) {
+                if (layout.tile(col, row) != '#') continue
+                val sx = x(col.toFloat())
+                val sy = y(row.toFloat())
+                batch.color = Color.WHITE
+                batch.draw(hd2dTrunkTex, sx - 16f, sy - 10f, 32f, 32f)
+            }
+        }
         if (customBg == null) {
-            val outdoorTrees = node.branch in setOf("opensource", "frontier", "creative", "hub") ||
+            val outdoorTrees = profile.organicCanopyFallback ||
                 layout.id in setOf("alibaba", "ant", "xiaomi", "moonshot")
             for (row in rMin..rMax) for (col in cMin..cMax) {
                 val sx = x(col.toFloat())
                 val sy = y(row.toFloat())
                 when (layout.tile(col, row)) {
                     '#' -> {
-                        val sprite = if (outdoorTrees) {
-                            val k = (col * 17 + row * 23) % 5
-                            art.cell("objects", if (k == 0) 3 else 1)
+                        if (hd2dActive && qualityTier.enableCanopyFade &&
+                            Hd2dSceneRules.isCanopyInFrontOfPlayer(py, row.toFloat())
+                        ) {
+                            // 南侧前景树冠延后到角色之后绘制，实现真实前景遮挡与平滑淡出
                         } else {
-                            art.cell("objects", 4)
+                            val sprite = if (outdoorTrees) {
+                                val k = (col * 17 + row * 23) % 5
+                                art.cell("objects", if (k == 0) 3 else 1)
+                            } else {
+                                art.cell("objects", 4)
+                            }
+                            art.paint(sprite, sx, sy - 6f, 26f, 24f)
                         }
-                        art.paint(sprite, sx, sy - 6f, 26f, 24f)
                     }
                     'H' -> art.paint(art.cell("objects", 2), sx, sy - 4f, 28f, 26f)
                     'F' -> if (layout.id != WorldTree.PLAZA && (col + row) % 3 == 0) {
@@ -318,11 +525,25 @@ internal class WorldMapRenderer : Disposable {
             val dx = x(b.door.x.toFloat())
             val dy = y(b.door.y.toFloat())
             if (dx !in -90f..360f || dy !in -80f..560f) return
+            val eavesAlpha = if (hd2dActive && qualityTier.enableCanopyFade) {
+                val under = Hd2dSceneRules.isPlayerUnderBuildingEaves(
+                    px, py, b.door.x, b.door.y, b.rect.x, b.rect.y, b.rect.w, b.rect.h
+                )
+                val next = Hd2dSceneRules.stepOcclusionFade(
+                    eavesFades[id] ?: Hd2dSceneRules.OcclusionFadeState(),
+                    occluded = under,
+                    dtSec = dt
+                )
+                if (next.alpha >= 1f && next.recoveryTimerSec == 0f) eavesFades.remove(id) else eavesFades[id] = next
+                next.alpha
+            } else 1f
             val customExt = loadOptional(exteriorTextures, "art/world/building/$id/outside")
             if (customExt != null) {
                 val w = b.rect.w * TILE * 1.1f
                 val h = b.rect.h * TILE * 1.2f
+                batch.setColor(1f, 1f, 1f, eavesAlpha)
                 batch.draw(customExt, x(b.rect.x.toFloat()) - TILE * 0.5f, y((b.rect.y + b.rect.h - 1).toFloat()) - 4f, w, h)
+                batch.color = Color.WHITE
                 return
             }
             val legacyKey = when (id) {
@@ -333,7 +554,8 @@ internal class WorldMapRenderer : Disposable {
             val idx = legacyLandmarks.indexOf(legacyKey)
             if (idx >= 0) {
                 val width = b.rect.w * TILE * 0.96f
-                if (id == "xhq") batch.setColor(0.86f, 0.88f, 1.0f, 1f)
+                if (id == "xhq") batch.setColor(0.86f, 0.88f, 1.0f, eavesAlpha)
+                else batch.setColor(1f, 1f, 1f, eavesAlpha)
                 art.paint(art.cell("landmarks", idx), dx, dy + 2f, width, width)
                 batch.color = Color.WHITE
             }
@@ -356,6 +578,108 @@ internal class WorldMapRenderer : Disposable {
         batch.end()
     }
 
+    /**
+     * 第二阶段全地图 HD-2D 前景遮挡层：在 Y 排序角色之后绘制南侧树冠与建筑/协会屋檐，
+     * 当玩家行至树冠/屋檐后方时按 120ms 平滑淡出至 30% 不透明度（离开 100ms 后恢复）。
+     */
+    fun drawForegroundCanopy(
+        batch: SpriteBatch,
+        art: ArtBook,
+        layout: MapLayout,
+        node: RegionNode,
+        px: Float,
+        py: Float
+    ) {
+        if (!Hd2dSceneRules.isHd2dEnabled(layout.id) || !qualityTier.enableCanopyFade) return
+        val hasCustomBg = mapTexture(layout.id, batch) != null
+        val canopyTex = loadFirstHd2dProp(Hd2dSceneRules.treeCanopyCandidates(layout.id, node.branch))
+        val assocEavesTex = layout.assoc?.let {
+            loadFirstHd2dProp(Hd2dSceneRules.buildingEavesCandidates("association", layout.id, node.branch))
+        }
+        val buildingEavesTex = layout.building?.let {
+            loadFirstHd2dProp(Hd2dSceneRules.buildingEavesCandidates(layout.id, layout.id, node.branch))
+        }
+        val hasAnyEaves = assocEavesTex != null || buildingEavesTex != null
+        if (!Hd2dSceneRules.shouldDrawForegroundLayer(hasCustomBg, canopyTex != null, hasAnyEaves)) return
+
+        val cMin = max(0, cx.toInt() - 8)
+        val cMax = min(layout.w - 1, cx.toInt() + 8)
+        val rMin = max(0, cy.toInt() - 12)
+        val rMax = min(layout.h - 1, cy.toInt() + 12)
+        val profile = Hd2dSceneRules.profileForBranch(node.branch)
+        val outdoorTrees = profile.organicCanopyFallback ||
+            layout.id in setOf("alibaba", "ant", "xiaomi", "moonshot")
+
+        batch.begin()
+        if (canopyTex != null || !hasCustomBg) {
+            for (row in rMin..rMax) {
+                if (!Hd2dSceneRules.isCanopyInFrontOfPlayer(py, row.toFloat())) continue
+                for (col in cMin..cMax) {
+                    if (layout.tile(col, row) != '#') continue
+                    val sx = x(col.toFloat())
+                    val sy = y(row.toFloat())
+                    val key = (col.toLong() shl 32) or (row.toLong() and 0xffffffffL)
+                    val occluded = Hd2dSceneRules.isPlayerOccludedByCanopy(px, py, col.toFloat(), row.toFloat())
+                    val nextFade = Hd2dSceneRules.stepOcclusionFade(
+                        canopyFades[key] ?: Hd2dSceneRules.OcclusionFadeState(),
+                        occluded = occluded,
+                        dtSec = lastDt
+                    )
+                    if (nextFade.alpha >= 1f && nextFade.recoveryTimerSec == 0f) {
+                        canopyFades.remove(key)
+                    } else {
+                        canopyFades[key] = nextFade
+                    }
+                    batch.setColor(1f, 1f, 1f, nextFade.alpha)
+                    if (canopyTex != null) {
+                        batch.draw(canopyTex, sx - 18f, sy - 6f, 36f, 36f)
+                    } else {
+                        val sprite = if (outdoorTrees) {
+                            val k = (col * 17 + row * 23) % 5
+                            art.cell("objects", if (k == 0) 3 else 1)
+                        } else {
+                            art.cell("objects", 4)
+                        }
+                        art.paint(sprite, sx, sy - 6f, 26f, 24f)
+                    }
+                    batch.color = Color.WHITE
+                }
+            }
+        }
+
+        fun drawEavesOverlay(fadeKey: String, b: Building, eavesTex: Texture) {
+            val dx = x(b.door.x.toFloat())
+            val dy = y(b.door.y.toFloat())
+            if (dx !in -90f..360f || dy !in -80f..560f) return
+            val under = Hd2dSceneRules.isPlayerUnderBuildingEaves(
+                px, py, b.door.x, b.door.y, b.rect.x, b.rect.y, b.rect.w, b.rect.h
+            )
+            val next = Hd2dSceneRules.stepOcclusionFade(
+                eavesFades[fadeKey] ?: Hd2dSceneRules.OcclusionFadeState(),
+                occluded = under,
+                dtSec = lastDt
+            )
+            if (next.alpha >= 1f && next.recoveryTimerSec == 0f) {
+                eavesFades.remove(fadeKey)
+            } else {
+                eavesFades[fadeKey] = next
+            }
+            val eavesW = b.rect.w * TILE * 1.08f
+            val eavesH = eavesW * 0.5f
+            batch.setColor(1f, 1f, 1f, next.alpha)
+            batch.draw(eavesTex, dx - eavesW * 0.5f, dy + 2f, eavesW, eavesH)
+            batch.color = Color.WHITE
+        }
+
+        if (assocEavesTex != null) {
+            layout.assoc?.let { drawEavesOverlay("association", it, assocEavesTex) }
+        }
+        if (buildingEavesTex != null) {
+            layout.building?.let { drawEavesOverlay(layout.id, it, buildingEavesTex) }
+        }
+        batch.end()
+    }
+
     override fun dispose() {
         paving?.texture?.dispose()
         paving = null
@@ -363,5 +687,14 @@ internal class WorldMapRenderer : Disposable {
         mapTextures.clear()
         exteriorTextures.values.filterNotNull().forEach { it.dispose() }
         exteriorTextures.clear()
+        hd2dMapTextures.values.filterNotNull().forEach { it.dispose() }
+        hd2dMapTextures.clear()
+        hd2dSharedTextures.values.filterNotNull().forEach { it.dispose() }
+        hd2dSharedTextures.clear()
+        hd2dActorTextures.values.filterNotNull().forEach { it.dispose() }
+        hd2dActorTextures.clear()
+        actorLru.clear()
+        canopyFades.clear()
+        eavesFades.clear()
     }
 }

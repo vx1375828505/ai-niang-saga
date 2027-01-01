@@ -17,8 +17,7 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
     private val index=JsonReader().parse(Gdx.files.internal(base+"index.json"))
     private val actors=index.get("actors")
     private val frames=index.get("frames")
-    private val pages=LinkedHashMap<String,Texture>(16,.75f,true)
-    private val regions=mutableMapOf<String,TextureRegion>()
+    private val cache = ArtPageCache<Texture, TextureRegion>(capacity = 9) { it.texture }
     private val bosses=mapOf("altman" to "board", "liang" to "board", "musk" to "market", "jensen" to "market")
     private val halo=ShaderProgram("""
         attribute vec4 a_position;
@@ -45,27 +44,38 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
     """)
     val ready get()=halo.isCompiled && actors.size==29 && bosses.size==4
     fun boss(id:String)=id in bosses
+    internal fun hasCachedPage(path: String): Boolean = cache.hasPage(path)
+    internal fun cachedPageCount(): Int = cache.pageCount
 
-    private fun page(path:String):Texture = pages.getOrPut(path) {
-        // Eviction is safe even if the previous page still has queued sprites.
-        if(pages.size>=9) {
-            if(batch.isDrawing) batch.flush()
-            val tex=pages.remove(pages.keys.first())!!
-            regions.entries.removeAll { it.value.texture===tex }
-            tex.dispose()
-        }
-        Texture(Gdx.files.internal(path)).also {
-            it.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
-        }
+    private fun loadTexture(path: String): Texture = Texture(Gdx.files.internal(path)).also {
+        it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
     }
-    fun cell(file:String, n:Int):TextureRegion = regions.getOrPut("$file/$n") {
-        val a=frames.get(file).get(n).asIntArray()
-        TextureRegion(page(base+file+".png"),a[0],a[1],a[2],a[3])
+
+    private fun flushBeforeEvict() {
+        // Eviction is safe even if the previous page still has queued sprites.
+        if (batch.isDrawing) batch.flush()
+    }
+
+    fun cell(file:String, n:Int):TextureRegion = cache.region(
+        regionKey = "$file/$n",
+        pagePath = base + file + ".png",
+        beforeEvict = ::flushBeforeEvict,
+        disposePage = { it.dispose() },
+        loadPage = ::loadTexture
+    ) { tex ->
+        val a = frames.get(file).get(n).asIntArray()
+        TextureRegion(tex, a[0], a[1], a[2], a[3])
     }
     fun field(id:String)=cell("field",actors.get(id).getInt("pixel"))
     fun portrait(id:String):TextureRegion {
         val key=if(boss(id)) "boss_$id" else actors.get(id).getString("image")
-        return regions.getOrPut(key) { TextureRegion(page("art/hd/$key.png")) }
+        return cache.region(
+            regionKey = key,
+            pagePath = "art/hd/$key.png",
+            beforeEvict = ::flushBeforeEvict,
+            disposePage = { it.dispose() },
+            loadPage = ::loadTexture
+        ) { tex -> TextureRegion(tex) }
     }
     fun action(id:String, pose:Int):TextureRegion {
         val file=bosses[id]
@@ -85,9 +95,15 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
             else -> return null
         }
         val path = base+"kimi-cast.png"
-        return regions.getOrPut("$path/$key") {
+        return cache.region(
+            regionKey = "$path/$key",
+            pagePath = path,
+            beforeEvict = ::flushBeforeEvict,
+            disposePage = { it.dispose() },
+            loadPage = ::loadTexture
+        ) { tex ->
             val rect = kimiCast.get(key).asIntArray()
-            TextureRegion(page(path),rect[0],rect[1],rect[2],rect[3])
+            TextureRegion(tex, rect[0], rect[1], rect[2], rect[3])
         }
     }
 
@@ -159,9 +175,7 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
         }
     }
     override fun dispose() {
-        pages.values.forEach { it.dispose() }
-        pages.clear()
-        regions.clear()
+        cache.clear { it.dispose() }
         halo.dispose()
     }
 }

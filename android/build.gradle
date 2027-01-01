@@ -93,19 +93,23 @@ dependencies {
 
 tasks.register('copyAndroidNatives') {
     doFirst {
-        file('libs/arm64-v8a').mkdirs()
-        if (includeSmokeX86_64) file('libs/x86_64').mkdirs()
+        def arm64Dir = file('libs/arm64-v8a')
+        def x86Dir = file('libs/x86_64')
+        arm64Dir.deleteDir()
+        x86Dir.deleteDir()
+        arm64Dir.mkdirs()
+        if (includeSmokeX86_64) x86Dir.mkdirs()
         configurations.natives.copy().files.each { jar ->
             if (jar.name.endsWith('natives-arm64-v8a.jar')) {
                 copy {
                     from zipTree(jar)
-                    into file('libs/arm64-v8a')
+                    into arm64Dir
                     include '*.so'
                 }
             } else if (includeSmokeX86_64 && jar.name.endsWith('natives-x86_64.jar')) {
                 copy {
                     from zipTree(jar)
-                    into file('libs/x86_64')
+                    into x86Dir
                     include '*.so'
                 }
             }
@@ -113,9 +117,13 @@ tasks.register('copyAndroidNatives') {
     }
 }
 
-/* 构建前将 content/、art/ 的游戏资源同步到 android/assets/ */
-tasks.register('syncGameAssets', Copy) {
+/* 构建前将 content/、art/ 的游戏资源严格同步到 android/assets/（Sync 清理陈旧遗留文件） */
+def editionIndexFile = rootProject.file('art/edition/packed/index.json')
+def artBookFile = rootProject.file('core/src/main/kotlin/com/aitrainer/game/ArtBook.kt')
+tasks.register('syncGameAssets', Sync) {
     dependsOn ':scoreBattle'
+    inputs.file(editionIndexFile)
+    inputs.file(artBookFile)
     into file('assets')
     from(rootProject.file('content')) {
         into 'content'
@@ -123,12 +131,21 @@ tasks.register('syncGameAssets', Copy) {
     }
     from(rootProject.file('art')) {
         into 'art'
-        // Ship battle VFX alongside the packed actors, original portraits, and future world/interior art.
+        // Ship battle VFX alongside the packed actors, active Boss portraits, and world/HD-2D art.
         include 'vfx/*.png', 'vfx/*.txt', 'edition/packed/*', 'trainer/*.png', 'world/**', 'fonts/Hud.otf', 'fonts/Hud-LICENSE.txt',
                 'audio/cue_*.ogg', 'audio/theme.mp3', 'audio/battle/body_*.wav', 'audio/battle/move_*.wav'
-        def edition = new groovy.json.JsonSlurper().parse(rootProject.file('art/edition/packed/index.json'))
+        def edition = new groovy.json.JsonSlurper().parse(editionIndexFile)
         edition.actors.values().each { actor -> include "hd/${actor.image}.png" }
-        include 'hd/boss_altman.png', 'hd/boss_musk.png', 'hd/boss_liang.png', 'hd/boss_jensen.png'
+        def artBookSrc = artBookFile.getText('UTF-8')
+        def bossBlock = (artBookSrc =~ /(?s)\bval\s+bosses\s*=\s*mapOf\(([^)]+)\)/)
+        if (!bossBlock.find()) {
+            throw new GradleException('Unable to resolve ArtBook.bosses whitelist from ArtBook.kt')
+        }
+        def bossIds = (bossBlock.group(1) =~ /"([a-z0-9_]+)"\s+to\s+/).collect { it[1] }.unique()
+        if (bossIds.isEmpty()) {
+            throw new GradleException('ArtBook.bosses whitelist is empty')
+        }
+        bossIds.each { bossId -> include "hd/boss_${bossId}.png" }
     }
 }
 

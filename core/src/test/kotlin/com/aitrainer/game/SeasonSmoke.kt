@@ -445,6 +445,8 @@ object SeasonSmoke {
                 capture("42-t72-retreat-healed")
                 check(!game.smokeShowFired(EnergyMappings.BossShowKind.INTRO))
                 println("T72 PASS: injured party healed to full on Boss retreat, Boss re-entry reset, meta losses=2, beaten & ledger preserved")
+                T73SmokeChecks.verify()
+                game = ProgramIntegrationSmoke.verify(files, game)
                 Gdx.app.exit()
             }
             override fun dispose() = game.dispose()
