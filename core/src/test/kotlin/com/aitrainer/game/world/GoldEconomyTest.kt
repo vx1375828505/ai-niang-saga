@@ -74,6 +74,32 @@ class GoldEconomyTest {
         assertEquals(Economy.ExchangeFail.OVERFLOW, Economy.exchangeGold(Economy.toNano(100L), nearFullGold, 1L).fail)
     }
 
+    @Test fun balanceUsesSequentialSafeSubtractionOnExtremeLedgers() {
+        val m = Economy.MAX_SAFE_AMOUNT
+        // 复现 Dot 驳回用例：total = M + 100000, paid = M - 1, converted = 100000，真实余额应为 1，不可多兑金币
+        val repro = WorldState(paidNano = m - 1L, convertedNano = 100_000L)
+        val totalRepro = m + 100_000L
+        assertEquals(1L, Economy.balance(totalRepro, repro))
+        assertEquals(0L, Economy.exchangeableGold(totalRepro, repro))
+        val exFail = Economy.exchangeGold(totalRepro, repro, 1L)
+        assertEquals(Economy.ExchangeFail.NO_MONEY, exFail.fail)
+        assertEquals(repro, exFail.world)
+
+        // total = Long.MAX_VALUE = 2*M + 1，双扣款各 M 后剩余 1
+        val bothHalf = WorldState(paidNano = m, convertedNano = m)
+        assertEquals(1L, Economy.balance(Long.MAX_VALUE, bothHalf))
+        assertEquals(0L, Economy.exchangeableGold(Long.MAX_VALUE, bothHalf))
+
+        // 双方均超额扣款：不溢出且归 0
+        val maxed = WorldState(paidNano = Long.MAX_VALUE, convertedNano = Long.MAX_VALUE)
+        assertEquals(0L, Economy.balance(Long.MAX_VALUE, maxed))
+        assertEquals(0L, Economy.balance(100L, maxed))
+
+        // 负总额/损坏负扣款字段边界
+        assertEquals(0L, Economy.balance(-100L, WorldState()))
+        assertEquals(1_000L, Economy.balance(1_000L, WorldState(paidNano = -500L, convertedNano = -200L)))
+    }
+
     @Test fun personalAiGrowthNeverRollsBackAndBossTicketsShareBalance() {
         val market = loadMarket()
         val id = "kimi"
