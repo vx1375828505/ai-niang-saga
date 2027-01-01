@@ -1041,6 +1041,7 @@
   "shop.toGuild": "前往公會兌換",
   "guild.title": "公會金幣兌換",
   "guild.rate": "50 顯示金額 = 1 金幣",
+  "guild.totalUsd": "歷史累計顯示：{0}",
   "guild.availUsd": "可用顯示餘額：{0}",
   "guild.goldWallet": "目前金幣：{0}",
   "guild.maxCan": "最多可兌：{0} 金幣",

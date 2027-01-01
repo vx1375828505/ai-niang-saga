@@ -1249,6 +1249,7 @@
   "shop.toGuild": "前往公会兑换",
   "guild.title": "公会金币兑换",
   "guild.rate": "50 显示金额 = 1 金币",
+  "guild.totalUsd": "历史累计显示：{0}",
   "guild.availUsd": "可用显示余额：{0}",
   "guild.goldWallet": "当前金币：{0}",
   "guild.maxCan": "最多可兑：{0} 金币",

@@ -3867,24 +3867,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                         }
                         rebuildButtons()
                     },
-                    onConfirmAll = {
-                        val res = Economy.exchangeAllGold(market.total(), world)
-                        if (res.fail == null) {
-                            world = res.world
-                            saveProgress()
-                            bagShopMsg = t(
-                                "guild.ok",
-                                BagShopLogic.formatGold(res.goldGained, lang),
-                                BagShopLogic.formatMoney(res.costNano, lang)
-                            )
-                        } else {
-                            bagShopMsg = when (res.fail) {
-                                Economy.ExchangeFail.OVERFLOW -> t("guild.overflow")
-                                else -> t("guild.noMoney")
-                            }
-                        }
-                        rebuildButtons()
-                    },
                     onCancel = { closeBagShop() },
                     t = tr
                 )

@@ -1413,6 +1413,7 @@
   "shop.toGuild": "Open Guild Exchange",
   "guild.title": "Guild Gold Exchange",
   "guild.rate": "50 displayed = 1 Gold",
+  "guild.totalUsd": "Historical total: {0}",
   "guild.availUsd": "Available balance: {0}",
   "guild.goldWallet": "Gold wallet: {0}",
   "guild.maxCan": "Max convertible: {0} Gold",
