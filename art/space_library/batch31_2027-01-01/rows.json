@@ -1,0 +1,177 @@
+[
+ {
+  "name": "batch31_ascend_victory",
+  "size": [
+   1152,
+   2048
+  ],
+  "raw_bytes": 371390,
+  "sha256": "a895a428ba987a706abe643c0315fd140454fa9bdd931413e4acf6f30d7eb065",
+  "alpha_coverage_pct": 36.15,
+  "alpha_bbox": [
+   33,
+   79,
+   1139,
+   2042
+  ],
+  "subject_h": 1964,
+  "subject_w": 1107,
+  "edge_touch": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "base": "/home/hatch/workspace/ai-niang-batch31"
+ },
+ {
+  "name": "batch31_cohere_victory",
+  "size": [
+   1152,
+   2048
+  ],
+  "raw_bytes": 376528,
+  "sha256": "da41ef0d3179d54622eb4161c14fdcb1aabed53a0690086b6718722b930f34fc",
+  "alpha_coverage_pct": 41.45,
+  "alpha_bbox": [
+   9,
+   35,
+   1145,
+   2020
+  ],
+  "subject_h": 1986,
+  "subject_w": 1137,
+  "edge_touch": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "base": "/home/hatch/workspace/ai-niang-batch31"
+ },
+ {
+  "name": "batch31_stability_victory",
+  "size": [
+   1152,
+   2048
+  ],
+  "raw_bytes": 350086,
+  "sha256": "218e55944578fe864831e05533be0ee8df9da45ae342f3b8e8ba4310eb3e9ddb",
+  "alpha_coverage_pct": 50.44,
+  "alpha_bbox": [
+   0,
+   64,
+   1140,
+   1995
+  ],
+  "subject_h": 1932,
+  "subject_w": 1141,
+  "edge_touch": [
+   true,
+   false,
+   false,
+   false
+  ],
+  "base": "/home/hatch/workspace/ai-niang-batch31"
+ },
+ {
+  "name": "batch31_claude_landflat_v2",
+  "size": [
+   2048,
+   1152
+  ],
+  "raw_bytes": 403146,
+  "sha256": "0501df1eea194864ba0574bb0f52f2675fe34082a9dc54cdf4c53c99ff21741e",
+  "alpha_coverage_pct": 44.94,
+  "alpha_bbox": [
+   42,
+   64,
+   1979,
+   1109
+  ],
+  "subject_h": 1046,
+  "subject_w": 1938,
+  "edge_touch": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "base": "/home/hatch/workspace/ai-niang-batch31"
+ },
+ {
+  "name": "batch31_gemini_landflat_v2",
+  "size": [
+   2048,
+   1152
+  ],
+  "raw_bytes": 344080,
+  "sha256": "29c76ad3f8fc0fdf0b55679dc7afc4401b322682d6e3b4f091faa1e3bd9bcce1",
+  "alpha_coverage_pct": 37.69,
+  "alpha_bbox": [
+   54,
+   141,
+   1993,
+   1024
+  ],
+  "subject_h": 884,
+  "subject_w": 1940,
+  "edge_touch": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "base": "/home/hatch/workspace/ai-niang-batch31"
+ },
+ {
+  "name": "batch31_gpt_landflat_v2",
+  "size": [
+   2048,
+   1152
+  ],
+  "raw_bytes": 353582,
+  "sha256": "dedcc3c2a3163150e24b1d36bb0f6f93718b1956de49f5e40c29b0847b67dcbd",
+  "alpha_coverage_pct": 37.76,
+  "alpha_bbox": [
+   3,
+   87,
+   1977,
+   1111
+  ],
+  "subject_h": 1025,
+  "subject_w": 1975,
+  "edge_touch": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "base": "/home/hatch/workspace/ai-niang-batch31"
+ },
+ {
+  "name": "batch31_trainer_landflat_v2",
+  "size": [
+   2048,
+   1152
+  ],
+  "raw_bytes": 337870,
+  "sha256": "9518158af18c934923785e0316e6e79960f818e788dfec6248f9471c7d2aca09",
+  "alpha_coverage_pct": 44.45,
+  "alpha_bbox": [
+   12,
+   41,
+   2030,
+   1140
+  ],
+  "subject_h": 1100,
+  "subject_w": 2019,
+  "edge_touch": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "base": "/home/hatch/workspace/ai-niang-batch31"
+ }
+]
