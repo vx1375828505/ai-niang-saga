@@ -4220,7 +4220,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun drawWorldBg(artKey: String, legacyBg: String, x: Float, y: Float, w: Float, h: Float) {
-        val custom = if (artKey.startsWith("map/")) worldMap.mapTexture(artKey.substringAfter("/"))
+        val custom = if (artKey.startsWith("map/")) worldMap.mapTexture(artKey.substringAfter("/"), batch)
         else worldTextures.getOrPut(artKey) {
             val jpg = Gdx.files.internal("art/world/$artKey.jpg")
             val png = Gdx.files.internal("art/world/$artKey.png")
@@ -5048,11 +5048,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.ellipse(135f - ringW * 0.5f, 248.5f - ringH * 0.5f, ringW, ringH, 28)
         shapes.setColor(.06f, .11f, .21f, 1f)
         shapes.ellipse(135f - (ringW - 3f) * 0.5f, 248.5f - (ringH - 2f) * 0.5f, ringW - 3f, ringH - 2f, 28)
-        for ((z, anchor, beast) in activeSpawns) {
-            Wild.draw(shapes, beast, xx(anchor.first, anchor.second), yy(anchor.first, anchor.second), if (z.elite) 10.5f else 8f, animT)
-        }
         shapes.end()
-        val depthActors = buildList {
+        val depthActors = buildList<com.aitrainer.game.world.Hd2dSceneRules.DepthSortable<DepthPassOrder.DrawNode<() -> Unit>>> {
             for (n in npcs) {
                 val nx = xx(n.at.x, n.at.y)
                 val ny = yy(n.at.x, n.at.y)
@@ -5060,7 +5057,23 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
                         stableId = "npc:${n.id}:${n.at.x}:${n.at.y}",
                         screenY = ny,
-                        payload = { display(if (n.id == "rival") "rival" else n.id, nx, ny, 35f, 32f) }
+                        payload = DepthPassOrder.DrawNode(DepthPassOrder.Channel.SPRITE) {
+                            display(if (n.id == "rival") "rival" else n.id, nx, ny, 35f, 32f)
+                        }
+                    )
+                )
+            }
+            for ((z, anchor, beast) in activeSpawns) {
+                val wx = xx(anchor.first, anchor.second)
+                val wy = yy(anchor.first, anchor.second)
+                val radius = if (z.elite) 10.5f else 8f
+                add(
+                    com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
+                        stableId = "wild:${z.id}:${beast.id}:${anchor.first}:${anchor.second}",
+                        screenY = wy,
+                        payload = DepthPassOrder.DrawNode(DepthPassOrder.Channel.SHAPE) {
+                            Wild.draw(shapes, beast, wx, wy, radius, animT)
+                        }
                     )
                 )
             }
@@ -5069,7 +5082,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
                         stableId = "partner:${partner!!}",
                         screenY = 247f,
-                        payload = {
+                        payload = DepthPassOrder.DrawNode(DepthPassOrder.Channel.SPRITE) {
                             if (!worldMap.drawHd2dActor(batch, partner, playerFacing, walkFrameIdx, beside, 247f, 38f)) {
                                 display(partner, beside, 247f + playerMotion.bobY * 0.72f, 38f, 32f)
                             }
@@ -5081,7 +5094,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
                     stableId = "player",
                     screenY = 249f,
-                    payload = {
+                    payload = DepthPassOrder.DrawNode(DepthPassOrder.Channel.SPRITE) {
                         if (!worldMap.drawHd2dActor(batch, "trainer", playerFacing, walkFrameIdx, 135f, 249f, 39f)) {
                             avatar(135f + playerMotion.swayX, 249f + playerMotion.bobY, 39f, facingUp)
                         }
@@ -5089,11 +5102,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 )
             )
         }
-        batch.begin()
-        for (actor in com.aitrainer.game.world.Hd2dSceneRules.sortByDepth(depthActors)) {
-            actor.payload()
-        }
-        batch.end()
+        DepthPassOrder.execute(
+            items = depthActors,
+            beginSprite = { batch.begin() },
+            endSprite = { batch.end() },
+            beginShape = {
+                Gdx.gl.glEnable(GL20.GL_BLEND)
+                Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+                shapes.begin(ShapeRenderer.ShapeType.Filled)
+            },
+            endShape = { shapes.end() },
+            drawItem = { it() }
+        )
         worldMap.drawForegroundCanopy(batch, book, l, node, x, y)
 
         val edge = topPad
@@ -5516,11 +5536,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 shapes.setColor(0.95f, 0.25f, 0.35f, 0.34f + 0.14f * sin(animT * 5f))
                 shapes.circle(bx, 336f, 52f, 40)
             }
-            Wild.draw(shapes, it, bx, 305f, if (foeElite) 48f else 39f, animT)
-            if (foeFlashT > 0f) {
-                shapes.setColor(1f, 1f, 1f, (foeFlashT * 3.8f).coerceIn(0f, 0.72f))
-                shapes.circle(bx, 336f, if (foeElite) 42f else 34f, 36)
-            }
+            val flash = (foeFlashT / 0.14f).coerceIn(0f, 1f)
+            Wild.draw(shapes, it, bx, 305f, if (foeElite) 48f else 39f, animT, flash)
         }
         shapes.end()
         if (Wild.byId[artEnemy] == null) performer(enemy, true)

@@ -2,6 +2,49 @@
 
 > 新记录写在顶部，每次提交同步更新。需求与待确认事项见 [项目总规划](docs/ROADMAP.md)。
 
+## 2026-12-31 · 工程收尾：T73 核查缺口修复（草稿分支，基于 #101，未合 `main`）
+
+**执行：反重力（认领看板收尾卡 `bp_01a2cbfe-548e-727d-9c06-f6410c416250`，基于已验收 Draft PR #101 `61386304` 独立分支，待 Codex 后续与 #100 统一接入；不改 #99/#100/#101 原分支、不合 `main`、不发版）。**
+
+- **纹理缓存与显存安全**：
+  - `ArtPageCache.kt` + `ArtBook.kt`：`cell()`、`portrait()`、`kimiTransition()` 命中区域缓存时同步刷新底层页在访问序 `LinkedHashMap` 中的位置，防止热点页被 9 槽位淘汰；保留淘汰前 `if (batch.isDrawing) batch.flush()`。
+  - `WorldMapRenderer.kt` + `AiTrainerGame.kt`：`loadActorSprite()`、`onMapChanged()`、`mapTexture()` 在释放淘汰纹理或单图纹理前检查 `batch?.isDrawing == true` 并先 `batch.flush()`；切图同时清理 `exteriorTextures` 避免跨图累积，并保证加载主帧优先于 `00` 回退帧。
+- **Wild 双场景渲染修复（不重造美术）**：
+  - `DepthPassOrder.kt` + `AiTrainerGame.kt`：将大地图 `Wild.draw` 从前期 `ShapeRenderer` 批次移入 `depthActors` 深度队列，与 NPC、伙伴、主角按 `Hd2dSceneRules.sortByDepth` 统一前后遮挡，且全部位于 `drawForegroundCanopy` 前景树冠/屋檐之后。
+  - `WildRenderer.kt` + `Wild.kt` + `AiTrainerGame.kt`：去掉战斗中覆在野怪身上的纯白圆形遮罩，改为沿野怪自身矢量轮廓进行 `flashTint` 提亮衰减。
+- **APK 资产校验与打包风险清理**：
+  - `android/build.gradle`：`syncGameAssets` 由 `Copy` 改为 `Sync`、`copyAndroidNatives` 清理旧 ABI 目录，按 `ArtBook.kt` 实际挂载的 `bosses` 白名单（当前 4 位已接线 Boss）同步 `art/hd/boss_*.png`，不强行引入未完成美术。
+  - `tools/check_apk_assets.py`：补齐 `content/staging.json`、`content/weather.json`、`art/vfx/energy*.png/*.keys.txt`、`particles/dust/runes` 与 `art/world/**`（兼容后续 `#100` `art/world/hd2d/**`）校验，并拦截滞留或未引用资产误入 APK。
+- **规划与日志纠偏**：同步修正 [docs/ROADMAP.md](docs/ROADMAP.md) T07/T29–T52 状态，并在本日志补全 2026-12-17 至 2026-12-31 已核实的主线与草稿阶段进展（未修改玩法/经济/角色 ID、签名、导演红线或任何未拍板设定）。
+- **仍待真机实测与待老板拍板边界**：Android 15/16 16KB 页及各 OEM GPU `numSamples=0` 稳定性、32 图与 `#100` 225 张 HD-2D 高频切换真机帧率/内存、Wild 竖屏观感与 26 老板战 `.md` 旧档覆盖均待真机反馈；`Economy.kt` 未拍板经济边界、`Items.Kind.FIELD/KEY`、20 公司老板 + `valley` 代打立绘替换仍待老板确认。
+
+## 2026-12-30 ~ 2026-12-31 · 阶段草稿与审查汇总（未合 `main`，保留独立候选）
+
+- **AI娘物语分层解耦（第一阶段）**：PR #97（`9b48e63`，2026-12-26）已合入 `main`，拆出 `Cards`/`PartyRoster`/`ProgressCodec`/`ProgressRestorer`/`ProgressStore` 并锁住分层门禁；看板第一阶段卡已 `done`（后续野怪拆分为 `WildRules`/`WildRenderer` 已随 #99 延续）。
+- **AI娘-HD2D-01（Draft PR #99，`ai/gemini-hd2d-stage2` @ `92dad94f`）**：竖屏上帝视角全 32 图 HD-2D 扩展、`WorldMapRenderer` 遮挡淡出/接触阴影/四向帧加载及 `WildRules`/`WildRenderer` 拆分，看板卡 `done`（未合 `main`）。
+- **AI娘-SYS-04（Draft PR #101，`ai/gemini-sys04-backend-gaps` @ `61386304`）**：补齐 `.md` 存档 `zoneSpawns` 冷却导出/导入与老档兼容、AI 导演 `ENTER_AREA` `WorldTree` 全图校验与切图接线、26 老板门票/20% 重刷/0..5 连输叠层一致性锁定及 `hd2dQuality`/`hd2dPerf` 接口，看板卡 `done`（未合 `main`）。
+- **AI娘-ART-02（Draft PR #100，`ai/codex/hd2d-art02-sample` @ `36d48ff7`）**：Muse 备图与 Codex 拼接的 225 张 HD-2D 角色/分支/屋檐素材整合候选，持续验收中（未合 `main`）。
+- **T73 只读复核（`bp_01a28e44-1f94-7641-b5f1-be053ea4b836`）**：反重力已完成对旧 PR #36/#65 与最新 #99/#100/#101 的只读审计并经 Dot 验收结卡 `done`（`rc_01a2cbfc-af88-775e-a3a7-01a704c19981`）。
+
+## 2026-12-26 · 已合入 `main`：AI 导演 v1.7.0（PR #91）与第一阶段卡牌解耦（PR #97）
+
+- **PR #91（`d7ff390`，版本号升至 `1.7.0` / `versionCode 24`）**：落地可选 AI 导演系统（`director/*` 注册表、Keystore 凭据存储、运行/报错双日志隔离、敌方只增强不削弱与玩家零写入权限门）及模拟器专项流水线 `.github/workflows/director-emulator.yml`（详见 [release-notes.md](docs/release-notes.md)）。
+- **PR #97（`9b48e63`）**：将 `Cards`、`PartyRoster`、`ProgressCodec`、`ProgressRestorer`、`ProgressStore` 从 `AiTrainerGame.kt` 解耦并建立 `LayerArchitectureTest`。
+
+## 2026-12-24 ~ 2026-12-25 · 已合入 `main`：T59–T62 / T64 多图集演出与 `energy4` 整合（PR #84/#86/#87/#88）
+
+- **PR #84 / #86 / #87 / #88（`9848364`）**：完成多图集索引 `EnergyArt`（`energy2`/`energy3`/`energy4`/`energy-ai1..2`/`energy-boss1..4`）、20 位公司老板大招/60 普通招/29 位 AI 娘大招接入 `SpellStage`，以及真实 `BossShowController` 生命周期与队伍升级光环触发（`COIN_RAIN` 因无金币经济保持不触发）。
+
+## 2026-12-19 ~ 2026-12-21 · 已合入 `main`：v1.6.1 夜景/状态图标/粒子法阵/横幅与 T72 回归（PR #67–#81）
+
+- **PR #67 / #79 / #80（`v1.6.1`，`versionCode 23`）**：接入 T65 结算横幅/底图/卡框（`ResultBanner.kt`）、T67 夜景灯光（`NightLights.kt`）、T66 12 枚老板机制状态图标（`BossStatusIcons.kt`）与 T63 通用粒子/烟尘/法阵（`VfxAtlas.kt`）。
+- **PR #69 / #70 / #73 / #75 / #76 / #78**：补齐 T31–32/T34/T36/T43/T72 后端与老板战撤退回满回归（`BossRegressionTest`、`WildFieldRegressionTest`、`EconomyItemRegressionTest`、`CapitalAwakeningRegressionTest`、`EnergyArtIndexTest`、`SeasonSmoke` T72）。
+- **PR #81（`7f84948`）**：归档虚拟资产动作备用库及分类索引。
+
+## 2026-12-17 · 已合入 `main`：T46–T52 非角色美术素材（PR #62）
+
+- **PR #62（`61fcd72`）**：合入通用粒子/烟尘、20 位公司老板大招/普通招图集、老板战演出光效、结算横幅/卡框、12 枚状态图标与 4 张夜景灯光贴图（共 48 个素材文件，看板 T46–T52 结卡 `done`）。
+
 ## 2026-12-16 · 系统侧：1.6 演出数据 + 形态门槛 + GLM 上场（草稿）
 
 **执行：Claude（系统）。** 主人 12-16 回「按建议定」，三件事落成数据。只改数据和规则，不碰界面，画面要等反重力接上才会变：
