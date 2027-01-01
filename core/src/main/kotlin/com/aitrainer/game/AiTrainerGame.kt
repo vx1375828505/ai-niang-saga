@@ -82,6 +82,7 @@ import com.aitrainer.game.world.Portal
 import com.aitrainer.game.world.ReplayRules
 import com.aitrainer.game.world.SpawnZone
 import com.aitrainer.game.world.Spawns
+import com.aitrainer.game.world.UtilityItems
 import com.aitrainer.game.world.WeatherConfig
 import com.aitrainer.game.world.WeatherOverlay
 import com.aitrainer.game.world.WeatherState
@@ -1485,6 +1486,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         py = ny
         field.step()
         stepSpawns()
+        world = UtilityItems.stepWorld(world)
         weatherState = weatherSys.onSteps(weatherState, 1, world.currentMapId, world.inInterior || bossHallNodeId != null, weatherRandom)
         stepBob = stepDuration
         if (++stepsSinceSave >= 12) saveProgress()
