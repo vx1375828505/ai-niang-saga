@@ -78,7 +78,7 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
     // Muse batch13/14. Crop transparent margins only. The revised fall frames
     // are landscape, so paint() constrains width and keeps the ground line.
     private val reactionBounds = mapOf(
-        "gpt_hurt" to intArrayOf(248,79,272,690),
+        "gpt_hurt" to intArrayOf(248,79,272,689),
         "deepseek_hurt" to intArrayOf(116,31,536,962),
         "deepseek_down" to intArrayOf(55,48,1945,1080),
         "doubao_down" to intArrayOf(129,2,1726,1148),
