@@ -27,7 +27,7 @@ class BattleItems10Test {
         techniqueTier = null,
         kit = MoveKit.NONE
     )
-    private val foeSkill = Skill("strike", "Strike", 40, 100, "hit", "", "")
+    private val foeSkill = Skill("strike", "Strike", 40, 100, 1f, "hit", null, "")
 
     private fun ally(hp: Int = 100, hpMax: Int = 100, status: String? = null) =
         Fighter("ally", "text", hp, hpMax, 100, 100, status = status)

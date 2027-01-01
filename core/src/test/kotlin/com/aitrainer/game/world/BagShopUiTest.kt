@@ -41,7 +41,11 @@ class BagShopUiTest {
             "panel.damage", "panel.fieldNote", "panel.prev", "panel.next",
             "ticket.title", "ticket.kindFull", "ticket.kindReplay", "ticket.kindPass",
             "ticket.cost", "ticket.balance", "ticket.after", "ticket.noRefund",
-            "ticket.confirm", "ticket.noMoney", "ticket.cancel"
+            "ticket.confirm", "ticket.noMoney", "ticket.cancel",
+            "guild.title", "guild.rate", "guild.totalUsd", "guild.availUsd", "guild.goldWallet",
+            "guild.maxCan", "guild.previewCost", "guild.afterUsd", "guild.afterGold",
+            "guild.ticketWarn", "guild.hint", "guild.all", "guild.confirm", "guild.ok",
+            "guild.noMoney", "guild.overflow"
         )
         for (lang in listOf("zh-Hans", "zh-Hant", "en")) {
             val keys = readLang(lang)
@@ -139,5 +143,70 @@ class BagShopUiTest {
         assertNull(rev2.fail)
         assertEquals(60, rev2.party[1].hp)
         assertEquals(1, rev2.bag.count(Items.REVIVE))
+    }
+
+    @Test fun guildAllButtonSelectsMaxWithoutDeductingAndConfirmDeductsAt50To1() {
+        val market = loadMarket()
+        val aiId = "kimi"
+        repeat(4) { market.charge(aiId, market.quote(aiId, "signature").fee) }
+        val spentBefore = market.spent(aiId)
+        val totalNano = 275L * Market.USD
+        var world = WorldState(paidNano = 20L * Market.USD, gold = 3L)
+        var selectedQty = 1L
+        var cancelled = false
+        val tr: (String, Array<out Any>) -> String = { k, _ -> k }
+
+        val initialPreview = BagShopLogic.guildPreview(totalNano, world, selectedQty, "zh-Hans")
+        assertEquals(totalNano, initialPreview.totalNano)
+        assertEquals(255L * Market.USD, initialPreview.balanceNano)
+        assertNotEquals(initialPreview.totalText, initialPreview.balanceText)
+        assertEquals(5L, initialPreview.maxGold)
+
+        val acts1 = BagShopOverlay.guildButtons(
+            preview = initialPreview,
+            onSelectQty = { q -> selectedQty = q },
+            onConfirm = {
+                val res = Economy.exchangeGold(totalNano, world, selectedQty)
+                if (res.fail == null) world = res.world
+            },
+            onCancel = { cancelled = true },
+            t = tr
+        )
+        // 点击「全部」仅选择最多可兑数量，不扣款、不加金币
+        acts1[3].onClick()
+        assertEquals(5L, selectedQty)
+        assertEquals(20L * Market.USD, world.paidNano)
+        assertEquals(3L, world.gold)
+
+        val selectedPreview = BagShopLogic.guildPreview(totalNano, world, selectedQty, "zh-Hans")
+        assertEquals(5L, selectedPreview.selectedGold)
+        assertEquals(250L * Market.USD, selectedPreview.costNano)
+        assertEquals(Economy.fmtRealZh(5L * Market.USD), selectedPreview.afterBalanceText)
+        assertEquals(Economy.fmtGoldZh(8L), selectedPreview.afterGoldText)
+        assertEquals(Economy.fmtRealZh(5L * Market.USD), selectedPreview.remainderText)
+
+        // 取消不扣款
+        val acts2 = BagShopOverlay.guildButtons(
+            preview = selectedPreview,
+            onSelectQty = { q -> selectedQty = q },
+            onConfirm = {
+                val res = Economy.exchangeGold(totalNano, world, selectedQty)
+                if (res.fail == null) world = res.world
+            },
+            onCancel = { cancelled = true },
+            t = tr
+        )
+        assertEquals(2, acts2[3].style)
+        acts2[5].onClick()
+        assertTrue(cancelled)
+        assertEquals(20L * Market.USD, world.paidNano)
+        assertEquals(3L, world.gold)
+
+        // 确认才按 50:1 实际扣款，历史个人 AI 成长不倒退
+        acts2[4].onClick()
+        assertEquals(270L * Market.USD, world.paidNano)
+        assertEquals(8L, world.gold)
+        assertEquals(5L * Market.USD, Economy.balance(totalNano, world))
+        assertEquals(spentBefore, market.spent(aiId))
     }
 }
