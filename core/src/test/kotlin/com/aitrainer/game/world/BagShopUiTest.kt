@@ -150,15 +150,15 @@ class BagShopUiTest {
         val aiId = "kimi"
         repeat(4) { market.charge(aiId, market.quote(aiId, "signature").fee) }
         val spentBefore = market.spent(aiId)
-        val totalNano = 275L * Market.USD
-        var world = WorldState(paidNano = 20L * Market.USD, gold = 3L)
+        val totalNano = Economy.toNano(275L)
+        var world = WorldState(paidNano = Economy.toNano(20L), gold = 3L)
         var selectedQty = 1L
         var cancelled = false
         val tr: (String, Array<out Any>) -> String = { k, _ -> k }
 
         val initialPreview = BagShopLogic.guildPreview(totalNano, world, selectedQty, "zh-Hans")
         assertEquals(totalNano, initialPreview.totalNano)
-        assertEquals(255L * Market.USD, initialPreview.balanceNano)
+        assertEquals(Economy.toNano(255L), initialPreview.balanceNano)
         assertNotEquals(initialPreview.totalText, initialPreview.balanceText)
         assertEquals(5L, initialPreview.maxGold)
 
@@ -175,15 +175,16 @@ class BagShopUiTest {
         // 点击「全部」仅选择最多可兑数量，不扣款、不加金币
         acts1[3].onClick()
         assertEquals(5L, selectedQty)
-        assertEquals(20L * Market.USD, world.paidNano)
+        assertEquals(Economy.toNano(20L), world.paidNano)
+        assertEquals(0L, world.convertedNano)
         assertEquals(3L, world.gold)
 
         val selectedPreview = BagShopLogic.guildPreview(totalNano, world, selectedQty, "zh-Hans")
         assertEquals(5L, selectedPreview.selectedGold)
-        assertEquals(250L * Market.USD, selectedPreview.costNano)
-        assertEquals(Economy.fmtRealZh(5L * Market.USD), selectedPreview.afterBalanceText)
+        assertEquals(Economy.toNano(250L), selectedPreview.costNano)
+        assertEquals(Economy.fmtRealZh(Economy.toNano(5L)), selectedPreview.afterBalanceText)
         assertEquals(Economy.fmtGoldZh(8L), selectedPreview.afterGoldText)
-        assertEquals(Economy.fmtRealZh(5L * Market.USD), selectedPreview.remainderText)
+        assertEquals(Economy.fmtRealZh(Economy.toNano(5L)), selectedPreview.remainderText)
 
         // 取消不扣款
         val acts2 = BagShopOverlay.guildButtons(
@@ -199,14 +200,16 @@ class BagShopUiTest {
         assertEquals(2, acts2[3].style)
         acts2[5].onClick()
         assertTrue(cancelled)
-        assertEquals(20L * Market.USD, world.paidNano)
+        assertEquals(Economy.toNano(20L), world.paidNano)
+        assertEquals(0L, world.convertedNano)
         assertEquals(3L, world.gold)
 
         // 确认才按 50:1 实际扣款，历史个人 AI 成长不倒退
         acts2[4].onClick()
-        assertEquals(270L * Market.USD, world.paidNano)
+        assertEquals(Economy.toNano(20L), world.paidNano)
+        assertEquals(Economy.toNano(250L), world.convertedNano)
         assertEquals(8L, world.gold)
-        assertEquals(5L * Market.USD, Economy.balance(totalNano, world))
+        assertEquals(Economy.toNano(5L), Economy.balance(totalNano, world))
         assertEquals(spentBefore, market.spent(aiId))
     }
 }
