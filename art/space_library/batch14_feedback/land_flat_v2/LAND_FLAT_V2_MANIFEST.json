@@ -1,0 +1,116 @@
+{
+ "batch": "batch14_feedback land_flat_v2",
+ "source": "AI娘空间1 id343 deepseek / 空间2 id13 qianwen / 空间3 id49 kimi / 空间4 id1 doubao",
+ "count": 4,
+ "visual_qa": "四帧真横躺仰面头左脚右星形摊开、螺旋眼吐舌、形象锁成立(deepseek鲸鱼玩偶+星形、qianwen宇航头盔樱花装、kimi长发粉裙菱格袜、doubao棕双马尾粉裙)。比例偏Q/反馈集比例,与行走帧头身比不完全一致,交Dot/Codex判断。透明PNG 2048x1152抠品红,旧batch14_feedback帧768x1024,尺寸口径不同须归一。",
+ "files": [
+  {
+   "name": "batch14fb_deepseek_land_flat_v2",
+   "size": [
+    2048,
+    1152
+   ],
+   "bg_median": [
+    252,
+    0,
+    247
+   ],
+   "alpha_coverage_pct": 41.58,
+   "alpha_bbox": [
+    60,
+    53,
+    1994,
+    1122
+   ],
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "raw_sha256": "358e1e8080e27dc8fbf45e7e926b32c58d2312ec45643d35a1d3d3e0686c6cd8",
+   "transparent_sha256": "b8154ac6c05e95c6dfa7f27bf9283b9bcc331810884e516e59e835cb82862a85"
+  },
+  {
+   "name": "batch14fb_doubao_land_flat_v2",
+   "size": [
+    2048,
+    1152
+   ],
+   "bg_median": [
+    252,
+    0,
+    251
+   ],
+   "alpha_coverage_pct": 39.23,
+   "alpha_bbox": [
+    134,
+    7,
+    1849,
+    1144
+   ],
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "raw_sha256": "45a6f7e1d339774357085a12cf135a2ed15ff13099bcd7d797bc9733a9256dac",
+   "transparent_sha256": "eeba17d929477671e49d8e22d428c2b4572afcb318cddfc388c8c3ef82ea2520"
+  },
+  {
+   "name": "batch14fb_kimi_land_flat_v2",
+   "size": [
+    2048,
+    1152
+   ],
+   "bg_median": [
+    252,
+    0,
+    249
+   ],
+   "alpha_coverage_pct": 38.0,
+   "alpha_bbox": [
+    30,
+    70,
+    1932,
+    1085
+   ],
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "raw_sha256": "5353326035775fc5038ce6316939249c23468d6745be60f03e501e6bce59f5d2",
+   "transparent_sha256": "5eeda33148969f828270d83178170d46e3c3720a4eff49bf0be4559fc0ff1d76"
+  },
+  {
+   "name": "batch14fb_qianwen_land_flat_v2",
+   "size": [
+    2048,
+    1152
+   ],
+   "bg_median": [
+    252,
+    0,
+    248
+   ],
+   "alpha_coverage_pct": 39.25,
+   "alpha_bbox": [
+    175,
+    29,
+    1875,
+    1121
+   ],
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "raw_sha256": "4dce4a801fb32ae3da83394023677597b3385bac1a7a9a5348ce2f3478cbc984",
+   "transparent_sha256": "0772acb9238698611c2bcdcabf980c59b4e30054aa21612aca777d0f52fb2a53"
+  }
+ ]
+}
