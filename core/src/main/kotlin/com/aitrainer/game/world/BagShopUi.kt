@@ -50,6 +50,8 @@ data class TicketPreviewData(
 )
 
 data class GuildPreviewData(
+    val totalNano: Long,
+    val totalText: String,
     val balanceNano: Long,
     val balanceText: String,
     val gold: Long,
@@ -95,6 +97,8 @@ object BagShopLogic {
         val afterGold = if (canEx) world.gold + qty else world.gold
         val remNano = bal % Economy.NANO_PER_GOLD
         return GuildPreviewData(
+            totalNano = totalNano,
+            totalText = formatMoney(totalNano, lang),
             balanceNano = bal,
             balanceText = formatMoney(bal, lang),
             gold = world.gold,
@@ -321,14 +325,19 @@ object BagShopOverlay {
         preview: GuildPreviewData,
         onSelectQty: (Long) -> Unit,
         onConfirm: () -> Unit,
-        onConfirmAll: () -> Unit,
         onCancel: () -> Unit,
         t: (String, Array<out Any>) -> String
     ): List<Action> = listOf(
         Action(Rectangle(20f, 162f, 54f, 28f), "+1", if (preview.selectedGold == 1L) 2 else 1) { onSelectQty(1L) },
         Action(Rectangle(79f, 162f, 54f, 28f), "+10", if (preview.selectedGold == 10L) 2 else 1) { onSelectQty(10L) },
         Action(Rectangle(138f, 162f, 54f, 28f), "+100", if (preview.selectedGold == 100L) 2 else 1) { onSelectQty(100L) },
-        Action(Rectangle(197f, 162f, 53f, 28f), t("guild.all", emptyArray()), if (preview.maxGold > 0L) 1 else 0, onConfirmAll),
+        Action(
+            Rectangle(197f, 162f, 53f, 28f),
+            t("guild.all", emptyArray()),
+            if (preview.maxGold <= 0L) 0 else if (preview.selectedGold == preview.maxGold) 2 else 1
+        ) {
+            if (preview.maxGold > 0L) onSelectQty(preview.maxGold)
+        },
         Action(
             Rectangle(20f, 118f, 230f, 34f),
             if (preview.canExchange) t("guild.confirm", arrayOf(preview.selectedGoldText)) else t("guild.noMoney", emptyArray()),
@@ -364,13 +373,14 @@ object BagShopOverlay {
         hud.label(t("guild.title", emptyArray()), 24f, 450f, 196f, hud.amber, 14f, Align.left)
         hud.label(t("guild.rate", emptyArray()), 24f, 422f, 196f, hud.mint, 10f, Align.left)
 
-        hud.label(t("guild.availUsd", arrayOf(preview.balanceText)), 24f, 378f, 222f, Color.WHITE, 11f, Align.left)
-        hud.label(t("guild.goldWallet", arrayOf(preview.goldText)), 24f, 354f, 222f, hud.amber, 11.5f, Align.left)
-        hud.label(t("guild.maxCan", arrayOf(preview.maxGoldText)), 24f, 330f, 222f, hud.mint, 10f, Align.left)
-        hud.label(t("guild.previewCost", arrayOf(preview.costText, preview.selectedGoldText)), 24f, 304f, 222f, hud.amber, 10.5f, Align.left)
-        hud.label(t("guild.afterUsd", arrayOf(preview.afterBalanceText)), 24f, 280f, 222f, Color.WHITE, 10f, Align.left)
-        hud.label(t("guild.afterGold", arrayOf(preview.afterGoldText)), 24f, 258f, 222f, hud.mint, 10f, Align.left)
-        hud.paragraph(t("guild.ticketWarn", arrayOf(preview.remainderText)), 24f, 236f, 222f, 36f, 9.2f)
+        hud.label(t("guild.totalUsd", arrayOf(preview.totalText)), 24f, 382f, 222f, hud.muted, 10f, Align.left)
+        hud.label(t("guild.availUsd", arrayOf(preview.balanceText)), 24f, 362f, 222f, Color.WHITE, 10.8f, Align.left)
+        hud.label(t("guild.goldWallet", arrayOf(preview.goldText)), 24f, 342f, 222f, hud.amber, 11f, Align.left)
+        hud.label(t("guild.maxCan", arrayOf(preview.maxGoldText)), 24f, 322f, 222f, hud.mint, 10f, Align.left)
+        hud.label(t("guild.previewCost", arrayOf(preview.costText, preview.selectedGoldText)), 24f, 298f, 222f, hud.amber, 10.2f, Align.left)
+        hud.label(t("guild.afterUsd", arrayOf(preview.afterBalanceText)), 24f, 278f, 222f, Color.WHITE, 9.8f, Align.left)
+        hud.label(t("guild.afterGold", arrayOf(preview.afterGoldText)), 24f, 258f, 222f, hud.mint, 9.8f, Align.left)
+        hud.paragraph(t("guild.ticketWarn", arrayOf(preview.remainderText)), 24f, 236f, 222f, 32f, 9f)
 
         hud.paragraph(statusMsg.ifBlank { t("guild.hint", emptyArray()) }, 24f, 104f, 222f, 38f, 9.8f)
         batch.end()
