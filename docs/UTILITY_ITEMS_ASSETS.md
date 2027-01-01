@@ -1,6 +1,6 @@
 # 功能道具、金币商城与传送台美术资产清单（卡 3）
 
-当前状态：生图服务配额耗尽（`PIVOT_REASON_AUREUS_IMAGE_GENERATION_OUT_OF_QUOTA`），未生成新位图；客户端当前复用现有 UI 色块/图标与预留传送台矢量标记，待配额恢复或美术补齐后可按以下规格替换。
+当前状态：20 张透明底 RGBA PNG 道具图标已全部补齐并提交至 `art/world/ui/items/<id>.png`（统一 `128×128` 画布、居中缩放至 `116×116` 内并保留 6px 边距、256 色全 Alpha 量化总大小 115.7 KB；由 `android/build.gradle` `syncGameAssets` 随 `art/world/**` 自动打包）。
 
 | 编号 | 道具 ID | 中文名 | 金币价格 | 类型 |
 |---|---|---|---|---|
