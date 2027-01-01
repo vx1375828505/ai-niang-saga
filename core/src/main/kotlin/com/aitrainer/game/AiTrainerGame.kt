@@ -2488,7 +2488,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         statusTipMech = null
         statusTipT = 0f
         bossEnrageFlashed = false
-        battleBuffs = BattleBuffs()
         battleBagPage = 0
         party.forEach { it.atk = it.atk0 }
         sideFight = false
