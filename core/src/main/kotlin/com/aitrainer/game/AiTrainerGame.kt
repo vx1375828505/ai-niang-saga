@@ -5394,12 +5394,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         batch.begin()
         val sample = if (artId == "kimi" && attack) book.kimiTransition(frame) else null
-        val r = sample ?: book.action(artId,pose)
-        val flip=if(bossForm) false else if(pose==0) artId=="kimi" && !enemy else enemy
+        val down = !preview && (if (enemy) foe?.hp else party.getOrNull(activeIdx)?.hp) == 0
+        val reaction = if (!preview && !bossForm) book.reaction(artId, down, hurt) else null
+        val r = reaction ?: sample ?: book.action(artId,pose)
+        val flip=if(reaction != null) enemy else if(bossForm) false else if(pose==0) artId=="kimi" && !enemy else enemy
         val flash = ((if (enemy) foeFlashT else allyFlashT) / 0.14f).coerceIn(0f, 1f)
         book.paint(r,x,y,h,if(enemy)122f else 137f,flip,
             level,tone,phase,(if(soft).8f else 1f)*(1f+.18f*power),
-            if (sample != null || hurt) CastPose.READY else frame, flash = flash)
+            if (reaction != null || sample != null || hurt) CastPose.READY else frame, flash = flash)
         batch.end()
     }
 

@@ -66,6 +66,30 @@ internal object Art02Smoke {
     }
 
     // Review through the real renderer, without registering candidate art in shipping assets.
+    fun reviewReactions(sprites: com.badlogic.gdx.graphics.g2d.SpriteBatch, capture: (String) -> Unit) {
+        val art = ArtBook(sprites)
+        try {
+            check(art.reaction("claude", true, true) == null)
+            check(art.reaction("deepseek", false, false) == null)
+            Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+            val actors = listOf("deepseek","doubao","kimi","qianwen","gpt","deepseek")
+            actors.forEachIndexed { i, id ->
+                val down = i < 4
+                val region = checkNotNull(art.reaction(id, down, true))
+                check((region.regionWidth > region.regionHeight) == down)
+                check(region.regionX + region.regionWidth <= region.texture.width)
+                check(region.regionY + region.regionHeight <= region.texture.height)
+                sprites.begin()
+                art.paint(region, 135f + 270f*(i%2), 50f + 300f*(i/2), 220f, 232f)
+                sprites.end()
+            }
+            capture("art02-reactions")
+            println("ART-02 rendered 4 revised down frames and 2 impact poses")
+        } finally {
+            art.dispose()
+        }
+    }
+
     fun previewBatch8(sprites: com.badlogic.gdx.graphics.g2d.SpriteBatch, capture: (String) -> Unit) {
         val paths = File("docs/ART02_BATCH8_REVIEW.md").readLines()
             .filter { it.startsWith("| art/") }.associate {

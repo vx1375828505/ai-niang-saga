@@ -75,6 +75,27 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
         return cell(data.getString("file"),data.getInt("row")*3+pose-1)
     }
 
+    // Muse batch13/14. Crop transparent margins only. The revised fall frames
+    // are landscape, so paint() constrains width and keeps the ground line.
+    private val reactionBounds = mapOf(
+        "gpt_hurt" to intArrayOf(248,79,272,690),
+        "deepseek_hurt" to intArrayOf(116,31,536,962),
+        "deepseek_down" to intArrayOf(55,48,1945,1080),
+        "doubao_down" to intArrayOf(129,2,1726,1148),
+        "kimi_down" to intArrayOf(25,65,1913,1026),
+        "qianwen_down" to intArrayOf(170,24,1711,1103)
+    )
+
+    fun reaction(id:String, down:Boolean, hurt:Boolean):TextureRegion? {
+        if (!down && !hurt) return null
+        val key = id + if (down) "_down" else "_hurt"
+        val rect = reactionBounds[key] ?: return null
+        val path = base + key + ".png"
+        return regions.getOrPut(path) {
+            TextureRegion(page(path), rect[0], rect[1], rect[2], rect[3])
+        }
+    }
+
     private val kimiCast by lazy { JsonReader().parse(Gdx.files.internal(base+"kimi-cast.json")) }
 
     fun kimiTransition(pose: CastPose): TextureRegion? {
