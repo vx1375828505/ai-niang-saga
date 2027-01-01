@@ -74,6 +74,23 @@ class GoldEconomyTest {
         assertEquals(Economy.ExchangeFail.OVERFLOW, Economy.exchangeGold(Economy.toNano(100L), nearFullGold, 1L).fail)
     }
 
+    @Test fun balanceUsesSequentialSafeSubtractionOnExtremeLedgers() {
+        val m = Economy.MAX_SAFE_AMOUNT
+        val repro = WorldState(paidNano = m - 1L, convertedNano = 100_000L)
+        val totalRepro = m + 100_000L
+        assertEquals(1L, Economy.balance(totalRepro, repro))
+        assertEquals(0L, Economy.exchangeableGold(totalRepro, repro))
+        assertEquals(Economy.ExchangeFail.NO_MONEY, Economy.exchangeGold(totalRepro, repro, 1L).fail)
+
+        val bothHalf = WorldState(paidNano = m, convertedNano = m)
+        assertEquals(1L, Economy.balance(Long.MAX_VALUE, bothHalf))
+        val maxed = WorldState(paidNano = Long.MAX_VALUE, convertedNano = Long.MAX_VALUE)
+        assertEquals(0L, Economy.balance(Long.MAX_VALUE, maxed))
+        assertEquals(0L, Economy.balance(100L, maxed))
+        assertEquals(0L, Economy.balance(-100L, WorldState()))
+        assertEquals(1_000L, Economy.balance(1_000L, WorldState(paidNano = -500L, convertedNano = -200L)))
+    }
+
     @Test fun personalAiGrowthNeverRollsBackAndBossTicketsShareBalance() {
         val market = loadMarket()
         val id = "kimi"

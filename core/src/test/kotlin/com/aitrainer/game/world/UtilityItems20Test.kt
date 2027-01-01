@@ -155,4 +155,81 @@ class UtilityItems20Test {
         assertEquals("google", sim.sandboxFoeId)
         assertEquals(w.gold, sim.world.gold)
     }
+
+    @Test
+    fun expandedBagStackPreservedAcrossWorldStateSaveAndLoad() {
+        var w = wealthy
+        // 扩展 guild_return 两次 -> 有效堆叠上限 20 + 20 = 40
+        w = Economy.buyWithGold(Items.WAREHOUSE_EXT, 2, w).world
+        w = UtilityItems.use(Items.WAREHOUSE_EXT, w, UtilityItems.Context(targetId = Items.GUILD_RETURN)).world
+        w = UtilityItems.use(Items.WAREHOUSE_EXT, w, UtilityItems.Context(targetId = Items.GUILD_RETURN)).world
+        assertEquals(40, w.effectiveStackCap(Items.GUILD_RETURN))
+
+        // 买入 35 个（超过基础上限 20）
+        val buy35 = Economy.buyWithGold(Items.GUILD_RETURN, 35, w)
+        assertNull(buy35.fail)
+        assertEquals(35, buy35.world.bag.count(Items.GUILD_RETURN))
+
+        // 序列化并读回：不能被基础 stackCap=20 截断丢库存
+        val encoded = buy35.world.encode()
+        val decoded = WorldState.decode(encoded, questIdx = 0)
+        assertEquals(40, decoded.effectiveStackCap(Items.GUILD_RETURN))
+        assertEquals(35, decoded.bag.count(Items.GUILD_RETURN))
+    }
+
+    @Test
+    fun productionGoldShopAndBagOverlayButtonsBuyAndUseItems() {
+        val market = com.aitrainer.game.Market(
+            listOf(java.io.File("../content/market.json"), java.io.File("content/market.json"))
+                .first { it.isFile }.readText()
+        )
+        var w = wealthy
+        val rows = BagShopLogic.goldShopRows(w, "zh-Hans")
+        assertEquals(20, rows.size)
+        assertTrue(rows.all { it.canBuyOne })
+
+        val tr: (String, Array<out Any>) -> String = { k, _ -> k }
+        var usedItemId: String? = null
+        val shopActs = BagShopOverlay.shopButtons(
+            market = market,
+            world = w,
+            lang = "zh-Hans",
+            onBuy = { _, _ -> fail("should call onBuyGold") },
+            onOpenBag = {},
+            onOpenGuild = {},
+            onClose = {},
+            t = tr,
+            page = 0,
+            onBuyGold = { id, count ->
+                val res = Economy.buyWithGold(id, count, w)
+                assertNull(res.fail)
+                w = res.world
+            }
+        )
+        // 第 0 页第一项买 1 个 guild_return
+        shopActs[0].onClick()
+        assertEquals(1, w.bag.count(Items.GUILD_RETURN))
+        assertTrue(w.gold < wealthy.gold)
+
+        val utilityPage = Items.DEFS.indexOfFirst { it.id == Items.GUILD_RETURN } / BagShopOverlay.PAGE_SIZE
+        val bagActs = BagShopOverlay.bagButtons(
+            onOpenShop = {},
+            onClose = {},
+            t = tr,
+            world = w,
+            page = utilityPage,
+            onUseItem = { id ->
+                usedItemId = id
+                val res = UtilityItems.use(id, w, UtilityItems.Context(mapId = "google"))
+                assertNull(res.fail)
+                w = res.world
+            }
+        )
+        val useBtn = bagActs.firstOrNull { it.label == "使用" && it.style == 2 }
+        assertNotNull(useBtn)
+        useBtn!!.onClick()
+        assertEquals(Items.GUILD_RETURN, usedItemId)
+        assertEquals(0, w.bag.count(Items.GUILD_RETURN))
+        assertEquals(WorldTree.PLAZA, w.currentMapId)
+    }
 }

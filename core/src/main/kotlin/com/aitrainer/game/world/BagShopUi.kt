@@ -38,6 +38,15 @@ data class ShopRowData(
     val canBuyFive: Boolean
 )
 
+data class GoldShopRowData(
+    val ware: Economy.GoldWare,
+    val owned: Int,
+    val stackCap: Int,
+    val priceText: String,
+    val canBuyOne: Boolean,
+    val canBuyFive: Boolean
+)
+
 data class TicketPreviewData(
     val nodeId: String,
     val boss: AiBosses.AiBoss,
@@ -156,6 +165,26 @@ object BagShopLogic {
         }
     }
 
+    fun goldShopRows(world: WorldState, lang: String): List<GoldShopRowData> =
+        Economy.GOLD_SHOP.map { ware ->
+            val cap = world.effectiveStackCap(ware.itemId)
+            val owned = world.bag.count(ware.itemId)
+            val room = (cap - owned).coerceAtLeast(0)
+            val buyFiveQty = minOf(5, room, ware.perPurchaseCap)
+            val canOne = room >= 1 && ware.perPurchaseCap >= 1 && world.gold >= ware.priceGold
+            val canFive = buyFiveQty >= 1 &&
+                ware.priceGold <= Economy.MAX_SAFE_AMOUNT / buyFiveQty &&
+                world.gold >= ware.priceGold * buyFiveQty
+            GoldShopRowData(
+                ware = ware,
+                owned = owned,
+                stackCap = cap,
+                priceText = formatGold(ware.priceGold, lang),
+                canBuyOne = canOne,
+                canBuyFive = canFive
+            )
+        }
+
     fun ticketPreview(
         nodeId: String,
         questIdx: Int,
@@ -186,16 +215,46 @@ object BagShopLogic {
 object BagShopOverlay {
     data class Action(val rect: Rectangle, val label: String, val style: Int = 1, val onClick: () -> Unit)
 
-    // ==================== T35 背包界面 ====================
+    // ==================== T35 / 卡 3 分页背包界面（支持战斗外使用 20 种功能道具） ====================
+
+    const val PAGE_SIZE = 3
 
     fun bagButtons(
         onOpenShop: () -> Unit,
         onClose: () -> Unit,
-        t: (String, Array<out Any>) -> String
-    ): List<Action> = listOf(
-        Action(Rectangle(16f, 22f, 114f, 34f), t("shop.title", emptyArray()), 2, onOpenShop),
-        Action(Rectangle(140f, 22f, 114f, 34f), t("btn.back", emptyArray()), 0, onClose)
-    )
+        t: (String, Array<out Any>) -> String,
+        world: WorldState = WorldState(),
+        page: Int = 0,
+        onPage: (Int) -> Unit = {},
+        onUseItem: (String) -> Unit = {}
+    ): List<Action> {
+        val out = mutableListOf<Action>()
+        val pages = maxOf(1, (Items.DEFS.size + PAGE_SIZE - 1) / PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        val slice = Items.DEFS.drop(safePage * PAGE_SIZE).take(PAGE_SIZE)
+        slice.forEachIndexed { i, def ->
+            val y = 316f - i * 86f
+            if (def.kind != Items.Kind.BATTLE) {
+                val owned = world.bag.count(def.id)
+                out += Action(
+                    Rectangle(184f, y + 8f, 62f, 24f),
+                    "使用",
+                    if (owned > 0) 2 else 0
+                ) { onUseItem(def.id) }
+            }
+        }
+        if (pages > 1) {
+            out += Action(Rectangle(16f, 62f, 74f, 24f), "◀", if (safePage > 0) 1 else 0) {
+                onPage((safePage - 1).coerceAtLeast(0))
+            }
+            out += Action(Rectangle(180f, 62f, 74f, 24f), "▶", if (safePage < pages - 1) 1 else 0) {
+                onPage((safePage + 1).coerceAtMost(pages - 1))
+            }
+        }
+        out += Action(Rectangle(16f, 22f, 114f, 34f), t("shop.title", emptyArray()), 2, onOpenShop)
+        out += Action(Rectangle(140f, 22f, 114f, 34f), t("btn.back", emptyArray()), 0, onClose)
+        return out
+    }
 
     fun drawBag(
         shapes: ShapeRenderer,
@@ -205,37 +264,40 @@ object BagShopOverlay {
         world: WorldState,
         lang: String,
         statusMsg: String,
-        t: (String, Array<out Any>) -> String
+        t: (String, Array<out Any>) -> String,
+        page: Int = 0
     ) {
         val balText = BagShopLogic.balanceText(market, world, lang)
         val goldText = BagShopLogic.goldText(world, lang)
+        val pages = maxOf(1, (Items.DEFS.size + PAGE_SIZE - 1) / PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        val slice = Items.DEFS.drop(safePage * PAGE_SIZE).take(PAGE_SIZE)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.pill(10f, 12f, 250f, 456f, hud.deep, 12f)
         hud.pill(16f, 404f, 238f, 56f, hud.panel, 8f)
-        Items.DEFS.forEachIndexed { i, _ ->
+        slice.forEachIndexed { i, _ ->
             val y = 316f - i * 86f
-            if (y >= 110f) hud.pill(16f, y, 238f, 78f, hud.raised, 8f)
+            hud.pill(16f, y, 238f, 78f, hud.raised, 8f)
         }
-        hud.pill(16f, 64f, 238f, 42f, hud.panel, 6f)
+        hud.pill(16f, 92f, 238f, 42f, hud.panel, 6f)
         shapes.end()
 
         batch.begin()
-        hud.label(t("bag.title", emptyArray()), 24f, 450f, 222f, hud.mint, 14f, Align.left)
+        hud.label("${t("bag.title", emptyArray())} (${safePage + 1}/$pages)", 24f, 450f, 222f, hud.mint, 14f, Align.left)
         hud.label("${t("aiboss.balance", emptyArray())}：$balText · ${t("gold.balance", arrayOf(goldText))}", 24f, 422f, 222f, hud.amber, 10f, Align.left)
-        Items.DEFS.forEachIndexed { i, def ->
+        slice.forEachIndexed { i, def ->
             val y = 316f - i * 86f
-            if (y >= 110f) {
-                val cnt = world.bag.count(def.id)
-                hud.label(t(def.nameKey, emptyArray()), 24f, y + 66f, 150f, Color.WHITE, 12f, Align.left)
-                hud.label("×$cnt / ${def.stackCap}", 176f, y + 66f, 70f, if (cnt > 0) hud.mint else hud.muted, 12f, Align.right)
-                hud.paragraph(t(def.descKey, emptyArray()), 24f, y + 48f, 222f, 38f, 10f)
-            }
+            val cnt = world.bag.count(def.id)
+            val cap = world.effectiveStackCap(def.id)
+            hud.label(t(def.nameKey, emptyArray()), 24f, y + 66f, 150f, Color.WHITE, 12f, Align.left)
+            hud.label("×$cnt / $cap", 176f, y + 66f, 70f, if (cnt > 0) hud.mint else hud.muted, 12f, Align.right)
+            hud.paragraph(t(def.descKey, emptyArray()), 24f, y + 48f, if (def.kind != Items.Kind.BATTLE) 152f else 222f, 38f, 9.5f)
         }
-        hud.paragraph(statusMsg.ifBlank { t("bag.hint", emptyArray()) }, 24f, 100f, 222f, 34f, 10f)
+        hud.paragraph(statusMsg.ifBlank { t("bag.hint", emptyArray()) }, 24f, 128f, 222f, 34f, 9.5f)
         batch.end()
     }
 
-    // ==================== T37 商店界面（旧美元商店已下架战斗道具，引导至公会兑换） ====================
+    // ==================== 金币商城界面（20 种功能道具，独立金币结算） ====================
 
     fun shopButtons(
         market: Market,
@@ -245,24 +307,39 @@ object BagShopOverlay {
         onOpenBag: () -> Unit,
         onOpenGuild: () -> Unit,
         onClose: () -> Unit,
-        t: (String, Array<out Any>) -> String
+        t: (String, Array<out Any>) -> String,
+        page: Int = 0,
+        onPage: (Int) -> Unit = {},
+        onBuyGold: (itemId: String, count: Int) -> Unit = onBuy
     ): List<Action> {
         val out = mutableListOf<Action>()
-        val rows = BagShopLogic.shopRows(market, world, lang)
-        if (rows.isEmpty()) {
+        val rows = BagShopLogic.goldShopRows(world, lang)
+        val pages = maxOf(1, (rows.size + PAGE_SIZE - 1) / PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        val slice = rows.drop(safePage * PAGE_SIZE).take(PAGE_SIZE)
+        if (slice.isEmpty()) {
             out += Action(Rectangle(24f, 168f, 222f, 36f), t("shop.toGuild", emptyArray()), 2, onOpenGuild)
         } else {
-            rows.forEachIndexed { i, row ->
-                val y = 296f - i * 94f
-                if (y >= 110f) {
-                    out += Action(Rectangle(24f, y + 8f, 104f, 26f), t("shop.buy1", emptyArray()), if (row.canBuyOne) 2 else 0) {
-                        onBuy(row.ware.itemId, 1)
-                    }
-                    out += Action(Rectangle(142f, y + 8f, 104f, 26f), t("shop.buy5", emptyArray()), if (row.canBuyFive) 1 else 0) {
-                        onBuy(row.ware.itemId, 5)
-                    }
+            slice.forEachIndexed { i, row ->
+                val y = 304f - i * 88f
+                out += Action(Rectangle(24f, y + 8f, 104f, 24f), t("shop.buy1", emptyArray()), if (row.canBuyOne) 2 else 0) {
+                    onBuyGold(row.ware.itemId, 1)
+                }
+                out += Action(Rectangle(142f, y + 8f, 104f, 24f), t("shop.buy5", emptyArray()), if (row.canBuyFive) 1 else 0) {
+                    onBuyGold(row.ware.itemId, 5)
                 }
             }
+        }
+        if (pages > 1) {
+            out += Action(Rectangle(16f, 62f, 64f, 24f), "◀", if (safePage > 0) 1 else 0) {
+                onPage((safePage - 1).coerceAtLeast(0))
+            }
+            out += Action(Rectangle(86f, 62f, 98f, 24f), t("shop.toGuild", emptyArray()), 2, onOpenGuild)
+            out += Action(Rectangle(190f, 62f, 64f, 24f), "▶", if (safePage < pages - 1) 1 else 0) {
+                onPage((safePage + 1).coerceAtMost(pages - 1))
+            }
+        } else {
+            out += Action(Rectangle(86f, 62f, 98f, 24f), t("shop.toGuild", emptyArray()), 2, onOpenGuild)
         }
         out += Action(Rectangle(16f, 22f, 114f, 34f), t("bag.title", emptyArray()), 1, onOpenBag)
         out += Action(Rectangle(140f, 22f, 114f, 34f), t("btn.back", emptyArray()), 0, onClose)
@@ -277,45 +354,47 @@ object BagShopOverlay {
         world: WorldState,
         lang: String,
         statusMsg: String,
-        t: (String, Array<out Any>) -> String
+        t: (String, Array<out Any>) -> String,
+        page: Int = 0
     ) {
         val balText = BagShopLogic.balanceText(market, world, lang)
         val goldText = BagShopLogic.goldText(world, lang)
-        val rows = BagShopLogic.shopRows(market, world, lang)
+        val rows = BagShopLogic.goldShopRows(world, lang)
+        val pages = maxOf(1, (rows.size + PAGE_SIZE - 1) / PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        val slice = rows.drop(safePage * PAGE_SIZE).take(PAGE_SIZE)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.pill(10f, 12f, 250f, 456f, hud.deep, 12f)
         hud.pill(16f, 398f, 238f, 62f, hud.panel, 8f)
-        if (rows.isEmpty()) {
+        if (slice.isEmpty()) {
             hud.pill(16f, 214f, 238f, 174f, hud.raised, 8f)
         } else {
-            rows.forEachIndexed { i, _ ->
-                val y = 296f - i * 94f
-                if (y >= 110f) hud.pill(16f, y, 238f, 88f, hud.raised, 8f)
+            slice.forEachIndexed { i, _ ->
+                val y = 304f - i * 88f
+                hud.pill(16f, y, 238f, 82f, hud.raised, 8f)
             }
         }
-        hud.pill(16f, 64f, 238f, 42f, hud.panel, 6f)
+        hud.pill(16f, 92f, 238f, 34f, hud.panel, 6f)
         shapes.end()
 
         batch.begin()
-        hud.label(t("shop.title", emptyArray()), 24f, 452f, 222f, hud.amber, 14f, Align.left)
-        hud.label("${t("aiboss.balance", emptyArray())}：$balText · ${t("gold.balance", arrayOf(goldText))}", 24f, 430f, 222f, hud.mint, 10f, Align.left)
-        hud.label(t("shop.rule", emptyArray()), 24f, 410f, 222f, hud.muted, 9.5f, Align.left)
-        if (rows.isEmpty()) {
+        hud.label("${t("shop.title", emptyArray())} (${safePage + 1}/$pages)", 24f, 452f, 222f, hud.amber, 14f, Align.left)
+        hud.label("${t("gold.balance", arrayOf(goldText))} · ${t("aiboss.balance", emptyArray())}：$balText", 24f, 430f, 222f, hud.mint, 9.5f, Align.left)
+        hud.label(t("shop.rule", emptyArray()), 24f, 410f, 222f, hud.muted, 9.2f, Align.left)
+        if (slice.isEmpty()) {
             hud.paragraph(t("shop.legacyEmpty", emptyArray()), 26f, 370f, 218f, 140f, 10.5f)
         } else {
-            rows.forEachIndexed { i, row ->
-                val y = 296f - i * 94f
-                if (y >= 110f) {
-                    val def = Items.def(row.ware.itemId)
-                    val title = def?.let { t(it.nameKey, emptyArray()) } ?: row.ware.itemId
-                    val desc = def?.let { t(it.descKey, emptyArray()) } ?: ""
-                    hud.label(title, 24f, y + 76f, 126f, Color.WHITE, 12f, Align.left)
-                    hud.label("${row.priceText} · ${row.owned}/${row.stackCap}", 148f, y + 76f, 98f, hud.amber, 10.5f, Align.right)
-                    hud.paragraph(desc, 24f, y + 60f, 222f, 24f, 9.5f)
-                }
+            slice.forEachIndexed { i, row ->
+                val y = 304f - i * 88f
+                val def = Items.def(row.ware.itemId)
+                val title = def?.let { t(it.nameKey, emptyArray()) } ?: row.ware.itemId
+                val desc = def?.let { t(it.descKey, emptyArray()) } ?: ""
+                hud.label(title, 24f, y + 72f, 126f, Color.WHITE, 11.5f, Align.left)
+                hud.label("${row.priceText} · ${row.owned}/${row.stackCap}", 148f, y + 72f, 98f, hud.amber, 9.8f, Align.right)
+                hud.paragraph(desc, 24f, y + 56f, 222f, 22f, 9.0f)
             }
         }
-        hud.paragraph(statusMsg.ifBlank { t("shop.hint", emptyArray()) }, 24f, 100f, 222f, 34f, 10f)
+        hud.paragraph(statusMsg.ifBlank { t("shop.hint", emptyArray()) }, 24f, 122f, 222f, 28f, 9.2f)
         batch.end()
     }
 

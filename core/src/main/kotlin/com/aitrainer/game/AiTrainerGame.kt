@@ -211,6 +211,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var weakWarnNodeId: String? = null
     private var bagShopMode: BagShopMode? = null
     private var bagShopMsg: String = ""
+    private var bagPage: Int = 0
+    private var shopPage: Int = 0
     private var guildQty: Long = 1L
     private var panelAiId: String? = null
     private var ticketConfirm: TicketConfirmSpec? = null
@@ -360,7 +362,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var battleRegion = "plaza"
     private val bgs = mutableMapOf<String, Texture>()
     private var activeSpawnZoneId: String? = null
-    private var battleBuffs = BattleBuffs()
+    private var battleUnitBuffs: MutableMap<String, BattleBuffs> = mutableMapOf()
     private var battleBagPage = 0
     private var battleTargetItemId = Items.REVIVE
     private var foeElite = false
@@ -1802,7 +1804,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         battleRegion = venueQuest?.let { questLocation(it).first } ?: activeBossNodeId ?: world.currentMapId
         activeIdx = PartyRoster.firstAliveIndex(party, activeIdx)
         battleItemsUsed.clear()
-        battleBuffs = BattleBuffs()
+        battleUnitBuffs.clear()
         battleBagPage = 0
         battleFielded.clear()
         party.getOrNull(activeIdx)?.let { battleFielded += it.def.id }
@@ -1971,7 +1973,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
         lastMove, parry, capital = activeBossCapital, capitalUsed = activeCapitalUsed,
         bossHit = activeBossHit, bossAtk0 = activeBossAtk0,
-        weather = weatherState, indoor = isBattleSheltered(), buffs = battleBuffs)
+        weather = weatherState, indoor = isBattleSheltered(),
+        buffs = party.getOrNull(activeIdx)?.let { battleUnitBuffs[it.def.id] } ?: BattleBuffs(),
+        unitBuffs = battleUnitBuffs.toMap())
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
@@ -1988,7 +1992,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shield = s.shield
         recovery = s.recovery
         lastMove = s.lastMove
-        battleBuffs = s.buffs
+        battleUnitBuffs.clear()
+        battleUnitBuffs.putAll(s.unitBuffs)
     }
 
     private fun triggerHitFeedback(foeHit: Boolean, effort: Int, isUlt: Boolean) {
@@ -2256,6 +2261,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         val me = down ?: return
         if (me.hp <= 0) {
+            battleUnitBuffs.remove(me.def.id)
             val nextAlive = party.indexOfFirst { it.hp > 0 }
             if (nextAlive >= 0) {
                 activeIdx = nextAlive
@@ -2273,7 +2279,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun useBattleItem(itemId: String, targetIdx: Int) {
         val def = Items.def(itemId) ?: return
         val targetMon = party.getOrNull(targetIdx) ?: return
-        val res = BattleItems.useWithBuffs(itemId, party.map(::fighter), activeIdx, targetIdx, world.bag, battleItemsUsed, battleBuffs)
+        val activeUnitId = party.getOrNull(activeIdx)?.def?.id ?: return
+        val curUnitBuffs = battleUnitBuffs[activeUnitId] ?: BattleBuffs()
+        val res = BattleItems.useWithBuffs(itemId, party.map(::fighter), activeIdx, targetIdx, world.bag, battleItemsUsed, curUnitBuffs)
         if (res.fail != null) {
             message = when (res.fail) {
                 BattleItems.Fail.NONE_LEFT -> t("bag.out", t(def.nameKey))
@@ -2292,7 +2300,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 m.statusTurn = f.statusTurn
             }
         }
-        battleBuffs = res.buffs
+        if (res.buffs.isEmpty()) battleUnitBuffs.remove(activeUnitId) else battleUnitBuffs[activeUnitId] = res.buffs
         world = world.withBag(res.bag)
         drinks = world.bag.count(Items.DRINK)
         battleItemsUsed.clear()
@@ -2460,6 +2468,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun leaveBattle(deferDirectorNodes: Boolean = false) {
         moment = null
         scene = "MAP"
+        battleUnitBuffs.clear()
         directorBattleSeq++
         activeDirectorParams = EnemyDirectorParams()
         activeDirectorEnemyId = ""
@@ -3857,33 +3866,24 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             BagShopMode.BAG -> BagShopOverlay.bagButtons(
                 onOpenShop = { openBagShop(BagShopMode.SHOP) },
                 onClose = { closeBagShop() },
-                t = tr
+                t = tr,
+                world = world,
+                page = bagPage,
+                onPage = { p -> bagPage = p; rebuildButtons() },
+                onUseItem = { itemId -> useUtilityItem(itemId) }
             )
             BagShopMode.SHOP -> BagShopOverlay.shopButtons(
                 market = market,
                 world = world,
                 lang = lang,
-                onBuy = { itemId, count ->
-                    val res = Economy.buy(itemId, count, market.total(), world)
-                    if (res.fail == null) {
-                        world = res.world
-                        drinks = world.bag.count(Items.DRINK)
-                        val itemName = Items.def(itemId)?.let { t(it.nameKey) } ?: itemId
-                        bagShopMsg = t("shop.buyOk", itemName, res.bought, BagShopLogic.formatMoney(res.costNano, lang))
-                        saveProgress()
-                    } else {
-                        bagShopMsg = when (res.fail) {
-                            Economy.BuyFail.NO_MONEY -> t("shop.noMoney")
-                            Economy.BuyFail.BAG_FULL -> t("shop.bagFull")
-                            else -> t("shop.noMoney")
-                        }
-                    }
-                    rebuildButtons()
-                },
+                onBuy = { itemId, count -> buyGoldItem(itemId, count, lang) },
                 onOpenBag = { openBagShop(BagShopMode.BAG) },
                 onOpenGuild = { openBagShop(BagShopMode.GUILD) },
                 onClose = { closeBagShop() },
-                t = tr
+                t = tr,
+                page = shopPage,
+                onPage = { p -> shopPage = p; rebuildButtons() },
+                onBuyGold = { itemId, count -> buyGoldItem(itemId, count, lang) }
             )
             BagShopMode.GUILD -> {
                 val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
@@ -3969,8 +3969,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
         when (mode) {
-            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
-            BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
+            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr, page = bagPage)
+            BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr, page = shopPage)
             BagShopMode.PANEL -> {
                 val id = panelAiId ?: party.firstOrNull()?.def?.id ?: return
                 BagShopOverlay.drawPanel(shapes, batch, hud, market, world, id, cardName(id), lang, tr)
@@ -4146,7 +4146,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             t("world.gateFoe", cardName(d.id), run.foeLv)
         }
         steps += Step.Do {
-            val firstClear = d.id !in world.dungeonWins
+            val firstClear = d.id !in world.dungeons && d.id !in ownedIds()
             val res = Dungeons.win(d, world, ownedIds(), drinks)
             world = res.state
             val drops = Loot.roll(if (firstClear) Loot.Source.DUNGEON_FIRST else Loot.Source.DUNGEON_REPLAY, battleRandom)
@@ -4230,6 +4230,104 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             return
         }
         openTicketConfirmForBoss(nodeId)
+    }
+
+    private fun buyGoldItem(itemId: String, count: Int, lang: String) {
+        val res = Economy.buyWithGold(itemId, count, world)
+        if (res.fail == null) {
+            world = res.world
+            val itemName = Items.def(itemId)?.let { t(it.nameKey) } ?: itemId
+            bagShopMsg = t("shop.buyOk", itemName, res.bought, BagShopLogic.formatGold(res.costGold, lang))
+            saveProgress()
+        } else {
+            bagShopMsg = when (res.fail) {
+                Economy.BuyFail.NO_MONEY -> t("shop.noMoney")
+                Economy.BuyFail.BAG_FULL -> t("shop.bagFull")
+                else -> t("shop.noMoney")
+            }
+        }
+        rebuildButtons()
+    }
+
+    private fun utilityTargetFor(itemId: String): String = when (itemId) {
+        Items.WARP_CHIP -> world.activatedPortals.firstOrNull { it != world.currentMapId } ?: WorldTree.PLAZA
+        Items.ROUTE_INDEX -> curQuest()?.let { questLocation(it).first } ?: WorldTree.PLAZA
+        Items.LURE_SIGNAL -> currentLayout().spawns.firstOrNull { it.id !in world.luredZones }?.id.orEmpty()
+        Items.MEMORY_CHIP -> ownedIds().firstOrNull { it !in world.memoryArchives }.orEmpty()
+        Items.COMPANY_PASS -> world.beaten.firstOrNull { it !in world.companyArchives }.orEmpty()
+        Items.KEYNOTE_TICKET -> Story.QUESTS.take(questIdx).map { it.id }.firstOrNull { it !in world.keynoteRecaps }.orEmpty()
+        Items.PORTAL_CORE -> world.currentMapId
+        Items.SIM_LICENSE -> (world.beaten + world.cleared + world.dungeons).firstOrNull().orEmpty()
+        Items.WAREHOUSE_EXT -> Items.UTILITY_IDS.firstOrNull { (world.stackExt[it] ?: 0) < 2 } ?: Items.GUILD_RETURN
+        else -> ""
+    }
+
+    private fun useUtilityItem(itemId: String) {
+        val def = Items.def(itemId) ?: return
+        val reached = world.unlocked + world.cleared + world.beaten + world.activatedPortals +
+            setOf(WorldTree.PLAZA, world.currentMapId)
+        val ctx = UtilityItems.Context(
+            inBattle = scene == "BATTLE",
+            mapId = world.currentMapId,
+            x = px,
+            y = py,
+            targetId = utilityTargetFor(itemId),
+            ownedIds = ownedIds(),
+            completedQuests = Story.QUESTS.take(questIdx).map { it.id }.toSet(),
+            openClues = listOfNotNull(curQuest()?.let { questTitle() }),
+            party = party.map(::fighter),
+            reachedNodes = reached
+        )
+        val res = UtilityItems.use(itemId, world, ctx)
+        if (res.fail != null) {
+            bagShopMsg = "${t(def.nameKey)}：无法使用（${res.fail.name}）"
+            rebuildButtons()
+            return
+        }
+        world = res.world
+        res.party.forEachIndexed { i, f -> party.getOrNull(i)?.let { m -> m.hp = f.hp } }
+        if (res.triggerCampHeal) {
+            party.forEach { it.hp = it.hpMax }
+        }
+        if (res.lureReduceSteps > 0) {
+            currentLayout().spawns.forEach { z ->
+                spawnCooldowns[z.id]?.let { cd ->
+                    spawnCooldowns[z.id] = (cd - res.lureReduceSteps).coerceAtLeast(0)
+                }
+            }
+        }
+        val dest = res.teleportTo
+        if (dest != null) {
+            val layout = Layouts.of(dest.first)
+            val targetPos = if (layout != null && dest.second >= 0 && dest.third >= 0 && layout.walkable(dest.second, dest.third)) {
+                dest.second to dest.third
+            } else {
+                nodeEntrance(dest.first)
+            }
+            px = targetPos.first
+            py = targetPos.second
+            fromX = px
+            fromY = py
+            lastRegion = dest.first
+            path.clear()
+            heldDir = null
+            world = world.enter(dest.first, px, py)
+            weatherState = weatherSys.onMapChange(weatherState, dest.first, weatherRandom)
+            saveProgress()
+            closeBagShop()
+            message = t("world.teleported", t("region.${dest.first}"))
+            return
+        }
+        val sandboxId = res.sandboxFoeId
+        if (sandboxId != null) {
+            saveProgress()
+            closeBagShop()
+            message = "${t(def.nameKey)}：已就绪（沙盒目标 ${cardName(sandboxId)}，零消费/零掉率/零战绩写入）"
+            return
+        }
+        saveProgress()
+        bagShopMsg = "${t(def.nameKey)}：已使用（${res.info}）"
+        rebuildButtons()
     }
 
     private fun openTicketConfirmForBoss(nodeId: String) {

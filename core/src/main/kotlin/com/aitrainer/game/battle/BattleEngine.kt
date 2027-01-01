@@ -153,7 +153,17 @@ class BattleEngine(
         var capitalUsed = start.capitalUsed
         val weather = start.weather
         val indoor = start.indoor
-        var buffs = start.buffs
+        val unitBuffs: MutableMap<String, BattleBuffs> = start.unitBuffs.toMutableMap().also { m ->
+            if (m.isEmpty() && !start.buffs.isEmpty()) {
+                start.party.getOrNull(start.active)?.id?.let { m[it] = start.buffs }
+            }
+        }
+        var buffs: BattleBuffs
+            get() = party.getOrNull(active)?.id?.let { unitBuffs[it] } ?: BattleBuffs()
+            set(value) {
+                val id = party.getOrNull(active)?.id ?: return
+                if (value.isEmpty()) unitBuffs.remove(id) else unitBuffs[id] = value
+            }
 
         /** 天气倍率（[WeatherBattle]）：按出手一方的属性算，不掷骰。没有天气、室内、老板战都是 1。 */
         fun weatherMul(attackerType: String): Float =
@@ -555,7 +565,7 @@ class BattleEngine(
         fun done(): Settlement {
             val after = BattleState(party.toList(), active, foe, bossId, mech, bossBack, sideFight, turn, intent,
                 focused, guarded, exposed, shield, recovery, lastMove, parry, capital, capitalUsed, bossHit, bossAtk0,
-                weather, indoor, buffs)
+                weather, indoor, buffs, unitBuffs.toMap())
             return Settlement(BattleResult(turnAtStart, casts.toList(), beats.toList(), outcome, log.toList()), after)
         }
     }

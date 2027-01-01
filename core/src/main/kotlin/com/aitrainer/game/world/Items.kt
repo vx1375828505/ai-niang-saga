@@ -166,11 +166,12 @@ data class Bag(val counts: Map<String, Int> = emptyMap()) {
     fun encode(): String = counts.toSortedMap().entries.joinToString(",") { "${it.key}:${it.value}" }
 
     companion object {
-        fun decode(raw: String?): Bag = Bag(raw.orEmpty().split(',').mapNotNull { e ->
+        fun decode(raw: String?, stackExt: Map<String, Int> = emptyMap()): Bag = Bag(raw.orEmpty().split(',').mapNotNull { e ->
             val id = e.substringBefore(':')
             val n = e.substringAfter(':', "").toIntOrNull() ?: return@mapNotNull null
             val def = Items.def(id) ?: return@mapNotNull null
-            if (n <= 0) null else id to n.coerceAtMost(def.stackCap)
+            val cap = def.stackCap + (stackExt[id] ?: 0).coerceIn(0, 2) * 10
+            if (n <= 0) null else id to n.coerceAtMost(cap)
         }.toMap())
 
         /** v1.5.0 老存档：只有能量饮料数（Preferences「drinks」/ .md 存档 story.drinks），并进背包 */

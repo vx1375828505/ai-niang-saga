@@ -82,15 +82,13 @@ object Economy {
         }
     }
 
-    /** 可用余额（纳美元）：总金额 − 门票已花 − 已兑换金币 */
+    /** 可用余额（纳美元）：顺序安全扣减总金额 − 门票已花 − 已兑换金币，避免双扣款求和封顶造成余额虚增 */
     fun balance(totalNano: Long, w: WorldState): Long {
-        val spent = safeAdd(w.paidNano.coerceAtLeast(0L), w.convertedNano.coerceAtLeast(0L))
-        return (totalNano - spent).coerceAtLeast(0L)
+        if (totalNano <= 0L) return 0L
+        val afterPaid = (totalNano - w.paidNano.coerceAtLeast(0L)).coerceAtLeast(0L)
+        return (afterPaid - w.convertedNano.coerceAtLeast(0L)).coerceAtLeast(0L)
     }
     fun balance(m: Market, w: WorldState): Long = balance(m.total(), w)
-
-    private fun safeAdd(a: Long, b: Long): Long =
-        if (a > MAX_SAFE_AMOUNT - b) MAX_SAFE_AMOUNT else a + b
 
     /** 扣钱（门票等）；余额不够或溢出返回 null（什么都不变） */
     fun pay(totalNano: Long, w: WorldState, amountNano: Long): WorldState? {

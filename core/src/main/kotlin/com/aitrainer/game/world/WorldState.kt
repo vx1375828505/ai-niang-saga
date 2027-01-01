@@ -241,7 +241,12 @@ data class WorldState(
                 val n = e.substringAfter(':', "").toIntOrNull() ?: return@mapNotNull null
                 if (AiBosses.of(id) == null || n <= 0) null else id to n.coerceAtMost(AiBosses.MAX_LOSS_STACKS)
             }.toMap()
-            val bag = if ("bag" in kv) Bag.decode(kv["bag"]) else Bag.fromLegacy(legacyDrinks)
+            val extMap = kv["ext"].orEmpty().split(',').mapNotNull { e ->
+                val id = e.substringBefore(':')
+                val n = e.substringAfter(':', "").toIntOrNull()?.coerceIn(1, 2) ?: return@mapNotNull null
+                if (id !in Items.UTILITY_IDS) null else id to n
+            }.toMap()
+            val bag = if ("bag" in kv) Bag.decode(kv["bag"], extMap) else Bag.fromLegacy(legacyDrinks)
             val paid = kv["paid"]?.toLongOrNull()?.coerceIn(0L, Long.MAX_VALUE / 2) ?: 0L
             val converted = kv["cnv"]?.toLongOrNull()?.coerceIn(0L, Long.MAX_VALUE / 2) ?: 0L
             val gold = kv["gold"]?.toLongOrNull()?.coerceIn(0L, Long.MAX_VALUE / 2) ?: 0L
@@ -253,11 +258,6 @@ data class WorldState(
             val rtRaw = kv["rt"].orEmpty()
             val rtSteps = rtRaw.substringBefore(':').toIntOrNull()?.coerceIn(0, 120) ?: 0
             val rtTarget = if (rtSteps > 0) rtRaw.substringAfter(':', "") else ""
-            val extMap = kv["ext"].orEmpty().split(',').mapNotNull { e ->
-                val id = e.substringBefore(':')
-                val n = e.substringAfter(':', "").toIntOrNull()?.coerceIn(1, 2) ?: return@mapNotNull null
-                if (id !in Items.UTILITY_IDS) null else id to n
-            }.toMap()
             return WorldState(
                 currentMapId = map,
                 inInterior = inside,
