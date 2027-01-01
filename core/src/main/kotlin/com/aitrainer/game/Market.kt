@@ -46,7 +46,10 @@ class Market(raw: String) {
 
     fun spent(id: String) = balances[id] ?: 0L
     /** 玩家累计消费总金额 = 所有 AI 娘个人累计消费之和（老板 2026-12-15「两套体系」）。只涨不减；花掉的部分记在 WorldState.paidNano。 */
-    fun total(): Long = balances.values.fold(0L) { a, b -> a + b }
+    fun total(): Long = balances.values.fold(0L) { a, b ->
+        val safe = b.coerceAtLeast(0L)
+        if (a >= Long.MAX_VALUE - safe) Long.MAX_VALUE else a + safe
+    }
     fun tier(id: String) = gates.indexOfLast { spent(id) >= it * USD }
     /** The live tier uses actual progress. Other previews start at that tier's floor. */
     fun castsToNext(id: String, q: Quote): Long? {
@@ -76,7 +79,9 @@ class Market(raw: String) {
 
     fun charge(id: String, amount: Long) {
         if (id in Support.ids) return
-        balances[id] = spent(id) + amount
+        val cur = spent(id)
+        val add = amount.coerceAtLeast(0L)
+        balances[id] = if (cur >= Long.MAX_VALUE - add) Long.MAX_VALUE else cur + add
     }
     fun encode() = balances.entries.joinToString("|") { "${it.key}:${it.value}" }
     fun restore(data: String) {

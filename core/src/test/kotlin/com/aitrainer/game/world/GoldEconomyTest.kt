@@ -100,6 +100,46 @@ class GoldEconomyTest {
         assertEquals(1_000L, Economy.balance(1_000L, WorldState(paidNano = -500L, convertedNano = -200L)))
     }
 
+    @Test fun marketTotalSaturatesWithoutOverflowAcrossMultipleCharacters() {
+        val halfMax = Long.MAX_VALUE / 2
+        val market = loadMarket()
+        val ids = market.profiles.keys.filter { it !in com.aitrainer.game.Support.ids }.take(3)
+        assertTrue("需要至少 3 位非辅助角色", ids.size == 3)
+
+        // 2 位角色各自达到 Long.MAX_VALUE / 2：精确求和无溢出
+        market.restore("${ids[0]}:$halfMax|${ids[1]}:$halfMax")
+        assertEquals(halfMax * 2L, market.total())
+
+        // 3 位角色各自达到 Long.MAX_VALUE / 2：安全饱和封顶到 Long.MAX_VALUE
+        market.restore("${ids[0]}:$halfMax|${ids[1]}:$halfMax|${ids[2]}:$halfMax")
+        assertEquals(Long.MAX_VALUE, market.total())
+
+        // charge 极值饱和不溢出
+        market.charge(ids[0], Long.MAX_VALUE)
+        assertEquals(Long.MAX_VALUE, market.spent(ids[0]))
+        assertEquals(Long.MAX_VALUE, market.total())
+
+        // 结合双扣款余额查询仍安全不溢出
+        val w = WorldState(paidNano = halfMax, convertedNano = halfMax)
+        assertEquals(1L, Economy.balance(market, w))
+    }
+
+    @Test fun goldEconomyAssetsPresentAndValidPng() {
+        val required = listOf(
+            "art/world/ui/icon_gold.png",
+            "art/world/ui/npc_guild_marker.png",
+            "art/world/npcs/npc_guild.png"
+        )
+        val pngMagic = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        for (rel in required) {
+            val f = listOf(File("../$rel"), File(rel)).firstOrNull { it.isFile }
+            assertNotNull("缺少正式资产: $rel", f)
+            val bytes = f!!.readBytes()
+            assertTrue("PNG 文件过小: $rel", bytes.size > 100)
+            assertArrayEquals("PNG 文件头无效: $rel", pngMagic, bytes.copyOfRange(0, 8))
+        }
+    }
+
     @Test fun personalAiGrowthNeverRollsBackAndBossTicketsShareBalance() {
         val market = loadMarket()
         val id = "kimi"
