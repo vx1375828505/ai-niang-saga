@@ -41,6 +41,15 @@ data class BattleBuffs(
     val ultimateTurns: Int = 0
 ) {
     fun hasShield(): Boolean = computeShieldHp > 0 && computeShieldTurns > 0
+    fun isEmpty(): Boolean =
+        overclockTurns <= 0 &&
+            defenseHits <= 0 &&
+            sandboxTurns <= 0 &&
+            autoRepairTurns <= 0 &&
+            computeShieldHp <= 0 &&
+            computeShieldTurns <= 0 &&
+            weaknessTurns <= 0 &&
+            ultimateTurns <= 0
 }
 
 /**
@@ -81,8 +90,10 @@ data class BattleState(
     val weather: WeatherState? = null,
     /** 在大厦等室内开战：天气默认不影响（weather.json 的 affectIndoorBattles）。 */
     val indoor: Boolean = false,
-    /** 战斗道具临时增益/护盾（卡 2），战后清空 */
-    val buffs: BattleBuffs = BattleBuffs()
+    /** 战斗道具临时增益/护盾（卡 2），战后清空；与当前出战角色绑定 */
+    val buffs: BattleBuffs = BattleBuffs(),
+    /** 按角色 ID 隔离的临时增益表，防止换人或倒下自动换人时串增益 */
+    val unitBuffs: Map<String, BattleBuffs> = emptyMap()
 )
 
 /** 不随回合变化的规则数据：属性克制表、全局伤害系数、国产标记、被指控蒸馏的角色、天气规则。 */

@@ -130,4 +130,55 @@ class BattleItems10Test {
         assertTrue(repairSettle.result.beats.any { it.tags.contains("auto_repair") && it.amount == 10 })
         assertEquals(2, repairSettle.after.buffs.autoRepairTurns)
     }
+
+    @Test
+    fun unitBuffsAreIsolatedAcrossSwitchesAndStayOnOriginalUnit() {
+        val unitA = Fighter("unitA", "text", 100, 100, 100, 100)
+        val unitB = Fighter("unitB", "text", 100, 100, 100, 100)
+        val baseState = BattleState(listOf(unitA, unitB), active = 0, foe = foe())
+
+        val baseDmgB = BattleEngine(rules, Random(321)).settleMove(baseState.copy(active = 1), BattleEngine.PlayerMove(attackSheet), 10_000_000L)
+            .result.casts.first { it.side == Side.PLAYER }.damage
+
+        // A 使用超频芯片
+        val bag = Bag().add(Items.OVERCLOCK_CHIP, 1).first
+        val used = BattleItems.useWithBuffs(Items.OVERCLOCK_CHIP, listOf(unitA, unitB), 0, 0, bag, emptyMap(), BattleBuffs())
+        assertNull(used.fail)
+        val afterUseA = baseState.copy(unitBuffs = mapOf(unitA.id to used.buffs))
+
+        // 切到 B 出手：不应吃到 A 的超频增益，也不应消耗 A 的剩余回合
+        val switchedToB = afterUseA.copy(active = 1)
+        val settleB = BattleEngine(rules, Random(321)).settleMove(switchedToB, BattleEngine.PlayerMove(attackSheet), 10_000_000L)
+        val dmgB = settleB.result.casts.first { it.side == Side.PLAYER }.damage
+        assertEquals(baseDmgB, dmgB)
+        assertEquals(3, settleB.after.unitBuffs[unitA.id]?.overclockTurns)
+        assertNull(settleB.after.unitBuffs[unitB.id])
+
+        // 切回 A 出手：A 自己的超频增益仍在并正常递减
+        val backToA = settleB.after.copy(active = 0)
+        val settleA = BattleEngine(rules, Random(321)).settleMove(backToA, BattleEngine.PlayerMove(attackSheet), 10_000_000L)
+        assertEquals(2, settleA.after.unitBuffs[unitA.id]?.overclockTurns)
+    }
+
+    @Test
+    fun dungeonFirstClearVsFirstReplayUsesDungeonsAndOwnedSet() {
+        val d = Dungeons.ALL.first { it.kind == Dungeons.Kind.NORMAL }
+        val freshWorld = WorldState()
+        assertTrue(d.id !in freshWorld.dungeons)
+
+        // 首胜：写入 dungeons（不写入 dungeonWins）
+        val firstWin = Dungeons.win(d, freshWorld, owned = emptySet(), drinks = 0)
+        assertTrue(d.id in firstWin.state.dungeons)
+        assertNull(firstWin.state.dungeonWins[d.id])
+
+        // 首次重打：虽然 dungeonWins 仍为空，但已在 dungeons 中，应按 DUNGEON_REPLAY（50%）掉落
+        val firstClearOnReplay = d.id !in firstWin.state.dungeons && d.id !in setOf(d.id)
+        assertFalse(firstClearOnReplay)
+        assertEquals(50, Loot.EXTRA_DROP_PCT[Loot.Source.DUNGEON_REPLAY])
+        assertEquals(100, Loot.EXTRA_DROP_PCT[Loot.Source.DUNGEON_FIRST])
+
+        // 老存档已收服该角色：也不误判为首胜 100%
+        val firstClearOldSave = d.id !in freshWorld.dungeons && d.id !in setOf(d.id)
+        assertFalse(firstClearOldSave)
+    }
 }

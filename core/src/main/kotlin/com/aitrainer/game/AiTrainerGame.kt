@@ -360,7 +360,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var battleRegion = "plaza"
     private val bgs = mutableMapOf<String, Texture>()
     private var activeSpawnZoneId: String? = null
-    private var battleBuffs = BattleBuffs()
+    private var battleUnitBuffs: MutableMap<String, BattleBuffs> = mutableMapOf()
     private var battleBagPage = 0
     private var battleTargetItemId = Items.REVIVE
     private var foeElite = false
@@ -1802,7 +1802,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         battleRegion = venueQuest?.let { questLocation(it).first } ?: activeBossNodeId ?: world.currentMapId
         activeIdx = PartyRoster.firstAliveIndex(party, activeIdx)
         battleItemsUsed.clear()
-        battleBuffs = BattleBuffs()
+        battleUnitBuffs.clear()
         battleBagPage = 0
         battleFielded.clear()
         party.getOrNull(activeIdx)?.let { battleFielded += it.def.id }
@@ -1971,7 +1971,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
         lastMove, parry, capital = activeBossCapital, capitalUsed = activeCapitalUsed,
         bossHit = activeBossHit, bossAtk0 = activeBossAtk0,
-        weather = weatherState, indoor = isBattleSheltered(), buffs = battleBuffs)
+        weather = weatherState, indoor = isBattleSheltered(),
+        buffs = party.getOrNull(activeIdx)?.let { battleUnitBuffs[it.def.id] } ?: BattleBuffs(),
+        unitBuffs = battleUnitBuffs.toMap())
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
@@ -1988,7 +1990,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shield = s.shield
         recovery = s.recovery
         lastMove = s.lastMove
-        battleBuffs = s.buffs
+        battleUnitBuffs.clear()
+        battleUnitBuffs.putAll(s.unitBuffs)
     }
 
     private fun triggerHitFeedback(foeHit: Boolean, effort: Int, isUlt: Boolean) {
@@ -2256,6 +2259,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         val me = down ?: return
         if (me.hp <= 0) {
+            battleUnitBuffs.remove(me.def.id)
             val nextAlive = party.indexOfFirst { it.hp > 0 }
             if (nextAlive >= 0) {
                 activeIdx = nextAlive
@@ -2273,7 +2277,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun useBattleItem(itemId: String, targetIdx: Int) {
         val def = Items.def(itemId) ?: return
         val targetMon = party.getOrNull(targetIdx) ?: return
-        val res = BattleItems.useWithBuffs(itemId, party.map(::fighter), activeIdx, targetIdx, world.bag, battleItemsUsed, battleBuffs)
+        val activeUnitId = party.getOrNull(activeIdx)?.def?.id ?: return
+        val curUnitBuffs = battleUnitBuffs[activeUnitId] ?: BattleBuffs()
+        val res = BattleItems.useWithBuffs(itemId, party.map(::fighter), activeIdx, targetIdx, world.bag, battleItemsUsed, curUnitBuffs)
         if (res.fail != null) {
             message = when (res.fail) {
                 BattleItems.Fail.NONE_LEFT -> t("bag.out", t(def.nameKey))
@@ -2292,7 +2298,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 m.statusTurn = f.statusTurn
             }
         }
-        battleBuffs = res.buffs
+        if (res.buffs.isEmpty()) battleUnitBuffs.remove(activeUnitId) else battleUnitBuffs[activeUnitId] = res.buffs
         world = world.withBag(res.bag)
         drinks = world.bag.count(Items.DRINK)
         battleItemsUsed.clear()
@@ -2460,6 +2466,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun leaveBattle(deferDirectorNodes: Boolean = false) {
         moment = null
         scene = "MAP"
+        battleUnitBuffs.clear()
         directorBattleSeq++
         activeDirectorParams = EnemyDirectorParams()
         activeDirectorEnemyId = ""
@@ -4146,7 +4153,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             t("world.gateFoe", cardName(d.id), run.foeLv)
         }
         steps += Step.Do {
-            val firstClear = d.id !in world.dungeonWins
+            val firstClear = d.id !in world.dungeons && d.id !in ownedIds()
             val res = Dungeons.win(d, world, ownedIds(), drinks)
             world = res.state
             val drops = Loot.roll(if (firstClear) Loot.Source.DUNGEON_FIRST else Loot.Source.DUNGEON_REPLAY, battleRandom)
