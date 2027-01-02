@@ -128,6 +128,32 @@ internal object Art02Smoke {
                 capture("art02-review34-$page")
                 println("ART-02 portrait / live KO fallback / candidate: $ids")
             }
+            val rows = listOf("ascend","cohere","hunyuan","ling","minimax","stepfun","claude","deepseek","doubao","gemini","gpt","kimi","minimax","qianwen","hunyuan","ling","llama","longcat","mimo","mistral","stepfun","unisound")
+            check(rows.distinct().size == 22)
+            rows.chunked(3).forEachIndexed { page, ids ->
+                val texture = com.badlogic.gdx.graphics.Texture(Gdx.files.classpath("muse-review/page${page*3}.png"))
+                try {
+                    check(texture.width == 400 && texture.height == ids.size * 164)
+                    Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                    ids.forEachIndexed { row, id ->
+                        val y = 650f - row * 300f
+                        sprites.begin()
+                        art.paint(art.portrait(id), 54f, y, 196f, 100f)
+                        repeat(4) { pose ->
+                            val sample = com.badlogic.gdx.graphics.g2d.TextureRegion(texture, pose*100, row*164, 100, 164)
+                            art.paint(sample, 162f + pose*108f, y, 196f, 100f)
+                        }
+                        sprites.end()
+                    }
+                    capture("art02-compare-$page")
+                    println("ART-02 comparison $page top to bottom $ids")
+                } finally { texture.dispose() }
+            }
+            listOf("deepseek","kimi","doubao","qianwen").forEach { id ->
+                check(art.partyRest(id, 0) === art.defeated(id))
+                check(art.partyRest(id, 1) == null)
+            }
+            check(art.partyRest("claude", 0) == null)
             println("ART-02 rendered 4 revised down frames and 2 impact poses")
         } finally {
             art.dispose()
@@ -223,6 +249,20 @@ internal object Art02Smoke {
         repeat(18) { draw() }
         check(state("scene") == "BATTLE" && state("introT") == 0f)
         capture("art02-wild-4-battle")
+        // Measure the desktop GL draw path with GPU completion, excluding screenshots.
+        fun measure(scene: String) {
+            val times = LongArray(60)
+            repeat(65) { frame ->
+                val startNs = System.nanoTime()
+                game.renderFrame(1f/60f)
+                Gdx.gl.glFinish()
+                if (frame >= 5) times[frame - 5] = System.nanoTime() - startNs
+            }
+            check(state("scene") == scene)
+            times.sort()
+            println("ART-02 desktop GL $scene n=60 p50ms=${times[29]/1e6} p95ms=${times[56]/1e6}")
+        }
+        measure("BATTLE")
         check(press("btn.run")) { "Retreat missing" }
         repeat(4) { draw() }
         check(state("scene") == "MAP" && state("activeSpawnZoneId") == null && state("foe") == null)
@@ -230,6 +270,7 @@ internal object Art02Smoke {
         check(game.world.currentMapId == layout.id && renderer.at(135f, 249f) == back)
         check(game.world.mapX == back.x && game.world.mapY == back.y && !game.world.inInterior)
         capture("art02-wild-5-return")
+        measure("MAP")
         println("ART-02 wild encounter: camera $start -> $middle -> $end, ${zone.id} -> battle -> $back")
         return back
     }

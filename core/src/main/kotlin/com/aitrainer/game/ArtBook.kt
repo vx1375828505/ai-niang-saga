@@ -97,6 +97,9 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
     }
 
     // Preserve the character's own impact pose until KO art is approved.
+    fun partyRest(id: String, hp: Int): TextureRegion? =
+        if (hp > 0) null else reaction(id, true, false)
+
     fun defeated(id:String):TextureRegion =
         reaction(id, true, false) ?: action(id, if (boss(id)) 2 else 3)
 
