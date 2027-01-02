@@ -94,7 +94,7 @@ internal class WorldMapRenderer : Disposable {
         return tex
     }
 
-    private fun loadFirstHd2dProp(candidates: List<String>): Texture? {
+    internal fun loadFirstHd2dProp(candidates: List<String>): Texture? {
         for (path in candidates) {
             val tex = loadHd2dProp(path)
             if (tex != null) return tex
@@ -136,14 +136,16 @@ internal class WorldMapRenderer : Disposable {
         targetHeight: Float
     ): Boolean {
         val path = Hd2dSceneRules.walkSpritePath(actorId, facing, frameIndex)
-        val fallbackTex = if (frameIndex != 0) {
+        val frame = loadActorSprite(path)
+        val tex = frame ?: (if (frameIndex != 0) {
             loadActorSprite(Hd2dSceneRules.walkSpritePath(actorId, facing, 0))
-        } else null
-        val tex = loadActorSprite(path) ?: fallbackTex ?: return false
+        } else null) ?: return false
+        val padding = Hd2dSceneRules.walkFootPadding(actorId, facing, if (frame == null) 0 else frameIndex)
+        val bottom = footY - padding * targetHeight / tex.height
         val aspect = if (tex.height > 0) tex.width.toFloat() / tex.height.toFloat() else 1f
         val drawW = targetHeight * aspect
         batch.color = Color.WHITE
-        batch.draw(tex, footCenterX - drawW * 0.5f, footY, drawW, targetHeight)
+        batch.draw(tex, footCenterX - drawW * 0.5f, bottom, drawW, targetHeight)
         return true
     }
 
@@ -205,6 +207,34 @@ internal class WorldMapRenderer : Disposable {
 
         batch.begin()
         if (customBg != null) {
+            // The camera follows the player even at portals. Extend only the
+            // decorative paving under exposed edges, without moving the hit grid.
+            val left = x(-0.5f)
+            val bottom = y(layout.h - 0.5f)
+            val right = left + layout.w * TILE
+            val top = y(-0.5f)
+            val view = batch.projectionMatrix
+            val halfW = 1f / abs(view.getValues()[0])
+            val halfH = 1f / abs(view.getValues()[5])
+            val minX = (-1f - view.getValues()[12]) * halfW
+            val minY = (-1f - view.getValues()[13]) * halfH
+            val maxX = minX + 2f * halfW
+            val maxY = minY + 2f * halfH
+            if (left > minX || bottom > minY || right < maxX || top < maxY) {
+                val tint = branchTint(node.branch)
+                batch.setColor(tint.r * .48f, tint.g * .48f, tint.b * .55f, 1f)
+                val block = TILE * 9f
+                val startX = left + floor((minX - left) / block) * block
+                val startY = bottom + floor((minY - bottom) / block) * block
+                for (c in 0 until ceil((maxX - startX) / block).toInt()) {
+                    for (r in 0 until ceil((maxY - startY) / block).toInt()) {
+                        val tx = startX + c * block
+                        val ty = startY + r * block
+                        if (tx < left || ty < bottom || tx + block > right || ty + block > top)
+                            batch.draw(ground, tx, ty, block, block)
+                    }
+                }
+            }
             // 与 MapLayouts.TILE_PX=60 一比一对齐整个底图矩形
             batch.color = Color.WHITE
             batch.draw(customBg, x(-0.5f), y(layout.h - 0.5f), layout.w * TILE, layout.h * TILE)

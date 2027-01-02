@@ -459,6 +459,33 @@ object Hd2dSceneRules {
         return "art/world/hd2d/chars/$actorId/walk_${facingDirKey(facing)}_$suffix.png"
     }
 
+    // Transparent rows below the contact foot in the 512×768 ART-02 sheets (alpha >= 96).
+    // SeasonSmoke remeasures every frame. Ignore rounding differences of one source pixel.
+    internal fun walkFootPadding(actorId: String, facing: FacingDir, frameIndex: Int): Int {
+        val index = frameIndex.coerceIn(0, WALK_FRAMES_PER_DIR - 1)
+        return when (actorId) {
+            "claude" -> when (facing) {
+                FacingDir.NORTH -> 0
+                FacingDir.SOUTH -> 19
+                FacingDir.WEST -> 13
+                FacingDir.EAST -> when (index) { 4 -> 20; 5 -> 18; else -> 13 }
+            }
+            "gemini" -> when (facing) {
+                FacingDir.NORTH -> 0
+                FacingDir.SOUTH -> 19
+                FacingDir.WEST -> if (index == 3 || index == 5) 19 else 16
+                FacingDir.EAST -> 16
+            }
+            "gpt" -> when (facing) {
+                FacingDir.WEST -> if (index < 2) 13 else 11
+                FacingDir.EAST -> if (index >= 4) 14 else 11
+                FacingDir.SOUTH -> if (index == 5) 15 else 4
+                FacingDir.NORTH -> 4
+            }
+            else -> 0
+        }
+    }
+
     /**
      * 决定当前地图是否执行前景遮挡层绘制：
      * - 一旦分层树冠或建筑屋檐贴图入库，即使存在 map/<id>.jpg 底图也必须叠加前景遮挡；

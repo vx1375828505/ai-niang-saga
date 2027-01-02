@@ -1,5 +1,6 @@
 package com.aitrainer.game
 
+import com.aitrainer.game.world.Hd2dSceneRules as ArtRules
 import com.badlogic.gdx.ApplicationAdapter
 import com.badlogic.gdx.Files
 import com.badlogic.gdx.Gdx
@@ -445,6 +446,103 @@ object SeasonSmoke {
                 capture("42-t72-retreat-healed")
                 check(!game.smokeShowFired(EnergyMappings.BossShowKind.INTRO))
                 println("T72 PASS: injured party healed to full on Boss retreat, Boss re-entry reset, meta losses=2, beaten & ledger preserved")
+                Art02Smoke.assets()
+                // ART-02: real GL uploads and draws across the actor LRU boundary.
+                val renderer = com.aitrainer.game.world.WorldMapRenderer()
+                val sprites = com.badlogic.gdx.graphics.g2d.SpriteBatch()
+                try {
+                    for (id in listOf("trainer","claude","gemini","deepseek","doubao","kimi","qianwen","gpt","trainer")) {
+                        Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                        for (dir in com.aitrainer.game.world.Hd2dSceneRules.FacingDir.values()) {
+                            for (frame in 0..5) {
+                                sprites.begin()
+                                val drawn = renderer.drawHd2dActor(sprites, id, dir, frame,
+                                    45f + frame * 90f, 25f + dir.ordinal * 220f, 126f)
+                                sprites.end()
+                                check(drawn) { "Missing ART-02 sprite $id $dir $frame" }
+                            }
+                        }
+                        capture("art02-$id")
+                    }
+                    Art02Smoke.reviewReactions(sprites) { capture(it) }
+                    Art02Smoke.previewBatch8(sprites) { capture(it) }
+                    // Exercise the actual resolver and GPU loader. Compare with the expected
+                    // cached texture so a plaza fallback cannot count as a passing branch.
+                    val branches = listOf("openai", "opensource", "frontier", "compute", "cn_bigtech", "cn_startup", "creative", "devtools")
+                    val bosses = listOf("launch", "hq", "datacenter", "valley", "xhq", "exchange")
+                    val hidden = ArtRules.stepOcclusionFade(ArtRules.OcclusionFadeState(), true, 0.2f)
+                    check(hidden.alpha == ArtRules.OCCLUSION_MIN_ALPHA)
+                    check(ArtRules.stepOcclusionFade(hidden, false, 0.05f).alpha == hidden.alpha)
+                    check(ArtRules.stepOcclusionFade(hidden, false, 0.4f).alpha == 1f)
+                    fun drawProp(paths: List<String>, expected: String, col: Int, row: Int, wide: Boolean) {
+                        val tex = checkNotNull(renderer.loadFirstHd2dProp(paths)) { expected }
+                        check(tex === renderer.loadFirstHd2dProp(listOf(expected))) { "Fallback for $expected" }
+                        check(tex.height == 512 && tex.width == (if (wide) 1024 else 512))
+                        val w = if (wide) 166f else 96f
+                        sprites.begin()
+                        sprites.setColor(1f, 1f, 1f, if (col == 2) hidden.alpha else 1f)
+                        sprites.draw(tex, 90f + col * 180f - w / 2, 840f - row * 116f, w, if (wide) 83f else 96f)
+                        sprites.end()
+                    }
+                    Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                    branches.forEachIndexed { i, branch ->
+                        val prefix = "art/world/hd2d/branches/$branch/"
+                        drawProp(ArtRules.treeTrunkCandidates("sample", branch), prefix + "tree_trunk.png", 0, i, false)
+                        drawProp(ArtRules.treeCanopyCandidates("sample", branch), prefix + "tree_canopy.png", 1, i, false)
+                        drawProp(ArtRules.buildingEavesCandidates("sample", "sample", branch), prefix + "eaves.png", 2, i, true)
+                    }
+                    capture("art02-branches")
+                    Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                    bosses.forEachIndexed { i, id ->
+                        for (col in listOf(0, 2)) {
+                            drawProp(ArtRules.buildingEavesCandidates(id, id, "openai"),
+                                "art/world/hd2d/buildings/$id/eaves.png", col, i, true)
+                        }
+                    }
+                    capture("art02-boss-eaves")
+                    println("ART-02: 30 P1 textures verified with priority and fade checks")
+                } finally {
+                    sprites.dispose()
+                    renderer.dispose()
+                }
+                // Invoke the production travel handler without introducing a game shortcut.
+                val travel = AiTrainerGame::class.java.getDeclaredMethod("travelToNode", String::class.java)
+                    .apply { isAccessible = true }
+                for (target in listOf("plaza", "launch", "plaza")) {
+                    travel.invoke(game, target)
+                    draw()
+                    check(game.world.currentMapId == target)
+                    val saved = com.aitrainer.game.world.WorldState.decode(prefs.getString("world", ""), prefs.getInteger("q", 0))
+                    check(saved.currentMapId == target && saved.mapX == game.world.mapX && saved.mapY == game.world.mapY)
+                    capture("art02-map-$target")
+                    if (target == "launch") {
+                        game.dispose()
+                        game = AiTrainerGame(files, kotlin.random.Random(20261213))
+                        game.create()
+                        game.resize(540,960)
+                        draw()
+                        tap(130,85)
+                        check(game.world.currentMapId == target) { "Map lost after reload" }
+                    }
+                }
+                val retreatAt = Art02Smoke.encounter(game, ::press) { capture(it) }
+                val afterRetreat = com.aitrainer.game.world.WorldState.decode(
+                    prefs.getString("world", ""), prefs.getInteger("q", 0))
+                check(afterRetreat.currentMapId == "plaza" &&
+                    afterRetreat.mapX == retreatAt.x && afterRetreat.mapY == retreatAt.y)
+                game.dispose()
+                game = AiTrainerGame(files, kotlin.random.Random(20261213))
+                game.create()
+                game.resize(540, 960)
+                draw()
+                tap(130, 85)
+                repeat(3) { draw() }
+                check(game.world.currentMapId == "plaza" && game.world.mapX == retreatAt.x &&
+                    game.world.mapY == retreatAt.y && !game.world.inInterior)
+                capture("art02-wild-6-reload")
+                println("ART-02 PASS: wild battle, retreat and reload at $retreatAt")
+                Art02Smoke.maps(game, { travel.invoke(game, it) }, { capture(it) })
+                println("ART-02 PASS: GL walk cycles, map round trip and saved map reload")
                 Gdx.app.exit()
             }
             override fun dispose() = game.dispose()

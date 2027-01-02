@@ -3061,7 +3061,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shapes.end()
         batch.begin()
         hud.label(t("team.title")+"  ${party.size}/6",45f,465f,145f,hud.mint,15f)
-        for((i,m) in party.withIndex()) display(m.def.id,32f+i*41,389f,55f,43f)
+        for ((i, m) in party.withIndex()) {
+            val id = if (m.def.id == "qwen") "qianwen" else m.def.id
+            val x = 32f + i * 41
+            val rest = book.partyRest(id, m.hp)
+            if (rest == null) display(id, x, 389f, 55f, 43f)
+            else book.paint(rest, x, 389f, 55f, 39f)
+        }
 
         val pages = max(1, (bench.size + TEAM_PAGE - 1) / TEAM_PAGE)
         val benchTitle = t("team.bench", bench.size) + if (pages > 1) "  ${teamPage + 1}/$pages" else ""
@@ -5394,12 +5400,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         batch.begin()
         val sample = if (artId == "kimi" && attack) book.kimiTransition(frame) else null
-        val r = sample ?: book.action(artId,pose)
-        val flip=if(bossForm) false else if(pose==0) artId=="kimi" && !enemy else enemy
+        val down = !preview && (if (enemy) foe?.hp else party.getOrNull(activeIdx)?.hp) == 0
+        val reaction = when {
+            down -> book.defeated(artId)
+            !preview && !bossForm -> book.reaction(artId, false, hurt)
+            else -> null
+        }
+        val r = reaction ?: sample ?: book.action(artId,pose)
+        val flip=if(bossForm) false else if(reaction != null) enemy else if(pose==0) artId=="kimi" && !enemy else enemy
         val flash = ((if (enemy) foeFlashT else allyFlashT) / 0.14f).coerceIn(0f, 1f)
         book.paint(r,x,y,h,if(enemy)122f else 137f,flip,
             level,tone,phase,(if(soft).8f else 1f)*(1f+.18f*power),
-            if (sample != null || hurt) CastPose.READY else frame, flash = flash)
+            if (reaction != null || sample != null || hurt) CastPose.READY else frame, flash = flash)
         batch.end()
     }
 
