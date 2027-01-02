@@ -2,7 +2,9 @@ package com.aitrainer.game.world
 
 import com.aitrainer.game.Hud
 import com.aitrainer.game.Market
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
@@ -219,6 +221,31 @@ object BagShopOverlay {
 
     const val PAGE_SIZE = 3
 
+    private val itemIconTextures = mutableMapOf<String, Texture?>()
+
+    internal fun iconAssetOf(itemId: String): String? =
+        if (itemId in Items.UTILITY_IDS) "art/world/ui/items/$itemId.png" else null
+
+    private fun itemTexture(itemId: String): Texture? {
+        val path = iconAssetOf(itemId) ?: return null
+        return itemIconTextures.getOrPut(path) {
+            runCatching {
+                val file = Gdx.files?.internal(path) ?: return@runCatching null
+                if (!file.exists()) return@runCatching null
+                Texture(file).apply {
+                    setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+                }
+            }.getOrNull()
+        }
+    }
+
+    fun disposeIcons() {
+        itemIconTextures.values.filterNotNull().forEach {
+            runCatching { it.dispose() }
+        }
+        itemIconTextures.clear()
+    }
+
     fun bagButtons(
         onOpenShop: () -> Unit,
         onClose: () -> Unit,
@@ -275,9 +302,12 @@ object BagShopOverlay {
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.pill(10f, 12f, 250f, 456f, hud.deep, 12f)
         hud.pill(16f, 404f, 238f, 56f, hud.panel, 8f)
-        slice.forEachIndexed { i, _ ->
+        slice.forEachIndexed { i, def ->
             val y = 316f - i * 86f
             hud.pill(16f, y, 238f, 78f, hud.raised, 8f)
+            if (iconAssetOf(def.id) != null) {
+                hud.pill(22f, y + 42f, 30f, 30f, hud.panel, 6f)
+            }
         }
         hud.pill(16f, 92f, 238f, 42f, hud.panel, 6f)
         shapes.end()
@@ -289,9 +319,26 @@ object BagShopOverlay {
             val y = 316f - i * 86f
             val cnt = world.bag.count(def.id)
             val cap = world.effectiveStackCap(def.id)
-            hud.label(t(def.nameKey, emptyArray()), 24f, y + 66f, 150f, Color.WHITE, 12f, Align.left)
+            val hasIcon = iconAssetOf(def.id) != null
+            if (hasIcon) {
+                val tex = itemTexture(def.id)
+                if (tex != null) {
+                    batch.color = Color.WHITE
+                    batch.draw(tex, 23f, y + 43f, 28f, 28f)
+                } else {
+                    hud.label("◆", 22f, y + 63f, 30f, hud.muted, 11f, Align.center)
+                }
+            }
+            val textX = if (hasIcon) 56f else 24f
+            val titleW = if (hasIcon) 118f else 150f
+            val descW = if (hasIcon) {
+                if (def.kind != Items.Kind.BATTLE) 120f else 190f
+            } else {
+                if (def.kind != Items.Kind.BATTLE) 152f else 222f
+            }
+            hud.label(t(def.nameKey, emptyArray()), textX, y + 66f, titleW, Color.WHITE, 12f, Align.left)
             hud.label("×$cnt / $cap", 176f, y + 66f, 70f, if (cnt > 0) hud.mint else hud.muted, 12f, Align.right)
-            hud.paragraph(t(def.descKey, emptyArray()), 24f, y + 48f, if (def.kind != Items.Kind.BATTLE) 152f else 222f, 38f, 9.5f)
+            hud.paragraph(t(def.descKey, emptyArray()), textX, y + 48f, descW, 38f, 9.5f)
         }
         hud.paragraph(statusMsg.ifBlank { t("bag.hint", emptyArray()) }, 24f, 128f, 222f, 34f, 9.5f)
         batch.end()
@@ -369,9 +416,12 @@ object BagShopOverlay {
         if (slice.isEmpty()) {
             hud.pill(16f, 214f, 238f, 174f, hud.raised, 8f)
         } else {
-            slice.forEachIndexed { i, _ ->
+            slice.forEachIndexed { i, row ->
                 val y = 304f - i * 88f
                 hud.pill(16f, y, 238f, 82f, hud.raised, 8f)
+                if (iconAssetOf(row.ware.itemId) != null) {
+                    hud.pill(22f, y + 44f, 30f, 30f, hud.panel, 6f)
+                }
             }
         }
         hud.pill(16f, 92f, 238f, 34f, hud.panel, 6f)
@@ -389,9 +439,22 @@ object BagShopOverlay {
                 val def = Items.def(row.ware.itemId)
                 val title = def?.let { t(it.nameKey, emptyArray()) } ?: row.ware.itemId
                 val desc = def?.let { t(it.descKey, emptyArray()) } ?: ""
-                hud.label(title, 24f, y + 72f, 126f, Color.WHITE, 11.5f, Align.left)
+                val hasIcon = iconAssetOf(row.ware.itemId) != null
+                if (hasIcon) {
+                    val tex = itemTexture(row.ware.itemId)
+                    if (tex != null) {
+                        batch.color = Color.WHITE
+                        batch.draw(tex, 23f, y + 45f, 28f, 28f)
+                    } else {
+                        hud.label("◆", 22f, y + 65f, 30f, hud.muted, 11f, Align.center)
+                    }
+                }
+                val textX = if (hasIcon) 56f else 24f
+                val titleW = if (hasIcon) 92f else 126f
+                val descW = if (hasIcon) 190f else 222f
+                hud.label(title, textX, y + 72f, titleW, Color.WHITE, 11.5f, Align.left)
                 hud.label("${row.priceText} · ${row.owned}/${row.stackCap}", 148f, y + 72f, 98f, hud.amber, 9.8f, Align.right)
-                hud.paragraph(desc, 24f, y + 56f, 222f, 22f, 9.0f)
+                hud.paragraph(desc, textX, y + 56f, descW, 22f, 9.0f)
             }
         }
         hud.paragraph(statusMsg.ifBlank { t("shop.hint", emptyArray()) }, 24f, 122f, 222f, 28f, 9.2f)

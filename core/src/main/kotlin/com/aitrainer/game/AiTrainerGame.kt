@@ -5934,6 +5934,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         worldMap.dispose()
         weatherOverlay.dispose()
         bossStatusIcons.dispose()
+        com.aitrainer.game.world.BagShopOverlay.disposeIcons()
         book.dispose()
         resultBanner.dispose()
         spells.dispose()
