@@ -183,6 +183,39 @@ object BagShopLogic {
     }
 }
 
+/**
+ * 公会兑换单次确认守卫：
+ * - 打开界面或显式选择数量（+1 / +10 / +100 / 全部）后 armed = true；
+ * - 确认成功立即消费本次确认意图（armed = false），余额足够时快速双击也不会重复扣款；
+ * - 玩家显式再次选择数量后恢复 armed = true，可继续发起下一笔合法兑换；
+ * - 兑换失败时保留 armed，便于调整或重试。
+ */
+class GuildConfirmGuard(initialQty: Long = 1L, initialArmed: Boolean = true) {
+    var qty: Long = initialQty.coerceAtLeast(1L)
+        private set
+    var armed: Boolean = initialArmed
+        private set
+
+    fun reset(defaultQty: Long = 1L) {
+        qty = defaultQty.coerceAtLeast(1L)
+        armed = true
+    }
+
+    fun select(nextQty: Long) {
+        qty = nextQty.coerceAtLeast(1L)
+        armed = true
+    }
+
+    fun confirm(totalNano: Long, world: WorldState): Economy.ExchangeResult? {
+        if (!armed) return null
+        val res = Economy.exchangeGold(totalNano, world, qty)
+        if (res.fail == null) {
+            armed = false
+        }
+        return res
+    }
+}
+
 /** 渲染与按钮生成（供 AiTrainerGame 挂载）。 */
 object BagShopOverlay {
     data class Action(val rect: Rectangle, val label: String, val style: Int = 1, val onClick: () -> Unit)
@@ -341,7 +374,8 @@ object BagShopOverlay {
         onSelectQty: (Long) -> Unit,
         onConfirm: () -> Unit,
         onCancel: () -> Unit,
-        t: (String, Array<out Any>) -> String
+        t: (String, Array<out Any>) -> String,
+        confirmArmed: Boolean = true
     ): List<Action> = listOf(
         Action(Rectangle(20f, 162f, 54f, 28f), "+1", if (preview.selectedGold == 1L) 2 else 1) { onSelectQty(1L) },
         Action(Rectangle(79f, 162f, 54f, 28f), "+10", if (preview.selectedGold == 10L) 2 else 1) { onSelectQty(10L) },
@@ -356,7 +390,7 @@ object BagShopOverlay {
         Action(
             Rectangle(20f, 118f, 230f, 34f),
             if (preview.canExchange) t("guild.confirm", arrayOf(preview.selectedGoldText)) else t("guild.noMoney", emptyArray()),
-            if (preview.canExchange) 2 else 0,
+            if (preview.canExchange && confirmArmed) 2 else 0,
             onConfirm
         ),
         Action(Rectangle(20f, 22f, 230f, 34f), t("btn.back", emptyArray()), 0, onCancel)

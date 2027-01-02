@@ -60,6 +60,7 @@ import com.aitrainer.game.world.AiBosses
 import com.aitrainer.game.world.BagShopLogic
 import com.aitrainer.game.world.BagShopMode
 import com.aitrainer.game.world.BagShopOverlay
+import com.aitrainer.game.world.GuildConfirmGuard
 import com.aitrainer.game.world.BattleItems
 import com.aitrainer.game.world.BossBoardLogic
 import com.aitrainer.game.world.BossBoardOverlay
@@ -210,7 +211,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var weakWarnNodeId: String? = null
     private var bagShopMode: BagShopMode? = null
     private var bagShopMsg: String = ""
-    private var guildQty: Long = 1L
+    private val guildGuard = GuildConfirmGuard()
     private var panelAiId: String? = null
     private var ticketConfirm: TicketConfirmSpec? = null
     private val battleItemsUsed = mutableMapOf<String, Int>()
@@ -3786,6 +3787,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     internal fun openBagShop(mode: BagShopMode, aiId: String? = null) {
         bagShopMode = mode
         bagShopMsg = ""
+        if (mode == BagShopMode.GUILD) guildGuard.reset(1L)
         if (aiId != null) panelAiId = aiId
         rebuildButtons()
     }
@@ -3841,34 +3843,37 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 t = tr
             )
             BagShopMode.GUILD -> {
-                val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
+                val preview = BagShopLogic.guildPreview(market.total(), world, guildGuard.qty, lang)
                 BagShopOverlay.guildButtons(
                     preview = preview,
                     onSelectQty = { q ->
-                        guildQty = q
+                        guildGuard.select(q)
                         bagShopMsg = ""
                         rebuildButtons()
                     },
                     onConfirm = {
-                        val res = Economy.exchangeGold(market.total(), world, guildQty)
-                        if (res.fail == null) {
-                            world = res.world
-                            saveProgress()
-                            bagShopMsg = t(
-                                "guild.ok",
-                                BagShopLogic.formatGold(res.goldGained, lang),
-                                BagShopLogic.formatMoney(res.costNano, lang)
-                            )
-                        } else {
-                            bagShopMsg = when (res.fail) {
-                                Economy.ExchangeFail.OVERFLOW -> t("guild.overflow")
-                                else -> t("guild.noMoney")
+                        val res = guildGuard.confirm(market.total(), world)
+                        if (res != null) {
+                            if (res.fail == null) {
+                                world = res.world
+                                saveProgress()
+                                bagShopMsg = t(
+                                    "guild.ok",
+                                    BagShopLogic.formatGold(res.goldGained, lang),
+                                    BagShopLogic.formatMoney(res.costNano, lang)
+                                )
+                            } else {
+                                bagShopMsg = when (res.fail) {
+                                    Economy.ExchangeFail.OVERFLOW -> t("guild.overflow")
+                                    else -> t("guild.noMoney")
+                                }
                             }
+                            rebuildButtons()
                         }
-                        rebuildButtons()
                     },
                     onCancel = { closeBagShop() },
-                    t = tr
+                    t = tr,
+                    confirmArmed = guildGuard.armed
                 )
             }
             BagShopMode.PANEL -> {
@@ -3937,7 +3942,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 BagShopOverlay.drawTicketConfirm(shapes, batch, hud, preview, tr)
             }
             BagShopMode.GUILD -> {
-                val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
+                val preview = BagShopLogic.guildPreview(market.total(), world, guildGuard.qty, lang)
                 BagShopOverlay.drawGuild(shapes, batch, hud, preview, bagShopMsg, tr, goldIcon)
             }
         }

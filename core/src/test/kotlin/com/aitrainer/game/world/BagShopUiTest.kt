@@ -212,4 +212,57 @@ class BagShopUiTest {
         assertEquals(Economy.toNano(5L), Economy.balance(totalNano, world))
         assertEquals(spentBefore, market.spent(aiId))
     }
+
+    @Test fun guildSingleConfirmConsumesIntentAndAllowsExplicitRepeat() {
+        val totalNano = Economy.toNano(200L) // 足够兑换 4 金币
+        var world = WorldState()
+        val guard = GuildConfirmGuard()
+        val tr: (String, Array<out Any>) -> String = { k, _ -> k }
+
+        fun acts() = BagShopOverlay.guildButtons(
+            preview = BagShopLogic.guildPreview(totalNano, world, guard.qty, "zh-Hans"),
+            onSelectQty = { q -> guard.select(q) },
+            onConfirm = {
+                val res = guard.confirm(totalNano, world)
+                if (res != null && res.fail == null) world = res.world
+            },
+            onCancel = {},
+            t = tr,
+            confirmArmed = guard.armed
+        )
+
+        // 余额足够时，单次确认快速双击只扣一次
+        val b1 = acts()
+        assertEquals(2, b1[4].style)
+        b1[4].onClick()
+        assertEquals(1L, world.gold)
+        assertEquals(Economy.toNano(50L), world.convertedNano)
+        assertFalse(guard.armed)
+
+        // 未重新选择数量前的第二次点击（含同帧快速双击）必须零扣款
+        b1[4].onClick()
+        val bAfter = acts()
+        assertEquals(0, bAfter[4].style)
+        bAfter[4].onClick()
+        assertEquals(1L, world.gold)
+        assertEquals(Economy.toNano(50L), world.convertedNano)
+
+        // 显式再次选择数量（即使仍是 +1）后恢复可确认，可正常进行下一笔合法兑换
+        bAfter[0].onClick()
+        assertTrue(guard.armed)
+        val bReArmed = acts()
+        assertEquals(2, bReArmed[4].style)
+        bReArmed[4].onClick()
+        assertEquals(2L, world.gold)
+        assertEquals(Economy.toNano(100L), world.convertedNano)
+        assertFalse(guard.armed)
+
+        // 余额不足的失败确认保留 armed，不锁死操作
+        guard.select(10L)
+        assertTrue(guard.armed)
+        val failRes = guard.confirm(totalNano, world)
+        assertEquals(Economy.ExchangeFail.NO_MONEY, failRes?.fail)
+        assertTrue(guard.armed)
+        assertEquals(2L, world.gold)
+    }
 }
