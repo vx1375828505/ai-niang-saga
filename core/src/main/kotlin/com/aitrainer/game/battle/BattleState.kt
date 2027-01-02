@@ -18,6 +18,41 @@ data class Fighter(
 )
 
 /**
+ * 战斗临时道具增益/护盾（卡 2：10 种战斗道具）。
+ * 只在当前一场战斗内生效，战斗结束或战败后清空，不写入永久存档。
+ * 同类增益不无限叠加，避免失衡。
+ */
+data class BattleBuffs(
+    /** 超频芯片：接下来自己行动的回合数内攻击 +20% */
+    val overclockTurns: Int = 0,
+    /** 防御协议：接下来承受敌方有效伤害的次数内减伤 25% */
+    val defenseHits: Int = 0,
+    /** 隔离沙箱：接下来回合数内抵挡一次可清除负面状态 */
+    val sandboxTurns: Int = 0,
+    /** 自动修复模块：接下来自己行动的回合数内每回合回复 10% 最大生命（不复活） */
+    val autoRepairTurns: Int = 0,
+    /** 算力护盾：剩余可吸收伤害量（最多 20% 最大生命） */
+    val computeShieldHp: Int = 0,
+    /** 算力护盾剩余有效回合数 */
+    val computeShieldTurns: Int = 0,
+    /** 弱点扫描器：剩余有效回合数内下一次有效攻击无视 20% 常规防御 */
+    val weaknessTurns: Int = 0,
+    /** 极限推理器：剩余有效回合数内下一次有效攻击技能伤害 +35% */
+    val ultimateTurns: Int = 0
+) {
+    fun hasShield(): Boolean = computeShieldHp > 0 && computeShieldTurns > 0
+    fun isEmpty(): Boolean =
+        overclockTurns <= 0 &&
+            defenseHits <= 0 &&
+            sandboxTurns <= 0 &&
+            autoRepairTurns <= 0 &&
+            computeShieldHp <= 0 &&
+            computeShieldTurns <= 0 &&
+            weaknessTurns <= 0 &&
+            ultimateTurns <= 0
+}
+
+/**
  * 结算前后的战斗状态。引擎只读入一份、返回一份新的，不碰游戏里的对象。
  * shield：敌方护盾（敌方上一招是防御）。guarded：我方防御，敌方下一击 ×0.55。
  * recovery：敌方上一招是无伤招，下回合不再连续选无伤招。
@@ -54,7 +89,11 @@ data class BattleState(
     /** 开战时的天气与昼夜（T38）。null = 不受天气影响，老调用和老存档照旧。见 [WeatherBattle]。 */
     val weather: WeatherState? = null,
     /** 在大厦等室内开战：天气默认不影响（weather.json 的 affectIndoorBattles）。 */
-    val indoor: Boolean = false
+    val indoor: Boolean = false,
+    /** 战斗道具临时增益/护盾（卡 2），战后清空；与当前出战角色绑定 */
+    val buffs: BattleBuffs = BattleBuffs(),
+    /** 按角色 ID 隔离的临时增益表，防止换人或倒下自动换人时串增益 */
+    val unitBuffs: Map<String, BattleBuffs> = emptyMap()
 )
 
 /** 不随回合变化的规则数据：属性克制表、全局伤害系数、国产标记、被指控蒸馏的角色、天气规则。 */
