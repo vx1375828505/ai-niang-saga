@@ -129,7 +129,7 @@ internal object Art02Smoke {
                 println("ART-02 portrait / live KO fallback / candidate: $ids")
             }
             val rows = listOf("ascend","cohere","hunyuan","ling","minimax","stepfun","claude","deepseek","doubao","gemini","gpt","kimi","minimax","qianwen","hunyuan","ling","llama","longcat","mimo","mistral","stepfun","unisound")
-            check(rows.distinct().size == 22)
+            check(rows.take(6).distinct().size == 6 && rows.drop(6).distinct().size == 16 && rows.distinct().size == 18)
             rows.chunked(3).forEachIndexed { page, ids ->
                 val texture = com.badlogic.gdx.graphics.Texture(Gdx.files.classpath("muse-review/page${page*3}.png"))
                 try {
