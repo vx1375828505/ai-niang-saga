@@ -1,0 +1,1127 @@
+{
+ "batch": "batch40_2027-01-02",
+ "count": 32,
+ "note": "自审：Q5表情第二组stepfun/hunyuan/ling/llama/longcat/unisound/mistral/mimo各expr_calm/surprised/joy/pout共32。残余：11张贴边见量测表；多张发间/裙内品红封闭残留（抠图未净，raw可重抠）；longcat/unisound/mimo偏Q版比例；stepfun_expr_pout主体偏小。表情是否进游戏待Dot定。",
+ "rows": [
+  {
+   "name": "hunyuan_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 386064,
+   "raw_sha256": "db1cc49ffa304ead8c6f4fa9e14ae8d3e53bb4afe152abda5ff473e5b6f82188",
+   "alpha_coverage_pct": 49.35,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    177,
+    1151,
+    1920
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1744,
+   "subject_w": 1152,
+   "foot_gap_px": 127,
+   "foot_y": 1920,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9375
+  },
+  {
+   "name": "hunyuan_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 432716,
+   "raw_sha256": "63e68abacd25ff9c1ac01a59ea649c5010c29d0522152782b92beb4d7dd74c54",
+   "alpha_coverage_pct": 61.84,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    8,
+    63,
+    1140,
+    1993
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1931,
+   "subject_w": 1133,
+   "foot_gap_px": 54,
+   "foot_y": 1993,
+   "anchor_x_ratio": 0.4983,
+   "anchor_y_ratio": 0.9731
+  },
+  {
+   "name": "hunyuan_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 391794,
+   "raw_sha256": "7e5613ed1b33c23647084eba92550e48cf154c9425aed0628d361230a81af5bf",
+   "alpha_coverage_pct": 52.66,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    35,
+    39,
+    1129,
+    1995
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1957,
+   "subject_w": 1095,
+   "foot_gap_px": 52,
+   "foot_y": 1995,
+   "anchor_x_ratio": 0.5052,
+   "anchor_y_ratio": 0.9741
+  },
+  {
+   "name": "hunyuan_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 431606,
+   "raw_sha256": "f1769559fca0cedb4723a4466ef6882b9a8189a8732cedcad77528b8246178fb",
+   "alpha_coverage_pct": 57.52,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    142,
+    1151,
+    1943
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1802,
+   "subject_w": 1152,
+   "foot_gap_px": 104,
+   "foot_y": 1943,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9487
+  },
+  {
+   "name": "ling_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 351944,
+   "raw_sha256": "ff9128de4ea22d40f5df83e836a65dfcb071ac9c2eb22e6c215addbbd7aacc58",
+   "alpha_coverage_pct": 42.43,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    72,
+    76,
+    1139,
+    2023
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1948,
+   "subject_w": 1068,
+   "foot_gap_px": 24,
+   "foot_y": 2023,
+   "anchor_x_ratio": 0.5256,
+   "anchor_y_ratio": 0.9878
+  },
+  {
+   "name": "ling_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 483398,
+   "raw_sha256": "51eee23d0f1ed0896aa9cb28b17aa16e759d580d916782b1e0e4e90e793d71b9",
+   "alpha_coverage_pct": 64.69,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    31,
+    1151,
+    2035
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 2005,
+   "subject_w": 1152,
+   "foot_gap_px": 12,
+   "foot_y": 2035,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9937
+  },
+  {
+   "name": "ling_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 365772,
+   "raw_sha256": "1d953f735c0a7cd056411a85f03311d9643e4a575eada899b86b5fe7c10967a8",
+   "alpha_coverage_pct": 45.57,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    81,
+    71,
+    1080,
+    1991
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1921,
+   "subject_w": 1000,
+   "foot_gap_px": 56,
+   "foot_y": 1991,
+   "anchor_x_ratio": 0.5039,
+   "anchor_y_ratio": 0.9722
+  },
+  {
+   "name": "ling_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 418890,
+   "raw_sha256": "09322e6650e77cc44c91b541df3990e6d249b09ca4d6f4db83afe2dce4298d04",
+   "alpha_coverage_pct": 55.01,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    147,
+    1151,
+    1942
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1796,
+   "subject_w": 1152,
+   "foot_gap_px": 105,
+   "foot_y": 1942,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9482
+  },
+  {
+   "name": "llama_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 304478,
+   "raw_sha256": "0ec2cfa8583a3203874d13fbead4d427de74ce27a16fb25b7c66dc65763098d2",
+   "alpha_coverage_pct": 37.57,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    9,
+    29,
+    1129,
+    2017
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1989,
+   "subject_w": 1121,
+   "foot_gap_px": 30,
+   "foot_y": 2017,
+   "anchor_x_ratio": 0.4939,
+   "anchor_y_ratio": 0.9849
+  },
+  {
+   "name": "llama_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 333470,
+   "raw_sha256": "a9cd3e67c6ee187a79076db0c5ac9fd6eb71baeab9e86ac0592456e320b09b79",
+   "alpha_coverage_pct": 44.63,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    36,
+    23,
+    1116,
+    2020
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1998,
+   "subject_w": 1081,
+   "foot_gap_px": 27,
+   "foot_y": 2020,
+   "anchor_x_ratio": 0.5,
+   "anchor_y_ratio": 0.9863
+  },
+  {
+   "name": "llama_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 310064,
+   "raw_sha256": "d3b79437e90cd12a60e8596e4ad87cb39d2e82fffdc519eefcd538b2a85df4b7",
+   "alpha_coverage_pct": 45.21,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    72,
+    13,
+    1098,
+    2019
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 2007,
+   "subject_w": 1027,
+   "foot_gap_px": 28,
+   "foot_y": 2019,
+   "anchor_x_ratio": 0.5078,
+   "anchor_y_ratio": 0.9858
+  },
+  {
+   "name": "llama_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 339624,
+   "raw_sha256": "45d12c4755fadcb308c74452e01004581ca0ce9fb05937b7ec6038eacae11835",
+   "alpha_coverage_pct": 46.85,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    12,
+    15,
+    1138,
+    2026
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 2012,
+   "subject_w": 1127,
+   "foot_gap_px": 21,
+   "foot_y": 2026,
+   "anchor_x_ratio": 0.4991,
+   "anchor_y_ratio": 0.9893
+  },
+  {
+   "name": "longcat_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 333876,
+   "raw_sha256": "b92056ba5bad531b01818078d030d709c6ccf841d8b2b2717d61e38c3caa2a66",
+   "alpha_coverage_pct": 50.02,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    117,
+    37,
+    1099,
+    2023
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1987,
+   "subject_w": 983,
+   "foot_gap_px": 24,
+   "foot_y": 2023,
+   "anchor_x_ratio": 0.5278,
+   "anchor_y_ratio": 0.9878
+  },
+  {
+   "name": "longcat_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 296916,
+   "raw_sha256": "d9d3316d01a56f898c21632ba7e4f1be0510af5a14290a3857795ad3d032974c",
+   "alpha_coverage_pct": 44.39,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    13,
+    36,
+    1137,
+    2004
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1969,
+   "subject_w": 1125,
+   "foot_gap_px": 43,
+   "foot_y": 2004,
+   "anchor_x_ratio": 0.4991,
+   "anchor_y_ratio": 0.9785
+  },
+  {
+   "name": "longcat_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 292588,
+   "raw_sha256": "578cfbdcbcd5675e45601f473034d73dd544210ab4944fe47d0118bb2ec5843a",
+   "alpha_coverage_pct": 38.61,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    175,
+    14,
+    1035,
+    2030
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 2017,
+   "subject_w": 861,
+   "foot_gap_px": 17,
+   "foot_y": 2030,
+   "anchor_x_ratio": 0.5252,
+   "anchor_y_ratio": 0.9912
+  },
+  {
+   "name": "longcat_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 331738,
+   "raw_sha256": "a3886a90a5453f0b914540242a13f1ded0aab3e6e4fa30b00351c0ed8db57b8f",
+   "alpha_coverage_pct": 52.74,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    47,
+    9,
+    1129,
+    2047
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": true
+   },
+   "subject_h": 2039,
+   "subject_w": 1083,
+   "foot_gap_px": 0,
+   "foot_y": 2047,
+   "anchor_x_ratio": 0.5104,
+   "anchor_y_ratio": 0.9995
+  },
+  {
+   "name": "mimo_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 335018,
+   "raw_sha256": "2d3cc3512b3577dd951d98c37f12e2e31acca38a247c66f75dcbf650c9610171",
+   "alpha_coverage_pct": 42.18,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    80,
+    1151,
+    1981
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1902,
+   "subject_w": 1152,
+   "foot_gap_px": 66,
+   "foot_y": 1981,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9673
+  },
+  {
+   "name": "mimo_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 381980,
+   "raw_sha256": "825639f5595edeac986496494709b143b19f3a501cafca6d86421c06cf2dfe5e",
+   "alpha_coverage_pct": 49.35,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    2,
+    36,
+    1150,
+    2025
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1990,
+   "subject_w": 1149,
+   "foot_gap_px": 22,
+   "foot_y": 2025,
+   "anchor_x_ratio": 0.5,
+   "anchor_y_ratio": 0.9888
+  },
+  {
+   "name": "mimo_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 310094,
+   "raw_sha256": "65df864105a5292fde2b41b64b78e893239d03fc2a234666df48b8085985252f",
+   "alpha_coverage_pct": 41.82,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    126,
+    55,
+    1020,
+    2019
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1965,
+   "subject_w": 895,
+   "foot_gap_px": 28,
+   "foot_y": 2019,
+   "anchor_x_ratio": 0.4974,
+   "anchor_y_ratio": 0.9858
+  },
+  {
+   "name": "mimo_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 361884,
+   "raw_sha256": "f7ed7827b835df212bac3b585b579bfe4247311cf7b36de321e679a838f1e625",
+   "alpha_coverage_pct": 47.43,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    38,
+    88,
+    1112,
+    1992
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1905,
+   "subject_w": 1075,
+   "foot_gap_px": 55,
+   "foot_y": 1992,
+   "anchor_x_ratio": 0.4991,
+   "anchor_y_ratio": 0.9727
+  },
+  {
+   "name": "mistral_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 266130,
+   "raw_sha256": "0735991796c5a10718f1c406e175541f41a52cf1626cafbf7da62a8e7a5462b3",
+   "alpha_coverage_pct": 35.46,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    43,
+    119,
+    1115,
+    1961
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1843,
+   "subject_w": 1073,
+   "foot_gap_px": 86,
+   "foot_y": 1961,
+   "anchor_x_ratio": 0.5026,
+   "anchor_y_ratio": 0.9575
+  },
+  {
+   "name": "mistral_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 305178,
+   "raw_sha256": "82a8496a8c62467d50235c4b5ed33364cf8498d5e45b60156e47eebeda1cfb6c",
+   "alpha_coverage_pct": 46.0,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    69,
+    1151,
+    2010
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1942,
+   "subject_w": 1152,
+   "foot_gap_px": 37,
+   "foot_y": 2010,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9814
+  },
+  {
+   "name": "mistral_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 306776,
+   "raw_sha256": "080788a41bd7eb85ff4aac472907ce12fc08a810d5913467e7d2b5cb5efcdfeb",
+   "alpha_coverage_pct": 35.57,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    246,
+    68,
+    976,
+    2001
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1934,
+   "subject_w": 731,
+   "foot_gap_px": 46,
+   "foot_y": 2001,
+   "anchor_x_ratio": 0.5304,
+   "anchor_y_ratio": 0.9771
+  },
+  {
+   "name": "mistral_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 319372,
+   "raw_sha256": "7573f7b90837cbbed310b1e73ce646adbd8a86098e301677821686bcb3261934",
+   "alpha_coverage_pct": 46.68,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    94,
+    1151,
+    1981
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1888,
+   "subject_w": 1152,
+   "foot_gap_px": 66,
+   "foot_y": 1981,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9673
+  },
+  {
+   "name": "stepfun_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 375826,
+   "raw_sha256": "14a168b57d11f583e12f2a4d5be50cfd7e86c79e0f50d45913bcb98a14ac2330",
+   "alpha_coverage_pct": 44.13,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    57,
+    57,
+    1112,
+    2002
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1946,
+   "subject_w": 1056,
+   "foot_gap_px": 45,
+   "foot_y": 2002,
+   "anchor_x_ratio": 0.5074,
+   "anchor_y_ratio": 0.9775
+  },
+  {
+   "name": "stepfun_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 378056,
+   "raw_sha256": "6cfcb580328b4e4f4d0db5bf08b03a09e414754cd1082d9a45421963662d6e9c",
+   "alpha_coverage_pct": 48.8,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    17,
+    8,
+    1110,
+    2041
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 2034,
+   "subject_w": 1094,
+   "foot_gap_px": 6,
+   "foot_y": 2041,
+   "anchor_x_ratio": 0.4891,
+   "anchor_y_ratio": 0.9966
+  },
+  {
+   "name": "stepfun_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 281996,
+   "raw_sha256": "248bec572f1ac9a169cc17784a5fd17f755d3406dcff303843954b6b0e5a7cf3",
+   "alpha_coverage_pct": 28.13,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    253,
+    65,
+    922,
+    1989
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1925,
+   "subject_w": 670,
+   "foot_gap_px": 58,
+   "foot_y": 1989,
+   "anchor_x_ratio": 0.51,
+   "anchor_y_ratio": 0.9712
+  },
+  {
+   "name": "stepfun_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 432086,
+   "raw_sha256": "8015b584437b398d629d7e2ab7d02dd6a061c38581cfbdc271c41768e9eece87",
+   "alpha_coverage_pct": 51.39,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    0,
+    48,
+    1151,
+    2028
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1981,
+   "subject_w": 1152,
+   "foot_gap_px": 19,
+   "foot_y": 2028,
+   "anchor_x_ratio": 0.4996,
+   "anchor_y_ratio": 0.9902
+  },
+  {
+   "name": "unisound_expr_calm",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 315498,
+   "raw_sha256": "cf3650bc7feaa59e8be524b9dec50eb63eae1b535f6d9f39f12842649fc08e49",
+   "alpha_coverage_pct": 37.77,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    1,
+    138,
+    1151,
+    1964
+   ],
+   "edge_touch": {
+    "left": true,
+    "top": false,
+    "right": true,
+    "bottom": false
+   },
+   "subject_h": 1827,
+   "subject_w": 1151,
+   "foot_gap_px": 83,
+   "foot_y": 1964,
+   "anchor_x_ratio": 0.5,
+   "anchor_y_ratio": 0.959
+  },
+  {
+   "name": "unisound_expr_joy",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 266342,
+   "raw_sha256": "ee826f29a969bc9cbc7ce8cbfc8850e42e886b844142d7c00abf5dfe26c21742",
+   "alpha_coverage_pct": 36.49,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    39,
+    58,
+    1101,
+    2015
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1958,
+   "subject_w": 1063,
+   "foot_gap_px": 32,
+   "foot_y": 2015,
+   "anchor_x_ratio": 0.4948,
+   "anchor_y_ratio": 0.9839
+  },
+  {
+   "name": "unisound_expr_pout",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 257574,
+   "raw_sha256": "9f2c4350b5c1128ea34f751186081511f04a0197a151d8be15117bd718b92708",
+   "alpha_coverage_pct": 35.4,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    157,
+    38,
+    1010,
+    2016
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 1979,
+   "subject_w": 854,
+   "foot_gap_px": 31,
+   "foot_y": 2016,
+   "anchor_x_ratio": 0.5065,
+   "anchor_y_ratio": 0.9844
+  },
+  {
+   "name": "unisound_expr_surprised",
+   "project": "ai-niang",
+   "size": [
+    1152,
+    2048
+   ],
+   "raw_bytes": 353492,
+   "raw_sha256": "ecc70c823a116b0a9687284a439557732bf68ff5b378be0ccdc3380c5b210e3f",
+   "alpha_coverage_pct": 40.74,
+   "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "alpha_bbox": [
+    45,
+    25,
+    1115,
+    2025
+   ],
+   "edge_touch": {
+    "left": false,
+    "top": false,
+    "right": false,
+    "bottom": false
+   },
+   "subject_h": 2001,
+   "subject_w": 1071,
+   "foot_gap_px": 22,
+   "foot_y": 2025,
+   "anchor_x_ratio": 0.5035,
+   "anchor_y_ratio": 0.9888
+  }
+ ]
+}
