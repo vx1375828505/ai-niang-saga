@@ -3923,9 +3923,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         studioLights()
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
+        val goldIcon = optionalWorldTex("ui/icon_gold")
         when (mode) {
-            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
-            BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
+            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr, goldIcon)
+            BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr, goldIcon)
             BagShopMode.PANEL -> {
                 val id = panelAiId ?: party.firstOrNull()?.def?.id ?: return
                 BagShopOverlay.drawPanel(shapes, batch, hud, market, world, id, cardName(id), lang, tr)
@@ -3937,7 +3938,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
             BagShopMode.GUILD -> {
                 val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
-                BagShopOverlay.drawGuild(shapes, batch, hud, preview, bagShopMsg, tr)
+                BagShopOverlay.drawGuild(shapes, batch, hud, preview, bagShopMsg, tr, goldIcon)
             }
         }
     }
@@ -5103,11 +5104,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                         screenY = ny,
                         payload = {
                             if (n.id == "guild") {
-                                val badge = optionalWorldTex("ui/valuation")
-                                if (badge != null) {
-                                    batch.draw(badge, nx - 12f, ny, 24f, 24f)
+                                val guildTex = optionalWorldTex("npcs/npc_guild")
+                                val markerTex = optionalWorldTex("ui/npc_guild_marker")
+                                if (guildTex != null) {
+                                    batch.draw(guildTex, nx - 16f, ny, 32f, 32f)
                                 } else {
-                                    display("rival", nx, ny, 32f, 30f)
+                                    val badge = optionalWorldTex("ui/valuation")
+                                    if (badge != null) {
+                                        batch.draw(badge, nx - 12f, ny, 24f, 24f)
+                                    } else {
+                                        display("rival", nx, ny, 32f, 30f)
+                                    }
+                                }
+                                if (markerTex != null) {
+                                    val bob = sin(animT * 3.2f) * 1.4f
+                                    batch.draw(markerTex, nx - 8f, ny + 31f + bob, 16f, 16f)
                                 }
                             } else {
                                 display(if (n.id == "rival") "rival" else n.id, nx, ny, 35f, 32f)
@@ -5169,7 +5180,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
         }
         l.board?.let { queueLabel(t("world.boardTag"), xx(it.use.x, it.use.y), yy(it.use.x, it.use.y) + 24f) }
-        l.npcs.firstOrNull { it.id == "guild" }?.let { queueLabel(t("npc.guild"), xx(it.at.x, it.at.y), yy(it.at.x, it.at.y) + 24f) }
+        l.npcs.firstOrNull { it.id == "guild" }?.let { queueLabel(t("npc.guild"), xx(it.at.x, it.at.y), yy(it.at.x, it.at.y) + 50f) }
         for (g in l.gates) {
             queueLabel(cardName(g.dungeon), xx(g.at.x, g.at.y), yy(g.at.x, g.at.y) + 22f)
         }

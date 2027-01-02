@@ -3,6 +3,7 @@ package com.aitrainer.game.world
 import com.aitrainer.game.Hud
 import com.aitrainer.game.Market
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
@@ -205,7 +206,8 @@ object BagShopOverlay {
         world: WorldState,
         lang: String,
         statusMsg: String,
-        t: (String, Array<out Any>) -> String
+        t: (String, Array<out Any>) -> String,
+        goldIcon: Texture? = null
     ) {
         val balText = BagShopLogic.balanceText(market, world, lang)
         val goldText = BagShopLogic.goldText(world, lang)
@@ -220,8 +222,14 @@ object BagShopOverlay {
         shapes.end()
 
         batch.begin()
-        hud.label(t("bag.title", emptyArray()), 24f, 450f, 222f, hud.mint, 14f, Align.left)
-        hud.label("${t("aiboss.balance", emptyArray())}：$balText · ${t("gold.balance", arrayOf(goldText))}", 24f, 422f, 222f, hud.amber, 10f, Align.left)
+        if (goldIcon != null) {
+            val old = batch.packedColor
+            batch.color = Color.WHITE
+            batch.draw(goldIcon, 224f, 422f, 22f, 22f)
+            batch.packedColor = old
+        }
+        hud.label(t("bag.title", emptyArray()), 24f, 450f, 196f, hud.mint, 14f, Align.left)
+        hud.label("${t("aiboss.balance", emptyArray())}：$balText · ${t("gold.balance", arrayOf(goldText))}", 24f, 422f, 196f, hud.amber, 10f, Align.left)
         Items.DEFS.forEachIndexed { i, def ->
             val y = 316f - i * 86f
             if (y >= 110f) {
@@ -277,7 +285,8 @@ object BagShopOverlay {
         world: WorldState,
         lang: String,
         statusMsg: String,
-        t: (String, Array<out Any>) -> String
+        t: (String, Array<out Any>) -> String,
+        goldIcon: Texture? = null
     ) {
         val balText = BagShopLogic.balanceText(market, world, lang)
         val goldText = BagShopLogic.goldText(world, lang)
@@ -297,8 +306,14 @@ object BagShopOverlay {
         shapes.end()
 
         batch.begin()
-        hud.label(t("shop.title", emptyArray()), 24f, 452f, 222f, hud.amber, 14f, Align.left)
-        hud.label("${t("aiboss.balance", emptyArray())}：$balText · ${t("gold.balance", arrayOf(goldText))}", 24f, 430f, 222f, hud.mint, 10f, Align.left)
+        if (goldIcon != null) {
+            val old = batch.packedColor
+            batch.color = Color.WHITE
+            batch.draw(goldIcon, 224f, 422f, 22f, 22f)
+            batch.packedColor = old
+        }
+        hud.label(t("shop.title", emptyArray()), 24f, 452f, 196f, hud.amber, 14f, Align.left)
+        hud.label("${t("aiboss.balance", emptyArray())}：$balText · ${t("gold.balance", arrayOf(goldText))}", 24f, 430f, 196f, hud.mint, 10f, Align.left)
         hud.label(t("shop.rule", emptyArray()), 24f, 410f, 222f, hud.muted, 9.5f, Align.left)
         if (rows.isEmpty()) {
             hud.paragraph(t("shop.legacyEmpty", emptyArray()), 26f, 370f, 218f, 140f, 10.5f)
@@ -353,23 +368,32 @@ object BagShopOverlay {
         hud: Hud,
         preview: GuildPreviewData,
         statusMsg: String,
-        t: (String, Array<out Any>) -> String
+        t: (String, Array<out Any>) -> String,
+        goldIcon: Texture? = null
     ) {
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.pill(10f, 12f, 250f, 456f, hud.deep, 12f)
         hud.pill(16f, 404f, 238f, 56f, hud.panel, 8f)
         hud.pill(16f, 200f, 238f, 196f, hud.raised, 8f)
         hud.pill(16f, 64f, 238f, 46f, hud.panel, 6f)
-        // 金币视觉徽记（无生图配额时使用清晰矢量金章）
-        shapes.color = hud.amber
-        shapes.circle(232f, 432f, 11f, 24)
-        shapes.color = hud.deep
-        shapes.circle(232f, 432f, 7.5f, 24)
-        shapes.color = hud.amber
-        shapes.circle(232f, 432f, 4f, 16)
+        if (goldIcon == null) {
+            // 金币视觉徽记兜底（贴图缺失时使用清晰矢量金章）
+            shapes.color = hud.amber
+            shapes.circle(232f, 432f, 11f, 24)
+            shapes.color = hud.deep
+            shapes.circle(232f, 432f, 7.5f, 24)
+            shapes.color = hud.amber
+            shapes.circle(232f, 432f, 4f, 16)
+        }
         shapes.end()
 
         batch.begin()
+        if (goldIcon != null) {
+            val old = batch.packedColor
+            batch.color = Color.WHITE
+            batch.draw(goldIcon, 220f, 420f, 24f, 24f)
+            batch.packedColor = old
+        }
         hud.label(t("guild.title", emptyArray()), 24f, 450f, 196f, hud.amber, 14f, Align.left)
         hud.label(t("guild.rate", emptyArray()), 24f, 422f, 196f, hud.mint, 10f, Align.left)
 
