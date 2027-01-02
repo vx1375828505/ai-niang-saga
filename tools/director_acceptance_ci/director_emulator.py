@@ -321,6 +321,10 @@ class Driver:
         return subprocess.run(
             [self.adb, *args],
             text=True,
+            # Device log buffers may contain binary payloads. Keep malformed
+            # bytes visible as escapes; saves and director JSON stay strict.
+            encoding="utf-8",
+            errors="backslashreplace" if args[:2] == ["logcat", "-d"] else "strict",
             capture_output=True,
             timeout=timeout,
             input=input_text,
@@ -1311,7 +1315,11 @@ class Driver:
             ):
                 content = self.run_as_cat(path)
                 (self.out / name).write_text(redact(content), encoding="utf-8")
-            logcat = self.adb_cmd(["logcat", "-d", "-v", "time"], timeout=60).stdout or ""
+            dump = self.adb_cmd(["logcat", "-d", "-v", "time"], timeout=60)
+            dump.check_returncode()
+            logcat = dump.stdout or ""
+            if not logcat.strip():
+                raise RuntimeError("empty device logcat")
             (self.out / "logcat.txt").write_text(redact(logcat), encoding="utf-8")
             stats = self.mock_stats()
             (self.out / "mock-stats.json").write_text(
