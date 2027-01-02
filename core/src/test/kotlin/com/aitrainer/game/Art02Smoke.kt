@@ -105,6 +105,29 @@ internal object Art02Smoke {
                 capture("art02-review32-$page")
                 println("ART-02 comparison only, top to bottom $ids")
             }
+            val review34 = listOf("llama","longcat","unisound","mistral","minimax","stepfun","hunyuan","altman","musk")
+            check(art.defeated("kimi") === art.reaction("kimi", true, false))
+            review34.chunked(3).forEachIndexed { page, ids ->
+                Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT)
+                ids.forEachIndexed { row, id ->
+                    val candidate = com.badlogic.gdx.graphics.Texture(Gdx.files.classpath("review34/$id.png"))
+                    try {
+                        val y = 650f - 300f * row
+                        val live = art.defeated(id)
+                        val expected = art.action(id, if (art.boss(id)) 2 else 3)
+                        check(live.texture === expected.texture && live.regionX == expected.regionX && live.regionY == expected.regionY)
+                        sprites.begin()
+                        art.paint(art.portrait(id), 90f, y, 230f, 165f)
+                        art.paint(live, 270f, y, 230f, 165f)
+                        art.paint(com.badlogic.gdx.graphics.g2d.TextureRegion(candidate), 450f, y, 230f, 165f)
+                        sprites.end()
+                    } finally {
+                        candidate.dispose()
+                    }
+                }
+                capture("art02-review34-$page")
+                println("ART-02 portrait / live KO fallback / candidate: $ids")
+            }
             println("ART-02 rendered 4 revised down frames and 2 impact poses")
         } finally {
             art.dispose()

@@ -96,6 +96,10 @@ internal class ArtBook(private val batch: SpriteBatch) : Disposable {
         }
     }
 
+    // Preserve the character's own impact pose until KO art is approved.
+    fun defeated(id:String):TextureRegion =
+        reaction(id, true, false) ?: action(id, if (boss(id)) 2 else 3)
+
     private val kimiCast by lazy { JsonReader().parse(Gdx.files.internal(base+"kimi-cast.json")) }
 
     fun kimiTransition(pose: CastPose): TextureRegion? {
