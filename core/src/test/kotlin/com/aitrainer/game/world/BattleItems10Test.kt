@@ -181,4 +181,98 @@ class BattleItems10Test {
         val firstClearOldSave = d.id !in freshWorld.dungeons && d.id !in setOf(d.id)
         assertFalse(firstClearOldSave)
     }
+
+    @Test
+    fun insufficientQuantityAndInvalidTargetsDoNotConsume() {
+        val noLeft = BattleItems.useWithBuffs(Items.OVERCLOCK_CHIP, listOf(ally()), 0, 0, Bag(), emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.NONE_LEFT, noLeft.fail)
+        assertEquals(0, noLeft.bag.count(Items.OVERCLOCK_CHIP))
+        assertTrue(noLeft.used.isEmpty())
+
+        val unknown = BattleItems.useWithBuffs("no_such_item", listOf(ally()), 0, 0, Bag(), emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.UNKNOWN, unknown.fail)
+
+        val drinkBag = Bag().add(Items.DRINK, 2).first
+        val fullHpRes = BattleItems.useWithBuffs(Items.DRINK, listOf(ally(hp = 100, hpMax = 100)), 0, 0, drinkBag, emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.FULL_HP, fullHpRes.fail)
+        assertEquals(2, fullHpRes.bag.count(Items.DRINK))
+        assertTrue(fullHpRes.used.isEmpty())
+
+        val reviveBag = Bag().add(Items.REVIVE, 2).first
+        val aliveRes = BattleItems.useWithBuffs(Items.REVIVE, listOf(ally(hp = 50, hpMax = 100)), 0, 0, reviveBag, emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.NO_TARGET, aliveRes.fail)
+        assertEquals(2, aliveRes.bag.count(Items.REVIVE))
+        val deadOk = BattleItems.useWithBuffs(Items.REVIVE, listOf(ally(hp = 0, hpMax = 100)), 0, 0, reviveBag, emptyMap(), BattleBuffs())
+        assertNull(deadOk.fail)
+        assertEquals(50, deadOk.party[0].hp)
+        assertEquals(1, deadOk.bag.count(Items.REVIVE))
+        assertEquals(1, deadOk.used[Items.REVIVE])
+
+        val patchBag = Bag().add(Items.ANTIVIRUS_PATCH, 2).first
+        val patchDead = BattleItems.useWithBuffs(Items.ANTIVIRUS_PATCH, listOf(ally(hp = 0, hpMax = 100, status = "ban")), 0, 0, patchBag, emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.NO_TARGET, patchDead.fail)
+        assertEquals(2, patchDead.bag.count(Items.ANTIVIRUS_PATCH))
+        val patchNonRemovable = BattleItems.useWithBuffs(Items.ANTIVIRUS_PATCH, listOf(ally(hp = 100, hpMax = 100, status = "custom_boss_lock")), 0, 0, patchBag, emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.NO_EFFECT, patchNonRemovable.fail)
+        assertEquals(2, patchNonRemovable.bag.count(Items.ANTIVIRUS_PATCH))
+
+        val buffBag = Bag().add(Items.OVERCLOCK_CHIP, 1).first.add(Items.COMPUTE_SHIELD, 1).first
+        val deadBuff = BattleItems.useWithBuffs(Items.OVERCLOCK_CHIP, listOf(ally(hp = 0, hpMax = 100)), 0, 0, buffBag, emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.NO_TARGET, deadBuff.fail)
+        assertEquals(1, deadBuff.bag.count(Items.OVERCLOCK_CHIP))
+        val deadShield = BattleItems.useWithBuffs(Items.COMPUTE_SHIELD, listOf(ally(hp = 0, hpMax = 100)), 0, 0, buffBag, emptyMap(), BattleBuffs())
+        assertEquals(BattleItems.Fail.NO_TARGET, deadShield.fail)
+        assertEquals(1, deadShield.bag.count(Items.COMPUTE_SHIELD))
+    }
+
+    @Test
+    fun allBuffsAndShieldRejectDuplicateActivation() {
+        val buffAndShieldIds = listOf(
+            Items.OVERCLOCK_CHIP,
+            Items.DEFENSE_PROTOCOL,
+            Items.ISOLATION_SANDBOX,
+            Items.AUTO_REPAIR,
+            Items.COMPUTE_SHIELD,
+            Items.WEAKNESS_SCANNER,
+            Items.ULTIMATE_REASONER
+        )
+        for (id in buffAndShieldIds) {
+            val bag = Bag().add(id, 2).first
+            val first = BattleItems.useWithBuffs(id, listOf(ally()), 0, 0, bag, emptyMap(), BattleBuffs())
+            assertNull("First use should succeed for $id", first.fail)
+            assertEquals(1, first.bag.count(id))
+            assertEquals(1, first.used[id])
+            assertFalse("Buffs should be non-empty after $id", first.buffs.isEmpty())
+
+            val second = BattleItems.useWithBuffs(id, first.party, 0, 0, first.bag, first.used, first.buffs)
+            assertEquals("Second use should fail ALREADY_ACTIVE for $id", BattleItems.Fail.ALREADY_ACTIVE, second.fail)
+            assertEquals(1, second.bag.count(id))
+            assertEquals(1, second.used[id])
+            assertEquals(first.buffs, second.buffs)
+        }
+    }
+
+    @Test
+    fun bagStackCapAndLegacySaveRegression() {
+        val (fullBag, added) = Bag().add(Items.OVERCLOCK_CHIP, 120)
+        assertEquals(99, added)
+        assertEquals(99, fullBag.count(Items.OVERCLOCK_CHIP))
+        val (stillFull, addedMore) = fullBag.add(Items.OVERCLOCK_CHIP, 1)
+        assertEquals(0, addedMore)
+        assertEquals(99, stillFull.count(Items.OVERCLOCK_CHIP))
+
+        val legacyNormal = Bag.fromLegacy(5)
+        assertEquals(5, legacyNormal.count(Items.DRINK))
+        assertEquals(0, legacyNormal.count(Items.OVERCLOCK_CHIP))
+        assertEquals(99, Bag.fromLegacy(150).count(Items.DRINK))
+
+        val decoded = Bag.decode("drink:5,overclock_chip:2,revive:150,unknown_legacy:9,bad:-1,zero:0")
+        assertEquals(5, decoded.count(Items.DRINK))
+        assertEquals(2, decoded.count(Items.OVERCLOCK_CHIP))
+        assertEquals(99, decoded.count(Items.REVIVE))
+        assertEquals(0, decoded.count("unknown_legacy"))
+        assertEquals(0, decoded.count("bad"))
+        assertEquals(0, decoded.count("zero"))
+        assertEquals(decoded, Bag.decode(decoded.encode()))
+    }
 }
