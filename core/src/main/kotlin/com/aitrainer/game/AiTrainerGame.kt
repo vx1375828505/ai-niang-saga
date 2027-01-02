@@ -119,7 +119,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** style: 0 = 深紫方块（方向键）  1 = 奶油色菜单框（视频里背包那种）  2 = 红色大按钮 */
-    data class Btn(val rect: Rectangle, val label: String, val style: Int = 1, val hold: Pair<Int, Int>? = null, val onClick: () -> Unit)
+    data class Btn(val rect: Rectangle, val label: String, val style: Int = 1, val hold: Pair<Int, Int>? = null, val iconKey: String? = null, val onClick: () -> Unit)
 
     // ---------- 配色（取自参考视频） ----------
     private lateinit var hud: Hud
@@ -2978,7 +2978,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                         val cnt = world.bag.count(def.id)
                         val x = 16f + (idx % 2) * 122f
                         val y = 104f - (idx / 2) * 38f
-                        buttons.add(Btn(Rectangle(x, y, 116f, 34f), "${t(def.nameKey)}\n×$cnt", if (cnt > 0) 2 else 0) {
+                        buttons.add(Btn(Rectangle(x, y, 116f, 34f), "${t(def.nameKey)}\n×$cnt", if (cnt > 0) 2 else 0, iconKey = "ui/items/${def.id}") {
                             when (def.effect) {
                                 is Items.Effect.Revive -> {
                                     if (cnt <= 0) {
@@ -3975,7 +3975,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
         when (mode) {
-            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
+            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr) { id -> optionalWorldTex("ui/items/$id") }
             BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
             BagShopMode.PANEL -> {
                 val id = panelAiId ?: party.firstOrNull()?.def?.id ?: return
@@ -5813,8 +5813,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val c = if (locked) hud.muted else if (b.style == 2) hud.deep else Color.WHITE
             val first = b.label.substringBefore('\n')
             val second = b.label.substringAfter('\n', "")
-            hud.label(first,r.x+3f,cy + if (second.isEmpty()) 0f else 7f,r.width-6f,c,if (r.height < 28f) 9.8f else if(r.height>=38f && second.isEmpty()) 13f else 11.4f)
-            if (second.isNotEmpty()) hud.label(second,r.x+3f,cy-7f,r.width-6f,if (b.style == 2) hud.deep else hud.mint,9f)
+            val icon = b.iconKey?.let { optionalWorldTex(it) }
+            val tx = if (icon != null) r.x + 28f else r.x + 3f
+            val tw = if (icon != null) r.width - 31f else r.width - 6f
+            if (icon != null) {
+                batch.color = Color.WHITE
+                batch.draw(icon, r.x + 4f, cy - 11f, 22f, 22f)
+            }
+            hud.label(first,tx,cy + if (second.isEmpty()) 0f else 7f,tw,c,if (r.height < 28f) 9.8f else if(r.height>=38f && second.isEmpty()) 13f else 11.4f)
+            if (second.isNotEmpty()) hud.label(second,tx,cy-7f,tw,if (b.style == 2) hud.deep else hud.mint,9f)
         }
         batch.end()
     }
