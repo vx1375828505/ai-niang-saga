@@ -261,4 +261,48 @@ class GoldEconomyTest {
             for (k in required) assertTrue("$lang 缺少 key: $k", k in keys)
         }
     }
+
+    @Test fun duplicateOpsAndCorruptOldSaveBoundaries() {
+        // 连续重复兑换：第二次余额不足必须保持世界状态不变
+        val total = Economy.toNano(60L)
+        val first = Economy.exchangeGold(total, WorldState(), 1L)
+        assertNull(first.fail)
+        assertEquals(1L, first.world.gold)
+        assertEquals(Economy.toNano(10L), Economy.balance(total, first.world))
+        val second = Economy.exchangeGold(total, first.world, 1L)
+        assertEquals(Economy.ExchangeFail.NO_MONEY, second.fail)
+        assertEquals(first.world, second.world)
+
+        // 连续重复金币扣款：超额或负值不改变余额
+        val wPaid = Economy.payGold(first.world, 1L)
+        assertNotNull(wPaid)
+        assertEquals(0L, wPaid!!.gold)
+        assertNull(Economy.payGold(wPaid, 1L))
+        assertNull(Economy.payGold(wPaid, -1L))
+
+        // 金币购买边界：非法数量、负单价、溢出单价、背包已满
+        val catalog = listOf(Economy.GoldWare(Items.DRINK, 10L))
+        assertEquals(Economy.BuyFail.BAD_COUNT, Economy.buyWithGold(Items.DRINK, 0, WorldState(gold = 100L), catalog).fail)
+        assertEquals(Economy.BuyFail.BAD_COUNT, Economy.buyWithGold(Items.DRINK, 100, WorldState(gold = 100L), catalog).fail)
+        assertEquals(Economy.BuyFail.NO_MONEY, Economy.buyWithGold(Items.DRINK, 1, WorldState(gold = 100L), listOf(Economy.GoldWare(Items.DRINK, -5L))).fail)
+        assertEquals(Economy.BuyFail.NO_MONEY, Economy.buyWithGold(Items.DRINK, 2, WorldState(gold = Economy.MAX_SAFE_AMOUNT), listOf(Economy.GoldWare(Items.DRINK, Economy.MAX_SAFE_AMOUNT))).fail)
+        val fullBag = Bag().add(Items.DRINK, Items.def(Items.DRINK)!!.stackCap).first
+        val fullRes = Economy.buyWithGold(Items.DRINK, 1, WorldState(bag = fullBag, gold = 100L), catalog)
+        assertEquals(Economy.BuyFail.BAG_FULL, fullRes.fail)
+        assertEquals(100L, fullRes.world.gold)
+
+        // 损坏旧档：负值、非数字、超界 cnv/gold/paid 安全归零或钳位
+        val corruptNeg = WorldState.decode("v1|map=plaza|paid=-99|cnv=-500|gold=-12", questIdx = 1)
+        assertEquals(0L, corruptNeg.paidNano)
+        assertEquals(0L, corruptNeg.convertedNano)
+        assertEquals(0L, corruptNeg.gold)
+        val corruptBad = WorldState.decode("v1|map=plaza|paid=abc|cnv=NaN|gold=xyz", questIdx = 1)
+        assertEquals(0L, corruptBad.paidNano)
+        assertEquals(0L, corruptBad.convertedNano)
+        assertEquals(0L, corruptBad.gold)
+        val corruptHuge = WorldState.decode("v1|map=plaza|paid=${Long.MAX_VALUE}|cnv=${Long.MAX_VALUE}|gold=${Long.MAX_VALUE}", questIdx = 1)
+        assertEquals(Long.MAX_VALUE / 2, corruptHuge.paidNano)
+        assertEquals(Long.MAX_VALUE / 2, corruptHuge.convertedNano)
+        assertEquals(Long.MAX_VALUE / 2, corruptHuge.gold)
+    }
 }
