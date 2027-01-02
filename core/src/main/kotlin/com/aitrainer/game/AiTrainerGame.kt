@@ -26,8 +26,11 @@ import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.abs
 import kotlin.random.Random
+import com.aitrainer.game.battle.BattleBilling
 import com.aitrainer.game.battle.BattleBridge
+import com.aitrainer.game.battle.BattleBuffs
 import com.aitrainer.game.battle.BattleEngine
+import com.aitrainer.game.battle.BattleSetup
 import com.aitrainer.game.battle.EnemyDirectorParams
 import com.aitrainer.game.director.ApplyResult
 import com.aitrainer.game.director.DirectorConfig
@@ -36,6 +39,7 @@ import com.aitrainer.game.director.DirectorRunResult
 import com.aitrainer.game.director.DirectorRuntime
 import com.aitrainer.game.director.DirectorEnemyCatalog
 import com.aitrainer.game.director.DirectorSettings
+import com.aitrainer.game.director.DirectorUiState
 import com.aitrainer.game.director.StoryNode
 import com.aitrainer.game.director.StoryTrigger
 import com.aitrainer.game.director.StoryTriggerType
@@ -72,6 +76,8 @@ import com.aitrainer.game.world.BossTuning
 import com.aitrainer.game.world.Dungeons
 import com.aitrainer.game.world.Layouts
 import com.aitrainer.game.world.MapLayout
+import com.aitrainer.game.world.MapNavigation
+import com.aitrainer.game.world.MapStepResolver
 import com.aitrainer.game.world.Portal
 import com.aitrainer.game.world.ReplayRules
 import com.aitrainer.game.world.SpawnZone
@@ -113,7 +119,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     /** style: 0 = 深紫方块（方向键）  1 = 奶油色菜单框（视频里背包那种）  2 = 红色大按钮 */
-    data class Btn(val rect: Rectangle, val label: String, val style: Int = 1, val hold: Pair<Int, Int>? = null, val onClick: () -> Unit)
+    data class Btn(val rect: Rectangle, val label: String, val style: Int = 1, val hold: Pair<Int, Int>? = null, val iconKey: String? = null, val onClick: () -> Unit)
 
     // ---------- 配色（取自参考视频） ----------
     private lateinit var hud: Hud
@@ -177,6 +183,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private lateinit var spells: SpellStage
     private val staging by lazy { Staging(Gdx.files.internal("content/staging.json").readString("UTF-8")) }
     private val worldMap = WorldMapRenderer()
+    private var hd2dQualityTier = com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID
+    private var hd2dPerfEnabled = false
+    internal fun hd2dQualityTier(): com.aitrainer.game.world.Hd2dSceneRules.QualityTier = hd2dQualityTier
+    internal fun setHd2dQualityTier(tier: com.aitrainer.game.world.Hd2dSceneRules.QualityTier) {
+        hd2dQualityTier = tier
+        worldMap.setQualityTier(tier)
+        Gdx.app.getPreferences("ai_trainer_save").putString("hd2dQuality", tier.name).flush()
+    }
+    internal fun isHd2dPerfSamplingEnabled(): Boolean = hd2dPerfEnabled
+    internal fun setHd2dPerfSampling(enabled: Boolean) {
+        hd2dPerfEnabled = enabled
+        worldMap.setPerfSamplingEnabled(enabled)
+        Gdx.app.getPreferences("ai_trainer_save").putBoolean("hd2dPerf", enabled).flush()
+    }
+    internal fun hd2dPerfSnapshot(): com.aitrainer.game.world.Hd2dSceneRules.FramePerfSnapshot = worldMap.perfSnapshot()
     private var pad=0f
     private var fromX=0
     private var fromY=0
@@ -190,6 +211,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var weakWarnNodeId: String? = null
     private var bagShopMode: BagShopMode? = null
     private var bagShopMsg: String = ""
+    private var guildQty: Long = 1L
     private var panelAiId: String? = null
     private var ticketConfirm: TicketConfirmSpec? = null
     private val battleItemsUsed = mutableMapOf<String, Int>()
@@ -247,6 +269,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var playerFront: PlayerLook.Avatar? = null
     private var playerBack: PlayerLook.Avatar? = null
     private var facingUp = false
+    private var playerFacingDir = com.aitrainer.game.world.Hd2dSceneRules.FacingDir.SOUTH
     private var stepBob = 0f
 
     // 战斗开场：先看到训练师背影，再放出 AI 娘
@@ -337,6 +360,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var battleRegion = "plaza"
     private val bgs = mutableMapOf<String, Texture>()
     private var activeSpawnZoneId: String? = null
+    private var battleUnitBuffs: MutableMap<String, BattleBuffs> = mutableMapOf()
+    private var battleBagPage = 0
+    private var bagPage = 0
+    private var battleTargetItemId = Items.REVIVE
     private var foeElite = false
     private var foeDisplayId = ""
     private var foeVfxActor = ""
@@ -429,6 +456,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         soft = prefs.getBoolean("soft",true)
         motion = prefs.getBoolean("motion",true)
         fast = prefs.getBoolean("speed",false)
+        hd2dQualityTier = com.aitrainer.game.world.Hd2dSceneRules.QualityTier.entries.firstOrNull {
+            it.name == prefs.getString("hd2dQuality", com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID.name)
+        } ?: com.aitrainer.game.world.Hd2dSceneRules.QualityTier.MID
+        hd2dPerfEnabled = prefs.getBoolean("hd2dPerf", false)
+        worldMap.setQualityTier(hd2dQualityTier)
+        worldMap.setPerfSamplingEnabled(hd2dPerfEnabled)
         loadDirector()
         // 语言：玩家选过就用选的，没选过跟手机系统语言
         I18n.set(I18n.Lang.fromCode(prefs.getString("lang", "")) ?: I18n.fromSystem())
@@ -1010,9 +1043,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
      */
     private fun maybeAutoRunDirector() {
         val runtime = directorRuntime ?: return
-        if (!runtime.isActive()) return
         val now = System.currentTimeMillis()
-        if (now - lastDirectorAutoRunMs < 10L * 60L * 1000L) return
+        if (!DirectorUiState.shouldAutoRun(runtime.isActive(), lastDirectorAutoRunMs, now)) return
         lastDirectorAutoRunMs = now
         runtime.runOnceAsync { result ->
             val applied = result is DirectorRunResult.Submitted &&
@@ -1033,35 +1065,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             if (directorConfig.enabled) 1 else 0) {
             if (host == null) {
                 notice = t("director.unavailable")
-            } else if (!directorConfig.enabled) {
-                val candidate = directorConfig.copy(enabled = true)
-                val v = DirectorSettings.validate(candidate, directorHasCredential)
-                val consentOnly = v.errors ==
-                    listOf(DirectorSettings.ERROR_PLAINTEXT_HTTP_CONSENT_REQUIRED)
-                if (consentOnly && !directorPlaintextConsentPending) {
-                    // Explicit two-step consent: first tap only warns.
-                    directorPlaintextConsentPending = true
-                    notice = t("director.plaintextConsentPrompt")
-                } else if (consentOnly) {
-                    // Second tap records consent for this exact URL
-                    // (any URL change resets it) and enables.
-                    directorPlaintextConsentPending = false
-                    directorConfig = candidate.copy(plaintextHttpConsent = true)
-                    notice = t("director.plaintextWarn")
-                    saveDirectorConfig()
-                } else if (v.errors.isNotEmpty()) {
-                    directorPlaintextConsentPending = false
-                    notice = t("director.invalid", v.errors.joinToString(","))
-                } else {
-                    directorPlaintextConsentPending = false
-                    directorConfig = candidate
-                    notice = if (v.warnings.isNotEmpty()) t("director.plaintextWarn") else ""
-                    saveDirectorConfig()
-                }
             } else {
-                directorConfig = directorConfig.copy(enabled = false)
-                notice = ""
-                saveDirectorConfig()
+                val res = DirectorUiState.toggleEnabled(
+                    directorConfig, directorHasCredential, directorPlaintextConsentPending
+                )
+                directorConfig = res.config
+                directorPlaintextConsentPending = res.plaintextConsentPending
+                notice = when {
+                    res.noticeKey == null -> ""
+                    res.noticeArg != null -> t(res.noticeKey, res.noticeArg)
+                    else -> t(res.noticeKey)
+                }
+                if (res.shouldSave) saveDirectorConfig()
             }
             rebuildButtons()
         }
@@ -1069,15 +1084,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             host?.promptText(t("director.promptUrl"), "https://api.example.com/v1",
                 directorConfig.apiBaseUrl, false) { text ->
                 if (text != null) {
-                    // Consent is for the previous endpoint only: any
-                    // URL change revokes it and stops the director
-                    // until the player explicitly consents again.
                     directorPlaintextConsentPending = false
-                    directorConfig = directorConfig.copy(
-                        apiBaseUrl = text.trim(),
-                        enabled = false,
-                        plaintextHttpConsent = false
-                    )
+                    directorConfig = DirectorUiState.onApiUrlChanged(directorConfig, text)
                     notice = t("director.saved")
                     saveDirectorConfig()
                 }
@@ -1130,8 +1138,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             rebuildButtons()
         }
         action(140,230,112,32,t("director.budget$directorBudgetIdx"),0) {
-            directorBudgetIdx = (directorBudgetIdx + 1) % DirectorSettings.budgetPresets.size
-            directorConfig = DirectorSettings.withBudgetPreset(directorConfig, directorBudgetIdx)
+            val (nextIdx, nextCfg) = DirectorUiState.nextBudgetPreset(directorConfig, directorBudgetIdx)
+            directorBudgetIdx = nextIdx
+            directorConfig = nextCfg
             saveDirectorConfig()
             rebuildButtons()
         }
@@ -1314,22 +1323,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     /**
      * 剧情版数值（照网页版 game.js 的 STORY 公式）：各家底子拉近，等级真正起作用（每级 +6%）
      */
-    private fun mkUnit(id: String, lv: Int, fallbackId: String? = null, tuning: Dungeons.Tuning? = null): Mon {
-        val def = cards[id] ?: fallbackId?.let { cards[it] } ?: cards.values.first()
-        val g = 1f + (lv - 1) * 0.06f
-        val hpBase = ((def.hp * 0.25f + 300f) * g)
-        val hpMax = (hpBase * (tuning?.hpMul ?: 1f)).roundToInt().coerceAtLeast(1)
-        val atk = (((def.atk * 0.5f + 65f) * g) * (tuning?.atkMul ?: 1f)).roundToInt().coerceAtLeast(1)
-        val df = (((def.df * 0.5f + 50f) * g) * (tuning?.defMul ?: 1f)).roundToInt().coerceAtLeast(1)
-        return Mon(
-            def = def,
-            lv = lv,
-            hp = hpMax,
-            hpMax = hpMax,
-            atk = atk,
-            df = df
-        )
-    }
+    private fun mkUnit(id: String, lv: Int, fallbackId: String? = null, tuning: Dungeons.Tuning? = null): Mon =
+        UnitStats.resolveUnit(cards, id, lv, fallbackId, tuning)
 
     /** 真人 Boss 也做成卡（只在大新闻 Boss 战出场） */
     private fun addPeopleCards() {
@@ -1432,77 +1427,35 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun era() = Story.eraOf(questIdx)
     private fun questTitle(): String = curQuest()?.let { t("q.${it.id}") } ?: t("q.done")
     private fun storyBusy() = questRunning || talk != null || choice != null || sceneCard != null || teamView
-    private fun recruited(id: String) = party.any { it.def.id == id } || bench.any { it.def.id == id }
+    private fun recruited(id: String) = PartyRoster.isRecruited(id, party, bench)
 
     /** 把主线节点映射到 32 张新图中的准确地点 */
-    private fun questLocation(q: Story.Quest): Pair<String, WorldCell> {
-        if (q.id == "join") {
-            val pl = Layouts.of(WorldTree.PLAZA)!!
-            return WorldTree.PLAZA to (pl.assoc?.door ?: pl.entry)
-        }
-        if (q.id == "arena2023") {
-            val pl = Layouts.of(WorldTree.PLAZA)!!
-            return WorldTree.PLAZA to (pl.npcs.firstOrNull { it.id == "rival" }?.at ?: pl.entry)
-        }
-        Dungeons.forQuest(q.id)?.let { d ->
-            val l = Layouts.of(d.nodeId)
-            if (l != null) {
-                val cell = if (d.kind == Dungeons.Kind.MAIN) l.building?.door else l.gateOf(d.id)?.at
-                if (cell != null) return d.nodeId to cell
-            }
-        }
-        val node = WorldTree.nodeForQuest(q.id)
-        if (node != null) {
-            val l = Layouts.of(node.id)
-            if (l != null) return node.id to (l.building?.door ?: l.entry)
-        }
-        return WorldTree.PLAZA to Layouts.of(WorldTree.PLAZA)!!.entry
-    }
+    private fun questLocation(q: Story.Quest): Pair<String, WorldCell> =
+        MapNavigation.questLocation(q)
 
     private fun stepSpawns() {
-        val iter = spawnCooldowns.entries.iterator()
-        while (iter.hasNext()) {
-            val e = iter.next()
-            if (e.value <= 1) iter.remove() else e.setValue(e.value - 1)
-        }
+        MapNavigation.stepSpawnCooldowns(spawnCooldowns)
     }
 
-    private fun zoneAnchor(l: MapLayout, z: SpawnZone): Pair<Int, Int>? {
-        val cx = z.rect.x + z.rect.w / 2
-        val cy = z.rect.y + z.rect.h / 2
-        if (l.walkable(cx, cy)) return cx to cy
-        return z.rect.cells().firstOrNull { l.walkable(it.x, it.y) }?.let { it.x to it.y }
-    }
+    private fun zoneAnchor(l: MapLayout, z: SpawnZone): Pair<Int, Int>? =
+        MapNavigation.zoneAnchor(l, z)
 
-    private fun zoneBeast(z: SpawnZone): Wild.Beast? {
-        if (z.beasts.isEmpty()) return null
-        val idx = ((z.id.hashCode().ushr(1)) + (spawnPicks[z.id] ?: 0)) % z.beasts.size
-        return Wild.byId[z.beasts[idx]]
-    }
+    private fun zoneBeast(z: SpawnZone): Wild.Beast? =
+        MapNavigation.zoneBeastId(z, spawnPicks)?.let { Wild.byId[it] }
 
     private fun spawnAtCell(l: MapLayout, x: Int, y: Int): Pair<SpawnZone, Wild.Beast>? {
-        if (party.isEmpty()) return null
-        for (z in l.spawns) {
-            if ((spawnCooldowns[z.id] ?: 0) > 0) continue
-            val anchor = zoneAnchor(l, z) ?: continue
-            if (anchor.first == x && anchor.second == y) {
-                val beast = zoneBeast(z) ?: continue
-                return z to beast
-            }
-        }
-        return null
+        val hit = MapStepResolver.spawnSpecAt(l, x, y, party.isEmpty(), spawnCooldowns, spawnPicks) ?: return null
+        val beast = Wild.byId[hit.second.id] ?: return null
+        return hit.first to beast
     }
 
-    private fun npcOnLayout(l: MapLayout, x: Int, y: Int): com.aitrainer.game.world.NpcSpot? {
-        val q = curQuest()
-        return l.npcs.firstOrNull { spot ->
-            spot.at.x == x && spot.at.y == y && (spot.id != "rival" || q?.id == "arena2023")
-        }
-    }
+    private fun npcOnLayout(l: MapLayout, x: Int, y: Int): com.aitrainer.game.world.NpcSpot? =
+        MapStepResolver.npcAt(l, x, y, curQuest()?.id)
 
     private fun movePlayer(dx: Int, dy: Int) {
         if (scene != "MAP" || storyBusy()) return
         if (dy != 0) facingUp = dy < 0
+        playerFacingDir = com.aitrainer.game.world.Hd2dSceneRules.resolveFacing(dx, dy, playerFacingDir)
         val l = currentLayout()
         val nx = px + dx
         val ny = py + dy
@@ -1510,6 +1463,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (npc != null) {
             heldDir = null
             autoQuestId = null
+            if (npc.id == "guild") {
+                openBagShop(BagShopMode.GUILD)
+                return
+            }
             val q = curQuest()
             if (q != null && q.npc == npc.id) startQuest(q)
             else directorTalk(npc.id)
@@ -1531,82 +1488,70 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         stepBob = stepDuration
         if (++stepsSinceSave >= 12) saveProgress()
 
-        val portal = l.portalAt(px, py)
-        if (portal != null) {
-            heldDir = null
-            teleportViaPortal(portal)
-            return
-        }
-
-        val q = curQuest()
-        if (q != null) {
-            val (qNode, qCell) = questLocation(q)
-            if (qNode == l.id && qCell.x == px && qCell.y == py && path.isEmpty()) {
+        when (val ev = MapStepResolver.resolveArrival(
+            layout = l,
+            x = px,
+            y = py,
+            pathEmpty = path.isEmpty(),
+            currentQuest = curQuest(),
+            autoQuestId = autoQuestId,
+            partyEmpty = party.isEmpty(),
+            spawnCooldowns = spawnCooldowns,
+            spawnPicks = spawnPicks
+        )) {
+            is MapStepResolver.ArrivalEvent.PortalHit -> {
+                heldDir = null
+                teleportViaPortal(ev.portal)
+            }
+            is MapStepResolver.ArrivalEvent.QuestJoinCard -> {
                 heldDir = null
                 autoQuestId = null
-                when {
-                    q.id == "join" -> { sceneCard = q; rebuildButtons(); return }
-                    q.boss != null && (AiBosses.of(l.id) != null || WorldTree.interiorOf(l.id) != null) -> { enterBuildingInterior(l.id); return }
-                    q.id == "ds2025" -> { openDungeonGate("deepseek"); return }
+                sceneCard = ev.quest
+                rebuildButtons()
+            }
+            is MapStepResolver.ArrivalEvent.EnterBuilding -> {
+                heldDir = null
+                autoQuestId = null
+                enterBuildingInterior(ev.nodeId)
+            }
+            is MapStepResolver.ArrivalEvent.OpenDungeonGate -> {
+                heldDir = null
+                autoQuestId = null
+                openDungeonGate(ev.dungeonId)
+            }
+            is MapStepResolver.ArrivalEvent.AssocDoor -> {
+                heldDir = null
+                if (ev.joinQuest != null) {
+                    sceneCard = ev.joinQuest
+                    rebuildButtons()
+                } else {
+                    message = t("bld.assoc") + "\n" + t("place.assoc")
                 }
             }
-        }
-
-        val gate = l.gateAt(px, py)
-        if (gate != null && path.isEmpty()) {
-            heldDir = null
-            autoQuestId = null
-            openDungeonGate(gate.dungeon)
-            return
-        }
-
-        val ch = l.tile(px, py)
-        if (ch == 'D' && path.isEmpty()) {
-            if (l.assoc?.door?.let { it.x == px && it.y == py } == true) {
-                heldDir = null
-                if (q != null && q.id == "join") { sceneCard = q; rebuildButtons(); return }
-                message = t("bld.assoc") + "\n" + t("place.assoc")
-                return
-            }
-            if (l.building?.door?.let { it.x == px && it.y == py } == true && (AiBosses.of(l.id) != null || WorldTree.interiorOf(l.id) != null)) {
+            MapStepResolver.ArrivalEvent.OpenPlazaBoard -> {
                 heldDir = null
                 autoQuestId = null
-                enterBuildingInterior(l.id)
-                return
+                openWorldView(WorldView.BOARD)
             }
-        }
-
-        if (l.board?.use?.let { it.x == px && it.y == py } == true && path.isEmpty()) {
-            heldDir = null
-            autoQuestId = null
-            openWorldView(WorldView.BOARD)
-            return
-        }
-
-        if (ch == 'H' && (path.isEmpty() || l.camp == WorldCell(px, py))) {
-            heldDir = null
-            val need = party.filter { it.hp < it.hpMax }
-            if (need.isEmpty()) {
-                message = t("camp.full")
-            } else {
-                val cost = 30 * need.size
-                totalSpend += cost
-                need.forEach { it.hp = it.hpMax }
-                message = t("camp.heal", playerName, cost)
-                saveProgress()
-                if (totalSpend >= budgetCap) triggerEnd(t("end.cardDeclined", playerName, totalSpend))
+            MapStepResolver.ArrivalEvent.CampHeal -> {
+                heldDir = null
+                val res = BattleBilling.applyCampHeal(party, totalSpend, budgetCap)
+                if (res.healedCount == 0) {
+                    message = t("camp.full")
+                } else {
+                    totalSpend = res.totalSpend
+                    message = t("camp.heal", playerName, res.cost)
+                    saveProgress()
+                    if (res.exceeded) triggerEnd(t("end.cardDeclined", playerName, totalSpend))
+                }
             }
-            return
-        }
-
-        if (autoQuestId == null) {
-            val hitSpawn = spawnAtCell(l, px, py)
-            if (hitSpawn != null) {
+            is MapStepResolver.ArrivalEvent.WildSpawn -> {
+                val beast = Wild.byId[ev.beastId] ?: return
                 heldDir = null
                 path.clear()
-                promptSpawnFight(l, hitSpawn.first, hitSpawn.second)
-                return
+                promptSpawnFight(l, ev.zone, beast)
             }
+            MapStepResolver.ArrivalEvent.None -> Unit
         }
     }
 
@@ -1615,8 +1560,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val depth = node?.depth ?: 0
         // AI 导演剧情强度：只增强野怪等级（强度 1.0 = 原样，未配置零变化）。
         val intensity = directorRuntime?.storyIntensity(System.currentTimeMillis()) ?: 1.0
-        val lv = Spawns.level(teamLv, beast.strength, depth, zone.elite) +
-            ((intensity - 1.0) * 5).roundToInt().coerceAtLeast(0)
+        val lv = BattleSetup.spawnLevel(teamLv, beast.strength, depth, zone.elite, intensity)
         val title = if (zone.elite) t("world.elitePrefix", cardName(beast.id)) else cardName(beast.id)
         val tuning = if (zone.elite) Dungeons.Tunings.ELITE else null
         runScript(listOf(Step.Choose({ title }, null,
@@ -1686,10 +1630,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     val lead = picks[i]
                     starter = lead
                     party.clear()
-                    party.add(mkUnit(lead, teamLv))
-                    picks.filter { it != lead }.forEach { other ->
-                        if (party.size < 6) party.add(mkUnit(other, teamLv))
-                    }
+                    party.addAll(PartyRoster.buildStarterParty(lead, picks, teamLv) { id, lv -> mkUnit(id, lv) })
                     activeIdx = 0
                     pushFront(listOf(
                         aiSays(lead, "story.join.hi.$lead"),
@@ -1722,8 +1663,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 if (I18n.opt("boss.${b.id}.mech") != null) steps += say(::narrator, null, "boss.${b.id}.mech")
                 steps += Step.Fight(b.foe, b.lv, b, event = q.id, bossNodeId = bossNodeId) { t("battle.bossIn", t("boss.${b.id}.title"), cardName(b.foe), b.lv) }
                 if (b.refund > 0) steps += Step.Do {
-                    if (totalSpend < b.refund) fraction = 0L
-                    totalSpend = max(0, totalSpend - b.refund)
+                    val refundRes = BattleBilling.applyBossRefund(totalSpend, fraction, b.refund)
+                    totalSpend = refundRes.totalSpend
+                    fraction = refundRes.fraction
                 }
                 steps += say(::narrator, null, "boss.${b.id}.win")
                 b.after?.let { a ->
@@ -1743,12 +1685,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val prevTeamLv = teamLv
         teamLv += Story.LV_PER_QUEST
         resultBanner.triggerTeamLevelUp(prevTeamLv, teamLv, motion = motion, soft = soft)
-        val old = party.toList()
-        party.clear()
-        old.forEach { party.add(mkUnit(it.def.id, teamLv)) }
-        val oldBench = bench.toList()
-        bench.clear()
-        oldBench.forEach { bench.add(mkUnit(it.def.id, teamLv)) }
+        PartyRoster.levelUpRoster(party, bench, teamLv) { id, lv -> mkUnit(id, lv) }
         drinks = Story.DRINKS
         questIdx++
         // AI 导演：真实剧情进度进 RunLog；未来节点只呈现对话，不改奖励/解锁。
@@ -1777,47 +1714,57 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 伙伴加入（和大家同级）；满 6 个就先进候补，地图右下角「队伍」可以换人 */
     private fun addPartner(id: String) {
-        if (!cards.containsKey(id) || recruited(id)) return
-        if (party.size >= 6) {
-            bench.add(mkUnit(id, teamLv))
-            pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
-                t("story.joinedBench", cardName(id))
-            }))
-            return
+        when (PartyRoster.recruitPartner(id, cards, party, bench, teamLv) { cid, lv -> mkUnit(cid, lv) }) {
+            PartyRoster.RecruitOutcome.ALREADY_OR_INVALID -> return
+            PartyRoster.RecruitOutcome.JOINED_BENCH -> {
+                pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+                    t("story.joinedBench", cardName(id))
+                }))
+            }
+            PartyRoster.RecruitOutcome.JOINED_PARTY -> {
+                pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
+                    t("story.joined", cardName(id))
+                }))
+            }
         }
-        party.add(mkUnit(id, teamLv))
-        pushFront(listOf(Step.Talk(::narrator, id, banner = ResultBanner.Kind.RECRUIT, bannerName = cardName(id)) {
-            t("story.joined", cardName(id))
-        }))
     }
 
     // ==================== 战斗（剧情战：不能抓，赢了接着走剧本） ====================
 
     private fun startStoryFight(s: Step.Fight) {
         // AI 导演：按合法目录的 canonical id 注入该敌方参数（未配置 = 基线）。
-        val directorBossNode = s.bossNodeId
-            ?: s.event?.let { ev -> AiBosses.ALL.firstOrNull { it.storyQuest == ev }?.nodeId }
-        activeDirectorEnemyId = DirectorEnemyCatalog.canonicalId(directorBossNode, s.foe)
+        activeDirectorEnemyId = BattleSetup.resolveDirectorEnemyId(s.bossNodeId, s.event, s.foe)
         activeDirectorParams = directorRuntime?.paramsFor(activeDirectorEnemyId)
             ?: EnemyDirectorParams()
         directorBattleSeq++
         if (party.isEmpty()) party.add(mkUnit(starter.ifBlank { "doubao" }, teamLv))
-        // 倒下的先扶起来一半体力（照网页版）
-        party.forEach {
-            it.atk = it.atk0
-            if (it.hp <= 0) it.hp = (it.hpMax * 0.5f).roundToInt()
-        }
         val vfxFallback = s.vfxActorOverride ?: (if (s.foe in cards) null else "moss")
         foeDisplayId = s.foe
         foeVfxActor = vfxFallback ?: s.foe
         foeTitleOverride = s.foeNameOverride ?: if (s.foe !in cards) cardName(s.foe) else null
         foeElite = s.elite
         activeSpawnZoneId = s.spawnZoneId
-        val bossNode = s.bossNodeId ?: s.event?.let { ev -> AiBosses.ALL.firstOrNull { it.storyQuest == ev }?.nodeId }
-        val abDef = bossNode?.let { AiBosses.of(it) }
-        val baseFoe = mkUnit(s.foe, s.lv, vfxFallback, s.tuning)
-        activeBossNodeId = abDef?.nodeId
-        activeBossMech = if (abDef != null) (s.boss?.mech ?: AiBosses.mech(abDef.nodeId)) else s.boss?.mech
+        val setup = BattleSetup.prepareFoe(
+            foeId = s.foe,
+            lv = s.lv,
+            fallbackId = vfxFallback,
+            tuning = s.tuning,
+            bossId = s.boss?.id,
+            bossMech = s.boss?.mech,
+            explicitBossNodeId = s.bossNodeId,
+            eventId = s.event,
+            cards = cards,
+            world = world,
+            teamTotalNano = teamTotalNano(),
+            directorParams = activeDirectorParams
+        )
+        foe = setup.foe
+        activeBossNodeId = setup.bossNodeId
+        activeBossMech = setup.bossMech
+        activeBossHit = setup.bossHit
+        activeBossAtk0 = setup.bossAtk0
+        activeBossCapital = setup.bossCapital
+        BattleSetup.preparePartyForBattle(party, setup.partyAtkMul)
         activeCapitalUsed = false
         capitalAlertT = 0f
         mechFlashT = 0f
@@ -1825,30 +1772,6 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         statusTipMech = null
         statusTipT = 0f
         bossEnrageFlashed = false
-        if (abDef != null && BossTuning.enabled) {
-            foe = AiBosses.mon(baseFoe, abDef.nodeId, world)
-            activeBossHit = AiBosses.hitPct(abDef.nodeId, world)
-            activeBossAtk0 = if (activeBossHit > 0) foe!!.atk else 0
-            activeBossCapital = if (abDef.nodeId == AiBosses.CAPITAL_UNLOCK || abDef.storyQuest == "launch2022") -1
-                else AiBosses.capitalPower(abDef.nodeId, world)
-            val atkMul = AiBosses.partyAtkMul(abDef.nodeId, teamTotalNano())
-            if (atkMul > 1f) party.forEach { it.atk = (it.atk0 * atkMul).roundToInt().coerceAtLeast(1) }
-        } else {
-            foe = BossTuning.mon(baseFoe, s.boss?.id) // 主线 / 反复挑战的 Boss：加血、加攻、带大招
-            activeBossHit = 0
-            activeBossAtk0 = 0
-            activeBossCapital = -1
-        }
-        // AI 导演数值倍率：只增强敌方 hp/atk/def（基线 1.0 = 原样）。
-        foe?.let { f ->
-            val hpMax = (f.hpMax * activeDirectorParams.hpMul).roundToInt().coerceAtLeast(1)
-            val atk = (f.atk * activeDirectorParams.atkMul).roundToInt().coerceAtLeast(1)
-            foe = f.copy(
-                hp = hpMax, hpMax = hpMax, atk = atk, atk0 = atk,
-                df = (f.df * activeDirectorParams.defMul).roundToInt().coerceAtLeast(1)
-            )
-            if (activeBossHit > 0) activeBossAtk0 = atk
-        }
         boss = s.boss
         sideFight = s.side
         moment = MarketMoment.forQuest(s.event, starter)
@@ -1877,13 +1800,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         bossEnrageFlashed = false
         planReply()
         val venueQuest = Story.QUESTS.firstOrNull { it.id == s.event }
-        battleRegion = venueQuest?.let { questLocation(it).first } ?: abDef?.nodeId ?: world.currentMapId
-        party.forEach { it.status = null; it.statusTurn = 0 }
-        if ((party.getOrNull(activeIdx)?.hp ?: 0) <= 0) {
-            val alive = party.indexOfFirst { it.hp > 0 }
-            activeIdx = if (alive >= 0) alive else 0
-        }
+        battleRegion = venueQuest?.let { questLocation(it).first } ?: activeBossNodeId ?: world.currentMapId
+        activeIdx = PartyRoster.firstAliveIndex(party, activeIdx)
         battleItemsUsed.clear()
+        battleUnitBuffs.clear()
+        battleBagPage = 0
         battleFielded.clear()
         party.getOrNull(activeIdx)?.let { battleFielded += it.def.id }
         feedback.readings.clear()
@@ -1927,9 +1848,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         message = t("battle.go", playerName, name(me))
     }
 
-    private fun typeMul(a: String, b: String): Float {
-        return chart[a]?.get(b) ?: 1f
-    }
+    private fun typeMul(a: String, b: String): Float =
+        BattleSetup.typeMultiplier(chart, a, b)
 
     private var projectSize = 1
     private var projectUsed = false
@@ -1942,12 +1862,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var recovery = false
     private var news: String? = null
 
-    private fun remaining() = (budgetCap-totalSpend)*Market.USD - fraction
+    private fun remaining() = BattleBilling.remainingNano(budgetCap, totalSpend, fraction)
     private fun project() = market.project(party[activeIdx].def.id, "ollama" in supports(), projectSize)
 
     private fun chooseMove(i: Int, plan: Market.Project? = null) {
         val me = party[activeIdx]
-        if (plan != null && (projectUsed || me.status == "ban" || !plan.fits(remaining()))) return
+        if (plan != null && !BattleBilling.canStartProject(plan.fits(remaining()), projectUsed, me.status)) return
         order = plan
         if (moment?.let { it.selected == null } == true && me.status != "ban") {
             pendingSkill = i
@@ -2015,18 +1935,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         intent = engine().planReply(fighter(enemy), recovery, turn, activeBossMech ?: boss?.mech)
     }
 
-    private fun dangerous(): Boolean {
-        val period = activeDirectorParams.ultPeriodTurns.coerceIn(1, 3)
-        return turn % period == period - 1
-    }
-    private fun incoming(sk: Skill) = when {
-        Support.silence(supports(),turn) -> t("combat.silence")
-        sk.pw == 0 && sk.eff == "heal" -> t("combat.heal")
-        sk.pw == 0 -> t("combat.guard")
-        sk.eff == BattleEngine.ULT -> t("combat.ult")
-        dangerous() -> t("combat.heavy")
-        else -> t("combat.normal")
-    }
+    private fun dangerous(): Boolean =
+        BattleSetup.isDangerousTurn(turn, activeDirectorParams)
+    private fun incoming(sk: Skill) =
+        t(BattleBilling.incomingIntentKey(Support.silence(supports(), turn), sk.pw, sk.eff, dangerous()))
 
     private fun switchButtons() {
         val target = foe ?: return
@@ -2060,7 +1972,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         activeBossMech ?: boss?.mech, bossBack, sideFight, turn, intent, focused, guarded, exposed, shield, recovery,
         lastMove, parry, capital = activeBossCapital, capitalUsed = activeCapitalUsed,
         bossHit = activeBossHit, bossAtk0 = activeBossAtk0,
-        weather = weatherState, indoor = isBattleSheltered())
+        weather = weatherState, indoor = isBattleSheltered(),
+        buffs = party.getOrNull(activeIdx)?.let { battleUnitBuffs[it.def.id] } ?: BattleBuffs(),
+        unitBuffs = battleUnitBuffs.toMap())
 
     /** 一回合播完后收下结算后的状态。血量已按 beat 设过，再设一次结果不变。 */
     private fun adopt(s: BattleState) {
@@ -2077,21 +1991,18 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         shield = s.shield
         recovery = s.recovery
         lastMove = s.lastMove
+        battleUnitBuffs.clear()
+        battleUnitBuffs.putAll(s.unitBuffs)
     }
 
     private fun triggerHitFeedback(foeHit: Boolean, effort: Int, isUlt: Boolean) {
-        val tier = (if (isUlt) 3 else effort).coerceIn(0, 3)
-        val scale = if (soft) 0.55f else 1f
-        // 顿帧按思考强度分档（关闭=20ms / 标准=45ms / 深度=70ms / 极限或大招=95ms）
-        hitStopT = max(hitStopT, listOf(0.02f, 0.045f, 0.07f, 0.095f)[tier] * (if (fast) 0.5f else 1f))
-        // 受击方轮廓闪白（由 ArtBook/Wild 绘制在角色本身上，不遮盖血条和 HUD）
-        val flash = listOf(0.32f, 0.50f, 0.68f, 0.85f)[tier] * scale
-        if (foeHit) foeFlashT = max(foeFlashT, flash) else allyFlashT = max(allyFlashT, flash)
-        if (motion) {
-            val dur = listOf(0.06f, 0.12f, 0.18f, 0.24f)[tier]
-            shakeT = max(shakeT, dur)
-            shakeMaxT = max(shakeMaxT, dur)
-            shakeAmp = max(shakeAmp, listOf(1.6f, 3.2f, 5.2f, 7.6f)[tier] * scale)
+        val spec = BattleBilling.hitFeedbackSpec(effort, isUlt, soft = soft, fast = fast, motion = motion)
+        hitStopT = max(hitStopT, spec.hitStopT)
+        if (foeHit) foeFlashT = max(foeFlashT, spec.flash) else allyFlashT = max(allyFlashT, spec.flash)
+        if (spec.shakeDur > 0f) {
+            shakeT = max(shakeT, spec.shakeDur)
+            shakeMaxT = max(shakeMaxT, spec.shakeDur)
+            shakeAmp = max(shakeAmp, spec.shakeAmp)
         }
     }
 
@@ -2214,11 +2125,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val moveName = skillName(me.def, sk)
         if (!charge.local) market.charge(id, amount)
         spentInFight += amount
-        fraction += amount
-        totalSpend += (fraction / Market.USD).toInt()
-        fraction %= Market.USD
+        val spend = BattleBilling.applySpend(totalSpend, fraction, amount, budgetCap)
+        totalSpend = spend.totalSpend
+        fraction = spend.fraction
         saveProgress()
-        if (r.outcome == Outcome.BUDGET_END || totalSpend >= budgetCap) {
+        if (r.outcome == Outcome.BUDGET_END || spend.exceeded) {
             directorRuntime?.recordBattleEnded(
                 activeDirectorEnemyId, "BUDGET", turn + 1, System.currentTimeMillis()
             )
@@ -2301,15 +2212,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val actorKey = if (foeVfxActor.isNotBlank()) foeVfxActor else target.def.id
         val profile = market.profiles[actorKey]
         val beast = Wild.byId[actorKey]
-        val move = profile?.skills?.get(sk.id) ?: Market.Move(0, 0,
-            if (beast != null && sk.id == "pulse") beast.fx else when(sk.id) {
-                "price","busy","tweet","vision" -> "wave"
-                "sue","letter","oss","keynote" -> "pages"
-                "crush","launch","grok" -> "mesh"
-                "butch","rocket" -> "cut"
-                "ult" -> "burst"
-                else -> "seal"
-            }, "", sk.id.hashCode().ushr(1))
+        val move = profile?.skills?.get(sk.id) ?: Market.Move(
+            0, 0, BattleBilling.resolveEnemyFxKey(sk.id, beast?.fx), "", sk.id.hashCode().ushr(1)
+        )
         val fxCast = if (c.actorId == actorKey) c else c.copy(actorId = actorKey)
         castEffort = if (sk.id == "ult" || boss != null || activeBossNodeId != null || foeElite) 3 else 1
         castIsUlt = sk.id == "ult"
@@ -2355,6 +2260,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         val me = down ?: return
         if (me.hp <= 0) {
+            battleUnitBuffs.remove(me.def.id)
             val nextAlive = party.indexOfFirst { it.hp > 0 }
             if (nextAlive >= 0) {
                 activeIdx = nextAlive
@@ -2372,11 +2278,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun useBattleItem(itemId: String, targetIdx: Int) {
         val def = Items.def(itemId) ?: return
         val targetMon = party.getOrNull(targetIdx) ?: return
-        val res = BattleItems.use(itemId, party.map(::fighter), targetIdx, world.bag, battleItemsUsed)
+        val activeUnitId = party.getOrNull(activeIdx)?.def?.id ?: return
+        val curUnitBuffs = battleUnitBuffs[activeUnitId] ?: BattleBuffs()
+        val res = BattleItems.useWithBuffs(itemId, party.map(::fighter), activeIdx, targetIdx, world.bag, battleItemsUsed, curUnitBuffs)
         if (res.fail != null) {
             message = when (res.fail) {
                 BattleItems.Fail.NONE_LEFT -> t("bag.out", t(def.nameKey))
                 BattleItems.Fail.FULL_HP -> t("bag.fullHp", name(targetMon))
+                BattleItems.Fail.NO_EFFECT -> t("bag.noEffect", t(def.nameKey))
+                BattleItems.Fail.ALREADY_ACTIVE -> t("bag.alreadyActive", t(def.nameKey))
                 BattleItems.Fail.NO_TARGET -> t("bag.noFallen")
                 else -> t("bag.out", t(def.nameKey))
             }
@@ -2389,12 +2299,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 m.statusTurn = f.statusTurn
             }
         }
+        if (res.buffs.isEmpty()) battleUnitBuffs.remove(activeUnitId) else battleUnitBuffs[activeUnitId] = res.buffs
         world = world.withBag(res.bag)
         drinks = world.bag.count(Items.DRINK)
         battleItemsUsed.clear()
         battleItemsUsed.putAll(res.used)
         message = when (def.effect) {
             is Items.Effect.Revive -> t("bag.reviveOk", name(targetMon), res.healed)
+            is Items.Effect.Cleanse -> t("bag.cleanseOk", name(targetMon))
+            is Items.Effect.Buff, is Items.Effect.Shield -> t("bag.buffApplied", t(def.nameKey))
             else -> t("drink.ok", name(targetMon), res.healed)
         }
         saveProgress()
@@ -2406,7 +2319,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun storyWin(target: Mon) {
         cue("win",.21f)
         // 倒下的队友扶起来 30%（照网页版），接着走剧本；Boss 战撤离/胜利后全队回满
-        party.forEach { if (it.hp <= 0) it.hp = max(1, (it.hpMax * 0.3f).roundToInt()) }
+        BattleSetup.recoverPartyAfterWin(party, isAiBossNode = activeBossNodeId != null)
         val beat = moment
         val medal = if (sideFight) beat?.id else null
         val report = t("combat.report", turn+1, bestHit, Market.money(spentInFight))
@@ -2510,16 +2423,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lostBossNode = activeBossNodeId
         if (lostBossNode != null) {
             world = world.loseBoss(lostBossNode)
-            party.forEach { it.hp = it.hpMax }
-        } else {
-            party.forEach { if (it.hp < it.hpMax * 0.6f) it.hp = max(1, (it.hpMax * 0.6f).roundToInt()) }
         }
+        BattleSetup.recoverPartyAfterLoss(party, isAiBossNode = lostBossNode != null)
         script.clear()
         talk = null
         choice = null
         questRunning = false
         val l = currentLayout()
-        if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null) py += 1
+        if (MapStepResolver.canStepBack(l, px, py + 1, curQuest()?.id)) py += 1
         // Defer director nodes until after the defeat banner is set,
         // so the banner does not overwrite the node's first line.
         leaveBattle(deferDirectorNodes = true)
@@ -2556,6 +2467,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private fun leaveBattle(deferDirectorNodes: Boolean = false) {
         moment = null
         scene = "MAP"
+        battleUnitBuffs.clear()
         directorBattleSeq++
         activeDirectorParams = EnemyDirectorParams()
         activeDirectorEnemyId = ""
@@ -2575,6 +2487,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         statusTipMech = null
         statusTipT = 0f
         bossEnrageFlashed = false
+        battleBagPage = 0
         party.forEach { it.atk = it.atk0 }
         sideFight = false
         activeSpawnZoneId = null
@@ -2608,15 +2521,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun syncPositionFromWorld(rawWorld: String, legacyX: Int, legacyY: Int) {
         val l = currentLayout()
-        val hasNewCoords = rawWorld.contains("|map=") && world.mapX in 0 until l.w && world.mapY in 0 until l.h &&
-            l.walkable(world.mapX, world.mapY)
-        if (hasNewCoords) {
-            px = world.mapX
-            py = world.mapY
-        } else {
-            px = l.entry.x
-            py = l.entry.y
-        }
+        val (nx, ny) = ProgressRestorer.resolveWorldPosition(rawWorld, world, l)
+        px = nx
+        py = ny
         world = world.copy(mapX = px, mapY = py)
         lastRegion = l.id
     }
@@ -2659,20 +2566,11 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         teamLv = saved.teamLv.coerceIn(1, 999)
         starter = saved.starter
         drinks = saved.drinks.coerceIn(0, 99)
-        fun readList(raw: String, into: MutableList<Mon>) {
-            into.clear()
-            ProgressCodec.decodeMembers(raw).forEach { member ->
-                if (member.id in previewIds && !recruited(member.id)) {
-                    val m = mkUnit(member.id, member.levelText.toIntOrNull()?.coerceIn(1, 999) ?: teamLv)
-                    m.hp = member.hpText.toIntOrNull()?.coerceIn(0, m.hpMax) ?: m.hpMax
-                    into.add(m)
-                }
-            }
-        }
+        val seenIds = mutableSetOf<String>()
         party.clear()
+        party.addAll(ProgressRestorer.restoreMembersFromProgress(saved.party, cards, previewIds, teamLv, seenIds))
         bench.clear()
-        readList(saved.party, party)
-        readList(saved.bench, bench)
+        bench.addAll(ProgressRestorer.restoreMembersFromProgress(saved.bench, cards, previewIds, teamLv, seenIds))
         activeIdx = saved.activeIdx.coerceIn(0, max(0, party.size - 1))
         world = WorldState.decode(saved.world, questIdx, saved.px, saved.py, ownedIds(), legacyDrinks = drinks)
         drinks = world.bag.count(Items.DRINK)
@@ -2717,7 +2615,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             maxBalls = 0,
             story = SaveFile.StoryState(questIdx, teamLv, starter, drinks),
             world = world.copy(mapX = px, mapY = py).reconcile(questIdx, ownedIds()).encode(),
-            weather = weatherState.encode()
+            weather = weatherState.encode(),
+            zoneSpawns = ProgressCodec.encodeSpawns(spawnCooldowns)
         )
         val partyText = party.joinToString(if (I18n.lang == I18n.Lang.EN) ", " else "、") { "${name(it)} Lv${it.lv}" } +
             (if (bench.isEmpty()) "" else "（" + t("team.bench", bench.size) + "）")
@@ -2756,14 +2655,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
      */
     private fun applySave(d: SaveFile.Data) {
         val st = d.story
-        val members = if (st == null) emptyList() else d.party.mapNotNull { m ->
-            if (m.id !in previewIds) return@mapNotNull null
-            mkUnit(m.id, m.lv.coerceIn(1, 999)).also { it.hp = m.hp.coerceIn(0, it.hpMax) }
-        }
-        val benchMembers = if (st == null) emptyList() else d.bench.mapNotNull { m ->
-            if (m.id !in previewIds || members.any { it.def.id == m.id }) return@mapNotNull null
-            mkUnit(m.id, m.lv.coerceIn(1, 999)).also { it.hp = m.hp.coerceIn(0, it.hpMax) }
-        }.distinctBy { it.def.id }
+        val members = if (st == null) emptyList()
+            else ProgressRestorer.restoreMembersFromSave(d.party, cards, previewIds)
+        val benchMembers = if (st == null) emptyList()
+            else ProgressRestorer.restoreMembersFromSave(
+                d.bench, cards, previewIds, excludeIds = members.map { it.def.id }.toSet()
+            )
         val q = st?.q?.coerceIn(0, Story.QUESTS.size) ?: 0
         if (members.isEmpty() && q > 0) {
             message = t("load.fail", t("load.emptyParty"))
@@ -2806,6 +2703,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         bagShopMode = null
         weatherState = WeatherState.decode(d.weather)
         weatherOverlay.snap(currentWeatherVisuals())
+        spawnCooldowns.clear()
+        spawnCooldowns.putAll(ProgressCodec.decodeSpawns(d.zoneSpawns))
+        spawnPicks.clear()
         script.clear()
         talk = null
         choice = null
@@ -2813,6 +2713,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         foe = null
         introT = 0f
         facingUp = false
+        playerFacingDir = com.aitrainer.game.world.Hd2dSceneRules.FacingDir.SOUTH
         rebuildPlayerLook()
 
         val prefs = Gdx.app.getPreferences("ai_trainer_save")
@@ -2944,7 +2845,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     buttons.add(Btn(Rectangle(16f, 66f, 238f, 32f), t("scene.notNow"), 1) {
                         sceneCard = null
                         val l = currentLayout()
-                        if (l.walkable(px, py + 1) && npcOnLayout(l, px, py + 1) == null && l.gateAt(px, py + 1) == null) py += 1
+                        if (MapStepResolver.canStepBack(l, px, py + 1, curQuest()?.id, checkGate = true)) py += 1
                         saveProgress()
                         rebuildButtons()
                     })
@@ -3070,10 +2971,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     }
                 } else if (battleMenu == "BAG") {
                     val battleDefs = Items.DEFS.filter { it.kind == Items.Kind.BATTLE }
-                    battleDefs.take(2).forEachIndexed { idx, def ->
+                    val perPage = 4
+                    val pages = max(1, (battleDefs.size + perPage - 1) / perPage)
+                    if (battleBagPage >= pages) battleBagPage = 0
+                    val pageItems = battleDefs.drop(battleBagPage * perPage).take(perPage)
+                    pageItems.forEachIndexed { idx, def ->
                         val cnt = world.bag.count(def.id)
-                        val y = 104f - idx * 40f
-                        buttons.add(Btn(Rectangle(16f, y, 238f, 34f), "${t(def.nameKey)} ×$cnt", if (cnt > 0) 2 else 0) {
+                        val x = 16f + (idx % 2) * 122f
+                        val y = 104f - (idx / 2) * 38f
+                        buttons.add(Btn(Rectangle(x, y, 116f, 34f), "${t(def.nameKey)}\n×$cnt", if (cnt > 0) 2 else 0, iconKey = "ui/items/${def.id}") {
                             when (def.effect) {
                                 is Items.Effect.Revive -> {
                                     if (cnt <= 0) {
@@ -3081,8 +2987,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                                     } else if (BattleItems.targets(def.id, party.map(::fighter), activeIdx).isEmpty()) {
                                         message = t("bag.noFallen")
                                     } else {
+                                        battleTargetItemId = def.id
                                         battleMenu = "BAG_TARGET"
                                         message = t("bag.pickRevive")
+                                    }
+                                    rebuildButtons()
+                                }
+                                is Items.Effect.Cleanse -> {
+                                    if (cnt <= 0) {
+                                        message = t("bag.out", t(def.nameKey))
+                                    } else if (BattleItems.targets(def.id, party.map(::fighter), activeIdx).isEmpty()) {
+                                        message = t("bag.noDebuff")
+                                    } else {
+                                        battleTargetItemId = def.id
+                                        battleMenu = "BAG_TARGET"
+                                        message = t("bag.pickCleanse")
                                     }
                                     rebuildButtons()
                                 }
@@ -3094,16 +3013,29 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                             }
                         })
                     }
-                    buttons.add(Btn(Rectangle(16f, 22f, 238f, 32f), t("btn.back"), 0) { battleMenu = "MAIN"; rebuildButtons() })
+                    if (pages > 1) {
+                        buttons.add(Btn(Rectangle(16f, 22f, 56f, 30f), "◀", 0) {
+                            battleBagPage = (battleBagPage - 1).mod(pages)
+                            rebuildButtons()
+                        })
+                        buttons.add(Btn(Rectangle(76f, 22f, 56f, 30f), "${battleBagPage + 1}/$pages ▶", 0) {
+                            battleBagPage = (battleBagPage + 1).mod(pages)
+                            rebuildButtons()
+                        })
+                        buttons.add(Btn(Rectangle(138f, 22f, 116f, 30f), t("btn.back"), 0) { battleMenu = "MAIN"; rebuildButtons() })
+                    } else {
+                        buttons.add(Btn(Rectangle(16f, 22f, 238f, 32f), t("btn.back"), 0) { battleMenu = "MAIN"; rebuildButtons() })
+                    }
                 } else if (battleMenu == "BAG_TARGET") {
-                    val fallen = BattleItems.targets(Items.REVIVE, party.map(::fighter), activeIdx)
-                    fallen.take(4).forEachIndexed { idx, pIdx ->
+                    val targetId = battleTargetItemId
+                    val targets = BattleItems.targets(targetId, party.map(::fighter), activeIdx)
+                    targets.take(4).forEachIndexed { idx, pIdx ->
                         val m = party[pIdx]
                         val x = 16f + (idx % 2) * 122f
                         val y = 104f - (idx / 2) * 38f
                         buttons.add(Btn(Rectangle(x, y, 116f, 32f), name(m), 2) {
                             battleMenu = "MAIN"
-                            useBattleItem(Items.REVIVE, pIdx)
+                            useBattleItem(targetId, pIdx)
                             if (scene == "BATTLE") rebuildButtons()
                         })
                     }
@@ -3158,23 +3090,16 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         teamPage = teamPage.coerceIn(0, pages - 1)
         bench.drop(teamPage * TEAM_PAGE).take(TEAM_PAGE).forEachIndexed { k, m ->
             buttons.add(Btn(cell(k, 262f), if (m.def.id in Support.ids) "+ " + name(m) else name(m), 0) {
-                val sel = teamSel
-                when {
-                    sel in party.indices -> {
-                        val out = party[sel]
-                        party[sel] = m
-                        bench[bench.indexOf(m)] = out
-                        message = t("team.swapped", name(m), name(out))
-                    }
-                    party.size < 6 -> {
-                        bench.remove(m)
-                        party.add(m)
-                        message = t("team.toParty", name(m))
-                    }
-                    else -> message = t("team.full")
+                when (val res = PartyRoster.swapOrPromoteBench(party, bench, teamSel, m)) {
+                    is PartyRoster.BenchActionResult.Swapped ->
+                        message = t("team.swapped", name(res.incoming), name(res.outgoing))
+                    is PartyRoster.BenchActionResult.Promoted ->
+                        message = t("team.toParty", name(res.incoming))
+                    PartyRoster.BenchActionResult.PartyFull ->
+                        message = t("team.full")
                 }
                 teamSel = -1
-                activeIdx = activeIdx.coerceIn(0, max(0, party.size - 1))
+                activeIdx = PartyRoster.clampActiveIndex(party.size, activeIdx)
                 saveProgress()
                 rebuildButtons()
             })
@@ -3184,18 +3109,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             buttons.add(Btn(Rectangle(194f, 112f, 60f, 30f), "▶", 0) { teamPage = (teamPage + 1) % pages; rebuildButtons() })
         }
         buttons.add(Btn(Rectangle(82f, 112f, 106f, 30f), t("team.out"), 1) {
-            val sel = teamSel
-            if (sel !in party.indices) {
-                message = t("team.hint")
-            } else if (party.size <= 1) {
-                message = t("team.last")
-            } else {
-                val m = party.removeAt(sel)
-                bench.add(m)
-                message = t("team.toBench", name(m))
-                teamSel = -1
-                activeIdx = activeIdx.coerceIn(0, max(0, party.size - 1))
-                saveProgress()
+            when (val res = PartyRoster.movePartyToBench(party, bench, teamSel)) {
+                PartyRoster.MoveToBenchResult.NoSelection -> message = t("team.hint")
+                PartyRoster.MoveToBenchResult.LastMember -> message = t("team.last")
+                is PartyRoster.MoveToBenchResult.Moved -> {
+                    message = t("team.toBench", name(res.member))
+                    teamSel = -1
+                    activeIdx = PartyRoster.clampActiveIndex(party.size, activeIdx)
+                    saveProgress()
+                }
             }
             rebuildButtons()
         })
@@ -3392,58 +3314,17 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         from: Campaign.Cell,
         to: Campaign.Cell,
         avoidSpawns: Boolean = true
-    ): List<Campaign.Cell> {
-        if (from == to) return emptyList()
-        val prev = HashMap<Campaign.Cell, Campaign.Cell>()
-        val seen = HashSet<Campaign.Cell>()
-        val q = ArrayDeque<Campaign.Cell>()
-        seen.add(from)
-        q.add(from)
-        val dirs = listOf(0 to -1, 0 to 1, -1 to 0, 1 to 0)
-        while (q.isNotEmpty()) {
-            val cur = q.removeFirst()
-            if (cur == to) {
-                val out = ArrayList<Campaign.Cell>()
-                var p: Campaign.Cell? = cur
-                while (p != null && p != from) {
-                    out.add(p)
-                    p = prev[p]
-                }
-                out.reverse()
-                return out
-            }
-            for ((dx, dy) in dirs) {
-                val nx = cur.x + dx
-                val ny = cur.y + dy
-                if (nx !in 0 until l.w || ny !in 0 until l.h) continue
-                val cell = Campaign.Cell(nx, ny)
-                if (!seen.add(cell)) continue
-                val isGoal = nx == to.x && ny == to.y
-                if (!isGoal) {
-                    if (!l.walkable(nx, ny)) continue
-                    if (npcOnLayout(l, nx, ny) != null) continue
-                    val ch = l.tile(nx, ny)
-                    if (ch == 'H' || ch == 'P') continue
-                    if (avoidSpawns && spawnAtCell(l, nx, ny) != null) continue
-                } else {
-                    if (!l.walkable(nx, ny) && npcOnLayout(l, nx, ny) == null && l.gateAt(nx, ny) == null) continue
-                }
-                prev[cell] = cur
-                q.add(cell)
-            }
-        }
-        return emptyList()
-    }
+    ): List<Campaign.Cell> = MapNavigation.layoutRoute(
+        layout = l,
+        from = from,
+        to = to,
+        avoidSpawns = avoidSpawns,
+        isNpcAt = { x, y -> npcOnLayout(l, x, y) != null },
+        isSpawnAt = { x, y -> spawnAtCell(l, x, y) != null }
+    )
 
-    private fun nextMapToward(from: String, to: String): String? {
-        if (from == to) return null
-        val a = WorldTree.pathFromPlaza(from)
-        val b = WorldTree.pathFromPlaza(to)
-        if (a.isEmpty() || b.isEmpty()) return null
-        var k = 0
-        while (k < a.size && k < b.size && a[k] == b[k]) k++
-        return if (k < a.size) WorldTree.parentOf(from) else b.getOrNull(k)
-    }
+    private fun nextMapToward(from: String, to: String): String? =
+        MapNavigation.nextMapToward(from, to)
 
     private fun follow(x: Int, y: Int, keepAutoQuest: Boolean = false) {
         if (!keepAutoQuest) autoQuestId = null
@@ -3957,6 +3838,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     internal fun openBagShop(mode: BagShopMode, aiId: String? = null) {
         bagShopMode = mode
         bagShopMsg = ""
+        if (mode == BagShopMode.BAG) bagPage = 0
         if (aiId != null) panelAiId = aiId
         rebuildButtons()
     }
@@ -3983,7 +3865,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             BagShopMode.BAG -> BagShopOverlay.bagButtons(
                 onOpenShop = { openBagShop(BagShopMode.SHOP) },
                 onClose = { closeBagShop() },
-                t = tr
+                t = tr,
+                page = bagPage,
+                onPage = { p ->
+                    bagPage = p
+                    rebuildButtons()
+                }
             )
             BagShopMode.SHOP -> BagShopOverlay.shopButtons(
                 market = market,
@@ -4007,9 +3894,41 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                     rebuildButtons()
                 },
                 onOpenBag = { openBagShop(BagShopMode.BAG) },
+                onOpenGuild = { openBagShop(BagShopMode.GUILD) },
                 onClose = { closeBagShop() },
                 t = tr
             )
+            BagShopMode.GUILD -> {
+                val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
+                BagShopOverlay.guildButtons(
+                    preview = preview,
+                    onSelectQty = { q ->
+                        guildQty = q
+                        bagShopMsg = ""
+                        rebuildButtons()
+                    },
+                    onConfirm = {
+                        val res = Economy.exchangeGold(market.total(), world, guildQty)
+                        if (res.fail == null) {
+                            world = res.world
+                            saveProgress()
+                            bagShopMsg = t(
+                                "guild.ok",
+                                BagShopLogic.formatGold(res.goldGained, lang),
+                                BagShopLogic.formatMoney(res.costNano, lang)
+                            )
+                        } else {
+                            bagShopMsg = when (res.fail) {
+                                Economy.ExchangeFail.OVERFLOW -> t("guild.overflow")
+                                else -> t("guild.noMoney")
+                            }
+                        }
+                        rebuildButtons()
+                    },
+                    onCancel = { closeBagShop() },
+                    t = tr
+                )
+            }
             BagShopMode.PANEL -> {
                 val allIds = (party + bench).map { it.def.id }.distinct()
                 val curId = panelAiId?.takeIf { it in allIds } ?: allIds.firstOrNull()
@@ -4063,7 +3982,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
         when (mode) {
-            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
+            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr, bagPage) { id -> optionalWorldTex("ui/items/$id") }
             BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
             BagShopMode.PANEL -> {
                 val id = panelAiId ?: party.firstOrNull()?.def?.id ?: return
@@ -4073,6 +3992,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 val spec = ticketConfirm ?: return
                 val preview = BagShopLogic.ticketPreview(spec.nodeId, questIdx, market.total(), world, lang) ?: return
                 BagShopOverlay.drawTicketConfirm(shapes, batch, hud, preview, tr)
+            }
+            BagShopMode.GUILD -> {
+                val preview = BagShopLogic.guildPreview(market.total(), world, guildQty, lang)
+                BagShopOverlay.drawGuild(shapes, batch, hud, preview, bagShopMsg, tr)
             }
         }
     }
@@ -4118,6 +4041,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherState = weatherSys.onMapChange(weatherState, nodeId, weatherRandom)
         message = t("region.$nodeId") + "\n" + t("region.$nodeId.hint")
         saveProgress()
+        presentDirectorNodes(StoryTrigger(StoryTriggerType.ENTER_AREA, nodeId))
         rebuildButtons()
     }
 
@@ -4142,6 +4066,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             followQuest()
         } else {
             autoQuestId = null
+            presentDirectorNodes(StoryTrigger(StoryTriggerType.ENTER_AREA, dest))
             rebuildButtons()
         }
     }
@@ -4181,6 +4106,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         weatherState = weatherSys.onMapChange(weatherState, d.nodeId, weatherRandom)
         activeDungeonId = d.id
         saveProgress()
+        presentDirectorNodes(StoryTrigger(StoryTriggerType.ENTER_AREA, d.nodeId))
         rebuildButtons()
     }
 
@@ -4233,16 +4159,26 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             t("world.gateFoe", cardName(d.id), run.foeLv)
         }
         steps += Step.Do {
+            val firstClear = d.id !in world.dungeons && d.id !in ownedIds()
             val res = Dungeons.win(d, world, ownedIds(), drinks)
             world = res.state
-            drinks += res.reward.drinks
+            val drops = Loot.roll(if (firstClear) Loot.Source.DUNGEON_FIRST else Loot.Source.DUNGEON_REPLAY, battleRandom)
+            val (newBag, gotDrops) = world.bag.addAll(drops)
+            world = world.withBag(newBag)
+            drinks = world.bag.count(Items.DRINK)
+            val dropSummary = gotDrops.joinToString("、") { dr ->
+                val nm = Items.def(dr.item)?.let { t(it.nameKey) } ?: dr.item
+                "$nm×${dr.count}"
+            }
             val recruitedId = res.recruit?.takeIf { it in cards && !recruited(it) }
             if (recruitedId != null) {
                 addPartner(recruitedId)
-                message = t("world.dungeonFirstWin", cardName(recruitedId))
+                message = t("world.dungeonFirstWin", cardName(recruitedId)) +
+                    if (dropSummary.isNotBlank()) t("bag.dropSuffix", dropSummary) else ""
             } else {
                 val wins = world.dungeonWins[d.id] ?: 0
-                message = t("world.dungeonReplayWin", cardName(d.id), res.reward.drinks, wins)
+                message = t("world.dungeonReplayWin", cardName(d.id), res.reward.drinks, wins) +
+                    if (dropSummary.isNotBlank()) t("bag.dropSuffix", dropSummary) else ""
             }
             saveProgress()
         }
@@ -5195,20 +5131,90 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 activeSpawns.all { clear(it.second.first, it.second.second) } &&
                 (beaconCell == null || clear(beaconCell.x, beaconCell.y))
         }
-        if (beside != null) shadow(beside, 247f, 11f)
+        val playerFacing = com.aitrainer.game.world.Hd2dSceneRules.resolveFacing(
+            px - fromX,
+            py - fromY,
+            playerFacingDir
+        )
+        val playerMotion = com.aitrainer.game.world.Hd2dSceneRules.sampleCharacterMotion(
+            timeSec = animT,
+            stepProgress = 1f - t,
+            isMoving = t > 0.01f || path.isNotEmpty() || heldDir != null,
+            isRunning = path.size >= 3,
+            facing = playerFacing,
+            reducedMotion = !motion
+        )
+        val walkFrameIdx = com.aitrainer.game.world.Hd2dSceneRules.resolveWalkFrameIndex(
+            stepProgress = 1f - t,
+            isMoving = playerMotion.state != com.aitrainer.game.world.Hd2dSceneRules.LocomotionState.IDLE,
+            isRunning = playerMotion.state == com.aitrainer.game.world.Hd2dSceneRules.LocomotionState.RUN,
+            reducedMotion = !motion
+        )
+        if (beside != null) shadow(beside, 247f, 11f * playerMotion.shadowScaleX)
         shapes.color = hud.amber
-        shapes.ellipse(122f, 244f, 26f, 9f, 28)
+        val ringW = 26f * playerMotion.shadowScaleX
+        val ringH = 9f * playerMotion.shadowScaleY
+        shapes.ellipse(135f - ringW * 0.5f, 248.5f - ringH * 0.5f, ringW, ringH, 28)
         shapes.setColor(.06f, .11f, .21f, 1f)
-        shapes.ellipse(123.5f, 245f, 23f, 7f, 28)
+        shapes.ellipse(135f - (ringW - 3f) * 0.5f, 248.5f - (ringH - 2f) * 0.5f, ringW - 3f, ringH - 2f, 28)
         for ((z, anchor, beast) in activeSpawns) {
             Wild.draw(shapes, beast, xx(anchor.first, anchor.second), yy(anchor.first, anchor.second), if (z.elite) 10.5f else 8f, animT)
         }
         shapes.end()
+        val depthActors = buildList {
+            for (n in npcs) {
+                val nx = xx(n.at.x, n.at.y)
+                val ny = yy(n.at.x, n.at.y)
+                add(
+                    com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
+                        stableId = "npc:${n.id}:${n.at.x}:${n.at.y}",
+                        screenY = ny,
+                        payload = {
+                            if (n.id == "guild") {
+                                val badge = optionalWorldTex("ui/valuation")
+                                if (badge != null) {
+                                    batch.draw(badge, nx - 12f, ny, 24f, 24f)
+                                } else {
+                                    display("rival", nx, ny, 32f, 30f)
+                                }
+                            } else {
+                                display(if (n.id == "rival") "rival" else n.id, nx, ny, 35f, 32f)
+                            }
+                        }
+                    )
+                )
+            }
+            if (beside != null) {
+                add(
+                    com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
+                        stableId = "partner:${partner!!}",
+                        screenY = 247f,
+                        payload = {
+                            if (!worldMap.drawHd2dActor(batch, partner, playerFacing, walkFrameIdx, beside, 247f, 38f)) {
+                                display(partner, beside, 247f + playerMotion.bobY * 0.72f, 38f, 32f)
+                            }
+                        }
+                    )
+                )
+            }
+            add(
+                com.aitrainer.game.world.Hd2dSceneRules.DepthSortable(
+                    stableId = "player",
+                    screenY = 249f,
+                    payload = {
+                        if (!worldMap.drawHd2dActor(batch, "trainer", playerFacing, walkFrameIdx, 135f, 249f, 39f)) {
+                            avatar(135f + playerMotion.swayX, 249f + playerMotion.bobY, 39f, facingUp)
+                        }
+                    }
+                )
+            )
+        }
         batch.begin()
-        for (n in npcs) display(if (n.id == "rival") "rival" else n.id, xx(n.at.x, n.at.y), yy(n.at.x, n.at.y), 35f, 32f)
-        if (beside != null) display(partner!!, beside, 247f + sin(t * 3.14159f) * 1.6f, 38f, 32f)
-        avatar(135f, 249f + sin(t * 3.14159f) * 2.1f, 39f, facingUp)
+        for (actor in com.aitrainer.game.world.Hd2dSceneRules.sortByDepth(depthActors)) {
+            actor.payload()
+        }
         batch.end()
+        worldMap.drawForegroundCanopy(batch, book, l, node, x, y)
 
         val edge = topPad
         val top = 439f + edge
@@ -5231,6 +5237,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             }
         }
         l.board?.let { queueLabel(t("world.boardTag"), xx(it.use.x, it.use.y), yy(it.use.x, it.use.y) + 24f) }
+        l.npcs.firstOrNull { it.id == "guild" }?.let { queueLabel(t("npc.guild"), xx(it.at.x, it.at.y), yy(it.at.x, it.at.y) + 24f) }
         for (g in l.gates) {
             queueLabel(cardName(g.dungeon), xx(g.at.x, g.at.y), yy(g.at.x, g.at.y) + 22f)
         }
@@ -5813,8 +5820,15 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val c = if (locked) hud.muted else if (b.style == 2) hud.deep else Color.WHITE
             val first = b.label.substringBefore('\n')
             val second = b.label.substringAfter('\n', "")
-            hud.label(first,r.x+3f,cy + if (second.isEmpty()) 0f else 7f,r.width-6f,c,if (r.height < 28f) 9.8f else if(r.height>=38f && second.isEmpty()) 13f else 11.4f)
-            if (second.isNotEmpty()) hud.label(second,r.x+3f,cy-7f,r.width-6f,if (b.style == 2) hud.deep else hud.mint,9f)
+            val icon = b.iconKey?.let { optionalWorldTex(it) }
+            val tx = if (icon != null) r.x + 28f else r.x + 3f
+            val tw = if (icon != null) r.width - 31f else r.width - 6f
+            if (icon != null) {
+                batch.color = Color.WHITE
+                batch.draw(icon, r.x + 4f, cy - 11f, 22f, 22f)
+            }
+            hud.label(first,tx,cy + if (second.isEmpty()) 0f else 7f,tw,c,if (r.height < 28f) 9.8f else if(r.height>=38f && second.isEmpty()) 13f else 11.4f)
+            if (second.isNotEmpty()) hud.label(second,tx,cy-7f,tw,if (b.style == 2) hud.deep else hud.mint,9f)
         }
         batch.end()
     }

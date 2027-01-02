@@ -419,7 +419,7 @@ class BossBalanceTest {
             out.append("| ${b.company} | \$${"%,d".format(b.thresholdUsd)} | " + habits.indices.joinToString(" | ") { h ->
                 "%,.0f".format(b.thresholdUsd / runs[h].map { it.perFight }.average().coerceAtLeast(0.01)) } + " |\n")
         }
-        out.append("\n复活卡：商店 \$${Economy.ware(Items.REVIVE)!!.priceUsd} 一张；期望掉落 野怪 ${Loot.expected(Loot.Source.WILD, Items.REVIVE)} 张/场、" +
+        out.append("\n复活卡：已移出旧美元商店（仅战斗掉落）；期望掉落 野怪 ${Loot.expected(Loot.Source.WILD, Items.REVIVE)} 张/场、" +
             "精英 ${Loot.expected(Loot.Source.ELITE, Items.REVIVE)} 张/场。\n")
         report(out)
     }

@@ -201,6 +201,15 @@ jobs:
           disable-animations: true
           script: bash tools/emulator_smoke.sh
 
+      - name: Upload emulator walk recording & perf evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hd2d-emulator-evidence-api-${{ matrix.api-level }}
+          path: build/emulator_evidence/
+          retention-days: 14
+          if-no-files-found: warn
+
   # 打包检查通过 → 自动合并 PR。用 GITHUB_TOKEN 合并不会触发 push 事件，
   # 所以合并后手动触发一次 main 的打包（workflow_dispatch 不受这个限制），由它负责发版。
   auto-merge:

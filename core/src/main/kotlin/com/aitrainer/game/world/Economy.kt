@@ -3,25 +3,28 @@ package com.aitrainer.game.world
 import com.aitrainer.game.Market
 
 /**
- * 经济系统（2026-12-15，老板原话「两套体系」）：
- * ① 每位 AI 娘自己的累计消费：只有她在场出战、出招时才累计（Market.charge），只涨不减，决定版本 / 形态（Market.tier）。
- * ② 玩家累计消费总金额 = 所有 AI 娘个人消费之和（Market.total）。这是货币：商店、AI 老板门票从这里扣。
- *    扣钱只记在 WorldState.paidNano，不碰任何 AI 娘的个人记录，已解锁的版本永远不掉。
- *    可用余额 = 总金额 − 已花掉的。界面上显示的「玩家总金额」用 balance()。
- * 不另设钱包；野怪、副本只掉道具。打野怪 / 副本要不要也加总金额：老板还没定，先不加。
- * 老存档没有 paid → 0，等于老存档的全部总消费都能花。
+ * 经济系统（2026-12-15「两套体系」+ 金币分账）：
+ * ① 每位 AI 娘自己的个人累计消费：只有她在场出战、出招时才累计（Market.charge），只涨不减，决定版本 / 形态（Market.tier）。
+ * ② 玩家累计显示金额（Market.total）可用于两处：
+ *    - 老板门票：记在 WorldState.paidNano
+ *    - 公会兑换金币：记在 WorldState.convertedNano（50 显示金额 = 1 金币，实际扣除、不回退个人成长）
+ *    可用余额 = max(0, Market.total() − paidNano − convertedNano)。
+ * ③ 独立金币钱包：WorldState.gold，用于金币商城功能道具；格式使用万/亿缩写，不带 $ 符号。
+ * 老存档没有 paid / cnv / gold → 全部默认为 0。
  */
 object Economy {
-    // ---------- 真实量级（老板 12-15：「真实数字」） ----------
+    // ---------- 真实量级 ----------
 
-    /**
-     * 1 游戏美元 = 250 万真实美元。内部仍用 Market 的纳美元 Long（不溢出），所有金额显示时换成真实量级：
-     * AI 娘消费、玩家总金额、门票、商店价格、账单上限、版本门槛都用 [realUsd] / [fmtReal] 显示。
-     * 例：版本门槛 $10k → $250 亿；账单上限 $1.2M → $3 万亿；马斯克门票 $9163 亿 → 内部 $36.65 万。
-     */
+    /** 1 游戏美元 = 250 万真实美元。内部仍用 Market 的纳美元 Long（不溢出）。 */
     const val SCALE = 2_500_000L
-    /** 1 真实美元 = 400 纳游戏美元 */
+    /** 1 真实美元（显示金额）= 400 纳游戏美元 */
     const val NANO_PER_REAL_USD = Market.USD / SCALE
+    /** 金币兑换比例：50 累计显示金额 = 1 金币 */
+    const val GOLD_RATE_USD = 50L
+    /** 1 金币对应的内部纳游戏美元（50 × 400 = 20_000L） */
+    const val NANO_PER_GOLD = GOLD_RATE_USD * NANO_PER_REAL_USD
+    /** 账本安全上限，防止 Long 加法溢出 */
+    const val MAX_SAFE_AMOUNT = Long.MAX_VALUE / 2
 
     /** 真实美元 → 内部纳美元 */
     fun toNano(realUsd: Long): Long = realUsd * NANO_PER_REAL_USD
@@ -54,15 +57,120 @@ object Economy {
         }
     }
 
-    /** 可用余额（纳美元） */
-    fun balance(totalNano: Long, w: WorldState): Long = (totalNano - w.paidNano).coerceAtLeast(0L)
+    /** 金币短格式（英文界面）：无 $ 符号，使用 K/M/B/T 缩写 */
+    fun fmtGold(gold: Long): String {
+        val a = kotlin.math.abs(gold); val sign = if (gold < 0) "-" else ""
+        fun d(x: Double) = String.format(java.util.Locale.ROOT, "%.1f", x).removeSuffix(".0")
+        return sign + when {
+            a >= 1_000_000_000_000L -> d(a / 1e12) + "T"
+            a >= 1_000_000_000L -> d(a / 1e9) + "B"
+            a >= 1_000_000L -> d(a / 1e6) + "M"
+            a >= 10_000L -> d(a / 1e3) + "K"
+            else -> a.toString()
+        }
+    }
+
+    /** 金币短格式（中文界面）：无 $ 符号，使用万/亿/万亿缩写 */
+    fun fmtGoldZh(gold: Long): String {
+        val a = kotlin.math.abs(gold); val sign = if (gold < 0) "-" else ""
+        fun d(x: Double) = String.format(java.util.Locale.ROOT, "%.1f", x).removeSuffix(".0")
+        return sign + when {
+            a >= 1_000_000_000_000L -> d(a / 1e12) + "万亿"
+            a >= 100_000_000L -> d(a / 1e8) + "亿"
+            a >= 10_000L -> d(a / 1e4) + "万"
+            else -> a.toString()
+        }
+    }
+
+    /** 可用余额（纳美元）：顺序安全扣减总金额 − 门票已花 − 已兑换金币，避免双扣款求和封顶造成余额虚增 */
+    fun balance(totalNano: Long, w: WorldState): Long {
+        if (totalNano <= 0L) return 0L
+        val afterPaid = (totalNano - w.paidNano.coerceAtLeast(0L)).coerceAtLeast(0L)
+        return (afterPaid - w.convertedNano.coerceAtLeast(0L)).coerceAtLeast(0L)
+    }
     fun balance(m: Market, w: WorldState): Long = balance(m.total(), w)
 
-    /** 扣钱；余额不够返回 null（什么都不变） */
+    /** 扣钱（门票等）；余额不够或溢出返回 null（什么都不变） */
     fun pay(totalNano: Long, w: WorldState, amountNano: Long): WorldState? {
         if (amountNano < 0L) return null
         if (balance(totalNano, w) < amountNano) return null
+        if (w.paidNano > MAX_SAFE_AMOUNT - amountNano) return null
         return w.copy(paidNano = w.paidNano + amountNano)
+    }
+
+    // ---------- 公会兑换：50 累计显示金额 → 1 金币 ----------
+
+    enum class ExchangeFail { BAD_COUNT, NO_MONEY, OVERFLOW }
+    data class ExchangeResult(
+        val world: WorldState,
+        val goldGained: Long,
+        val costNano: Long,
+        val fail: ExchangeFail?
+    )
+
+    /** 当前可用显示余额最多可兑换的金币数量（余数不足 50 保留在余额中） */
+    fun exchangeableGold(totalNano: Long, w: WorldState): Long =
+        (balance(totalNano, w) / NANO_PER_GOLD).coerceAtLeast(0L)
+
+    /** 按指定金币数量原子兑换；失败时 world 原样返回且零扣减 */
+    fun exchangeGold(totalNano: Long, w: WorldState, goldCount: Long): ExchangeResult {
+        if (goldCount <= 0L) return ExchangeResult(w, 0L, 0L, ExchangeFail.BAD_COUNT)
+        if (goldCount > MAX_SAFE_AMOUNT / NANO_PER_GOLD) return ExchangeResult(w, 0L, 0L, ExchangeFail.OVERFLOW)
+        val costNano = goldCount * NANO_PER_GOLD
+        if (balance(totalNano, w) < costNano) return ExchangeResult(w, 0L, 0L, ExchangeFail.NO_MONEY)
+        if (w.convertedNano > MAX_SAFE_AMOUNT - costNano) return ExchangeResult(w, 0L, 0L, ExchangeFail.OVERFLOW)
+        if (w.gold > MAX_SAFE_AMOUNT - goldCount) return ExchangeResult(w, 0L, 0L, ExchangeFail.OVERFLOW)
+        return ExchangeResult(
+            world = w.copy(convertedNano = w.convertedNano + costNano, gold = w.gold + goldCount),
+            goldGained = goldCount,
+            costNano = costNano,
+            fail = null
+        )
+    }
+
+    /** 全部兑换：向下取整，不足 50 的余数保留在可用余额中 */
+    fun exchangeAllGold(totalNano: Long, w: WorldState): ExchangeResult {
+        val maxGold = exchangeableGold(totalNano, w)
+        if (maxGold <= 0L) return ExchangeResult(w, 0L, 0L, ExchangeFail.NO_MONEY)
+        val cappedGold = minOf(maxGold, (MAX_SAFE_AMOUNT - w.gold).coerceAtLeast(0L))
+        if (cappedGold <= 0L) return ExchangeResult(w, 0L, 0L, ExchangeFail.OVERFLOW)
+        return exchangeGold(totalNano, w, cappedGold)
+    }
+
+    // ---------- 独立金币支付与金币商城统一接口（供卡 3 功能道具接入） ----------
+
+    fun payGold(w: WorldState, costGold: Long): WorldState? {
+        if (costGold < 0L) return null
+        if (w.gold < costGold) return null
+        return w.copy(gold = w.gold - costGold)
+    }
+
+    data class GoldWare(val itemId: String, val priceGold: Long, val perPurchaseCap: Int = 99)
+
+    /** 金币商城货架（卡 3 写入 20 种功能道具；本卡保持统一接口） */
+    val GOLD_SHOP: List<GoldWare> = emptyList()
+    fun goldWare(itemId: String, catalog: List<GoldWare> = GOLD_SHOP): GoldWare? =
+        catalog.firstOrNull { it.itemId == itemId }
+
+    data class GoldBuy(val world: WorldState, val bought: Int, val costGold: Long, val fail: BuyFail?)
+
+    /** 使用金币购买功能道具；背包装不下的部分不买、不扣金币 */
+    fun buyWithGold(
+        itemId: String,
+        n: Int,
+        w: WorldState,
+        catalog: List<GoldWare> = GOLD_SHOP
+    ): GoldBuy {
+        val ware = goldWare(itemId, catalog) ?: return GoldBuy(w, 0, 0L, BuyFail.NOT_SOLD)
+        if (n <= 0 || n > ware.perPurchaseCap) return GoldBuy(w, 0, 0L, BuyFail.BAD_COUNT)
+        val def = Items.def(itemId) ?: return GoldBuy(w, 0, 0L, BuyFail.NOT_SOLD)
+        val room = (def.stackCap - w.bag.count(itemId)).coerceAtLeast(0)
+        val k = minOf(n, room)
+        if (k == 0) return GoldBuy(w, 0, 0L, BuyFail.BAG_FULL)
+        if (ware.priceGold > MAX_SAFE_AMOUNT / k) return GoldBuy(w, 0, 0L, BuyFail.NO_MONEY)
+        val cost = ware.priceGold * k
+        val paid = payGold(w, cost) ?: return GoldBuy(w, 0, 0L, BuyFail.NO_MONEY)
+        return GoldBuy(paid.withBag(paid.bag.add(itemId, k).first), k, cost, null)
     }
 
     // ---------- AI 老板门票 ----------
@@ -89,17 +197,14 @@ object Economy {
         return pay(totalNano, w, c.ticketNano)?.let { it.copy(passes = it.passes - nodeId) }
     }
 
-    // ---------- 商店（数据驱动，加货只改这张表） ----------
+    // ---------- 旧美元商店（已移除战斗道具，避免与掉落/金币商城重复售卖） ----------
 
     data class Ware(val itemId: String, val priceUsd: Long, val perPurchaseCap: Int = 99) {
         val priceNano get() = priceUsd * Market.USD
     }
 
-    /** 价格待老板确认。复活卡定价 ≈ 一张中档公司老板门票的零头，打黄仁勋要带好几张。 */
-    val SHOP: List<Ware> = listOf(
-        Ware(Items.DRINK, 50),
-        Ware(Items.REVIVE, 2_000)
-    )
+    /** 战斗道具改为战斗掉落（卡 2），功能道具迁入金币商城（卡 3），旧美元商店不再售卖战斗道具。 */
+    val SHOP: List<Ware> = emptyList()
     private val shopById by lazy { SHOP.associateBy { it.itemId } }
     fun ware(itemId: String) = shopById[itemId]
 

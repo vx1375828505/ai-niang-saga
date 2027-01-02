@@ -1,7 +1,7 @@
 package com.aitrainer.game.director
 
 import com.aitrainer.game.Story
-import com.aitrainer.game.Wild
+import com.aitrainer.game.WildRules
 import com.aitrainer.game.world.AiBosses
 import com.aitrainer.game.world.BossKits
 import com.aitrainer.game.world.BossTuning
@@ -105,7 +105,7 @@ class DirectorEnemyCatalog(val enemies: List<EnemyDef>) {
                     return if (boss.storyQuest != null) "story:$bossNodeId" else "boss:$bossNodeId"
                 }
             }
-            return if (foeId in Wild.byId) "wild:$foeId" else "normal:$foeId"
+            return if (foeId in WildRules.byId) "wild:$foeId" else "normal:$foeId"
         }
 
         fun default(): DirectorEnemyCatalog {
@@ -119,7 +119,7 @@ class DirectorEnemyCatalog(val enemies: List<EnemyDef>) {
                 )
             }
             // Wild beasts get pulse/surge cards in AiTrainerGame.create().
-            for (beast in Wild.all) {
+            for (beast in WildRules.all) {
                 out += EnemyDef(
                     "wild:${beast.id}", EnemyKind.WILD, beast.id, beast.id, null,
                     listOf(

@@ -2,6 +2,7 @@ package com.aitrainer.game.director
 
 import com.aitrainer.game.Story
 import com.aitrainer.game.world.AiBosses
+import com.aitrainer.game.world.WorldTree
 
 /**
  * Future story-node registry (gap fix 2).
@@ -61,7 +62,8 @@ object DirectorStoryModules {
         "frontend:dialogue",        // Step.Talk presentation
         "frontend:choice",          // Step.Choose presentation for branches
         "backend:story-trigger",    // quest-progress trigger check in AiTrainerGame
-        "backend:battle-trigger"    // battle win/lose trigger check in AiTrainerGame
+        "backend:battle-trigger",   // battle win/lose trigger check in AiTrainerGame
+        "backend:enter-area-trigger" // real map-switch ENTER_AREA trigger check in AiTrainerGame
     )
 }
 
@@ -127,7 +129,8 @@ object StoryNodeValidator {
                 }
                 StoryTriggerType.ENTER_AREA -> {
                     if (node.trigger.refId !in Story.REGIONS &&
-                        AiBosses.of(node.trigger.refId) == null
+                        AiBosses.of(node.trigger.refId) == null &&
+                        !WorldTree.has(node.trigger.refId)
                     ) {
                         bad(RejectCode.STORY_NODE_INVALID, "unknown-area")
                     }
