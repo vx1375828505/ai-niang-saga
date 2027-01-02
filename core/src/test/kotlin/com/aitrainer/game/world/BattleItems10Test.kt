@@ -275,4 +275,47 @@ class BattleItems10Test {
         assertEquals(0, decoded.count("zero"))
         assertEquals(decoded, Bag.decode(decoded.encode()))
     }
+
+    @Test
+    fun bagPaginationCoversAllTenBattleItemsWithPageBounds() {
+        assertEquals(3, BagShopOverlay.PAGE_SIZE)
+        val total = Items.DEFS.size
+        assertEquals(10, total)
+        val bagPages = maxOf(1, (total + BagShopOverlay.PAGE_SIZE - 1) / BagShopOverlay.PAGE_SIZE)
+        assertEquals(4, bagPages)
+
+        val seen = mutableListOf<String>()
+        for (p in 0 until bagPages) {
+            val slice = Items.DEFS.drop(p * BagShopOverlay.PAGE_SIZE).take(BagShopOverlay.PAGE_SIZE)
+            assertTrue(slice.isNotEmpty() && slice.size <= BagShopOverlay.PAGE_SIZE)
+            seen.addAll(slice.map { it.id })
+        }
+        assertEquals(Items.DEFS.map { it.id }, seen)
+        assertEquals(10, seen.toSet().size)
+
+        val battleDefs = Items.DEFS.filter { it.kind == Items.Kind.BATTLE }
+        val battlePages = maxOf(1, (battleDefs.size + 4 - 1) / 4)
+        assertEquals(3, battlePages)
+        assertEquals(10, (0 until battlePages).flatMap { p -> battleDefs.drop(p * 4).take(4) }.map { it.id }.toSet().size)
+
+        val tr: (String, Array<out Any>) -> String = { k, _ -> k }
+        var currentPage = 0
+        val firstActs = BagShopOverlay.bagButtons(onOpenShop = {}, onClose = {}, t = tr, page = 0, onPage = { currentPage = it })
+        assertEquals("◀", firstActs[0].label)
+        assertEquals("▶", firstActs[1].label)
+        assertEquals(0, firstActs[0].style)
+        assertEquals(1, firstActs[1].style)
+        firstActs[0].onClick()
+        assertEquals(0, currentPage)
+        firstActs[1].onClick()
+        assertEquals(1, currentPage)
+
+        val lastActs = BagShopOverlay.bagButtons(onOpenShop = {}, onClose = {}, t = tr, page = bagPages - 1, onPage = { currentPage = it })
+        assertEquals(1, lastActs[0].style)
+        assertEquals(0, lastActs[1].style)
+        lastActs[1].onClick()
+        assertEquals(bagPages - 1, currentPage)
+        lastActs[0].onClick()
+        assertEquals(bagPages - 2, currentPage)
+    }
 }

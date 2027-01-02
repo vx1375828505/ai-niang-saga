@@ -187,16 +187,32 @@ object BagShopLogic {
 object BagShopOverlay {
     data class Action(val rect: Rectangle, val label: String, val style: Int = 1, val onClick: () -> Unit)
 
-    // ==================== T35 背包界面 ====================
+    // ==================== T35 分页背包界面（复用 #106 的 3 项/页方案，覆盖全部 10 种战斗道具） ====================
+
+    const val PAGE_SIZE = 3
 
     fun bagButtons(
         onOpenShop: () -> Unit,
         onClose: () -> Unit,
-        t: (String, Array<out Any>) -> String
-    ): List<Action> = listOf(
-        Action(Rectangle(16f, 22f, 114f, 34f), t("shop.title", emptyArray()), 2, onOpenShop),
-        Action(Rectangle(140f, 22f, 114f, 34f), t("btn.back", emptyArray()), 0, onClose)
-    )
+        t: (String, Array<out Any>) -> String,
+        page: Int = 0,
+        onPage: (Int) -> Unit = {}
+    ): List<Action> {
+        val out = mutableListOf<Action>()
+        val pages = maxOf(1, (Items.DEFS.size + PAGE_SIZE - 1) / PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        if (pages > 1) {
+            out += Action(Rectangle(16f, 62f, 74f, 24f), "◀", if (safePage > 0) 1 else 0) {
+                onPage((safePage - 1).coerceAtLeast(0))
+            }
+            out += Action(Rectangle(180f, 62f, 74f, 24f), "▶", if (safePage < pages - 1) 1 else 0) {
+                onPage((safePage + 1).coerceAtMost(pages - 1))
+            }
+        }
+        out += Action(Rectangle(16f, 22f, 114f, 34f), t("shop.title", emptyArray()), 2, onOpenShop)
+        out += Action(Rectangle(140f, 22f, 114f, 34f), t("btn.back", emptyArray()), 0, onClose)
+        return out
+    }
 
     fun drawBag(
         shapes: ShapeRenderer,
@@ -207,43 +223,43 @@ object BagShopOverlay {
         lang: String,
         statusMsg: String,
         t: (String, Array<out Any>) -> String,
+        page: Int = 0,
         itemTex: (String) -> Texture? = { null }
     ) {
         val balText = BagShopLogic.balanceText(market, world, lang)
         val goldText = BagShopLogic.goldText(world, lang)
+        val pages = maxOf(1, (Items.DEFS.size + PAGE_SIZE - 1) / PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        val slice = Items.DEFS.drop(safePage * PAGE_SIZE).take(PAGE_SIZE)
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         hud.pill(10f, 12f, 250f, 456f, hud.deep, 12f)
         hud.pill(16f, 404f, 238f, 56f, hud.panel, 8f)
-        Items.DEFS.forEachIndexed { i, _ ->
+        slice.forEachIndexed { i, _ ->
             val y = 316f - i * 86f
-            if (y >= 110f) {
-                hud.pill(16f, y, 238f, 78f, hud.raised, 8f)
-                hud.pill(22f, y + 25f, 28f, 28f, hud.panel, 6f)
-            }
+            hud.pill(16f, y, 238f, 78f, hud.raised, 8f)
+            hud.pill(22f, y + 25f, 28f, 28f, hud.panel, 6f)
         }
-        hud.pill(16f, 64f, 238f, 42f, hud.panel, 6f)
+        hud.pill(16f, 92f, 238f, 42f, hud.panel, 6f)
         shapes.end()
 
         batch.begin()
-        hud.label(t("bag.title", emptyArray()), 24f, 450f, 222f, hud.mint, 14f, Align.left)
+        hud.label("${t("bag.title", emptyArray())} (${safePage + 1}/$pages)", 24f, 450f, 222f, hud.mint, 14f, Align.left)
         hud.label("${t("aiboss.balance", emptyArray())}：$balText · ${t("gold.balance", arrayOf(goldText))}", 24f, 422f, 222f, hud.amber, 10f, Align.left)
-        Items.DEFS.forEachIndexed { i, def ->
+        slice.forEachIndexed { i, def ->
             val y = 316f - i * 86f
-            if (y >= 110f) {
-                val cnt = world.bag.count(def.id)
-                val icon = itemTex(def.id)
-                if (icon != null) {
-                    batch.color = Color.WHITE
-                    batch.draw(icon, 23f, y + 26f, 26f, 26f)
-                } else {
-                    hud.label(t(def.nameKey, emptyArray()).take(1), 22f, y + 39f, 28f, if (cnt > 0) hud.mint else hud.muted, 11f, Align.center)
-                }
-                hud.label(t(def.nameKey, emptyArray()), 56f, y + 66f, 120f, Color.WHITE, 12f, Align.left)
-                hud.label("×$cnt / ${def.stackCap}", 176f, y + 66f, 70f, if (cnt > 0) hud.mint else hud.muted, 12f, Align.right)
-                hud.paragraph(t(def.descKey, emptyArray()), 56f, y + 48f, 190f, 38f, 10f)
+            val cnt = world.bag.count(def.id)
+            val icon = itemTex(def.id)
+            if (icon != null) {
+                batch.color = Color.WHITE
+                batch.draw(icon, 23f, y + 26f, 26f, 26f)
+            } else {
+                hud.label(t(def.nameKey, emptyArray()).take(1), 22f, y + 39f, 28f, if (cnt > 0) hud.mint else hud.muted, 11f, Align.center)
             }
+            hud.label(t(def.nameKey, emptyArray()), 56f, y + 66f, 120f, Color.WHITE, 12f, Align.left)
+            hud.label("×$cnt / ${def.stackCap}", 176f, y + 66f, 70f, if (cnt > 0) hud.mint else hud.muted, 12f, Align.right)
+            hud.paragraph(t(def.descKey, emptyArray()), 56f, y + 48f, 190f, 38f, 10f)
         }
-        hud.paragraph(statusMsg.ifBlank { t("bag.hint", emptyArray()) }, 24f, 100f, 222f, 34f, 10f)
+        hud.paragraph(statusMsg.ifBlank { t("bag.hint", emptyArray()) }, 24f, 128f, 222f, 34f, 9.5f)
         batch.end()
     }
 

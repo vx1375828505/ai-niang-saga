@@ -362,6 +362,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var activeSpawnZoneId: String? = null
     private var battleUnitBuffs: MutableMap<String, BattleBuffs> = mutableMapOf()
     private var battleBagPage = 0
+    private var bagPage = 0
     private var battleTargetItemId = Items.REVIVE
     private var foeElite = false
     private var foeDisplayId = ""
@@ -3837,6 +3838,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     internal fun openBagShop(mode: BagShopMode, aiId: String? = null) {
         bagShopMode = mode
         bagShopMsg = ""
+        if (mode == BagShopMode.BAG) bagPage = 0
         if (aiId != null) panelAiId = aiId
         rebuildButtons()
     }
@@ -3863,7 +3865,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             BagShopMode.BAG -> BagShopOverlay.bagButtons(
                 onOpenShop = { openBagShop(BagShopMode.SHOP) },
                 onClose = { closeBagShop() },
-                t = tr
+                t = tr,
+                page = bagPage,
+                onPage = { p ->
+                    bagPage = p
+                    rebuildButtons()
+                }
             )
             BagShopMode.SHOP -> BagShopOverlay.shopButtons(
                 market = market,
@@ -3975,7 +3982,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
         when (mode) {
-            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr) { id -> optionalWorldTex("ui/items/$id") }
+            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr, bagPage) { id -> optionalWorldTex("ui/items/$id") }
             BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr)
             BagShopMode.PANEL -> {
                 val id = panelAiId ?: party.firstOrNull()?.def?.id ?: return
