@@ -366,6 +366,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     private var battleUnitBuffs: MutableMap<String, BattleBuffs> = mutableMapOf()
     private var battleBagPage = 0
     private var battleTargetItemId = Items.REVIVE
+    private var utilityPickItemId: String? = null
+    private var utilityPickPage = 0
+    private var sandboxBattle = false
+    private var sandboxHpBackup: List<Int> = emptyList()
+    private var sandboxSpendBackup = 0
+    private var sandboxFractionBackup = 0L
     private var foeElite = false
     private var foeDisplayId = ""
     private var foeVfxActor = ""
@@ -1437,6 +1443,10 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     private fun stepSpawns() {
         MapNavigation.stepSpawnCooldowns(spawnCooldowns)
+        if (world.luredZones.isNotEmpty()) {
+            val cleared = world.luredZones.filter { (spawnCooldowns[it] ?: 0) <= 0 }.toSet()
+            if (cleared.isNotEmpty()) world = world.copy(luredZones = world.luredZones - cleared)
+        }
     }
 
     private fun zoneAnchor(l: MapLayout, z: SpawnZone): Pair<Int, Int>? =
@@ -1549,6 +1559,12 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 }
             }
             is MapStepResolver.ArrivalEvent.WildSpawn -> {
+                if (world.isolatorSteps > 0) {
+                    heldDir = null
+                    path.clear()
+                    message = "信号隔离器已拦截野怪遭遇（剩余 ${world.isolatorSteps} 步）"
+                    return
+                }
                 val beast = Wild.byId[ev.beastId] ?: return
                 heldDir = null
                 path.clear()
@@ -1821,12 +1837,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         party.getOrNull(activeIdx)?.let { preloadActorAudio(it.def.id) }
         preloadActorAudio(foeVfxActor)
         message = s.intro()
-        // AI 导演：真实战斗开始进 RunLog，决策时读回。
-        directorRuntime?.recordBattleStarted(
-            activeDirectorEnemyId, s.event, System.currentTimeMillis(), foe?.hpMax
-        )
+        // AI 导演：真实战斗开始进 RunLog，决策时读回（模拟演练沙盒不写入）。
+        if (!sandboxBattle) {
+            directorRuntime?.recordBattleStarted(
+                activeDirectorEnemyId, s.event, System.currentTimeMillis(), foe?.hpMax
+            )
+        }
         // 敌对剧情对话接管：Boss 与主线剧情战的开场白可由模型改写，失败保留预设句，零写入。
-        if (boss != null || activeBossNodeId != null || s.event != null) {
+        if (!sandboxBattle && (boss != null || activeBossNodeId != null || s.event != null)) {
             val seq = directorBattleSeq
             val enemyId = activeDirectorEnemyId
             val foeName = foeTitleOverride ?: foe?.let { name(it) } ?: s.foe
@@ -2320,6 +2338,14 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun storyWin(target: Mon) {
+        if (sandboxBattle) {
+            cue("win", .21f)
+            val shownTitle = foeTitleOverride ?: name(target)
+            leaveBattle()
+            message = "模拟演练胜利：$shownTitle（零消费/零掉落/零战绩回写）"
+            saveProgress()
+            return
+        }
         cue("win",.21f)
         // 倒下的队友扶起来 30%（照网页版），接着走剧本；Boss 战撤离/胜利后全队回满
         BattleSetup.recoverPartyAfterWin(party, isAiBossNode = activeBossNodeId != null)
@@ -2365,6 +2391,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         }
         record.win(medal)
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = true)
+        world = world.copy(lastBattleReport = "${bestHit.coerceAtLeast(0)}:$spentInFight:WIN")
         saveProgress()
         directorRuntime?.recordBattleEnded(
             activeDirectorEnemyId, "WIN", turn + 1, System.currentTimeMillis()
@@ -2416,6 +2443,13 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
 
     /** 输了或者撤退：这段主线不算过，回地图；Boss 战加 10% 并全队满血 */
     private fun storyLose(msg: String, showBanner: Boolean = true) {
+        if (sandboxBattle) {
+            val shownTitle = foeTitleOverride ?: foe?.let { name(it) }.orEmpty()
+            leaveBattle(deferDirectorNodes = true)
+            message = "模拟演练结束：$shownTitle（零消费/零战绩回写）"
+            saveProgress()
+            return
+        }
         directorRuntime?.recordBattleEnded(
             activeDirectorEnemyId, if (showBanner) "LOSS" else "RETREAT",
             turn + 1, System.currentTimeMillis()
@@ -2423,6 +2457,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         pendingDirectorTrigger =
             StoryTrigger(StoryTriggerType.BATTLE_LOSE, activeDirectorEnemyId)
         if (battleFielded.isNotEmpty()) world = world.recordFight(battleFielded, won = false)
+        world = world.copy(lastBattleReport = "${bestHit.coerceAtLeast(0)}:$spentInFight:LOSS")
         val lostBossNode = activeBossNodeId
         if (lostBossNode != null) {
             world = world.loseBoss(lostBossNode)
@@ -2468,14 +2503,22 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
     }
 
     private fun leaveBattle(deferDirectorNodes: Boolean = false) {
+        val wasSandbox = sandboxBattle
+        if (wasSandbox) {
+            sandboxBattle = false
+            sandboxHpBackup.forEachIndexed { i, hp -> party.getOrNull(i)?.let { it.hp = hp } }
+            sandboxHpBackup = emptyList()
+            totalSpend = sandboxSpendBackup
+            fraction = sandboxFractionBackup
+        }
         moment = null
         scene = "MAP"
         battleUnitBuffs.clear()
         directorBattleSeq++
         activeDirectorParams = EnemyDirectorParams()
         activeDirectorEnemyId = ""
-        if (!deferDirectorNodes) presentPendingDirectorNodes()
-        maybeAutoRunDirector()
+        if (!wasSandbox && !deferDirectorNodes) presentPendingDirectorNodes()
+        if (!wasSandbox) maybeAutoRunDirector()
         foe = null
         boss = null
         activeBossNodeId = null
@@ -3149,7 +3192,9 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         for((i,m) in party.withIndex()) display(m.def.id,32f+i*41,389f,55f,43f)
 
         val pages = max(1, (bench.size + TEAM_PAGE - 1) / TEAM_PAGE)
-        val benchTitle = t("team.bench", bench.size) + if (pages > 1) "  ${teamPage + 1}/$pages" else ""
+        val benchTitle = t("team.bench", bench.size) +
+            " · 预设位 ${world.presetSlots}/3" +
+            if (pages > 1) "  ${teamPage + 1}/$pages" else ""
         hud.label(benchTitle,SX,294f,SW,hud.amber,11f)
         if (bench.isEmpty()) {
             font.color = Color.LIGHT_GRAY
@@ -3857,6 +3902,8 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         bagShopMode = null
         bagShopMsg = ""
         ticketConfirm = null
+        utilityPickItemId = null
+        utilityPickPage = 0
         rebuildButtons()
     }
 
@@ -3864,15 +3911,38 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
         val acts = when (mode) {
-            BagShopMode.BAG -> BagShopOverlay.bagButtons(
-                onOpenShop = { openBagShop(BagShopMode.SHOP) },
-                onClose = { closeBagShop() },
-                t = tr,
-                world = world,
-                page = bagPage,
-                onPage = { p -> bagPage = p; rebuildButtons() },
-                onUseItem = { itemId -> useUtilityItem(itemId) }
-            )
+            BagShopMode.BAG -> {
+                val picking = utilityPickItemId
+                if (picking != null) {
+                    BagShopOverlay.pickerButtons(
+                        candidates = utilityCandidates(picking),
+                        page = utilityPickPage,
+                        onPage = { p -> utilityPickPage = p; rebuildButtons() },
+                        onPick = { targetId ->
+                            utilityPickItemId = null
+                            utilityPickPage = 0
+                            useUtilityItem(picking, targetId)
+                        },
+                        onCancel = {
+                            utilityPickItemId = null
+                            utilityPickPage = 0
+                            bagShopMsg = "已取消，未消耗道具"
+                            rebuildButtons()
+                        },
+                        t = tr
+                    )
+                } else {
+                    BagShopOverlay.bagButtons(
+                        onOpenShop = { openBagShop(BagShopMode.SHOP) },
+                        onClose = { closeBagShop() },
+                        t = tr,
+                        world = world,
+                        page = bagPage,
+                        onPage = { p -> bagPage = p; rebuildButtons() },
+                        onUseItem = { itemId -> onClickUseUtility(itemId) }
+                    )
+                }
+            }
             BagShopMode.SHOP -> BagShopOverlay.shopButtons(
                 market = market,
                 world = world,
@@ -3970,7 +4040,19 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         val lang = I18n.lang.code
         val tr: (String, Array<out Any>) -> String = { k, a -> I18n.t(k, *a) }
         when (mode) {
-            BagShopMode.BAG -> BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr, page = bagPage)
+            BagShopMode.BAG -> {
+                val picking = utilityPickItemId
+                if (picking != null) {
+                    val def = Items.def(picking)
+                    val title = def?.let { t(it.nameKey) } ?: picking
+                    BagShopOverlay.drawPicker(
+                        shapes, batch, hud, title,
+                        utilityCandidates(picking), utilityPickPage, bagShopMsg
+                    )
+                } else {
+                    BagShopOverlay.drawBag(shapes, batch, hud, market, world, lang, bagShopMsg, tr, page = bagPage)
+                }
+            }
             BagShopMode.SHOP -> BagShopOverlay.drawShop(shapes, batch, hud, market, world, lang, bagShopMsg, tr, page = shopPage)
             BagShopMode.PANEL -> {
                 val id = panelAiId ?: party.firstOrNull()?.def?.id ?: return
@@ -4250,20 +4332,84 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         rebuildButtons()
     }
 
-    private fun utilityTargetFor(itemId: String): String = when (itemId) {
-        Items.WARP_CHIP -> world.activatedPortals.firstOrNull { it != world.currentMapId } ?: WorldTree.PLAZA
-        Items.ROUTE_INDEX -> curQuest()?.let { questLocation(it).first } ?: WorldTree.PLAZA
-        Items.LURE_SIGNAL -> currentLayout().spawns.firstOrNull { it.id !in world.luredZones }?.id.orEmpty()
-        Items.MEMORY_CHIP -> ownedIds().firstOrNull { it !in world.memoryArchives }.orEmpty()
-        Items.COMPANY_PASS -> world.beaten.firstOrNull { it !in world.companyArchives }.orEmpty()
-        Items.KEYNOTE_TICKET -> Story.QUESTS.take(questIdx).map { it.id }.firstOrNull { it !in world.keynoteRecaps }.orEmpty()
-        Items.PORTAL_CORE -> world.currentMapId
-        Items.SIM_LICENSE -> (world.beaten + world.cleared + world.dungeons).firstOrNull().orEmpty()
-        Items.WAREHOUSE_EXT -> Items.UTILITY_IDS.firstOrNull { (world.stackExt[it] ?: 0) < 2 } ?: Items.GUILD_RETURN
-        else -> ""
+    private fun needsUtilityTargetPicker(itemId: String): Boolean = when (itemId) {
+        Items.WARP_CHIP, Items.ROUTE_INDEX, Items.LURE_SIGNAL,
+        Items.MEMORY_CHIP, Items.COMPANY_PASS, Items.KEYNOTE_TICKET,
+        Items.PORTAL_CORE, Items.SIM_LICENSE, Items.WAREHOUSE_EXT -> true
+        else -> false
     }
 
-    private fun useUtilityItem(itemId: String) {
+    private fun utilityCandidates(itemId: String): List<Pair<String, String>> = when (itemId) {
+        Items.WARP_CHIP -> {
+            (listOf(WorldTree.PLAZA) + world.activatedPortals.sorted())
+                .distinct()
+                .filter { it != world.currentMapId }
+                .map { it to t("region.$it") }
+        }
+        Items.ROUTE_INDEX -> {
+            val questNode = curQuest()?.let { questLocation(it).first }
+            val ordered = (listOfNotNull(questNode) + WorldTree.WORLD.map { it.id }).distinct()
+            ordered.map { id ->
+                val tag = if (id == questNode) "（当前主线）" else ""
+                id to "${t("region.$id")}$tag"
+            }
+        }
+        Items.LURE_SIGNAL -> currentLayout().spawns
+            .filter { it.id !in world.luredZones }
+            .map { z ->
+                val beastName = zoneBeast(z)?.let { cardName(it.id) } ?: z.id
+                val cd = spawnCooldowns[z.id] ?: 0
+                z.id to "$beastName（冷却 ${cd} 步）"
+            }
+        Items.MEMORY_CHIP -> ownedIds()
+            .filter { it !in world.memoryArchives }
+            .sorted()
+            .map { it to cardName(it) }
+        Items.COMPANY_PASS -> world.beaten
+            .filter { it !in world.companyArchives }
+            .sorted()
+            .map { it to t("region.$it") }
+        Items.KEYNOTE_TICKET -> Story.QUESTS.take(questIdx)
+            .filter { it.id !in world.keynoteRecaps }
+            .map { it.id to t("q.${it.id}") }
+        Items.PORTAL_CORE -> {
+            val reached = (setOf(world.currentMapId, WorldTree.PLAZA) + world.unlocked + world.cleared + world.beaten).toList()
+            reached.distinct()
+                .filter { WorldTree.has(it) && it !in world.activatedPortals }
+                .map { it to t("region.$it") }
+        }
+        Items.SIM_LICENSE -> (world.beaten + world.cleared + world.dungeons)
+            .distinct()
+            .sorted()
+            .map { it to cardName(it) }
+        Items.WAREHOUSE_EXT -> Items.UTILITY_IDS
+            .filter { (world.stackExt[it] ?: 0) < 2 }
+            .map { id ->
+                val nm = Items.def(id)?.let { t(it.nameKey) } ?: id
+                id to "$nm（上限 ${world.effectiveStackCap(id)}→${world.effectiveStackCap(id) + 10}）"
+            }
+        else -> emptyList()
+    }
+
+    private fun onClickUseUtility(itemId: String) {
+        if (world.bag.count(itemId) <= 0) {
+            useUtilityItem(itemId, "")
+            return
+        }
+        if (needsUtilityTargetPicker(itemId)) {
+            val cands = utilityCandidates(itemId)
+            if (cands.isNotEmpty()) {
+                utilityPickItemId = itemId
+                utilityPickPage = 0
+                bagShopMsg = ""
+                rebuildButtons()
+                return
+            }
+        }
+        useUtilityItem(itemId, "")
+    }
+
+    private fun useUtilityItem(itemId: String, pickedTarget: String = "") {
         val def = Items.def(itemId) ?: return
         val reached = world.unlocked + world.cleared + world.beaten + world.activatedPortals +
             setOf(WorldTree.PLAZA, world.currentMapId)
@@ -4272,7 +4418,7 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             mapId = world.currentMapId,
             x = px,
             y = py,
-            targetId = utilityTargetFor(itemId),
+            targetId = pickedTarget,
             ownedIds = ownedIds(),
             completedQuests = Story.QUESTS.take(questIdx).map { it.id }.toSet(),
             openClues = listOfNotNull(curQuest()?.let { questTitle() }),
@@ -4288,13 +4434,26 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         world = res.world
         res.party.forEachIndexed { i, f -> party.getOrNull(i)?.let { m -> m.hp = f.hp } }
         if (res.triggerCampHeal) {
-            party.forEach { it.hp = it.hpMax }
+            val campRes = BattleBilling.applyCampHeal(party, totalSpend, budgetCap)
+            totalSpend = campRes.totalSpend
+            if (campRes.exceeded) {
+                saveProgress()
+                closeBagShop()
+                triggerEnd(t("end.cardDeclined", playerName, totalSpend))
+                return
+            }
+            bagShopMsg = "${t(def.nameKey)}：" + t("camp.heal", playerName, campRes.cost)
+            saveProgress()
+            rebuildButtons()
+            return
         }
-        if (res.lureReduceSteps > 0) {
-            currentLayout().spawns.forEach { z ->
-                spawnCooldowns[z.id]?.let { cd ->
-                    spawnCooldowns[z.id] = (cd - res.lureReduceSteps).coerceAtLeast(0)
-                }
+        if (res.lureReduceSteps > 0 && pickedTarget.isNotBlank()) {
+            val cd = spawnCooldowns[pickedTarget]
+            if (cd != null) {
+                spawnCooldowns[pickedTarget] = (cd - res.lureReduceSteps).coerceAtLeast(0)
+            }
+            if ((spawnCooldowns[pickedTarget] ?: 0) <= 0) {
+                world = world.copy(luredZones = world.luredZones - pickedTarget)
             }
         }
         val dest = res.teleportTo
@@ -4323,7 +4482,21 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
         if (sandboxId != null) {
             saveProgress()
             closeBagShop()
-            message = "${t(def.nameKey)}：已就绪（沙盒目标 ${cardName(sandboxId)}，零消费/零掉率/零战绩写入）"
+            sandboxHpBackup = party.map { it.hp }
+            sandboxSpendBackup = totalSpend
+            sandboxFractionBackup = fraction
+            sandboxBattle = true
+            val foeKey = if (sandboxId in cards) sandboxId else (AiBosses.of(sandboxId)?.foe ?: "gpt")
+            val foeLabel = "【模拟】${cardName(sandboxId)}"
+            startStoryFight(
+                Step.Fight(
+                    foe = foeKey,
+                    lv = teamLv,
+                    side = true,
+                    foeNameOverride = foeLabel,
+                    vfxActorOverride = if (foeKey in cards) foeKey else "moss"
+                ) { "模拟演练开始：$foeLabel（零消费/零掉落/零战绩回写）" }
+            )
             return
         }
         saveProgress()
@@ -5194,9 +5367,31 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
             val sx = xx(anchor.first, anchor.second)
             val sy = yy(anchor.first, anchor.second)
             shadow(sx, sy, if (z.elite) 12f else 8f)
+            if (world.detectorSteps > 0) {
+                shapes.setColor(0.35f, 0.95f, 0.78f, 0.36f + 0.14f * sin(animT * 4f))
+                shapes.circle(sx, sy + 2f, if (z.elite) 16f else 12.5f, 24)
+            }
             if (z.elite) {
                 shapes.setColor(0.95f, 0.28f, 0.36f, 0.42f + 0.16f * sin(animT * 5f))
                 shapes.circle(sx, sy + 2f, 13.5f, 24)
+            }
+        }
+        val savedBeacon = UtilityItems.parseBeacon(world.beacon)
+        if (savedBeacon != null && savedBeacon.first == l.id && visible(savedBeacon.second, savedBeacon.third)) {
+            val bx = xx(savedBeacon.second, savedBeacon.third)
+            val by = yy(savedBeacon.second, savedBeacon.third) + 12f + pulse * 1.4f
+            shapes.setColor(0.28f, 0.92f, 0.98f, 0.85f)
+            shapes.triangle(bx, by + 6f, bx + 5f, by, bx, by - 6f)
+            shapes.triangle(bx, by + 6f, bx - 5f, by, bx, by - 6f)
+        }
+        if (world.routeSteps > 0 && world.routeTarget.isNotBlank() && world.routeTarget != l.id) {
+            nextMapToward(l.id, world.routeTarget)?.let { hop ->
+                l.portals.firstOrNull { it.to == hop }?.let { rp ->
+                    if (visible(rp.x, rp.y)) {
+                        shapes.setColor(0.35f, 0.95f, 0.72f, 0.42f + 0.16f * sin(animT * 4.5f))
+                        shapes.circle(xx(rp.x, rp.y), yy(rp.x, rp.y) + 2f, 14f, 24)
+                    }
+                }
             }
         }
         if (beaconCell != null && visible(beaconCell.x, beaconCell.y)) {
@@ -5380,6 +5575,23 @@ class AiTrainerGame(private val platform: GamePlatform? = null, private val batt
                 t("weather.hud", t(weatherVis.phaseI18nKey), t(weatherVis.weatherI18nKey)),
                 10f, 336f + edge, 88f, 18f
             )
+        }
+        val utilTags = buildList {
+            if (l.id in world.surveyedMaps) add("测绘:${activeSpawns.size}")
+            if (l.id in world.activatedPortals) add("传送台")
+            if (world.detectorSteps > 0) add("探测:${activeSpawns.size}/${world.detectorSteps}")
+            if (world.isolatorSteps > 0) add("隔离:${world.isolatorSteps}")
+            if (world.routeSteps > 0 && world.routeTarget.isNotBlank()) add("路线:${t("region.${world.routeTarget}").take(2)}/${world.routeSteps}")
+        }
+        if (utilTags.isNotEmpty()) {
+            val tagText = utilTags.joinToString(" · ")
+            val tagW = min(158f, max(54f, tagText.length * 7.2f + 10f))
+            shapes.begin(ShapeRenderer.ShapeType.Filled)
+            hud.pill(10f, 314f + edge, tagW, 16f, hud.panel, 5f)
+            shapes.end()
+            batch.begin()
+            hud.label(tagText, 14f, 322f + edge, tagW - 8f, hud.mint, 8.2f, Align.left)
+            batch.end()
         }
     }
 

@@ -635,4 +635,60 @@ object BagShopOverlay {
         hud.paragraph(t("ticket.noRefund", emptyArray()), 30f, 224f, 210f, 44f, 9.5f)
         batch.end()
     }
+
+    // ==================== 功能道具目标选择 / 取消子面板 ====================
+
+    const val PICK_PAGE_SIZE = 4
+
+    fun pickerButtons(
+        candidates: List<Pair<String, String>>,
+        page: Int,
+        onPage: (Int) -> Unit,
+        onPick: (String) -> Unit,
+        onCancel: () -> Unit,
+        t: (String, Array<out Any>) -> String
+    ): List<Action> {
+        val out = mutableListOf<Action>()
+        val pages = maxOf(1, (candidates.size + PICK_PAGE_SIZE - 1) / PICK_PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        val slice = candidates.drop(safePage * PICK_PAGE_SIZE).take(PICK_PAGE_SIZE)
+        slice.forEachIndexed { i, (id, label) ->
+            val y = 326f - i * 52f
+            out += Action(Rectangle(22f, y, 226f, 42f), label, 1) { onPick(id) }
+        }
+        if (pages > 1) {
+            out += Action(Rectangle(22f, 74f, 72f, 26f), "◀", if (safePage > 0) 1 else 0) {
+                onPage((safePage - 1).coerceAtLeast(0))
+            }
+            out += Action(Rectangle(176f, 74f, 72f, 26f), "▶", if (safePage < pages - 1) 1 else 0) {
+                onPage((safePage + 1).coerceAtMost(pages - 1))
+            }
+        }
+        out += Action(Rectangle(22f, 26f, 226f, 36f), t("btn.back", emptyArray()), 0, onCancel)
+        return out
+    }
+
+    fun drawPicker(
+        shapes: ShapeRenderer,
+        batch: SpriteBatch,
+        hud: Hud,
+        title: String,
+        candidates: List<Pair<String, String>>,
+        page: Int,
+        statusMsg: String
+    ) {
+        val pages = maxOf(1, (candidates.size + PICK_PAGE_SIZE - 1) / PICK_PAGE_SIZE)
+        val safePage = page.coerceIn(0, pages - 1)
+        shapes.begin(ShapeRenderer.ShapeType.Filled)
+        hud.pill(10f, 12f, 250f, 456f, hud.deep, 12f)
+        hud.pill(16f, 398f, 238f, 62f, hud.panel, 8f)
+        hud.pill(16f, 108f, 238f, 34f, hud.panel, 6f)
+        shapes.end()
+
+        batch.begin()
+        hud.label("$title (${safePage + 1}/$pages)", 24f, 448f, 222f, hud.mint, 13f, Align.left)
+        hud.label("请选择目标（取消不消耗道具）", 24f, 420f, 222f, hud.amber, 10f, Align.left)
+        hud.paragraph(statusMsg.ifBlank { "点击任意目标立即使用，或点下方返回取消。" }, 24f, 136f, 222f, 28f, 9.2f)
+        batch.end()
+    }
 }

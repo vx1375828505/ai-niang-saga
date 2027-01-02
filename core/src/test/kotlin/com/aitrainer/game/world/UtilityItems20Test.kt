@@ -232,4 +232,60 @@ class UtilityItems20Test {
         assertEquals(0, w.bag.count(Items.GUILD_RETURN))
         assertEquals(WorldTree.PLAZA, w.currentMapId)
     }
+
+    @Test
+    fun legacySaveDecodeAndSafeDefaults() {
+        val empty = WorldState.decode("", questIdx = 0)
+        assertEquals("", empty.beacon)
+        assertEquals(0, empty.routeSteps)
+        assertTrue(empty.surveyedMaps.isEmpty())
+        assertEquals(0, empty.detectorSteps)
+        assertEquals(0, empty.isolatorSteps)
+        assertEquals(0, empty.presetSlots)
+        assertEquals("", empty.lastBattleReport)
+        assertTrue(empty.activatedPortals.isEmpty())
+        assertTrue(empty.stackExt.isEmpty())
+
+        val preUtilRaw = "v1|map=plaza|in=0|x=14|y=14|unlocked=plaza|cleared=|wins=|dg=|dw=|cb=|bl=|bag=drink:3|paid=0|cnv=0|gold=100|pass=|cap=|rec="
+        val decoded = WorldState.decode(preUtilRaw, questIdx = 0)
+        assertEquals(100L, decoded.gold)
+        assertEquals(3, decoded.bag.count(Items.DRINK))
+        assertEquals(0, decoded.presetSlots)
+        assertEquals("", decoded.lastBattleReport)
+        assertTrue(decoded.luredZones.isEmpty())
+    }
+
+    @Test
+    fun all20IconsMappedAndPresentOnDisk() {
+        val baseDir = listOf(java.io.File("../art/world/ui/items"), java.io.File("art/world/ui/items"))
+            .first { it.isDirectory }
+        assertEquals(20, Items.UTILITY_IDS.size)
+        for (id in Items.UTILITY_IDS) {
+            assertEquals("art/world/ui/items/$id.png", BagShopOverlay.iconAssetOf(id))
+            assertTrue("Missing icon file for $id", java.io.File(baseDir, "$id.png").isFile)
+        }
+        assertNull(BagShopOverlay.iconAssetOf(Items.DRINK))
+        BagShopOverlay.disposeIcons()
+    }
+
+    @Test
+    fun boundaryGuardsNeverDeduct() {
+        val empty = WorldState(gold = 500_000_000L)
+        assertEquals(UtilityItems.Fail.NONE_LEFT, UtilityItems.use(Items.GUILD_RETURN, empty, UtilityItems.Context()).fail)
+        assertEquals(UtilityItems.Fail.NOT_UTILITY, UtilityItems.use(Items.DRINK, empty.withBag(empty.bag.add(Items.DRINK, 1).first), UtilityItems.Context()).fail)
+
+        var w = empty
+        listOf(Items.BEACON_RETURN, Items.BATTLE_REVIEW, Items.CLUE_CARD, Items.COMPANY_PASS, Items.SIM_LICENSE, Items.CAMP_PERMIT).forEach { id ->
+            w = Economy.buyWithGold(id, 1, w).world
+        }
+        assertEquals(UtilityItems.Fail.NO_BEACON, UtilityItems.use(Items.BEACON_RETURN, w, UtilityItems.Context()).fail)
+        assertEquals(UtilityItems.Fail.NO_REPORT, UtilityItems.use(Items.BATTLE_REVIEW, w, UtilityItems.Context()).fail)
+        assertEquals(UtilityItems.Fail.NO_CLUES, UtilityItems.use(Items.CLUE_CARD, w, UtilityItems.Context()).fail)
+        assertEquals(UtilityItems.Fail.NOT_DEFEATED, UtilityItems.use(Items.COMPANY_PASS, w, UtilityItems.Context(targetId = "google")).fail)
+        assertEquals(UtilityItems.Fail.NOT_DEFEATED, UtilityItems.use(Items.SIM_LICENSE, w, UtilityItems.Context(targetId = "google")).fail)
+        assertEquals(UtilityItems.Fail.FULL_HP, UtilityItems.use(Items.CAMP_PERMIT, w, UtilityItems.Context(party = listOf(Fighter("a", "text", 100, 100, 50, 50)))).fail)
+        listOf(Items.BEACON_RETURN, Items.BATTLE_REVIEW, Items.CLUE_CARD, Items.COMPANY_PASS, Items.SIM_LICENSE, Items.CAMP_PERMIT).forEach { id ->
+            assertEquals("Must not deduct $id on failure", 1, w.bag.count(id))
+        }
+    }
 }
