@@ -41,7 +41,11 @@ class BagShopUiTest {
             "panel.damage", "panel.fieldNote", "panel.prev", "panel.next",
             "ticket.title", "ticket.kindFull", "ticket.kindReplay", "ticket.kindPass",
             "ticket.cost", "ticket.balance", "ticket.after", "ticket.noRefund",
-            "ticket.confirm", "ticket.noMoney", "ticket.cancel"
+            "ticket.confirm", "ticket.noMoney", "ticket.cancel",
+            "guild.title", "guild.rate", "guild.totalUsd", "guild.availUsd", "guild.goldWallet",
+            "guild.maxCan", "guild.previewCost", "guild.afterUsd", "guild.afterGold",
+            "guild.ticketWarn", "guild.hint", "guild.all", "guild.confirm", "guild.ok",
+            "guild.noMoney", "guild.overflow"
         )
         for (lang in listOf("zh-Hans", "zh-Hant", "en")) {
             val keys = readLang(lang)
@@ -79,15 +83,9 @@ class BagShopUiTest {
     @Test fun shopRowsReflectPriceBalanceAndStackCap() {
         val market = loadMarket()
         val emptyWorld = WorldState()
-        val rowsPoor = BagShopLogic.shopRows(market, emptyWorld, "zh-Hans")
-        assertEquals(Economy.SHOP.size, rowsPoor.size)
-        assertTrue("零余额时不能买", rowsPoor.all { !it.canBuyOne && !it.canBuyFive })
-
-        val buyRes = Economy.buy(Items.REVIVE, 2, 10_000L * Market.USD, emptyWorld)
-        assertNull(buyRes.fail)
-        assertEquals(2, buyRes.bought)
-        assertEquals(2, buyRes.world.bag.count(Items.REVIVE))
-        assertEquals(4_000L * Market.USD, buyRes.costNano)
+        val rows = BagShopLogic.shopRows(market, emptyWorld, "zh-Hans")
+        assertEquals(Economy.SHOP.size, rows.size)
+        assertTrue("旧美元商店不再售卖战斗道具", rows.isEmpty())
 
         assertTrue(BagShopLogic.formatMoney(Economy.toNano(5_000_000_000L), "en").contains("B"))
         assertTrue(BagShopLogic.formatMoney(Economy.toNano(5_000_000_000L), "zh-Hans").contains("亿"))
@@ -145,5 +143,126 @@ class BagShopUiTest {
         assertNull(rev2.fail)
         assertEquals(60, rev2.party[1].hp)
         assertEquals(1, rev2.bag.count(Items.REVIVE))
+    }
+
+    @Test fun guildAllButtonSelectsMaxWithoutDeductingAndConfirmDeductsAt50To1() {
+        val market = loadMarket()
+        val aiId = "kimi"
+        repeat(4) { market.charge(aiId, market.quote(aiId, "signature").fee) }
+        val spentBefore = market.spent(aiId)
+        val totalNano = Economy.toNano(275L)
+        var world = WorldState(paidNano = Economy.toNano(20L), gold = 3L)
+        var selectedQty = 1L
+        var cancelled = false
+        val tr: (String, Array<out Any>) -> String = { k, _ -> k }
+
+        val initialPreview = BagShopLogic.guildPreview(totalNano, world, selectedQty, "zh-Hans")
+        assertEquals(totalNano, initialPreview.totalNano)
+        assertEquals(Economy.toNano(255L), initialPreview.balanceNano)
+        assertNotEquals(initialPreview.totalText, initialPreview.balanceText)
+        assertEquals(5L, initialPreview.maxGold)
+
+        val acts1 = BagShopOverlay.guildButtons(
+            preview = initialPreview,
+            onSelectQty = { q -> selectedQty = q },
+            onConfirm = {
+                val res = Economy.exchangeGold(totalNano, world, selectedQty)
+                if (res.fail == null) world = res.world
+            },
+            onCancel = { cancelled = true },
+            t = tr
+        )
+        // 点击「全部」仅选择最多可兑数量，不扣款、不加金币
+        acts1[3].onClick()
+        assertEquals(5L, selectedQty)
+        assertEquals(Economy.toNano(20L), world.paidNano)
+        assertEquals(0L, world.convertedNano)
+        assertEquals(3L, world.gold)
+
+        val selectedPreview = BagShopLogic.guildPreview(totalNano, world, selectedQty, "zh-Hans")
+        assertEquals(5L, selectedPreview.selectedGold)
+        assertEquals(Economy.toNano(250L), selectedPreview.costNano)
+        assertEquals(Economy.fmtRealZh(Economy.toNano(5L)), selectedPreview.afterBalanceText)
+        assertEquals(Economy.fmtGoldZh(8L), selectedPreview.afterGoldText)
+        assertEquals(Economy.fmtRealZh(Economy.toNano(5L)), selectedPreview.remainderText)
+
+        // 取消不扣款
+        val acts2 = BagShopOverlay.guildButtons(
+            preview = selectedPreview,
+            onSelectQty = { q -> selectedQty = q },
+            onConfirm = {
+                val res = Economy.exchangeGold(totalNano, world, selectedQty)
+                if (res.fail == null) world = res.world
+            },
+            onCancel = { cancelled = true },
+            t = tr
+        )
+        assertEquals(2, acts2[3].style)
+        acts2[5].onClick()
+        assertTrue(cancelled)
+        assertEquals(Economy.toNano(20L), world.paidNano)
+        assertEquals(0L, world.convertedNano)
+        assertEquals(3L, world.gold)
+
+        // 确认才按 50:1 实际扣款，历史个人 AI 成长不倒退
+        acts2[4].onClick()
+        assertEquals(Economy.toNano(20L), world.paidNano)
+        assertEquals(Economy.toNano(250L), world.convertedNano)
+        assertEquals(8L, world.gold)
+        assertEquals(Economy.toNano(5L), Economy.balance(totalNano, world))
+        assertEquals(spentBefore, market.spent(aiId))
+    }
+
+    @Test fun guildSingleConfirmConsumesIntentAndAllowsExplicitRepeat() {
+        val totalNano = Economy.toNano(200L) // 足够兑换 4 金币
+        var world = WorldState()
+        val guard = GuildConfirmGuard()
+        val tr: (String, Array<out Any>) -> String = { k, _ -> k }
+
+        fun acts() = BagShopOverlay.guildButtons(
+            preview = BagShopLogic.guildPreview(totalNano, world, guard.qty, "zh-Hans"),
+            onSelectQty = { q -> guard.select(q) },
+            onConfirm = {
+                val res = guard.confirm(totalNano, world)
+                if (res != null && res.fail == null) world = res.world
+            },
+            onCancel = {},
+            t = tr,
+            confirmArmed = guard.armed
+        )
+
+        // 余额足够时，单次确认快速双击只扣一次
+        val b1 = acts()
+        assertEquals(2, b1[4].style)
+        b1[4].onClick()
+        assertEquals(1L, world.gold)
+        assertEquals(Economy.toNano(50L), world.convertedNano)
+        assertFalse(guard.armed)
+
+        // 未重新选择数量前的第二次点击（含同帧快速双击）必须零扣款
+        b1[4].onClick()
+        val bAfter = acts()
+        assertEquals(0, bAfter[4].style)
+        bAfter[4].onClick()
+        assertEquals(1L, world.gold)
+        assertEquals(Economy.toNano(50L), world.convertedNano)
+
+        // 显式再次选择数量（即使仍是 +1）后恢复可确认，可正常进行下一笔合法兑换
+        bAfter[0].onClick()
+        assertTrue(guard.armed)
+        val bReArmed = acts()
+        assertEquals(2, bReArmed[4].style)
+        bReArmed[4].onClick()
+        assertEquals(2L, world.gold)
+        assertEquals(Economy.toNano(100L), world.convertedNano)
+        assertFalse(guard.armed)
+
+        // 余额不足的失败确认保留 armed，不锁死操作
+        guard.select(10L)
+        assertTrue(guard.armed)
+        val failRes = guard.confirm(totalNano, world)
+        assertEquals(Economy.ExchangeFail.NO_MONEY, failRes?.fail)
+        assertTrue(guard.armed)
+        assertEquals(2L, world.gold)
     }
 }

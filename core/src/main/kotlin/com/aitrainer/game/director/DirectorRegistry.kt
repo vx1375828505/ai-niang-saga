@@ -177,7 +177,7 @@ class DirectorRegistry(val entries: List<ParamEntry>) {
                     max = 1.5,
                     strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
                     applyScope = ApplyScope.SINGLE_UNIT,
-                    sourceRef = "AiTrainerGame.startStoryFight foe hpMax scaling (all enemy kinds)"
+                    sourceRef = "UnitStats.kt UnitStats.applyEnemyDirectorScaling foe hpMax scaling (all enemy kinds)"
                 ),
                 ParamEntry(
                     id = "enemy.atkMul",
@@ -189,7 +189,7 @@ class DirectorRegistry(val entries: List<ParamEntry>) {
                     max = 1.5,
                     strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
                     applyScope = ApplyScope.SINGLE_UNIT,
-                    sourceRef = "AiTrainerGame.startStoryFight foe atk scaling (all enemy kinds)"
+                    sourceRef = "UnitStats.kt UnitStats.applyEnemyDirectorScaling foe atk scaling (all enemy kinds)"
                 ),
                 ParamEntry(
                     id = "enemy.defMul",
@@ -201,7 +201,7 @@ class DirectorRegistry(val entries: List<ParamEntry>) {
                     max = 1.5,
                     strengthDirection = StrengthDirection.HIGHER_IS_STRONGER,
                     applyScope = ApplyScope.SINGLE_UNIT,
-                    sourceRef = "AiTrainerGame.startStoryFight foe df scaling (all enemy kinds)"
+                    sourceRef = "UnitStats.kt UnitStats.applyEnemyDirectorScaling foe df scaling (all enemy kinds)"
                 ),
                 ParamEntry(
                     id = "enemy.ultPowerMul",

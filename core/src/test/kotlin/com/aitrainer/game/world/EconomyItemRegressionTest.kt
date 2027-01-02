@@ -20,39 +20,11 @@ class EconomyItemRegressionTest {
 
     @Test fun shopAndTicketBalanceBoundaries() {
         val w = WorldState()
-        val revivePrice = Economy.ware(Items.REVIVE)!!.priceNano
-
-        // 商店余额差 1 失败，恰好成功且余额归 0
-        val shortBuy = Economy.buy(Items.REVIVE, 1, revivePrice - 1L, w)
-        assertEquals(Economy.BuyFail.NO_MONEY, shortBuy.fail)
-        assertEquals(0, shortBuy.bought)
-        assertEquals(0L, shortBuy.costNano)
-        assertEquals(0, shortBuy.world.bag.count(Items.REVIVE))
-
-        val exactBuy = Economy.buy(Items.REVIVE, 1, revivePrice, w)
-        assertNull(exactBuy.fail)
-        assertEquals(1, exactBuy.bought)
-        assertEquals(revivePrice, exactBuy.costNano)
-        assertEquals(1, exactBuy.world.bag.count(Items.REVIVE))
-        assertEquals(0L, Economy.balance(revivePrice, exactBuy.world))
-
-        // 未知商品 / 非法数量
-        assertEquals(Economy.BuyFail.NOT_SOLD, Economy.buy("unknown", 1, revivePrice * 10, w).fail)
-        assertEquals(Economy.BuyFail.BAD_COUNT, Economy.buy(Items.REVIVE, 0, revivePrice * 10, w).fail)
-        assertEquals(Economy.BuyFail.BAD_COUNT, Economy.buy(Items.REVIVE, 100, revivePrice * 100, w).fail)
-
-        // 背包堆叠上限 99：剩 1 格时买 5 个只成交 1 个，也只扣 1 个的钱；满包拒绝
-        val nearFull = w.withBag(Bag().add(Items.REVIVE, 98).first)
-        val partial = Economy.buy(Items.REVIVE, 5, revivePrice * 10, nearFull)
-        assertNull(partial.fail)
-        assertEquals(1, partial.bought)
-        assertEquals(revivePrice, partial.costNano)
-        assertEquals(99, partial.world.bag.count(Items.REVIVE))
-
-        val full = Economy.buy(Items.REVIVE, 1, revivePrice * 10, partial.world)
-        assertEquals(Economy.BuyFail.BAG_FULL, full.fail)
-        assertEquals(0, full.bought)
-        assertEquals(0L, full.costNano)
+        // 旧美元商店已移除战斗道具，避免与掉落/金币商城重复售卖
+        assertTrue(Economy.SHOP.isEmpty())
+        assertEquals(Economy.BuyFail.NOT_SOLD, Economy.buy(Items.REVIVE, 1, 1_000_000L * Market.USD, w).fail)
+        assertEquals(Economy.BuyFail.NOT_SOLD, Economy.buy(Items.DRINK, 1, 1_000_000L * Market.USD, w).fail)
+        assertEquals(Economy.BuyFail.NOT_SOLD, Economy.buy("unknown", 1, 1_000_000L * Market.USD, w).fail)
 
         // 老板门票余额边界：差 1 禁止，恰好扣到 0
         val boss = AiBosses.of("google")!!
@@ -73,11 +45,11 @@ class EconomyItemRegressionTest {
         val totalBefore = market.total()
         assertTrue(tierBefore >= 1)
 
-        // 商店消费 + 老板门票消费都只增 WorldState.paidNano，不影响个人消费 / 版本 / 累计总额
-        val buyRes = Economy.buy(Items.REVIVE, 1, totalBefore, WorldState())
-        assertNull(buyRes.fail)
+        // 公会兑换金币 + 老板门票消费只增 WorldState.convertedNano / paidNano，不影响个人消费 / 版本 / 累计总额
+        val exRes = Economy.exchangeGold(totalBefore, WorldState(), 5L)
+        assertNull(exRes.fail)
         val boss = AiBosses.of("google")!!
-        val afterBoss = Economy.enterBoss("google", boss.storyUnlock, totalBefore, buyRes.world)
+        val afterBoss = Economy.enterBoss("google", boss.storyUnlock, totalBefore, exRes.world)
         assertNotNull(afterBoss)
 
         assertEquals(spentBefore, market.spent(id))
@@ -85,7 +57,7 @@ class EconomyItemRegressionTest {
         assertEquals(totalBefore, market.total())
         assertTrue(Economy.balance(market, afterBoss!!) < totalBefore)
         assertEquals(
-            totalBefore - buyRes.costNano - boss.thresholdNano,
+            totalBefore - exRes.costNano - boss.thresholdNano,
             Economy.balance(market, afterBoss)
         )
     }

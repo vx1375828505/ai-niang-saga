@@ -41,7 +41,7 @@ object Campaign {
                     if (to == start || to in prev || to in blocked) continue
                     val tile = Story.tile(to.x, to.y)
                     if (tile == 'H' || !Story.walkable(tile)) continue
-                    if (skipWild && Wild.all.any { it.x == to.x && it.y == to.y }) continue
+                    if (skipWild && WildRules.all.any { it.x == to.x && it.y == to.y }) continue
                     prev[to] = at
                     queue.add(to)
                 }

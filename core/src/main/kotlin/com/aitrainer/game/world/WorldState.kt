@@ -30,8 +30,12 @@ data class WorldState(
     val bossLosses: Map<String, Int> = emptyMap(),
     /** 背包（v1.5.0 老存档没有：读档时用老的能量饮料数补） */
     val bag: Bag = Bag(),
-    /** 玩家总金额里已经花掉的（商店、门票），纳美元。可用余额 = Market.total() − paidNano（Economy.balance） */
+    /** 玩家总金额里已经花掉的（商店、门票），纳美元。可用余额 = Market.total() − paidNano − convertedNano（Economy.balance） */
     val paidNano: Long = 0L,
+    /** 已兑换成金币的累计显示金额（纳游戏美元，50 显示金额 = 20_000L 纳游戏美元 = 1 金币）。 */
+    val convertedNano: Long = 0L,
+    /** 独立金币钱包余额（由累计显示金额兑换得来，不与 $ 混用）。 */
+    val gold: Long = 0L,
     /** 每位 AI 娘的战斗记录（数值面板用），key = AI 娘 id */
     val records: Map<String, Record> = emptyMap(),
     /** 免门票一次的老板（v1.5.0 老存档迁移时正站在门口的那位主线 Boss）；进场时用掉 */
@@ -139,6 +143,8 @@ data class WorldState(
         append("|bl=").append(bossLosses.toSortedMap().entries.joinToString(",") { "${it.key}:${it.value}" })
         append("|bag=").append(bag.encode())
         append("|paid=").append(paidNano)
+        append("|cnv=").append(convertedNano)
+        append("|gold=").append(gold)
         append("|pass=").append(passes.sorted().joinToString(","))
         append("|cap=").append(captured.sorted().joinToString(","))
         append("|rec=").append(records.toSortedMap().entries.joinToString(",") { "${it.key}:${it.value.encode()}" })
@@ -191,6 +197,8 @@ data class WorldState(
             }.toMap()
             val bag = if ("bag" in kv) Bag.decode(kv["bag"]) else Bag.fromLegacy(legacyDrinks)
             val paid = kv["paid"]?.toLongOrNull()?.coerceIn(0L, Long.MAX_VALUE / 2) ?: 0L
+            val converted = kv["cnv"]?.toLongOrNull()?.coerceIn(0L, Long.MAX_VALUE / 2) ?: 0L
+            val gold = kv["gold"]?.toLongOrNull()?.coerceIn(0L, Long.MAX_VALUE / 2) ?: 0L
             val rec = kv["rec"].orEmpty().split(',').mapNotNull { e ->
                 val id = e.substringBefore(':')
                 val r = Record.decode(e.substringAfter(':', "")) ?: return@mapNotNull null
@@ -210,6 +218,8 @@ data class WorldState(
                 bossLosses = bl,
                 bag = bag,
                 paidNano = paid,
+                convertedNano = converted,
+                gold = gold,
                 records = rec,
                 passes = kv["pass"].orEmpty().split(',').filter { AiBosses.of(it) != null }.toSet(),
                 captured = kv["cap"].orEmpty().split(',').filter { it in cb }.toSet()

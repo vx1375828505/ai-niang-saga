@@ -56,7 +56,7 @@ object MapLayouts {
             building = null,
             gates = listOf(),
             spawns = listOf(SpawnZone("plaza_w1", Rect(2, 23, 3, 6), listOf("spam"), elite = false), SpawnZone("plaza_e1", Rect(25, 9, 3, 4), listOf("spam"), elite = false), SpawnZone("plaza_elite", Rect(18, 2, 3, 3), listOf("spam"), elite = true)),
-            npcs = listOf(NpcSpot("rival", Cell(20, 16))),
+            npcs = listOf(NpcSpot("rival", Cell(20, 16)), NpcSpot("guild", Cell(10, 14))),
             camp = Cell(8, 25),
             board = Board(Rect(13, 9, 4, 2), Cell(14, 11)),
             assoc = Building(Rect(3, 3, 7, 4), Cell(6, 7)),
